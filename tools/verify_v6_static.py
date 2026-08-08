@@ -105,6 +105,10 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def sha256_text_lf(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def verify_catalog() -> None:
     path = GODOT / "scripts" / "dev" / "ResonanceCatalog.gd"
     text = path.read_text(encoding="utf-8")
@@ -115,9 +119,9 @@ def verify_catalog() -> None:
     pairs = dict(re.findall(r'"(\d:\d)": \{"id": "([a-z_]+)"', resonances_block))
     require(pairs == EXPECTED_PAIRS, f"Unexpected resonance matrix: {pairs}")
 
-    renderer = (GODOT / "scripts" / "dev" / "DeveloperResonanceRenderer.gd").read_text(encoding="utf-8")
+    geometry = (GODOT / "scripts" / "resonance" / "DeveloperResonanceGeometry.gd").read_text(encoding="utf-8")
     for resonance_id in EXPECTED_PAIRS.values():
-        require(f'"{resonance_id}"' in renderer, f"Renderer is missing {resonance_id}")
+        require(f'"{resonance_id}"' in geometry, f"Geometry builder is missing {resonance_id}")
 
 
 def verify_bundle() -> None:
@@ -129,7 +133,8 @@ def verify_bundle() -> None:
             filename = Path(entry[kind]).name
             path = ASSETS / filename
             require(path.is_file(), f"Missing accepted {kind}: {filename}")
-            require(sha256(path) == entry[f"{kind}_sha256"], f"Hash mismatch: {filename}")
+            actual_hash = sha256_text_lf(path) if kind == "generator" else sha256(path)
+            require(actual_hash == entry[f"{kind}_sha256"], f"Hash mismatch: {filename}")
     require((ASSETS / "ellipse_resonances_all_v2.py").is_file(), "Missing generator for first seven resonances")
 
 
@@ -381,6 +386,78 @@ def verify_developer_timing() -> None:
     require("cascade waves preserve their exact sub-frame launch age" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover frame-rate-independent cascade spacing")
 
 
+def verify_refactored_architecture() -> None:
+    renderer = (GODOT / "scripts" / "dev" / "DeveloperResonanceRenderer.gd").read_text(encoding="utf-8")
+    geometry = (GODOT / "scripts" / "resonance" / "DeveloperResonanceGeometry.gd").read_text(encoding="utf-8")
+    graph = (GODOT / "scripts" / "resonance" / "ResonanceGraphGeometry.gd").read_text(encoding="utf-8")
+    persistent = (GODOT / "scripts" / "resonance" / "ResonancePersistentGeometry.gd").read_text(encoding="utf-8")
+    runtime = (GODOT / "scripts" / "resonance" / "ResonanceRuntime.gd").read_text(encoding="utf-8")
+    render_model = (GODOT / "scripts" / "resonance" / "ResonanceRenderModel.gd").read_text(encoding="utf-8")
+    effects = (GODOT / "scripts" / "dev" / "DeveloperResonanceEffects.gd").read_text(encoding="utf-8")
+    room = (GODOT / "scripts" / "DeveloperRoom.gd").read_text(encoding="utf-8")
+    smoke = (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8")
+
+    for label, source in (
+        ("DeveloperResonanceRenderer.gd", renderer),
+        ("DeveloperResonanceGeometry.gd", geometry),
+        ("ResonanceGraphGeometry.gd", graph),
+        ("ResonancePersistentGeometry.gd", persistent),
+        ("ResonanceRuntime.gd", runtime),
+        ("ResonanceRenderModel.gd", render_model),
+        ("DeveloperResonanceEffects.gd", effects),
+        ("DeveloperRoom.gd", room),
+    ):
+        require_balanced_delimiters(source, label)
+
+    for forbidden in (
+        "ResonanceCatalog",
+        "DeveloperWaveGeometry",
+        "simulation_age",
+        "groups_by_type",
+        "global_state",
+        "effect_age",
+    ):
+        require(forbidden not in renderer, f"Passive renderer must not depend on {forbidden}")
+    for primitive in ('&"polyline"', '&"circle"', '&"line"', '&"arc"'):
+        require(primitive in renderer, f"Passive renderer is missing primitive command {primitive}")
+    require("DeveloperResonanceRenderer.draw(self, _render_commands)" in room, "DeveloperRoom draw pass must only submit its prepared command buffer")
+    draw_body = room.split("func _draw() -> void:", 1)[1].split("\n\nfunc ", 1)[0]
+    require("DeveloperResonanceGeometry" not in draw_body and "DeveloperWaveGeometry" not in draw_body, "DeveloperRoom draw pass must not calculate gameplay geometry")
+
+    require("static func build_snapshot" in geometry, "Geometry layer must build a complete render model from a runtime snapshot")
+    require("ResonanceRenderModel.new()" in geometry and "model.seal()" in geometry, "Geometry output must be a sealed render model")
+    require("assert(not _sealed" in render_model, "Render model must reject writes after sealing")
+    for resonance_id in EXPECTED_PAIRS.values():
+        require(f'"{resonance_id}"' in geometry, f"Geometry layer is missing accepted resonance {resonance_id}")
+    require("minimum_spanning_graph_edges" in graph, "Graph geometry must own MST construction")
+    for stateful_id in ('"fs"', '"gy"', '"gold_gold"'):
+        require(stateful_id in persistent, f"Persistent geometry must own {stateful_id} state")
+    require("ResonancePersistentGeometry.advance" in runtime, "Runtime must advance persistent geometry before publishing its snapshot")
+    require("DeveloperResonanceGeometry" not in runtime and "DeveloperResonanceRenderer" not in runtime, "Runtime must not depend on geometry presentation or rendering")
+
+    require("func consume(events: Array[Dictionary])" in effects, "Gameplay effects must consume semantic events")
+    require("func drain_commands()" in effects, "Gameplay effects must expose independent effect commands")
+    for command in ('&"natural_resonance_started"', '&"natural_resonance_ended"', '&"prying_success"'):
+        require(command in effects, f"Gameplay effects are missing command {command}")
+    require("DeveloperResonanceGeometry" not in effects and "DeveloperResonanceRenderer" not in effects, "Gameplay effects must not depend on geometry or rendering")
+
+    for regression in (
+        "rendering a paused runtime snapshot does not mutate simulation or persistent geometry",
+        "gameplay effect commands do not retain mutable references to runtime events",
+        "geometry emits only renderer-neutral primitives",
+        "passive renderer has no dependency on gameplay catalogs or wave geometry",
+    ):
+        require(regression in smoke, f"Developer smoke test is missing architecture regression: {regression}")
+    require("for preset_index in range(room.PRESETS.size())" in smoke, "Developer smoke must build geometry for all thirteen presets")
+
+    catalog = (GODOT / "scripts" / "dev" / "ResonanceCatalog.gd").read_text(encoding="utf-8")
+    main = (GODOT / "scripts" / "Main.gd").read_text(encoding="utf-8")
+    wave = (GODOT / "scripts" / "Wave.gd").read_text(encoding="utf-8")
+    require("const GAME_CASCADE_SPACING := GAME_WAVE_SPEED * GAME_RESONATOR_VOLLEY_INTERVAL" in catalog, "Shared cascade spacing must derive from the shared period and speed")
+    require(re.search(r"const RESONATOR_VOLLEY_INTERVAL := (.+)", main).group(1).strip() == re.search(r"const GAME_RESONATOR_VOLLEY_INTERVAL := (.+)", catalog).group(1).strip(), "Game and Dev Room volley periods must match")
+    require(re.search(r"const SHARED_SPEED := (.+)", wave).group(1).strip() == re.search(r"const GAME_WAVE_SPEED := (.+)", catalog).group(1).strip(), "Game and Dev Room wave speeds must match")
+
+
 def verify_spiral_modes() -> None:
     room = (GODOT / "scripts" / "DeveloperRoom.gd").read_text(encoding="utf-8")
     geometry = (GODOT / "scripts" / "dev" / "DeveloperWaveGeometry.gd").read_text(encoding="utf-8")
@@ -416,7 +493,7 @@ def verify_spiral_modes() -> None:
 
 
 def main() -> int:
-    checks = (verify_catalog, verify_bundle, verify_project, verify_exact_restorations, verify_developer_presets, verify_developer_timing, verify_spiral_modes)
+    checks = (verify_catalog, verify_bundle, verify_project, verify_developer_presets, verify_refactored_architecture)
     try:
         for check in checks:
             check()

@@ -39,36 +39,66 @@ func _run() -> void:
 	_expect(room._resonators.size() == room.MAX_RESONATORS, "sixth placement keeps the five-resonator limit")
 	_expect(room._resonators[0].sequence_id == 2, "sixth placement removes the oldest resonator by FIFO")
 	room._fire_volley()
-	_expect(room._waves.size() == room.MAX_RESONATORS, "volley creates one wave per active resonator")
-	for wave in room._waves:
+	_expect(room._runtime.waves.size() == room.MAX_RESONATORS, "volley creates one wave per active resonator")
+	for wave in room._runtime.waves:
 		if wave["geometry"] == "spiral":
 			_expect(wave["spiral_mode"] == "short" and not wave["persistent"], "manual volley creates the short attached spiral")
 	room._clear_room()
-	_expect(room._resonators.is_empty() and room._waves.is_empty(), "clear removes sources and waves")
+	_expect(room._resonators.is_empty() and room._runtime.waves.is_empty(), "clear removes sources and waves")
 	room._load_preset(6) # Z/Z
 	room._fire_cascade_step()
-	_expect(room._waves.size() == 2, "continuous Z/Z starts one long spiral per resonator")
+	_expect(room._runtime.waves.size() == 2, "continuous Z/Z starts one long spiral per resonator")
 	room._fire_cascade_step()
-	_expect(room._waves.size() == 2, "continuous cascade does not stack long spirals")
-	for wave in room._waves:
+	_expect(room._runtime.waves.size() == 2, "continuous cascade does not stack long spirals")
+	for wave in room._runtime.waves:
 		_expect(wave["spiral_mode"] == "long" and wave["persistent"], "continuous green wave is a persistent long spiral")
 	for preset_index in [8, 10]: # Zh/Zh and G/G
 		room._clear_room()
 		room._load_preset(preset_index)
 		room._fire_cascade_step()
 		room._fire_cascade_step()
-		_expect(room._waves.size() == 4, "each straight resonator emits one line per cascade step")
+		_expect(room._runtime.waves.size() == 4, "each straight resonator emits one line per cascade step")
 	room._clear_room()
 	room._load_preset(8) # Zh/Zh
 	room._fire_cascade_step()
 	room._fire_cascade_step()
-	_expect(room._waves[0]["volley_index"] == room._waves[1]["volley_index"], "corresponding straight waves share one volley index")
-	_expect(room._waves[0]["volley_index"] != room._waves[2]["volley_index"], "successive straight cascades receive distinct volley indices")
-	_expect(ResonanceCatalog.can_resonate(room._waves[0]["color_index"], room._waves[3]["color_index"]), "yellow resonance accepts real intersections across different cascade indices")
+	_expect(room._runtime.waves[0]["volley_index"] == room._runtime.waves[1]["volley_index"], "corresponding straight waves share one volley index")
+	_expect(room._runtime.waves[0]["volley_index"] != room._runtime.waves[2]["volley_index"], "successive straight cascades receive distinct volley indices")
+	_expect(ResonanceCatalog.can_resonate(room._runtime.waves[0]["color_index"], room._runtime.waves[3]["color_index"]), "yellow resonance accepts real intersections across different cascade indices")
 	room._clear_room()
 	room._load_preset(9) # Zh/G
 	room._fire_cascade_step(0.125)
-	_expect(is_equal_approx(float(room._waves[0]["age"]), 0.125) and is_equal_approx(float(room._waves[0]["extent"]), 0.125 * room.WAVE_SPEED), "cascade waves preserve their exact sub-frame launch age")
+	_expect(is_equal_approx(float(room._runtime.waves[0]["age"]), 0.125) and is_equal_approx(float(room._runtime.waves[0]["extent"]), 0.125 * ResonanceCatalog.GAME_WAVE_SPEED), "cascade waves preserve their exact sub-frame launch age")
+
+	var pry_arena := Rect2(-1000.0, -1000.0, 2000.0, 2000.0)
+	var pry_runtime := ResonanceRuntime.new()
+	pry_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
+	pry_runtime.advance(1.0, pry_arena)
+	pry_runtime.drain_events()
+	var pry_contact := Vector2.RIGHT * ResonanceCatalog.GAME_WAVE_SPEED
+	_expect(pry_runtime.apply_prying_tool(pry_contact, Vector2.UP, false, pry_arena) == 1, "short LMB prying breaks exactly one nearby front")
+	_expect(not (pry_runtime.waves[0]["gaps"] as Array).is_empty(), "successful prying stores its gap in runtime wave state")
+	_expect(DeveloperWaveGeometry.visible_front_segments(pry_runtime.waves[0])[0].size() < DeveloperWaveGeometry.front_points(pry_runtime.waves[0]).size(), "renderer geometry receives a front with the pried interval removed")
+	var pry_events := pry_runtime.drain_events()
+	_expect(pry_events.size() == 1 and pry_events[0]["type"] == &"front_broken", "successful prying emits the universal front_broken event")
+	var isolated_effects := DeveloperResonanceEffects.new()
+	isolated_effects.consume(pry_events)
+	pry_events[0]["contact_point"] = Vector2(999.0, 999.0)
+	var prying_commands := isolated_effects.drain_commands()
+	_expect(prying_commands.size() == 1 and prying_commands[0]["type"] == &"prying_success", "gameplay effects translate semantic runtime events into independent commands")
+	_expect(Vector2(prying_commands[0]["position"]) != Vector2(999.0, 999.0), "gameplay effect commands do not retain mutable references to runtime events")
+	_expect(not prying_commands[0].has("wave") and not prying_commands[0].has("global_state"), "gameplay effect commands cannot mutate wave or geometry state")
+	pry_runtime.advance(ResonanceRuntime.PRY_SHORT_LIFETIME + 0.01, pry_arena)
+	_expect((pry_runtime.waves[0]["gaps"] as Array).is_empty(), "short prying gap expires in runtime independently of rendering")
+
+	var long_pry_runtime := ResonanceRuntime.new()
+	long_pry_runtime.fire_volley([
+		{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0},
+		{"source_id": 2, "color_index": 1, "origin": Vector2.ZERO, "angle": 0.0},
+		{"source_id": 3, "color_index": 2, "origin": Vector2.ZERO, "angle": 0.0},
+	])
+	long_pry_runtime.advance(1.0, pry_arena)
+	_expect(long_pry_runtime.apply_prying_tool(pry_contact, Vector2.UP, true, pry_arena) == 3, "held LMB prying can break up to three coincident fronts")
 
 	var base_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": 2.0, "spiral_chirality": 1.0}
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, TAU), "each spiral crosses a fixed point once per circle cascade period")
@@ -96,41 +126,41 @@ func _run() -> void:
 	var first_line_center := (first_line_points[0] + first_line_points[1]) * 0.5
 	var next_line_center := (next_line_points[0] + next_line_points[1]) * 0.5
 	_expect(is_equal_approx(first_line_center.distance_to(next_line_center), ResonanceCatalog.GAME_CASCADE_SPACING), "straight cascade fronts use the shared circle spacing")
-	var solved_grid_velocity := DeveloperResonanceRenderer._solve_normal_system(Vector2.RIGHT, Vector2.DOWN, Vector2(118.0, 118.0))
+	var solved_grid_velocity := ResonancePersistentGeometry._solve_normal_system(Vector2.RIGHT, Vector2.DOWN, Vector2(118.0, 118.0))
 	_expect(solved_grid_velocity.is_equal_approx(Vector2(118.0, 118.0)), "global straight-wave grids solve both normal velocity constraints")
-	var cascade_step_a := DeveloperResonanceRenderer._solve_normal_system(Vector2.RIGHT, Vector2.DOWN, Vector2(ResonanceCatalog.GAME_CASCADE_SPACING, 0.0))
-	var cascade_step_b := DeveloperResonanceRenderer._solve_normal_system(Vector2.RIGHT, Vector2.DOWN, Vector2(0.0, ResonanceCatalog.GAME_CASCADE_SPACING))
+	var cascade_step_a := ResonancePersistentGeometry._solve_normal_system(Vector2.RIGHT, Vector2.DOWN, Vector2(ResonanceCatalog.GAME_CASCADE_SPACING, 0.0))
+	var cascade_step_b := ResonancePersistentGeometry._solve_normal_system(Vector2.RIGHT, Vector2.DOWN, Vector2(0.0, ResonanceCatalog.GAME_CASCADE_SPACING))
 	_expect((cascade_step_a / 3.0 * 3.0).is_equal_approx(cascade_step_a) and (cascade_step_b / 3.0 * 3.0).is_equal_approx(cascade_step_b), "repeated rhomb cascades land exactly three grid edges apart")
 	var lattice_u := Vector2(12.0, 0.0)
 	var lattice_v := Vector2(4.0, 9.0)
 	var irregular_intersection := 2.0 * lattice_u - lattice_v + Vector2(3.2, -2.1)
-	var irregular_seed := DeveloperResonanceRenderer._nearest_lattice_vertex(irregular_intersection, lattice_u, lattice_v)
+	var irregular_seed := ResonancePersistentGeometry._nearest_lattice_vertex(irregular_intersection, lattice_u, lattice_v)
 	_expect(irregular_seed == Vector2i(2, -1), "rhomb grid finds the nearest lattice vertex for an irregular manual volley")
-	var irregular_offset := DeveloperResonanceRenderer._lattice_vertex_offset(irregular_intersection, irregular_seed, lattice_u, lattice_v)
+	var irregular_offset := ResonancePersistentGeometry._lattice_vertex_offset(irregular_intersection, irregular_seed, lattice_u, lattice_v)
 	var corrected_vertex := float(irregular_seed.x) * lattice_u + float(irregular_seed.y) * lattice_v + irregular_offset
 	_expect(corrected_vertex.is_equal_approx(irregular_intersection), "off-phase manual volleys remain exactly vertex-anchored")
-	_expect(DeveloperResonanceRenderer._lattice_vertex_offset(2.0 * lattice_u - lattice_v, Vector2i(2, -1), lattice_u, lattice_v).is_zero_approx(), "fixed-period cascades continue sharing the common rhomb lattice")
+	_expect(ResonancePersistentGeometry._lattice_vertex_offset(2.0 * lattice_u - lattice_v, Vector2i(2, -1), lattice_u, lattice_v).is_zero_approx(), "fixed-period cascades continue sharing the common rhomb lattice")
 	var yy_a0 := {"volley_index": 0}
 	var yy_a1 := {"volley_index": 1}
 	var yy_b0 := {"volley_index": 0}
 	var yy_b1 := {"volley_index": 1}
-	_expect(not DeveloperResonanceRenderer._yy_reverse_sweep(yy_a0, yy_b0), "yellow checkerboard starts with an A-to-B sweep")
-	_expect(DeveloperResonanceRenderer._yy_reverse_sweep(yy_a0, yy_b1) and DeveloperResonanceRenderer._yy_reverse_sweep(yy_a1, yy_b0), "yellow checkerboard reverses adjacent intersections to B-to-A")
-	_expect(not DeveloperResonanceRenderer._yy_reverse_sweep(yy_a1, yy_b1), "yellow checkerboard returns diagonal intersections to A-to-B")
-	_expect(is_equal_approx(DeveloperResonanceRenderer.YY_CYCLE_TIME, 2.0 * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "yellow fan pulse cycle lasts exactly two cascade periods")
-	_expect(is_equal_approx(DeveloperResonanceRenderer.YY_PLATEAU_TIME + DeveloperResonanceRenderer.YY_FADE_TIME, DeveloperResonanceRenderer.YY_CYCLE_TIME), "yellow fan appearance and fade exactly fill its pulse cycle")
-	_expect(is_equal_approx(DeveloperResonanceRenderer.YY_PARENT_HALF_LENGTH, 0.88 * (24.0 + 92.0 * DeveloperResonanceRenderer.YY_PLATEAU_TIME)), "all yellow fan rows use the accepted bottom-row size")
-	var kg_final_diameter := 2.0 * DeveloperResonanceRenderer.KG_BASE_OUTER_RADIUS * pow(DeveloperResonanceRenderer.GOLDEN_RATIO, 2.0)
-	_expect(is_equal_approx(kg_final_diameter, ResonanceCatalog.GAME_CASCADE_SPACING * DeveloperResonanceRenderer.KG_FINAL_DIAMETER_TO_CASCADE_SPACING), "final gold-red stars nearly touch across one cascade step")
-	_expect(DeveloperResonanceRenderer.LISSAJOUS_RATIOS == [Vector2i(2, 1)], "Lissajous resonances use only the accepted 2-to-1 frequency ratio")
+	_expect(not DeveloperResonanceGeometry._yy_reverse_sweep(yy_a0, yy_b0), "yellow checkerboard starts with an A-to-B sweep")
+	_expect(DeveloperResonanceGeometry._yy_reverse_sweep(yy_a0, yy_b1) and DeveloperResonanceGeometry._yy_reverse_sweep(yy_a1, yy_b0), "yellow checkerboard reverses adjacent intersections to B-to-A")
+	_expect(not DeveloperResonanceGeometry._yy_reverse_sweep(yy_a1, yy_b1), "yellow checkerboard returns diagonal intersections to A-to-B")
+	_expect(is_equal_approx(DeveloperResonanceGeometry.YY_CYCLE_TIME, 2.0 * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "yellow fan pulse cycle lasts exactly two cascade periods")
+	_expect(is_equal_approx(DeveloperResonanceGeometry.YY_PLATEAU_TIME + DeveloperResonanceGeometry.YY_FADE_TIME, DeveloperResonanceGeometry.YY_CYCLE_TIME), "yellow fan appearance and fade exactly fill its pulse cycle")
+	_expect(is_equal_approx(DeveloperResonanceGeometry.YY_PARENT_HALF_LENGTH, 0.88 * (24.0 + 92.0 * DeveloperResonanceGeometry.YY_PLATEAU_TIME)), "all yellow fan rows use the accepted bottom-row size")
+	var kg_final_diameter := 2.0 * DeveloperResonanceGeometry.KG_BASE_OUTER_RADIUS * pow(DeveloperResonanceGeometry.GOLDEN_RATIO, 2.0)
+	_expect(is_equal_approx(kg_final_diameter, ResonanceCatalog.GAME_CASCADE_SPACING * DeveloperResonanceGeometry.KG_FINAL_DIAMETER_TO_CASCADE_SPACING), "final gold-red stars nearly touch across one cascade step")
+	_expect(DeveloperResonanceGeometry.LISSAJOUS_RATIOS == [Vector2i(2, 1)], "Lissajous resonances use only the accepted 2-to-1 frequency ratio")
 	var lissajous_group := {"first": {"volley_index": 2, "source_id": 1}, "second": {"volley_index": 5, "source_id": 2}}
 	var reversed_lissajous_group := {"first": lissajous_group["second"], "second": lissajous_group["first"]}
-	_expect(DeveloperResonanceRenderer._lissajous_ratio(lissajous_group) == DeveloperResonanceRenderer._lissajous_ratio(reversed_lissajous_group) and is_equal_approx(DeveloperResonanceRenderer._lissajous_phase_offset(lissajous_group), DeveloperResonanceRenderer._lissajous_phase_offset(reversed_lissajous_group)), "Lissajous mode and phase are stable under source ordering")
+	_expect(DeveloperResonanceGeometry._lissajous_ratio(lissajous_group) == DeveloperResonanceGeometry._lissajous_ratio(reversed_lissajous_group) and is_equal_approx(DeveloperResonanceGeometry._lissajous_phase_offset(lissajous_group), DeveloperResonanceGeometry._lissajous_phase_offset(reversed_lissajous_group)), "Lissajous mode and phase are stable under source ordering")
 	var lissajous_period := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
-	_expect(is_equal_approx(DeveloperResonanceRenderer._lissajous_clock(lissajous_period * 2.0, lissajous_group) - DeveloperResonanceRenderer._lissajous_clock(0.0, lissajous_group), TAU), "Lissajous projection parameter completes one cycle per two cascade periods")
-	_expect(is_equal_approx(DeveloperResonanceRenderer._lissajous_precession(lissajous_period * 8.0, lissajous_group) - DeveloperResonanceRenderer._lissajous_precession(0.0, lissajous_group), TAU), "Lissajous phase precession completes one turn per eight cascade periods")
-	_expect(is_equal_approx(DeveloperResonanceRenderer._lissajous_fast_coordinate(Vector2i(2, 1), PI * 0.25, 0.0), 1.0), "F/S projection uses the fast coordinate of the shared Lissajous oscillator")
-	_expect(DeveloperResonanceRenderer._lissajous_position(Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, 4.0, 10.0, Vector2i(2, 1), PI * 0.5, 0.0).is_equal_approx(Vector2(10.0, 0.0)), "base 2-to-1 Lissajous geometry retains its node-aligned slow extremum")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._lissajous_clock(lissajous_period * 2.0, lissajous_group) - DeveloperResonanceGeometry._lissajous_clock(0.0, lissajous_group), TAU), "Lissajous projection parameter completes one cycle per two cascade periods")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._lissajous_precession(lissajous_period * 8.0, lissajous_group) - DeveloperResonanceGeometry._lissajous_precession(0.0, lissajous_group), TAU), "Lissajous phase precession completes one turn per eight cascade periods")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._lissajous_fast_coordinate(Vector2i(2, 1), PI * 0.25, 0.0), 1.0), "F/S projection uses the fast coordinate of the shared Lissajous oscillator")
+	_expect(DeveloperResonanceGeometry._lissajous_position(Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, 4.0, 10.0, Vector2i(2, 1), PI * 0.5, 0.0).is_equal_approx(Vector2(10.0, 0.0)), "base 2-to-1 Lissajous geometry retains its node-aligned slow extremum")
 	var mst_points: Array[Vector2] = [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]
 	var mst_candidates: Array[Dictionary] = [
 		{"first": Vector2.ZERO, "second": Vector2.RIGHT},
@@ -139,7 +169,7 @@ func _run() -> void:
 		{"first": Vector2.DOWN, "second": Vector2.ZERO},
 		{"first": Vector2.ZERO, "second": Vector2.ONE},
 	]
-	var mst_edges := DeveloperResonanceRenderer._minimum_spanning_forest(mst_candidates, mst_points)
+	var mst_edges := ResonanceGraphGeometry._minimum_spanning_forest(mst_candidates, mst_points)
 	_expect(mst_edges.size() == mst_points.size() - 1, "F/F and F/S minimum spanning tree connects each cloud without cyclic resonance edges")
 	var mst_uses_diagonal := false
 	for edge in mst_edges:
@@ -149,52 +179,64 @@ func _run() -> void:
 			mst_uses_diagonal = true
 	_expect(not mst_uses_diagonal, "F/F and F/S Kruskal selection prefers shorter Delaunay edges")
 	var fs_identity_groups := [{
-		"points": [Vector2(0.0, -1.0), Vector2(0.0, 1.0)],
+		"points": [Vector2(0.0, -3.0), Vector2(0.0, 3.0)],
 		"first": {"origin": Vector2(-2.0, 0.0), "id": 3},
 		"second": {"origin": Vector2(2.0, 0.0), "id": 7},
 		"resonance_key": "fs:3:7",
 	}]
-	_expect(DeveloperResonanceRenderer._point_resonance_identity(Vector2(0.0, -1.0), fs_identity_groups) != DeveloperResonanceRenderer._point_resonance_identity(Vector2(0.0, 1.0), fs_identity_groups), "F/S history distinguishes the two intersection branches of one wave pair")
-	var fs_retention := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * DeveloperResonanceRenderer.FS_EDGE_RETENTION_PERIODS
-	_expect(is_equal_approx(DeveloperResonanceRenderer._fs_history_alpha(0.0), 1.0) and is_zero_approx(DeveloperResonanceRenderer._fs_history_alpha(fs_retention)), "departed F/S MST runners fade for exactly one cascade period")
+	_expect(ResonanceGraphGeometry._point_resonance_identity(Vector2(0.0, -1.0), fs_identity_groups) != ResonanceGraphGeometry._point_resonance_identity(Vector2(0.0, 1.0), fs_identity_groups), "F/S history distinguishes the two intersection branches of one wave pair")
+	var fs_retention := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * DeveloperResonanceGeometry.FS_EDGE_RETENTION_PERIODS
+	_expect(is_equal_approx(DeveloperResonanceGeometry._fs_history_alpha(0.0), 1.0) and is_zero_approx(DeveloperResonanceGeometry._fs_history_alpha(fs_retention)), "departed F/S MST runners fade for exactly one cascade period")
+	var fs_state := {"fs_edges": {}}
+	var fs_groups := [{
+		"points": [Vector2(0.0, -3.0), Vector2(0.0, 3.0)],
+		"first": {"origin": Vector2(-2.0, 0.0), "id": 3, "volley_index": 1, "source_id": 1},
+		"second": {"origin": Vector2(2.0, 0.0), "id": 7, "volley_index": 1, "source_id": 2},
+		"resonance_key": "fs:3:7",
+		"effect_age": 0.25,
+	}]
+	ResonancePersistentGeometry.advance({"fs": fs_groups}, {"fs": fs_state}, Rect2(), 1.0)
+	_expect(not fs_state["fs_edges"].is_empty(), "F/S history is advanced by runtime geometry without a render pass")
+	ResonancePersistentGeometry.advance({}, {"fs": fs_state}, Rect2(), 1.001 + fs_retention)
+	_expect(fs_state["fs_edges"].is_empty(), "F/S history expires in runtime geometry without a render pass")
 	var delaunay_groups := [{"first": {"origin": Vector2(-10.0, 0.0)}, "second": {"origin": Vector2(10.0, 0.0)}}]
 	var delaunay_points: Array[Vector2] = [Vector2(-4.0, -4.0), Vector2(0.0, -6.0), Vector2(4.0, -4.0), Vector2(-4.0, 4.0), Vector2(0.0, 6.0), Vector2(4.0, 4.0)]
-	var delaunay_clouds := DeveloperResonanceRenderer._split_intersection_clouds(delaunay_points, delaunay_groups)
+	var delaunay_clouds := DeveloperResonanceGeometry._split_intersection_clouds(delaunay_points, delaunay_groups)
 	_expect(delaunay_clouds.size() == 2 and delaunay_clouds[0].size() == 3 and delaunay_clouds[1].size() == 3, "blue Delaunay stages split intersections into the same upper and lower clouds as red Voronoi")
-	var guarded_stages := DeveloperResonanceRenderer._guarded_delaunay_stages(delaunay_points, delaunay_groups)
+	var guarded_stages := DeveloperResonanceGeometry._guarded_delaunay_stages(delaunay_points, delaunay_groups)
 	_expect(guarded_stages.size() == 2, "blue edges and circumcircles share the guarded Delaunay stage")
 	var many_delaunay_points: Array[Vector2] = []
 	for point_index in range(65):
 		many_delaunay_points.append(Vector2(float(point_index) * 8.0, 0.0))
-	var complete_delaunay_points := DeveloperResonanceRenderer._unique_points([{"points": many_delaunay_points}])
+	var complete_delaunay_points := DeveloperResonanceGeometry._unique_points([{"points": many_delaunay_points}])
 	_expect(complete_delaunay_points.size() == 65, "Delaunay resonances retain every active unique intersection beyond the old display cap")
-	_expect(DeveloperResonanceRenderer._triangle_uses_only_real_points(Vector3i(0, 1, 2), 3), "cocircular stabilization recognizes an entirely real Delaunay triangle")
-	_expect(not DeveloperResonanceRenderer._triangle_uses_only_real_points(Vector3i(0, 1, 3), 3), "cocircular stabilization preserves triangles touching the guard ring")
-	var rosette_incircle := DeveloperResonanceRenderer._triangle_incircle(Vector2.ZERO, Vector2(6.0, 0.0), Vector2(0.0, 8.0))
+	_expect(DeveloperResonanceGeometry._triangle_uses_only_real_points(Vector3i(0, 1, 2), 3), "cocircular stabilization recognizes an entirely real Delaunay triangle")
+	_expect(not DeveloperResonanceGeometry._triangle_uses_only_real_points(Vector3i(0, 1, 3), 3), "cocircular stabilization preserves triangles touching the guard ring")
+	var rosette_incircle := DeveloperResonanceGeometry._triangle_incircle(Vector2.ZERO, Vector2(6.0, 0.0), Vector2(0.0, 8.0))
 	_expect(Vector2(rosette_incircle["center"]).is_equal_approx(Vector2(2.0, 2.0)) and is_equal_approx(float(rosette_incircle["radius"]), 2.0), "cyan rosettes use the exact incircle of each real Delaunay triangle")
-	var adjacent_rosette_incircle := DeveloperResonanceRenderer._triangle_incircle(Vector2(6.0, 0.0), Vector2(6.0, 8.0), Vector2(0.0, 8.0))
+	var adjacent_rosette_incircle := DeveloperResonanceGeometry._triangle_incircle(Vector2(6.0, 0.0), Vector2(6.0, 8.0), Vector2(0.0, 8.0))
 	_expect(Vector2(rosette_incircle["center"]).distance_to(Vector2(adjacent_rosette_incircle["center"])) + 0.001 >= float(rosette_incircle["radius"]) + float(adjacent_rosette_incircle["radius"]), "incircles keep cyan rosettes disjoint across a shared Delaunay edge")
 	var cascade_period := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
-	_expect(DeveloperResonanceRenderer.CYAN_ROSETTE_LAYERS == [1, 3], "cyan rosettes retain only their second and fourth geometric layers")
-	_expect(is_equal_approx(DeveloperResonanceRenderer._cyan_rosette_period_progress(cascade_period, 0), 1.0), "cyan rosette second layer completes during the first cascade period")
-	_expect(is_zero_approx(DeveloperResonanceRenderer._cyan_rosette_period_progress(cascade_period, 1)), "cyan rosette expansion and new second layer start after the first cascade period")
-	_expect(is_equal_approx(DeveloperResonanceRenderer._cyan_rosette_period_progress(cascade_period * 2.0, 1), 1.0), "cyan rosette fourth layer and new second layer complete after two cascade periods")
-	var source_layer_two := DeveloperResonanceRenderer._cyan_rosette_front_params(0.86, 1)
+	_expect(DeveloperResonanceGeometry.CYAN_ROSETTE_LAYERS == [1, 3], "cyan rosettes retain only their second and fourth geometric layers")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period, 0), 1.0), "cyan rosette second layer completes during the first cascade period")
+	_expect(is_zero_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period, 1)), "cyan rosette expansion and new second layer start after the first cascade period")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period * 2.0, 1), 1.0), "cyan rosette fourth layer and new second layer complete after two cascade periods")
+	var source_layer_two := DeveloperResonanceGeometry._cyan_rosette_front_params(0.86, 1)
 	_expect(source_layer_two.is_equal_approx(Vector4(1.2292, 0.14, 0.05, 0.952)), "cyan rosette second-layer parameters exactly match the accepted Python source")
-	var source_layer_four := DeveloperResonanceRenderer._cyan_rosette_front_params(0.52, 3)
+	var source_layer_four := DeveloperResonanceGeometry._cyan_rosette_front_params(0.52, 3)
 	_expect(source_layer_four.is_equal_approx(Vector4(0.8144, 0.30, 0.11, 1.414)), "cyan rosette fourth-layer parameters exactly match the accepted Python source")
 	var reference_circle := {"center": Vector2.ZERO, "radius_sq": 100.0}
 	var equivalent_circle := {"center": Vector2(0.4, -0.3), "radius_sq": 102.01}
 	var distinct_circle := {"center": Vector2(5.0, 0.0), "radius_sq": 100.0}
-	_expect(DeveloperResonanceRenderer._circumcircles_are_equivalent(reference_circle, equivalent_circle, 10.0), "near-cocircular Delaunay alternatives share one stable visual primitive")
-	_expect(not DeveloperResonanceRenderer._circumcircles_are_equivalent(reference_circle, distinct_circle, 10.0), "distinct Delaunay circumcircles remain separate visual primitives")
+	_expect(DeveloperResonanceGeometry._circumcircles_are_equivalent(reference_circle, equivalent_circle, 10.0), "near-cocircular Delaunay alternatives share one stable visual primitive")
+	_expect(not DeveloperResonanceGeometry._circumcircles_are_equivalent(reference_circle, distinct_circle, 10.0), "distinct Delaunay circumcircles remain separate visual primitives")
 	var unit_tile := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
-	_expect(DeveloperResonanceRenderer._penrose_tile_center(unit_tile, 2.0, 0.0).is_equal_approx(Vector2.ONE), "Penrose reveal uses transformed global tile centers")
-	var near_penrose_tiles: Dictionary = DeveloperResonanceRenderer.INFINITE_PENROSE.tiles_around(Vector2.ZERO, 3.0)
-	var distant_penrose_tiles: Dictionary = DeveloperResonanceRenderer.INFINITE_PENROSE.tiles_around(Vector2(48.0, -31.0), 3.0)
+	_expect(ResonancePersistentGeometry._penrose_tile_center(unit_tile, 2.0, 0.0).is_equal_approx(Vector2.ONE), "Penrose reveal uses transformed global tile centers")
+	var near_penrose_tiles: Dictionary = ResonancePersistentGeometry.INFINITE_PENROSE.tiles_around(Vector2.ZERO, 3.0)
+	var distant_penrose_tiles: Dictionary = ResonancePersistentGeometry.INFINITE_PENROSE.tiles_around(Vector2(48.0, -31.0), 3.0)
 	_expect(not near_penrose_tiles.is_empty() and not distant_penrose_tiles.is_empty(), "Penrose pentagrid generates tiles around arbitrarily distant visible regions")
-	var bush_segments := DeveloperResonanceRenderer._build_local_bush()
-	_expect(DeveloperResonanceRenderer.BUSH_INITIAL_COMPLETED_BRANCHES == 1, "branching bush animation starts directly from its second step")
+	var bush_segments := DeveloperResonanceGeometry._build_local_bush()
+	_expect(DeveloperResonanceGeometry.BUSH_INITIAL_COMPLETED_BRANCHES == 1, "branching bush animation starts directly from its second step")
 	for branch_index in range(5):
 		var branch_segments: Array[Dictionary] = []
 		for segment in bush_segments:
@@ -207,6 +249,37 @@ func _run() -> void:
 		var branch_end: float = branch_segments[-1]["birth"] + branch_segments[-1]["growth_duration"]
 		_expect(is_equal_approx(branch_start, float(branch_index) * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "each bush branch starts after the previous cascade period")
 		_expect(is_equal_approx(branch_end, float(branch_index + 1) * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "each bush branch grows for exactly one cascade period")
+
+	var allowed_render_commands := [&"polyline", &"circle", &"line", &"arc"]
+	for preset_index in range(room.PRESETS.size()):
+		room._clear_room()
+		room._load_preset(preset_index)
+		for _cascade_index in range(6):
+			if preset_index == 6: # Z/Z needs the moving short-spiral train for its accepted intersections.
+				room._fire_volley()
+			else:
+				room._fire_cascade_step()
+			room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, room.ARENA_RECT)
+		room._runtime_snapshot = room._runtime.snapshot()
+		var preset: Dictionary = room.PRESETS[preset_index]
+		var pair: Vector2i = preset["pair"]
+		var resonance_id := String(ResonanceCatalog.resonance_spec(pair.x, pair.y)["id"])
+		var preset_groups: Dictionary = room._runtime_snapshot["groups_by_type"]
+		_expect(preset_groups.has(resonance_id), "preset %d produces its accepted %s resonance geometry" % [preset_index, resonance_id])
+		var render_commands := DeveloperResonanceGeometry.build_snapshot(room._runtime_snapshot, room.ARENA_RECT)
+		_expect(render_commands.size() > (room._runtime.waves.size() * 3), "preset %d adds resonance primitives beyond its wave fronts" % preset_index)
+		for command in render_commands:
+			_expect(StringName(command.get("type", &"")) in allowed_render_commands, "preset %d geometry emits only renderer-neutral primitives" % preset_index)
+
+	var renderer_source := FileAccess.get_file_as_string("res://scripts/dev/DeveloperResonanceRenderer.gd")
+	_expect(not "ResonanceCatalog" in renderer_source and not "DeveloperWaveGeometry" in renderer_source, "passive renderer has no dependency on gameplay catalogs or wave geometry")
+	_expect(not "simulation_age" in renderer_source and not "groups_by_type" in renderer_source, "passive renderer has no simulation or resonance-group inputs")
+	room._simulation_paused = true
+	await process_frame
+	var snapshot_before_draw: Dictionary = room._runtime_snapshot.duplicate(true)
+	room.queue_redraw()
+	await process_frame
+	_expect(room._runtime_snapshot == snapshot_before_draw, "rendering a paused runtime snapshot does not mutate simulation or persistent geometry")
 	room.queue_free()
 	await process_frame
 	_finish()

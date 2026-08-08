@@ -2,10 +2,8 @@ extends Control
 
 const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const MAX_RESONATORS := 5
-const MAX_WAVES := 40
-const WAVE_SPEED := ResonanceCatalog.GAME_WAVE_SPEED
-const WAVE_LIFETIME := 4.8
 const CASCADE_PERIOD := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
+const PRY_HOLD_THRESHOLD := 0.16
 const ARENA_RECT := Rect2(252.0, 72.0, 996.0, 616.0)
 const SPEEDS := [0.25, 0.5, 1.0, 2.0]
 const PRESETS := [
@@ -28,23 +26,28 @@ var _settings
 var _language := "ru"
 var _selected_color := 0
 var _next_source_id := 1
-var _next_wave_id := 1
-var _next_volley_index := 1
-var _current_volley_index := 0
 var _resonators: Array[DeveloperResonator] = []
-var _waves: Array[Dictionary] = []
+var _runtime := ResonanceRuntime.new()
+var _runtime_snapshot := {}
+var _render_commands: Array[Dictionary] = []
+var _effects := DeveloperResonanceEffects.new()
+var _effect_commands: Array[Dictionary] = []
 var _cursor_position := ARENA_RECT.get_center()
 var _simulation_paused := false
 var _cascade_enabled := false
 var _cascade_accumulator := 0.0
+var _volley_was_down := false
+var _volley_active := false
+var _volley_cooldown := 0.0
+var _pry_was_down := false
+var _pry_hold_time := 0.0
+var _pry_origin := Vector2.ZERO
+var _pry_direction := Vector2.UP
 var _selected_preset := -1
 var _speed_index := 2
 var _last_resonance_count := 0
 var _last_pair_types := {}
 var _last_geometry_usec := 0
-var _resonance_birth_ages := {}
-var _global_resonance_states := {}
-var _simulation_age := 0.0
 
 var _title_label: Label
 var _selected_label: Label
@@ -65,26 +68,32 @@ func _ready() -> void:
 		_language = _settings.current_language
 		_settings.language_changed.connect(_on_language_changed)
 	_build_ui()
+	_runtime.rebuild_snapshot(ARENA_RECT)
+	_runtime_snapshot = _runtime.snapshot()
+	_rebuild_render_model()
 	_refresh_text()
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
 	_track_mouse_cursor()
+	var scaled_delta: float = delta * float(SPEEDS[_speed_index])
 	if not _simulation_paused:
-		var scaled_delta: float = delta * float(SPEEDS[_speed_index])
-		_simulation_age += scaled_delta
-		for wave in _waves:
-			wave["age"] += scaled_delta
-			wave["extent"] = wave["age"] * WAVE_SPEED
+		_volley_cooldown = maxf(0.0, _volley_cooldown - scaled_delta)
+		_advance_volley_input(Input.is_action_pressed("resonator_volley"))
 		if _cascade_enabled:
 			_cascade_accumulator += scaled_delta
 			while _cascade_accumulator >= CASCADE_PERIOD:
 				_cascade_accumulator -= CASCADE_PERIOD
 				_fire_cascade_step(_cascade_accumulator)
-		for index in range(_waves.size() - 1, -1, -1):
-			if not bool(_waves[index].get("persistent", false)) and _waves[index]["age"] >= WAVE_LIFETIME:
-				_waves.remove_at(index)
+		_runtime.advance(scaled_delta, ARENA_RECT)
+	else:
+		_advance_volley_input(false)
+	_advance_prying_input(Input.is_action_pressed("crossbar"), delta)
+	_runtime_snapshot = _runtime.snapshot()
+	_effects.consume(_runtime.drain_events())
+	_effect_commands = _effects.drain_commands()
+	_rebuild_render_model()
 	_update_stats()
 	queue_redraw()
 
@@ -101,9 +110,6 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("place_resonator"):
 		_place_resonator(_cursor_position)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("resonator_volley"):
-		_fire_volley()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("dev_color_previous"):
 		_select_color(wrapi(_selected_color - 1, 0, ResonanceCatalog.COLORS.size()))
@@ -140,9 +146,7 @@ func _draw() -> void:
 	draw_rect(ARENA_RECT, Color(0.020, 0.027, 0.038), true)
 	draw_rect(ARENA_RECT, Color(0.42, 0.50, 0.61, 0.82), false, 2.0)
 	_draw_grid()
-	for wave in _waves:
-		_draw_wave(wave)
-	_draw_resonances()
+	DeveloperResonanceRenderer.draw(self, _render_commands)
 	_draw_cursor()
 
 
@@ -153,107 +157,8 @@ func _draw_grid() -> void:
 		draw_line(Vector2(ARENA_RECT.position.x, y), Vector2(ARENA_RECT.end.x, y), Color(0.30, 0.36, 0.44, 0.08), 1.0)
 
 
-func _draw_wave(wave: Dictionary) -> void:
-	var color: Color = ResonanceCatalog.color_spec(wave["color_index"])["color"]
-	var points := DeveloperWaveGeometry.front_points(wave)
-	if points.size() < 2:
-		return
-	draw_polyline(points, Color(color, 0.14), 9.0, true)
-	draw_polyline(points, Color(color, 0.78), 3.0, true)
-	draw_polyline(points, color.lightened(0.34), 1.0, true)
-
-
-func _draw_resonances() -> void:
-	var started_usec := Time.get_ticks_usec()
-	_last_resonance_count = 0
-	_last_pair_types.clear()
-	var groups_by_type := {}
-	var active_resonance_keys := {}
-	for first_index in range(_waves.size()):
-		var first := _waves[first_index]
-		for second_index in range(first_index + 1, _waves.size()):
-			var second := _waves[second_index]
-			if not ResonanceCatalog.can_resonate(first["color_index"], second["color_index"]):
-				continue
-			var resonance := ResonanceCatalog.resonance_spec(first["color_index"], second["color_index"])
-			if resonance.is_empty():
-				continue
-			var visible_points: Array[Vector2] = []
-			for point in DeveloperWaveGeometry.intersections(first, second):
-				if not ARENA_RECT.grow(-3.0).has_point(point):
-					continue
-				_last_resonance_count += 1
-				_last_pair_types[resonance["id"]] = true
-				visible_points.append(point)
-			if visible_points.is_empty():
-				continue
-			var resonance_id: String = resonance["id"]
-			var resonance_key := "%s:%d:%d" % [resonance_id, first["id"], second["id"]]
-			var pair_age := minf(float(first["age"]), float(second["age"]))
-			if not _resonance_birth_ages.has(resonance_key):
-				_resonance_birth_ages[resonance_key] = pair_age
-			active_resonance_keys[resonance_key] = true
-			if not groups_by_type.has(resonance_id):
-				groups_by_type[resonance_id] = []
-			groups_by_type[resonance_id].append({
-				"points": visible_points,
-				"first": first,
-				"second": second,
-				"resonance": resonance,
-				"resonance_key": resonance_key,
-				"effect_age": maxf(0.0, pair_age - float(_resonance_birth_ages[resonance_key])),
-			})
-	for resonance_key in _resonance_birth_ages.keys():
-		if not active_resonance_keys.has(resonance_key):
-			_resonance_birth_ages.erase(resonance_key)
-
-	var phase := Time.get_ticks_msec() * 0.001
-	var drawn_global_resonances := {}
-	for resonance_id in groups_by_type:
-		var groups: Array = groups_by_type[resonance_id]
-		if resonance_id in ["fs", "gy", "gold_gold"]:
-			var global_state := _global_resonance_states.get(resonance_id, {}) as Dictionary
-			if global_state.is_empty():
-				global_state = {
-					"resonance_id": resonance_id,
-					"birth_time": _simulation_age,
-					"anchor": Vector2(groups[0]["points"][0]),
-					"tile_births": {},
-					"tile_coordinates": {},
-					"tile_offsets": {},
-					"pair_local_positions": {},
-					"pair_sample_counts": {},
-					"scheduled_pairs": {},
-					"fs_edges": {},
-				}
-				_global_resonance_states[resonance_id] = global_state
-			for group in groups:
-				group["global_state"] = global_state
-				group["simulation_age"] = _simulation_age
-			drawn_global_resonances[resonance_id] = true
-		var first_group: Dictionary = groups[0]
-		var first_wave: Dictionary = first_group["first"]
-		var second_wave: Dictionary = first_group["second"]
-		if first_wave["color_index"] == second_wave["color_index"]:
-			DeveloperResonanceRenderer.draw_same_color(self, resonance_id, groups, ARENA_RECT, phase)
-		else:
-			DeveloperResonanceRenderer.draw_mixed(self, resonance_id, groups, ARENA_RECT, phase)
-	for resonance_id in _global_resonance_states:
-		if not drawn_global_resonances.has(resonance_id):
-			DeveloperResonanceRenderer.draw_persistent_global(self, resonance_id, _global_resonance_states[resonance_id], ARENA_RECT, _simulation_age)
-	_last_geometry_usec = Time.get_ticks_usec() - started_usec
-
-
-func _draw_resonance_marker(point: Vector2, first: Dictionary, second: Dictionary, resonance: Dictionary) -> void:
-	var color := ResonanceCatalog.resonance_color(first["color_index"], second["color_index"])
-	var phase := Time.get_ticks_msec() * 0.004 + float(first["id"] + second["id"])
-	var radius := 10.0 + sin(phase) * 2.0
-	draw_circle(point, radius + 8.0, Color(color, 0.12))
-	draw_circle(point, radius, Color(color, 0.44))
-	draw_circle(point, 3.5, Color(0.97, 0.97, 1.0, 0.98))
-	draw_line(point - Vector2(15, 0), point + Vector2(15, 0), Color(color, 0.82), 1.5, true)
-	draw_line(point - Vector2(0, 15), point + Vector2(0, 15), Color(color, 0.82), 1.5, true)
-	draw_string(ThemeDB.fallback_font, point + Vector2(-26, -18), resonance["id"].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 52.0, 11, Color(color, 0.94))
+func _rebuild_render_model() -> void:
+	_render_commands = DeveloperResonanceGeometry.build_snapshot(_runtime_snapshot, ARENA_RECT)
 
 
 func _draw_cursor() -> void:
@@ -262,6 +167,32 @@ func _draw_cursor() -> void:
 	draw_arc(_cursor_position, 14.0, 0.0, TAU, 32, Color(color, 0.88), 2.0, true)
 	draw_line(_cursor_position - Vector2(20, 0), _cursor_position + Vector2(20, 0), Color(color, 0.62), 1.0)
 	draw_line(_cursor_position - Vector2(0, 20), _cursor_position + Vector2(0, 20), Color(color, 0.62), 1.0)
+	if _pry_was_down:
+		var oriented := _pry_hold_time >= PRY_HOLD_THRESHOLD
+		var pry_color := Color(0.84, 0.86, 0.88, 0.90)
+		draw_circle(_pry_origin, ResonanceRuntime.PRY_CONTACT_RADIUS, Color(pry_color, 0.06), false, 2.0)
+		if oriented:
+			draw_line(_pry_origin, _pry_origin + _pry_direction * 84.0, pry_color, 3.0, true)
+
+
+func _advance_prying_input(pry_down: bool, delta: float) -> void:
+	if pry_down and not _pry_was_down:
+		_pry_origin = _cursor_position
+		_pry_direction = Vector2.UP
+		_pry_hold_time = 0.0
+	elif pry_down:
+		_pry_hold_time += delta
+		var aim := _cursor_position - _pry_origin
+		if aim.length_squared() > 1.0:
+			_pry_direction = aim.normalized()
+	elif _pry_was_down:
+		_runtime.apply_prying_tool(
+			_pry_origin,
+			_pry_direction,
+			_pry_hold_time >= PRY_HOLD_THRESHOLD,
+			ARENA_RECT
+		)
+	_pry_was_down = pry_down
 
 
 func _place_resonator(position: Vector2) -> void:
@@ -311,66 +242,48 @@ func _load_preset(index: int) -> void:
 
 
 func _fire_volley() -> void:
-	_current_volley_index = _next_volley_index
-	_next_volley_index += 1
 	for source in _resonators:
 		source.trigger()
-		_spawn_wave(source, "short", false)
-	_trim_waves()
+	_runtime.fire_volley(_resonator_specs())
 
 
 func _fire_cascade_step(initial_age: float = 0.0) -> void:
-	_current_volley_index = _next_volley_index
-	_next_volley_index += 1
 	for source in _resonators:
 		source.trigger()
-		var spec := ResonanceCatalog.color_spec(source.color_index)
-		if spec["geometry"] == "spiral":
-			if not _has_long_spiral(source.sequence_id):
-				_spawn_wave(source, "long", true, initial_age)
+	_runtime.fire_volley(_resonator_specs(), true, initial_age)
+
+
+func _advance_volley_input(volley_down: bool) -> void:
+	if not volley_down:
+		_volley_active = false
+		_volley_was_down = false
+		return
+	if not _volley_was_down:
+		_volley_active = not _resonators.is_empty()
+		if _volley_active:
+			_fire_volley()
+			_volley_cooldown = CASCADE_PERIOD
+	elif _volley_active and _volley_cooldown <= 0.0:
+		if _resonators.is_empty():
+			_volley_active = false
 		else:
-			_spawn_wave(source, "short", false, initial_age)
-	_trim_waves()
+			_fire_volley()
+			_volley_cooldown += CASCADE_PERIOD
+	_volley_was_down = true
 
 
-func _spawn_wave(source: DeveloperResonator, spiral_mode: String, persistent: bool, initial_age: float = 0.0) -> void:
-	var spec := ResonanceCatalog.color_spec(source.color_index)
-	_waves.append({
-		"id": _next_wave_id,
-		"volley_index": _current_volley_index,
-		"source_id": source.sequence_id,
-		"color_index": source.color_index,
-		"geometry": spec["geometry"],
-		"origin": source.position,
-		"angle": source.front_angle,
-		"spiral_mode": spiral_mode,
-		"spiral_chirality": 1.0 if cos(source.front_angle) >= 0.0 else -1.0,
-		"spiral_stop_age": WAVE_LIFETIME - DeveloperWaveGeometry.SPIRAL_SHORT_DRAIN_TIME if spec["geometry"] == "spiral" and spiral_mode == "short" else INF,
-		"persistent": persistent,
-		"age": initial_age,
-		"extent": initial_age * WAVE_SPEED,
-	})
-	_next_wave_id += 1
-
-
-func _has_long_spiral(source_id: int) -> bool:
-	for wave in _waves:
-		if wave["source_id"] == source_id and wave.get("spiral_mode", "") == "long":
-			return true
-	return false
-
-
-func _trim_waves() -> void:
-	while _waves.size() > MAX_WAVES:
-		var removable := -1
-		for index in range(_waves.size()):
-			if not bool(_waves[index].get("persistent", false)):
-				removable = index
-				break
-		if removable >= 0:
-			_waves.remove_at(removable)
-		else:
-			break
+func _resonator_specs() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for source in _resonators:
+		if not is_instance_valid(source):
+			continue
+		result.append({
+			"source_id": source.sequence_id,
+			"color_index": source.color_index,
+			"origin": source.position,
+			"angle": source.front_angle,
+		})
+	return result
 
 
 func _remove_last_resonator() -> void:
@@ -383,21 +296,20 @@ func _remove_last_resonator() -> void:
 
 
 func _remove_waves_for_source(source_id: int) -> void:
-	for index in range(_waves.size() - 1, -1, -1):
-		if _waves[index]["source_id"] == source_id:
-			_waves.remove_at(index)
+	_runtime.remove_waves_for_source(source_id)
 
 
 func _clear_room() -> void:
 	for source in _resonators:
 		source.queue_free()
 	_resonators.clear()
-	_waves.clear()
-	_resonance_birth_ages.clear()
-	_global_resonance_states.clear()
-	_simulation_age = 0.0
-	_next_volley_index = 1
-	_current_volley_index = 0
+	_runtime.clear()
+	_runtime_snapshot = _runtime.snapshot()
+	_effects.clear()
+	_effect_commands.clear()
+	_volley_active = false
+	_volley_was_down = false
+	_volley_cooldown = 0.0
 	_update_stats()
 
 
@@ -418,9 +330,7 @@ func _toggle_cascade() -> void:
 	_cascade_enabled = not _cascade_enabled
 	_cascade_accumulator = CASCADE_PERIOD if _cascade_enabled else 0.0
 	if not _cascade_enabled:
-		for index in range(_waves.size() - 1, -1, -1):
-			if bool(_waves[index].get("persistent", false)):
-				_waves.remove_at(index)
+		_runtime.remove_persistent_waves()
 	_refresh_text()
 
 
@@ -543,9 +453,9 @@ func _refresh_text() -> void:
 	_cascade_button.text = ("КАСКАД: ВКЛ" if _cascade_enabled else "КАСКАД: ВЫКЛ") if russian else ("CASCADE: ON" if _cascade_enabled else "CASCADE: OFF")
 	_refresh_preset_menu()
 	_help_label.text = (
-		"E — поставить · ПКМ — залп · Q/F — цвет · X — удалить · C — очистить · T — пауза · −/+ — скорость"
+		"E — поставить · ПКМ/удержание — залп · ЛКМ/удержание — Ковырялка · Q/F — цвет · X — удалить · C — очистить · T — пауза · −/+ — скорость"
 		if russian
-		else "E — place · RMB — volley · Q/F — color · X — remove · C — clear · T — pause · −/+ — speed"
+		else "E — place · RMB/hold — volley · LMB tap/hold — Prying Tool · Q/F — color · X — remove · C — clear · T — pause · −/+ — speed"
 	)
 	_update_stats()
 
@@ -573,6 +483,9 @@ func _preset_label(index: int) -> String:
 func _update_stats() -> void:
 	if not is_instance_valid(_count_label):
 		return
+	_last_resonance_count = int(_runtime_snapshot.get("resonance_count", 0))
+	_last_pair_types = _runtime_snapshot.get("active_types", {}) as Dictionary
+	_last_geometry_usec = int(_runtime_snapshot.get("geometry_usec", 0))
 	_count_label.text = ("РЕЗОНАТОРЫ %d/%d" if _language == "ru" else "RESONATORS %d/%d") % [_resonators.size(), MAX_RESONATORS]
 	var active_types: Array[String] = []
 	for resonance_id in _last_pair_types:
@@ -580,8 +493,8 @@ func _update_stats() -> void:
 	active_types.sort()
 	var type_text := ",".join(active_types) if not active_types.is_empty() else "—"
 	_stats_label.text = (
-		("Волны %d · Узлы %d\n%s · %.2f ms" if _language == "ru" else "Waves %d · Nodes %d\n%s · %.2f ms")
-		% [_waves.size(), _last_resonance_count, type_text, float(_last_geometry_usec) / 1000.0]
+		("Волны %d · Узлы %d · Разрывы %d\n%s · %.2f ms" if _language == "ru" else "Waves %d · Nodes %d · Breaks %d\n%s · %.2f ms")
+		% [int((_runtime_snapshot.get("waves", []) as Array).size()), _last_resonance_count, _effects.broken_front_count, type_text, float(_last_geometry_usec) / 1000.0]
 	)
 
 

@@ -27,9 +27,113 @@ static func front_points(wave: Dictionary) -> PackedVector2Array:
 static func intersections(first: Dictionary, second: Dictionary) -> Array[Vector2]:
 	if first["source_id"] == second["source_id"]:
 		return []
+	var candidates: Array[Vector2]
 	if first["geometry"] == "circle" and second["geometry"] == "circle":
-		return circle_circle_intersections(first["origin"], first["extent"], second["origin"], second["extent"])
-	return polyline_intersections(front_points(first), front_points(second))
+		candidates = circle_circle_intersections(first["origin"], first["extent"], second["origin"], second["extent"])
+	else:
+		candidates = polyline_intersections(front_points(first), front_points(second))
+	var result: Array[Vector2] = []
+	for point in candidates:
+		if front_exists_at(first, point) and front_exists_at(second, point):
+			result.append(point)
+	return result
+
+
+static func visible_front_segments(wave: Dictionary) -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	var current := PackedVector2Array()
+	for point in front_points(wave):
+		if front_exists_at(wave, point):
+			current.append(point)
+		elif current.size() >= 2:
+			result.append(current)
+			current = PackedVector2Array()
+		else:
+			current = PackedVector2Array()
+	if current.size() >= 2:
+		result.append(current)
+	return result
+
+
+static func make_prying_gap(
+	wave: Dictionary,
+	contact: Vector2,
+	placement_direction: Vector2,
+	oriented: bool,
+	contact_radius: float,
+	min_width: float,
+	max_width: float,
+) -> Dictionary:
+	var closest := _closest_front_point(wave, contact)
+	if closest.is_empty() or float(closest["distance"]) > contact_radius:
+		return {}
+	var tangent := Vector2(closest["tangent"])
+	var width := min_width
+	if oriented and tangent.length_squared() > EPSILON:
+		width = lerpf(min_width, max_width, absf(placement_direction.normalized().dot(tangent)))
+	return {
+		"coordinate": _front_coordinate(wave, Vector2(closest["point"])),
+		"half_width": width * 0.5,
+		"contact_point": Vector2(closest["point"]),
+		"distance": float(closest["distance"]),
+	}
+
+
+static func front_exists_at(wave: Dictionary, point: Vector2) -> bool:
+	var coordinate := _front_coordinate(wave, point)
+	for gap_value in wave.get("gaps", []):
+		var gap: Dictionary = gap_value
+		if _front_coordinate_distance(wave, coordinate, float(gap["coordinate"])) <= float(gap["half_width"]):
+			return false
+	return true
+
+
+static func _closest_front_point(wave: Dictionary, target: Vector2) -> Dictionary:
+	var points := front_points(wave)
+	var result := {}
+	var best_distance_sq := INF
+	for index in range(points.size() - 1):
+		var first := points[index]
+		var second := points[index + 1]
+		var edge := second - first
+		var ratio := 0.0
+		if edge.length_squared() > EPSILON:
+			ratio = clampf((target - first).dot(edge) / edge.length_squared(), 0.0, 1.0)
+		var closest := first + edge * ratio
+		var distance_sq := target.distance_squared_to(closest)
+		if distance_sq < best_distance_sq:
+			best_distance_sq = distance_sq
+			result = {
+				"point": closest,
+				"tangent": edge.normalized(),
+				"distance": sqrt(distance_sq),
+			}
+	return result
+
+
+static func _front_coordinate(wave: Dictionary, point: Vector2) -> float:
+	match String(wave["geometry"]):
+		"circle":
+			return fposmod((point - Vector2(wave["origin"])).angle(), TAU)
+		"line":
+			var normal := Vector2.from_angle(float(wave["angle"]))
+			var tangent := Vector2(-normal.y, normal.x)
+			var center := Vector2(wave["origin"]) + normal * float(wave["extent"])
+			return (point - center).dot(tangent)
+		"spiral":
+			return point.distance_to(Vector2(wave["origin"])) / SPIRAL_PITCH
+	return 0.0
+
+
+static func _front_coordinate_distance(wave: Dictionary, first: float, second: float) -> float:
+	match String(wave["geometry"]):
+		"circle":
+			var angle_distance := absf(fposmod(first - second + PI, TAU) - PI)
+			return angle_distance * maxf(float(wave["extent"]), EPSILON)
+		"spiral":
+			var average_theta := 0.5 * (first + second)
+			return absf(first - second) * SPIRAL_PITCH * sqrt(1.0 + average_theta * average_theta)
+	return absf(first - second)
 
 
 static func circle_circle_intersections(c0: Vector2, r0: float, c1: Vector2, r1: float) -> Array[Vector2]:
