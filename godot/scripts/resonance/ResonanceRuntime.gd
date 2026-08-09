@@ -2,8 +2,9 @@ class_name ResonanceRuntime
 extends RefCounted
 
 const MAX_WAVES := 40
-const WAVE_SPEED := ResonanceCatalog.GAME_WAVE_SPEED
-const WAVE_LIFETIME := 4.8
+const RADIAL_WAVE_LIFETIME := ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME
+const DIRECTIONAL_WAVE_LIFETIME := ResonatorGameplayRules.DIRECTIONAL_WAVE_LIFETIME
+const SHORT_SPIRAL_LIFETIME := ResonatorGameplayRules.SPIRAL_SHORT_LIFETIME
 const PRY_SHORT_LIFETIME := ResonatorGameplayRules.PRY_SHORT_LIFETIME
 const PRY_LONG_LIFETIME := ResonatorGameplayRules.PRY_LONG_LIFETIME
 const PRY_SHORT_MAX_FRONTS := ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS
@@ -38,10 +39,10 @@ func advance(delta: float, arena: Rect2) -> void:
 	simulation_age += delta
 	for wave in waves:
 		wave["age"] += delta
-		wave["extent"] = wave["age"] * WAVE_SPEED
+		wave["extent"] = _front_extent(wave)
 		_prune_wave_gaps(wave)
 	for index in range(waves.size() - 1, -1, -1):
-		if not bool(waves[index].get("persistent", false)) and waves[index]["age"] >= WAVE_LIFETIME:
+		if not bool(waves[index].get("persistent", false)) and waves[index]["age"] >= waves[index]["lifetime"]:
 			waves.remove_at(index)
 	for index in range(prying_tools.size() - 1, -1, -1):
 		var tool: Dictionary = prying_tools[index]
@@ -63,8 +64,15 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 		if cascade_mode and spec["geometry"] == "spiral":
 			if _has_long_spiral(int(source["source_id"])):
 				continue
+			if _promote_latest_short_spiral(int(source["source_id"])):
+				continue
 			spiral_mode = "long"
 			persistent = true
+		var lifetime := RADIAL_WAVE_LIFETIME
+		if spec["geometry"] == "spiral":
+			lifetime = SHORT_SPIRAL_LIFETIME
+		elif spec["geometry"] == "line":
+			lifetime = DIRECTIONAL_WAVE_LIFETIME
 		waves.append({
 			"id": _next_wave_id,
 			"volley_index": volley_index,
@@ -74,12 +82,13 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			"origin": Vector2(source["origin"]),
 			"angle": float(source["angle"]),
 			"spiral_mode": spiral_mode,
-			"spiral_chirality": 1.0 if cos(float(source["angle"])) >= 0.0 else -1.0,
-			"spiral_stop_age": WAVE_LIFETIME - DeveloperWaveGeometry.SPIRAL_SHORT_DRAIN_TIME if spec["geometry"] == "spiral" and spiral_mode == "short" else INF,
+			"spiral_chirality": -1.0 if spiral_mode == "long" else (1.0 if cos(float(source["angle"])) >= 0.0 else -1.0),
+			"spiral_stop_age": ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE if spec["geometry"] == "spiral" and spiral_mode == "short" else INF,
 			"persistent": persistent,
+			"lifetime": lifetime,
 			"gaps": [],
 			"age": initial_age,
-			"extent": initial_age * WAVE_SPEED,
+			"extent": _initial_front_extent(initial_age, spec["geometry"], spiral_mode),
 		})
 		_pending_events.append({
 			"type": &"wave_emitted",
@@ -90,6 +99,24 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 		})
 		_next_wave_id += 1
 	_trim_waves()
+
+
+func _front_extent(wave: Dictionary) -> float:
+	if String(wave["geometry"]) == "spiral" and String(wave.get("spiral_mode", "short")) == "long_drain":
+		return float(wave.get("spiral_release_head", 0.0)) / DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED
+	return _initial_front_extent(float(wave["age"]), String(wave["geometry"]), String(wave.get("spiral_mode", "short")))
+
+
+func _initial_front_extent(age: float, geometry: String, spiral_mode: String) -> float:
+	match geometry:
+		"circle":
+			return age * ResonanceCatalog.CIRCLE_FRONT_SPEED
+		"line":
+			return age * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED
+		"spiral":
+			var head_age := minf(age, DeveloperWaveGeometry.SPIRAL_GROW_TIME if spiral_mode == "long" else ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE)
+			return head_age * ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED
+	return 0.0
 
 
 func apply_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, arena: Rect2) -> int:
@@ -177,9 +204,16 @@ func remove_waves_for_source(source_id: int) -> void:
 
 
 func remove_persistent_waves() -> void:
-	for index in range(waves.size() - 1, -1, -1):
-		if bool(waves[index].get("persistent", false)):
-			waves.remove_at(index)
+	for wave in waves:
+		if not bool(wave.get("persistent", false)) or String(wave.get("spiral_mode", "")) != "long":
+			continue
+		var release_head := minf(DeveloperWaveGeometry.SPIRAL_OMEGA * float(wave["age"]), TAU * DeveloperWaveGeometry.SPIRAL_MAX_TURNS)
+		wave["persistent"] = false
+		wave["spiral_mode"] = "long_drain"
+		wave["spiral_release_age"] = float(wave["age"])
+		wave["spiral_release_head"] = release_head
+		wave["spiral_release_phase"] = DeveloperWaveGeometry.SPIRAL_OMEGA * float(wave["age"])
+		wave["lifetime"] = float(wave["age"]) + release_head / DeveloperWaveGeometry.SPIRAL_OMEGA
 
 
 func clear() -> void:
@@ -322,6 +356,18 @@ func _has_long_spiral(source_id: int) -> bool:
 	for wave in waves:
 		if int(wave["source_id"]) == source_id and wave.get("spiral_mode", "") == "long":
 			return true
+	return false
+
+
+func _promote_latest_short_spiral(source_id: int) -> bool:
+	for index in range(waves.size() - 1, -1, -1):
+		var wave: Dictionary = waves[index]
+		if int(wave["source_id"]) != source_id or String(wave.get("spiral_mode", "")) != "short":
+			continue
+		wave["spiral_mode"] = "long"
+		wave["spiral_stop_age"] = INF
+		wave["persistent"] = true
+		return true
 	return false
 
 

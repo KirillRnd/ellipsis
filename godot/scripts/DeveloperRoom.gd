@@ -11,13 +11,13 @@ const PRESETS := [
 	{"pair": Vector2i(0, 1), "positions": [Vector2(0.30, 0.55), Vector2(0.70, 0.55)], "angles": [0.0, PI]},
 	{"pair": Vector2i(1, 1), "positions": [Vector2(0.30, 0.55), Vector2(0.70, 0.55)], "angles": [0.0, PI]},
 	{"pair": Vector2i(1, 2), "positions": [Vector2(0.30, 0.55), Vector2(0.70, 0.55)], "angles": [0.0, PI]},
-	{"pair": Vector2i(2, 2), "positions": [Vector2(0.30, 0.55), Vector2(0.70, 0.55)], "angles": [0.0, PI]},
-	{"pair": Vector2i(2, 3), "positions": [Vector2(0.70, 0.48), Vector2(0.32, 0.58)], "angles": [PI, -0.20]},
-	{"pair": Vector2i(3, 3), "positions": [Vector2(0.32, 0.62), Vector2(0.68, 0.62)], "angles": [-0.12, PI + 0.12]},
-	{"pair": Vector2i(3, 4), "positions": [Vector2(0.66, 0.52), Vector2(0.28, 0.52)], "angles": [PI, 0.0]},
-	{"pair": Vector2i(4, 4), "positions": [Vector2(0.30, 0.72), Vector2(0.70, 0.72)], "angles": [-0.959931, -2.181662]},
-	{"pair": Vector2i(4, 5), "positions": [Vector2(0.28, 0.72), Vector2(0.72, 0.72)], "angles": [-1.047198, -2.094395]},
-	{"pair": Vector2i(5, 5), "positions": [Vector2(0.28, 0.68), Vector2(0.72, 0.68)], "angles": [-0.488692, -2.059489]},
+	{"pair": Vector2i(2, 2), "positions": [Vector2(0.43, 0.55), Vector2(0.57, 0.55)], "angles": [0.0, PI]},
+	{"pair": Vector2i(2, 3), "positions": [Vector2(0.64, 0.48), Vector2(0.36, 0.58)], "angles": [PI, -0.20]},
+	{"pair": Vector2i(3, 3), "positions": [Vector2(0.38, 0.62), Vector2(0.62, 0.62)], "angles": [-0.12, PI + 0.12]},
+	{"pair": Vector2i(3, 4), "positions": [Vector2(0.64, 0.52), Vector2(0.36, 0.52)], "angles": [PI, 0.0]},
+	{"pair": Vector2i(4, 4), "positions": [Vector2(0.34, 0.72), Vector2(0.66, 0.72)], "angles": [-0.959931, -2.181662]},
+	{"pair": Vector2i(4, 5), "positions": [Vector2(0.34, 0.72), Vector2(0.66, 0.72)], "angles": [-1.047198, -2.094395]},
+	{"pair": Vector2i(5, 5), "positions": [Vector2(0.36, 0.68), Vector2(0.64, 0.68)], "angles": [-0.488692, -2.059489]},
 	{"pair": Vector2i(5, 6), "positions": [Vector2(0.30, 0.66), Vector2(0.70, 0.50)], "angles": [-0.610865, 0.0]},
 	{"pair": Vector2i(6, 6), "positions": [Vector2(0.30, 0.55), Vector2(0.70, 0.55)], "angles": [0.0, PI]},
 ]
@@ -191,7 +191,6 @@ func _draw_cursor() -> void:
 	if _pry_was_down:
 		var oriented := _pry_hold_time >= PRY_HOLD_THRESHOLD
 		var pry_color := Color(0.84, 0.86, 0.88, 0.90)
-		draw_circle(_pry_origin, ResonanceRuntime.PRY_CONTACT_RADIUS, Color(pry_color, 0.06), false, 2.0)
 		if oriented:
 			draw_line(_pry_origin, _pry_origin + _pry_direction * 84.0, pry_color, 3.0, true)
 	if _gameplay_mode and _is_directional_color(_selected_color):
@@ -391,6 +390,8 @@ func _fire_cascade_step(initial_age: float = 0.0) -> void:
 
 func _advance_volley_input(volley_down: bool) -> void:
 	if not volley_down:
+		if _volley_was_down:
+			_runtime.remove_persistent_waves()
 		_volley_active = false
 		_volley_was_down = false
 		return
@@ -403,7 +404,7 @@ func _advance_volley_input(volley_down: bool) -> void:
 		if _resonators.is_empty():
 			_volley_active = false
 		else:
-			_fire_volley()
+			_fire_cascade_step()
 			_volley_cooldown += CASCADE_PERIOD
 	_volley_was_down = true
 

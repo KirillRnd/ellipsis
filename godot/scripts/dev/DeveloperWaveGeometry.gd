@@ -2,14 +2,14 @@ class_name DeveloperWaveGeometry
 extends RefCounted
 
 const EPSILON := 0.0001
-const SPIRAL_MAX_TURNS := 3.0
-const SPIRAL_SHORT_TURNS := 1.5
+const SPIRAL_MAX_TURNS := ResonatorGameplayRules.SPIRAL_LONG_MAX_TURNS
+const SPIRAL_SHORT_TURNS := ResonatorGameplayRules.SPIRAL_SHORT_VISIBLE_TURNS
 const SPIRAL_TURN_SPACING := ResonanceCatalog.GAME_CASCADE_SPACING
 const SPIRAL_PITCH := SPIRAL_TURN_SPACING / TAU
 const SPIRAL_POINT_CROSSINGS_PER_SOURCE_PER_CASCADE := 1.0
 const SPIRAL_OMEGA := TAU * SPIRAL_POINT_CROSSINGS_PER_SOURCE_PER_CASCADE / ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
 const SPIRAL_GROW_TIME := TAU * SPIRAL_MAX_TURNS / SPIRAL_OMEGA
-const SPIRAL_SHORT_DRAIN_TIME := TAU * SPIRAL_SHORT_TURNS / SPIRAL_OMEGA
+const SPIRAL_SHORT_DRAIN_TIME := ResonatorGameplayRules.SPIRAL_DRAIN_TIME
 const SPIRAL_SAMPLES_PER_TURN := 96.0
 
 
@@ -197,7 +197,10 @@ static func _spiral_points(wave: Dictionary) -> PackedVector2Array:
 	var points := PackedVector2Array()
 	var age := maxf(float(wave["age"]), 0.0)
 	var mode: String = wave.get("spiral_mode", "short")
-	var chirality := 1.0 if mode == "long" else float(wave.get("spiral_chirality", 1.0))
+	# A promoted long spiral retains the short launch's chirality so the input
+	# transition is geometrically invisible. Direct long cascades receive the
+	# canonical mirrored Y-up-to-Y-down chirality from the runtime.
+	var chirality := float(wave.get("spiral_chirality", -1.0 if mode in ["long", "long_drain"] else 1.0))
 	var live_head := SPIRAL_OMEGA * age
 	var head: float
 	var tail: float
@@ -206,16 +209,25 @@ static func _spiral_points(wave: Dictionary) -> PackedVector2Array:
 		head = minf(live_head, TAU * SPIRAL_MAX_TURNS)
 		tail = 0.0
 		phase_head = live_head
+	elif mode == "long_drain":
+		head = float(wave["spiral_release_head"])
+		var drain_progress := SPIRAL_OMEGA * maxf(0.0, age - float(wave["spiral_release_age"]))
+		tail = minf(head, drain_progress)
+		phase_head = float(wave["spiral_release_phase"]) + tail
 	else:
 		var stop_age := float(wave.get("spiral_stop_age", INF))
 		if age <= stop_age:
 			head = live_head
 			tail = maxf(0.0, head - TAU * SPIRAL_SHORT_TURNS)
+			phase_head = head
 		else:
 			head = SPIRAL_OMEGA * stop_age
 			var tail_at_stop := maxf(0.0, head - TAU * SPIRAL_SHORT_TURNS)
 			tail = minf(head, tail_at_stop + SPIRAL_OMEGA * (age - stop_age))
-		phase_head = head
+			# Keep the drain phase continuous, then compensate the moving tail
+			# instead of the stopped head. The tail travels on one straight ray
+			# while the remaining spiral rotates and its head follows the boundary.
+			phase_head = head + (tail - tail_at_stop)
 	var theta_span := head - tail
 	if theta_span <= EPSILON:
 		return points
@@ -233,5 +245,7 @@ static func _spiral_points(wave: Dictionary) -> PackedVector2Array:
 static func _line_points(wave: Dictionary) -> PackedVector2Array:
 	var normal := Vector2.from_angle(wave["angle"])
 	var tangent := Vector2(-normal.y, normal.x)
-	var center: Vector2 = wave["origin"] + normal * wave["extent"]
-	return PackedVector2Array([center - tangent * 720.0, center + tangent * 720.0])
+	var extent := minf(float(wave["extent"]), ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH)
+	var center: Vector2 = wave["origin"] + normal * extent
+	var half_width := ResonatorGameplayRules.directional_front_half_width(extent)
+	return PackedVector2Array([center - tangent * half_width, center + tangent * half_width])

@@ -3,11 +3,11 @@ extends Node2D
 
 signal expired(wave)
 
-const PLAYER_MAX_RADIUS := 300.0
+const PLAYER_MAX_RADIUS := ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
 const RED_MAX_RADIUS := 425.0
 const GOLD_MAX_RADIUS := 430.0
 const GOLD_LINE_HALF_LENGTH := 700.0
-const SHARED_SPEED := 118.0
+const SHARED_SPEED := ResonanceCatalog.CIRCLE_FRONT_SPEED
 const SHARED_CREST_WIDTH := 14.0
 
 var wave_owner := "enemy"
@@ -46,7 +46,7 @@ func setup(new_owner: String, new_kind: String, origin: Vector2, config: Diction
 		else:
 			color = Color(0.44, 0.19, 1.0)
 		speed = SHARED_SPEED
-		lifetime = 2.35
+		lifetime = ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME
 		crest_spacing = 42.0
 		crest_width = SHARED_CREST_WIDTH
 		max_radius = PLAYER_MAX_RADIUS

@@ -75,7 +75,7 @@ static func _advance_rhombic_grid(groups: Array, state: Dictionary, simulation_a
 		state["grid_velocity"] = _solve_normal_system(
 			normal_gold,
 			normal_yellow,
-			Vector2(ResonanceCatalog.GAME_WAVE_SPEED, ResonanceCatalog.GAME_WAVE_SPEED)
+			Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED)
 		)
 		state["u"] = step_yellow / 3.0
 		state["v"] = step_gold / 3.0
@@ -136,7 +136,7 @@ static func _advance_penrose_grid(groups: Array, state: Dictionary, arena: Rect2
 		state["grid_velocity"] = _solve_normal_system(
 			normal_a,
 			normal_b,
-			Vector2(ResonanceCatalog.GAME_WAVE_SPEED, ResonanceCatalog.GAME_WAVE_SPEED)
+			Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED)
 		)
 		state["typical_step"] = typical_step
 		state["tile_edge"] = GG_TILE_EDGE_SCALE * typical_step

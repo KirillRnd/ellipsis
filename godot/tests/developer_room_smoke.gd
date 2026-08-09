@@ -13,6 +13,17 @@ func _run() -> void:
 	await process_frame
 	_expect(ResonanceCatalog.COLORS.size() == 7, "catalog contains seven colors")
 	_expect(ResonanceCatalog.RESONANCES.size() == 13, "catalog contains thirteen resonances")
+	_expect(is_equal_approx(ResonatorGameplayRules.METRONOME_PERIOD, 0.5875), "shared gameplay rules expose the accepted metronome period")
+	_expect(is_equal_approx(ResonatorGameplayRules.WAVE_STEP_DISTANCE, 69.325), "shared gameplay rules expose the accepted front-step distance")
+	_expect(is_equal_approx(ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, 3.25 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "resonator effect radius derives from the shared front step")
+	_expect(is_equal_approx(ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME, 3.25 * ResonatorGameplayRules.METRONOME_PERIOD), "resonator wave lifetime preserves three full cascade steps plus one quarter-step")
+	_expect(is_equal_approx(ResonatorGameplayRules.SPIRAL_DRAIN_TIME, 1.5 * ResonatorGameplayRules.METRONOME_PERIOD), "short green spiral drains its tail for exactly one and a half cascade periods")
+	_expect(is_equal_approx(ResonatorGameplayRules.SPIRAL_SHORT_LIFETIME, 4.75 * ResonatorGameplayRules.METRONOME_PERIOD), "short green spiral keeps its full travel and drain phases")
+	_expect(is_equal_approx(ResonatorGameplayRules.PRY_CONTACT_RADIUS, 0.65 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "Prying Tool effect radius derives from the shared front step")
+	var directional_triangle := ResonatorGameplayRules.directional_effect_triangle(0.0)
+	_expect(directional_triangle.size() == 3, "yellow/gold effect area is triangular")
+	_expect(is_equal_approx(directional_triangle[0].distance_to(directional_triangle[1]), directional_triangle[1].distance_to(directional_triangle[2])) and is_equal_approx(directional_triangle[1].distance_to(directional_triangle[2]), directional_triangle[2].distance_to(directional_triangle[0])), "yellow/gold effect area is an equilateral triangle")
+	_expect(is_equal_approx(ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH, 7.25 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "yellow/gold triangle depth preserves seven full cascade steps plus one quarter-step")
 	var gold_spec := ResonanceCatalog.color_spec(5)
 	_expect(gold_spec["color"] == Color("d98b32"), "Gold uses the accepted warmer orange display color")
 	_expect(gold_spec["id"] == "gold" and gold_spec["symbol"] == "G" and gold_spec["ru"] == "Золотой", "Gold color adjustment does not change its identity or terminology")
@@ -28,6 +39,31 @@ func _run() -> void:
 				_expect(ResonanceCatalog.resonance_spec(first, second).is_empty(), "non-neighbor pair %d/%d is rejected" % [first, second])
 	_expect(compatible_pairs == 13, "linear color chain produces exactly thirteen pairs")
 	_expect(geometries.has("circle") and geometries.has("spiral") and geometries.has("line"), "catalog exposes all three wave geometries")
+	var bounded_wave_runtime := ResonanceRuntime.new()
+	bounded_wave_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
+	bounded_wave_runtime.advance(ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME - 0.001, Rect2(-1000.0, -1000.0, 2000.0, 2000.0))
+	_expect(bounded_wave_runtime.waves.size() == 1 and float(bounded_wave_runtime.waves[0]["extent"]) < ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, "resonator front remains visible immediately inside its displayed effect radius")
+	bounded_wave_runtime.advance(0.002, Rect2(-1000.0, -1000.0, 2000.0, 2000.0))
+	_expect(bounded_wave_runtime.waves.is_empty(), "resonator front expires before it can travel beyond the displayed effect radius")
+	var bounded_directional_runtime := ResonanceRuntime.new()
+	bounded_directional_runtime.fire_volley([{"source_id": 1, "color_index": 4, "origin": Vector2.ZERO, "angle": 0.0}])
+	bounded_directional_runtime.advance(ResonatorGameplayRules.DIRECTIONAL_WAVE_LIFETIME - 0.001, Rect2(-1000.0, -1000.0, 2000.0, 2000.0))
+	_expect(bounded_directional_runtime.waves.size() == 1 and absf(float(bounded_directional_runtime.waves[0]["extent"]) - ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH) <= 0.2, "yellow/gold front reaches the base of its enlarged triangular zone")
+	bounded_directional_runtime.advance(0.002, Rect2(-1000.0, -1000.0, 2000.0, 2000.0))
+	_expect(bounded_directional_runtime.waves.is_empty(), "yellow/gold front expires at the base of its displayed triangular zone")
+	for bounded_color_index in range(ResonanceCatalog.COLORS.size()):
+		var geometry_runtime := ResonanceRuntime.new()
+		geometry_runtime.fire_volley([{"source_id": 1, "color_index": bounded_color_index, "origin": Vector2.ZERO, "angle": 0.37}])
+		geometry_runtime.advance(ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME - 0.001, Rect2(-1000.0, -1000.0, 2000.0, 2000.0))
+		var geometry_points := DeveloperWaveGeometry.front_points(geometry_runtime.waves[0])
+		for geometry_point in geometry_points:
+			if ResonanceCatalog.color_spec(bounded_color_index)["geometry"] == "line":
+				var normal := Vector2.from_angle(0.37)
+				var tangent := Vector2(-normal.y, normal.x)
+				var along := geometry_point.dot(normal)
+				_expect(along >= -0.01 and along <= ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH + 0.01 and absf(geometry_point.dot(tangent)) <= ResonatorGameplayRules.directional_front_half_width(along) + 0.01, "every yellow/gold front stays inside its displayed equilateral triangle")
+			else:
+				_expect(geometry_point.length() <= ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS + 0.01, "every radial resonator front stays inside its displayed effect radius")
 
 	for action in ["dev_color_previous", "dev_color_next", "dev_remove_last", "dev_clear", "dev_toggle_simulation", "dev_slower", "dev_faster"]:
 		_expect(InputMap.has_action(action), "developer action %s exists" % action)
@@ -43,6 +79,7 @@ func _run() -> void:
 	var expected_snap := ResonatorGameplayRules.snap_position(raw_snap_position, room.ARENA_RECT)
 	room._place_resonator(raw_snap_position)
 	_expect(room._resonators[0].position.is_equal_approx(expected_snap), "game-like placement uses the shared fine snap")
+	_expect(is_equal_approx(room._resonators[0].effect_radius, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS), "every Dev Room resonator displays the shared gameplay effect radius")
 	var first_gameplay_source_id: int = room._resonators[0].sequence_id
 	room._place_resonator(Vector2(520.0, 210.0))
 	room._place_resonator(Vector2(680.0, 240.0))
@@ -73,6 +110,7 @@ func _run() -> void:
 	room._cursor_position = room_pry_contact
 	room._advance_prying_input(true, 0.0)
 	_expect(room._prying_tool_visual.visible and room._prying_tool_visual.neutral_visual, "Dev Room displays the Prying Tool as a neutral gray resonator")
+	_expect(is_equal_approx(room._prying_tool_visual.effect_radius, ResonatorGameplayRules.PRY_CONTACT_RADIUS), "gray Prying Tool displays its shared gameplay contact radius")
 	_expect(room._prying_tool_visual.position.is_equal_approx(room_pry_contact), "gray Prying Tool resonator appears at the contact origin")
 	room._advance_prying_input(false, 0.0)
 	_expect(room._runtime.prying_tools.size() == 1 and not bool(room._runtime.prying_tools[0]["oriented"]), "short LMB deploys the ordinary unoriented Prying Tool")
@@ -167,9 +205,29 @@ func _run() -> void:
 	room._fire_cascade_step()
 	_expect(room._runtime.waves.size() == 2, "continuous Z/Z starts one long spiral per resonator")
 	room._fire_cascade_step()
-	_expect(room._runtime.waves.size() == 2, "continuous cascade does not stack long spirals")
+	_expect(room._runtime.waves.size() == 2, "continuous green cascade does not stack beat-shaped waves")
 	for wave in room._runtime.waves:
-		_expect(wave["spiral_mode"] == "long" and wave["persistent"], "continuous green wave is a persistent long spiral")
+		_expect(wave["spiral_mode"] == "long" and wave["persistent"], "green cascade is represented by one persistent rotating long spiral per source")
+		_expect(is_equal_approx(float(wave["spiral_chirality"]), -1.0), "direct long cascade uses the canonical mirrored Godot chirality")
+	room._clear_room()
+	room._set_gameplay_mode(true)
+	room._select_color(3)
+	room._place_resonator(room.ARENA_RECT.get_center())
+	room._advance_volley_input(true)
+	_expect(room._runtime.waves.size() == 1 and room._runtime.waves[0]["spiral_mode"] == "short", "ordinary green RMB press starts the rotating short launch")
+	room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.75, room.ARENA_RECT)
+	var pre_promotion_wave_id: int = room._runtime.waves[0]["id"]
+	var pre_promotion_points := DeveloperWaveGeometry.front_points(room._runtime.waves[0])
+	room._volley_cooldown = 0.0
+	room._advance_volley_input(true)
+	_expect(room._runtime.waves.size() == 1 and room._runtime.waves[0]["spiral_mode"] == "long" and room._runtime.waves[0]["persistent"], "held green RMB promotes the existing launch into the persistent long-spiral cascade")
+	_expect(int(room._runtime.waves[0]["id"]) == pre_promotion_wave_id and DeveloperWaveGeometry.front_points(room._runtime.waves[0]) == pre_promotion_points, "short-to-long promotion preserves id, age, chirality and exact visible geometry")
+	room._volley_cooldown = 0.0
+	room._advance_volley_input(true)
+	_expect(room._runtime.waves.size() == 1, "held green RMB lets long-spiral rotation imitate later cascade beats")
+	room._advance_volley_input(false)
+	_expect(room._runtime.waves.size() == 1 and room._runtime.waves[0]["spiral_mode"] == "long_drain" and not room._runtime.waves[0]["persistent"], "releasing green RMB starts the long spiral's tail-drain phase instead of deleting it")
+	room._set_gameplay_mode(false)
 	for preset_index in [8, 10]: # Zh/Zh and G/G
 		room._clear_room()
 		room._load_preset(preset_index)
@@ -186,14 +244,14 @@ func _run() -> void:
 	room._clear_room()
 	room._load_preset(9) # Zh/G
 	room._fire_cascade_step(0.125)
-	_expect(is_equal_approx(float(room._runtime.waves[0]["age"]), 0.125) and is_equal_approx(float(room._runtime.waves[0]["extent"]), 0.125 * ResonanceCatalog.GAME_WAVE_SPEED), "cascade waves preserve their exact sub-frame launch age")
+	_expect(is_equal_approx(float(room._runtime.waves[0]["age"]), 0.125) and is_equal_approx(float(room._runtime.waves[0]["extent"]), 0.125 * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED), "cascade waves preserve their exact sub-frame launch age")
 
 	var pry_arena := Rect2(-1000.0, -1000.0, 2000.0, 2000.0)
 	var pry_runtime := ResonanceRuntime.new()
 	pry_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
 	pry_runtime.advance(1.0, pry_arena)
 	pry_runtime.drain_events()
-	var pry_contact := Vector2.RIGHT * ResonanceCatalog.GAME_WAVE_SPEED
+	var pry_contact := Vector2.RIGHT * ResonanceCatalog.CIRCLE_FRONT_SPEED
 	_expect(pry_runtime.apply_prying_tool(pry_contact, Vector2.UP, false, pry_arena) == 1, "short LMB prying breaks exactly one nearby front")
 	_expect(not (pry_runtime.waves[0]["gaps"] as Array).is_empty(), "successful prying stores its gap in runtime wave state")
 	_expect(DeveloperWaveGeometry.visible_front_segments(pry_runtime.waves[0])[0].size() < DeveloperWaveGeometry.front_points(pry_runtime.waves[0]).size(), "renderer geometry receives a front with the pried interval removed")
@@ -212,7 +270,7 @@ func _run() -> void:
 	waiting_pry_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
 	var waiting_contact := Vector2.RIGHT * 50.0
 	_expect(waiting_pry_runtime.deploy_prying_tool(waiting_contact, Vector2.UP, false, pry_arena) == 0, "ordinary deployed Prying Tool can wait when no front is in contact")
-	waiting_pry_runtime.advance(50.0 / ResonanceCatalog.GAME_WAVE_SPEED, pry_arena)
+	waiting_pry_runtime.advance(50.0 / ResonanceCatalog.CIRCLE_FRONT_SPEED, pry_arena)
 	_expect(not (waiting_pry_runtime.waves[0]["gaps"] as Array).is_empty(), "ordinary deployed Prying Tool catches a front that arrives during its lifetime")
 
 	var long_pry_runtime := ResonanceRuntime.new()
@@ -232,21 +290,79 @@ func _run() -> void:
 	var base_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": 2.0, "spiral_chirality": 1.0}
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, TAU), "each spiral crosses a fixed point once per circle cascade period")
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 2.0, TAU * 2.0), "two green resonators produce two fixed-point crossings per cascade period")
-	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_PITCH * TAU, ResonanceCatalog.GAME_WAVE_SPEED * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "spiral turn spacing equals circle cascade spacing")
-	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_PITCH * DeveloperWaveGeometry.SPIRAL_OMEGA, ResonanceCatalog.GAME_WAVE_SPEED), "spiral head and circle fronts share one radial speed")
+	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_PITCH * TAU, ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "spiral turn spacing derives from its own radial head speed")
+	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_PITCH * DeveloperWaveGeometry.SPIRAL_OMEGA, ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED), "spiral pitch and angular speed reproduce its radial head speed")
 	var short_spiral := base_spiral.duplicate()
 	short_spiral["spiral_mode"] = "short"
 	var short_points := DeveloperWaveGeometry.front_points(short_spiral)
 	_expect(is_equal_approx(short_points[-1].length() - short_points[0].length(), DeveloperWaveGeometry.SPIRAL_PITCH * TAU * 1.5), "short spiral window remains exactly 1.5 turns")
 	_expect(short_points[0].length() > 0.0, "short spiral tail detaches from the center after erasing begins")
-	_expect(absf(short_points[-1].y) < 0.001 and short_points[-1].x > 0.0, "short spiral head stays on its fixed emission ray")
+	_expect(absf(short_points[-1].y) < 0.001 and short_points[-1].x > 0.0, "short spiral head moves on its straight emission ray")
+	var one_period := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
+	var one_beat_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": one_period * 2.0, "spiral_mode": "short", "spiral_chirality": 1.0, "spiral_stop_age": ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE}
+	var next_beat_spiral := one_beat_spiral.duplicate()
+	next_beat_spiral["age"] = one_period * 3.0
+	var one_beat_points := DeveloperWaveGeometry.front_points(one_beat_spiral)
+	var next_beat_points := DeveloperWaveGeometry.front_points(next_beat_spiral)
+	_expect(absf(one_beat_points[0].distance_to(one_beat_points[96]) - ResonanceCatalog.GAME_CASCADE_SPACING) <= 0.01, "adjacent short-spiral turns stay exactly d apart")
+	_expect(one_beat_points[120].distance_to(next_beat_points[24]) <= 0.01, "two consecutive short-spiral sections pass the same screen point exactly one T apart")
+	_expect(absf(one_beat_points[-1].distance_to(next_beat_points[-1]) - ResonanceCatalog.GAME_CASCADE_SPACING) <= 0.01, "short spiral head moves straight by exactly d during one T")
 	var long_spiral := base_spiral.duplicate()
 	long_spiral["spiral_mode"] = "long"
+	long_spiral["spiral_chirality"] = -1.0
 	var long_points := DeveloperWaveGeometry.front_points(long_spiral)
-	_expect(is_equal_approx(long_points[-1].length(), DeveloperWaveGeometry.SPIRAL_PITCH * TAU * 3.0), "long spiral stops growing at three turns")
-	var mirrored_long_spiral := long_spiral.duplicate()
-	mirrored_long_spiral["spiral_chirality"] = -1.0
-	_expect(DeveloperWaveGeometry.front_points(mirrored_long_spiral) == long_points, "long spiral rotation does not mirror with resonator direction")
+	_expect(absf(long_points[-1].length() - ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS) <= 0.01, "long spiral grows strictly to the displayed effect boundary")
+	var long_growth_a := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 2.0, "spiral_mode": "long", "spiral_chirality": -1.0}
+	var long_growth_b := long_growth_a.duplicate()
+	long_growth_b["age"] = ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 3.0
+	var long_growth_points_a := DeveloperWaveGeometry.front_points(long_growth_a)
+	var long_growth_points_b := DeveloperWaveGeometry.front_points(long_growth_b)
+	_expect(absf(long_growth_points_a[-1].distance_to(long_growth_points_b[-1]) - ResonanceCatalog.GAME_CASCADE_SPACING) <= 0.01, "long spiral head grows straight by exactly d during one T")
+	_expect(absf(long_growth_points_b[-1].y) <= 0.01 and long_growth_points_b[-1].x > 0.0, "long spiral growth head stays on its straight emission ray")
+	_expect(long_growth_points_b[1].angle() < 0.0, "long spiral uses the accepted counter-clockwise outward winding")
+	var long_boundary := long_growth_b.duplicate()
+	long_boundary["age"] = ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 3.25
+	var long_boundary_head := DeveloperWaveGeometry.front_points(long_boundary)[-1]
+	var long_rotation := long_boundary.duplicate()
+	long_rotation["age"] = ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 3.5
+	var long_rotation_head := DeveloperWaveGeometry.front_points(long_rotation)[-1]
+	var expected_long_rotation_head := long_boundary_head.rotated(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.25)
+	_expect(long_rotation_head.distance_to(expected_long_rotation_head) <= 0.02, "grown long spiral rotates clockwise at exactly one turn per T")
+	var long_release_runtime := ResonanceRuntime.new()
+	long_release_runtime.fire_volley([{"source_id": 1, "color_index": 3, "origin": Vector2.ZERO, "angle": 0.0}], true)
+	long_release_runtime.advance(DeveloperWaveGeometry.SPIRAL_GROW_TIME, pry_arena)
+	var release_boundary_points := DeveloperWaveGeometry.front_points(long_release_runtime.waves[0])
+	long_release_runtime.remove_persistent_waves()
+	_expect(DeveloperWaveGeometry.front_points(long_release_runtime.waves[0]) == release_boundary_points, "releasing a long spiral preserves its exact boundary geometry without a phase jump")
+	long_release_runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.5, pry_arena)
+	var long_drain_a := DeveloperWaveGeometry.front_points(long_release_runtime.waves[0])
+	long_release_runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.5, pry_arena)
+	var long_drain_b := DeveloperWaveGeometry.front_points(long_release_runtime.waves[0])
+	_expect(absf(angle_difference(long_drain_a[0].angle(), long_drain_b[0].angle())) <= 0.001, "released long spiral tail moves on one straight ray")
+	_expect(absf(long_drain_a[0].distance_to(long_drain_b[0]) - ResonanceCatalog.GAME_CASCADE_SPACING * 0.5) <= 0.02, "released long spiral tail advances straight at d per T")
+	_expect(absf(long_drain_b[-1].length() - ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS) <= 0.01, "released long spiral head stays on the effect boundary while the figure rotates")
+	var animated_spiral_runtime := ResonanceRuntime.new()
+	animated_spiral_runtime.fire_volley([{"source_id": 1, "color_index": 3, "origin": Vector2.ZERO, "angle": 0.0}])
+	animated_spiral_runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.75, pry_arena)
+	var appearing_spiral_points := DeveloperWaveGeometry.front_points(animated_spiral_runtime.waves[0])
+	_expect(absf(appearing_spiral_points[-1].length() - ResonanceCatalog.GAME_CASCADE_SPACING * 0.75) <= 0.01, "short green spiral appears by growing its head from the resonator")
+	animated_spiral_runtime.advance(ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE - ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.75, pry_arena)
+	var stopped_spiral_points := DeveloperWaveGeometry.front_points(animated_spiral_runtime.waves[0])
+	var stopped_spiral_head := stopped_spiral_points[-1]
+	var stopped_spiral_tail := stopped_spiral_points[0]
+	_expect(absf(stopped_spiral_head.length() - ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS) <= 0.01, "short green spiral head reaches and stops at the displayed effect boundary")
+	animated_spiral_runtime.advance(ResonatorGameplayRules.SPIRAL_DRAIN_TIME * 0.5, pry_arena)
+	var draining_spiral_points := DeveloperWaveGeometry.front_points(animated_spiral_runtime.waves[0])
+	var draining_spiral_head := draining_spiral_points[-1]
+	var draining_spiral_tail := draining_spiral_points[0]
+	_expect(absf(draining_spiral_head.length() - stopped_spiral_head.length()) <= 0.01, "short green spiral head keeps its boundary radius during tail drainage")
+	var expected_draining_head := stopped_spiral_head.rotated(-DeveloperWaveGeometry.SPIRAL_OMEGA * ResonatorGameplayRules.SPIRAL_DRAIN_TIME * 0.5)
+	_expect(draining_spiral_head.distance_to(expected_draining_head) <= 0.02, "short green spiral rotates around the boundary during its drain phase")
+	_expect(absf(angle_difference(stopped_spiral_tail.angle(), draining_spiral_tail.angle())) <= 0.001, "short green spiral tail moves on one straight ray during drainage")
+	_expect(absf(stopped_spiral_tail.distance_to(draining_spiral_tail) - ResonanceCatalog.GAME_CASCADE_SPACING * 0.75) <= 0.02, "short green spiral tail advances straight by the drained turn distance")
+	_expect(absf(draining_spiral_points[-1].length() - draining_spiral_points[0].length() - ResonanceCatalog.GAME_CASCADE_SPACING * 0.75) <= 0.02, "short green spiral drains half of its one-and-a-half-turn tail in half the drain phase")
+	animated_spiral_runtime.advance(ResonatorGameplayRules.SPIRAL_DRAIN_TIME * 0.5 + 0.001, pry_arena)
+	_expect(animated_spiral_runtime.waves.is_empty(), "short green spiral disappears only after its tail has fully drained")
 	var first_line := {"geometry": "line", "origin": Vector2.ZERO, "angle": 0.0, "extent": 0.0}
 	var next_line := first_line.duplicate()
 	next_line["extent"] = ResonanceCatalog.GAME_CASCADE_SPACING
@@ -383,22 +499,27 @@ func _run() -> void:
 	for preset_index in range(room.PRESETS.size()):
 		room._clear_room()
 		room._load_preset(preset_index)
+		var preset: Dictionary = room.PRESETS[preset_index]
+		var pair: Vector2i = preset["pair"]
+		var resonance_id := String(ResonanceCatalog.resonance_spec(pair.x, pair.y)["id"])
+		var observed_resonance := false
+		var observed_resonance_primitives := false
 		for _cascade_index in range(6):
 			if preset_index == 6: # Z/Z needs the moving short-spiral train for its accepted intersections.
 				room._fire_volley()
 			else:
 				room._fire_cascade_step()
-			room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, room.ARENA_RECT)
-		room._runtime_snapshot = room._runtime.snapshot()
-		var preset: Dictionary = room.PRESETS[preset_index]
-		var pair: Vector2i = preset["pair"]
-		var resonance_id := String(ResonanceCatalog.resonance_spec(pair.x, pair.y)["id"])
-		var preset_groups: Dictionary = room._runtime_snapshot["groups_by_type"]
-		_expect(preset_groups.has(resonance_id), "preset %d produces its accepted %s resonance geometry" % [preset_index, resonance_id])
-		var render_commands := DeveloperResonanceGeometry.build_snapshot(room._runtime_snapshot, room.ARENA_RECT)
-		_expect(render_commands.size() > (room._runtime.waves.size() * 3), "preset %d adds resonance primitives beyond its wave fronts" % preset_index)
-		for command in render_commands:
-			_expect(StringName(command.get("type", &"")) in allowed_render_commands, "preset %d geometry emits only renderer-neutral primitives" % preset_index)
+			for _sample_index in range(4):
+				room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.25, room.ARENA_RECT)
+				room._runtime_snapshot = room._runtime.snapshot()
+				var preset_groups: Dictionary = room._runtime_snapshot["groups_by_type"]
+				observed_resonance = observed_resonance or preset_groups.has(resonance_id)
+				var render_commands := DeveloperResonanceGeometry.build_snapshot(room._runtime_snapshot, room.ARENA_RECT)
+				observed_resonance_primitives = observed_resonance_primitives or render_commands.size() > (room._runtime.waves.size() * 3)
+				for command in render_commands:
+					_expect(StringName(command.get("type", &"")) in allowed_render_commands, "preset %d geometry emits only renderer-neutral primitives" % preset_index)
+		_expect(observed_resonance, "preset %d produces its accepted %s resonance geometry before fronts reach their effect-radius limit" % [preset_index, resonance_id])
+		_expect(observed_resonance_primitives, "preset %d adds resonance primitives before fronts reach their effect-radius limit" % preset_index)
 
 	room._set_gameplay_mode(true)
 	for preset_index in range(room.PRESETS.size()):
@@ -410,12 +531,15 @@ func _run() -> void:
 			var normalized_position: Vector2 = gameplay_preset["positions"][source_index]
 			var gameplay_position: Vector2 = room.ARENA_RECT.position + normalized_position * room.ARENA_RECT.size
 			room._place_resonator(gameplay_position, float(gameplay_preset["angles"][source_index]))
+		var gameplay_resonance_id := String(ResonanceCatalog.resonance_spec(gameplay_pair.x, gameplay_pair.y)["id"])
+		var observed_gameplay_resonance := false
 		for _volley_index in range(6):
 			room._fire_volley()
-			room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, room.ARENA_RECT)
-		var gameplay_resonance_id := String(ResonanceCatalog.resonance_spec(gameplay_pair.x, gameplay_pair.y)["id"])
-		var gameplay_groups: Dictionary = room._runtime.snapshot()["groups_by_type"]
-		_expect(gameplay_groups.has(gameplay_resonance_id), "gameplay placement and manual volleys preserve preset %d resonance %s" % [preset_index, gameplay_resonance_id])
+			for _sample_index in range(4):
+				room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.25, room.ARENA_RECT)
+				var gameplay_groups: Dictionary = room._runtime.snapshot()["groups_by_type"]
+				observed_gameplay_resonance = observed_gameplay_resonance or gameplay_groups.has(gameplay_resonance_id)
+		_expect(observed_gameplay_resonance, "gameplay placement and manual volleys preserve preset %d resonance %s within the effect-radius limit" % [preset_index, gameplay_resonance_id])
 
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/dev/DeveloperResonanceRenderer.gd")
 	_expect(not "ResonanceCatalog" in renderer_source and not "DeveloperWaveGeometry" in renderer_source, "passive renderer has no dependency on gameplay catalogs or wave geometry")

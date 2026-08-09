@@ -2,8 +2,10 @@ class_name ResonanceCatalog
 extends RefCounted
 
 const GAME_RESONATOR_VOLLEY_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
-const GAME_WAVE_SPEED := 118.0
-const GAME_CASCADE_SPACING := GAME_WAVE_SPEED * GAME_RESONATOR_VOLLEY_INTERVAL
+const CIRCLE_FRONT_SPEED := ResonatorGameplayRules.WAVE_STEP_DISTANCE / ResonatorGameplayRules.METRONOME_PERIOD
+const LINE_FRONT_NORMAL_SPEED := ResonatorGameplayRules.WAVE_STEP_DISTANCE / ResonatorGameplayRules.METRONOME_PERIOD
+const SPIRAL_HEAD_RADIAL_SPEED := ResonatorGameplayRules.WAVE_STEP_DISTANCE / ResonatorGameplayRules.METRONOME_PERIOD
+const GAME_CASCADE_SPACING := ResonatorGameplayRules.WAVE_STEP_DISTANCE
 
 const COLORS := [
 	{"id": "violet", "symbol": "Ф", "ru": "Фиолетовый", "en": "Violet", "geometry": "circle", "color": Color("8d4bd6")},

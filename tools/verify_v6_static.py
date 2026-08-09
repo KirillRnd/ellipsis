@@ -303,7 +303,7 @@ def verify_exact_restorations() -> None:
         "const GY_REVEAL_MANHATTAN_RADIUS := 2",
         'state["u"] = step_yellow / 3.0',
         'state["v"] = step_gold / 3.0',
-        "_solve_normal_system(normal_gold, normal_yellow, Vector2(ResonanceCatalog.GAME_WAVE_SPEED, ResonanceCatalog.GAME_WAVE_SPEED))",
+        "_solve_normal_system(normal_gold, normal_yellow, Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED))",
         "_nearest_lattice_vertex(local, u, v)",
         'state["tile_births"][tile_key] = minf',
     ):
@@ -367,22 +367,21 @@ def verify_developer_timing() -> None:
     wave = (GODOT / "scripts" / "Wave.gd").read_text(encoding="utf-8")
     catalog = (GODOT / "scripts" / "dev" / "ResonanceCatalog.gd").read_text(encoding="utf-8")
     room = (GODOT / "scripts" / "DeveloperRoom.gd").read_text(encoding="utf-8")
+    runtime = (GODOT / "scripts" / "resonance" / "ResonanceRuntime.gd").read_text(encoding="utf-8")
     renderer = (GODOT / "scripts" / "dev" / "DeveloperResonanceRenderer.gd").read_text(encoding="utf-8")
     main_interval = re.search(r"const RESONATOR_VOLLEY_INTERVAL := (.+)", main)
     dev_interval = re.search(r"const GAME_RESONATOR_VOLLEY_INTERVAL := (.+)", catalog)
     require(main_interval is not None and dev_interval is not None, "Both game and developer volley intervals must be declared")
     require(main_interval.group(1).strip() == dev_interval.group(1).strip(), "Developer x1 cascade timing must exactly match the main game")
-    main_speed = re.search(r"const SHARED_SPEED := (.+)", wave)
-    dev_speed = re.search(r"const GAME_WAVE_SPEED := (.+)", catalog)
-    require(main_speed is not None and dev_speed is not None, "Both game and developer wave speeds must be declared")
-    require(main_speed.group(1).strip() == dev_speed.group(1).strip(), "Developer wave speed must exactly match the main game")
-    require("const GAME_CASCADE_SPACING := GAME_WAVE_SPEED * GAME_RESONATOR_VOLLEY_INTERVAL" in catalog, "Cascade spacing must derive from the shared speed and period")
+    require("const SHARED_SPEED := ResonanceCatalog.CIRCLE_FRONT_SPEED" in wave, "Main circular fronts must use the catalog's circle-specific speed")
+    require("const CIRCLE_FRONT_SPEED := ResonatorGameplayRules.WAVE_STEP_DISTANCE / ResonatorGameplayRules.METRONOME_PERIOD" in catalog, "Circle speed must derive independently from the shared units")
+    require("const LINE_FRONT_NORMAL_SPEED := ResonatorGameplayRules.WAVE_STEP_DISTANCE / ResonatorGameplayRules.METRONOME_PERIOD" in catalog, "Line normal speed must derive independently from the shared units")
+    require("const SPIRAL_HEAD_RADIAL_SPEED := ResonatorGameplayRules.WAVE_STEP_DISTANCE / ResonatorGameplayRules.METRONOME_PERIOD" in catalog, "Spiral head speed must derive independently from the shared units")
+    require("const GAME_CASCADE_SPACING := ResonatorGameplayRules.WAVE_STEP_DISTANCE" in catalog, "Cascade spacing must use the canonical shared front-step distance")
     require("const CASCADE_PERIOD := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL" in room, "Developer cascade must use the shared game-rate value")
-    require("const WAVE_SPEED := ResonanceCatalog.GAME_WAVE_SPEED" in room, "Developer waves must use the shared game speed")
     require(renderer.count("ResonanceCatalog.GAME_CASCADE_SPACING") >= 3, "Straight-wave grids and K/G star spacing must use the shared cascade spacing")
     require("_fire_cascade_step(_cascade_accumulator)" in room, "Developer cascade must preserve sub-frame launch timing")
-    require('"age": initial_age' in room and '"extent": initial_age * WAVE_SPEED' in room, "New cascade waves must start at their exact sub-frame age and position")
-    require(room.index('for wave in _waves:') < room.index('if _cascade_enabled:'), "Existing waves must advance before sub-frame cascade waves are spawned")
+    require('"age": initial_age' in runtime and '"extent": _initial_front_extent(initial_age, spec["geometry"], spiral_mode)' in runtime, "New cascade waves must start at their exact type-specific sub-frame position")
     require("cascade waves preserve their exact sub-frame launch age" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover frame-rate-independent cascade spacing")
 
 
@@ -463,15 +462,30 @@ def verify_refactored_architecture() -> None:
     for contract in (
         "const GAMEPLAY_RESONATOR_LIMIT := 3",
         "const LABORATORY_RESONATOR_LIMIT := 5",
+        "const METRONOME_PERIOD := 0.5875",
+        "const WAVE_STEP_DISTANCE := 69.325",
+        "const RESONATOR_EFFECT_RADIUS := RESONATOR_EFFECT_RADIUS_STEPS * WAVE_STEP_DISTANCE",
+        "const RESONATOR_WAVE_LIFETIME := RESONATOR_EFFECT_RADIUS_STEPS * METRONOME_PERIOD",
+        "const SPIRAL_HEAD_STOP_AGE := RESONATOR_EFFECT_RADIUS_STEPS * METRONOME_PERIOD",
+        "const SPIRAL_DRAIN_TIME := SPIRAL_SHORT_VISIBLE_TURNS * METRONOME_PERIOD",
+        "const SPIRAL_SHORT_LIFETIME := SPIRAL_HEAD_STOP_AGE + SPIRAL_DRAIN_TIME",
+        "const DIRECTIONAL_EFFECT_DEPTH_STEPS := 7.25",
+        "const DIRECTIONAL_EFFECT_DEPTH := DIRECTIONAL_EFFECT_DEPTH_STEPS * WAVE_STEP_DISTANCE",
+        "const DIRECTIONAL_WAVE_LIFETIME := DIRECTIONAL_EFFECT_DEPTH_STEPS * METRONOME_PERIOD",
+        "const PRY_CONTACT_RADIUS := PRY_CONTACT_RADIUS_STEPS * WAVE_STEP_DISTANCE",
         "const SNAP_STEP := 16.0",
         "const PRY_HOLD_THRESHOLD := 0.16",
-        "const RESONATOR_VOLLEY_INTERVAL := 2.35 * 0.25",
+        "const RESONATOR_VOLLEY_INTERVAL := METRONOME_PERIOD",
     ):
         require(contract in gameplay_rules, f"Shared gameplay rules are missing: {contract}")
     require("ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL" in main, "Main game must use the shared volley interval")
     require("ResonatorGameplayRules.PRY_HOLD_THRESHOLD" in player, "Player input must use the shared prying hold threshold")
     require("ResonatorGameplayRules.PRY_SHORT_LIFETIME" in crossbar, "Main-game Prying Tool must use the shared effect parameters")
     require("ResonatorGameplayRules.PRY_SHORT_LIFETIME" in runtime, "Dev runtime Prying Tool must use the shared effect parameters")
+    require("const RADIAL_WAVE_LIFETIME := ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME" in runtime, "Radial waves must stop at their displayed effect boundary")
+    require("const DIRECTIONAL_WAVE_LIFETIME := ResonatorGameplayRules.DIRECTIONAL_WAVE_LIFETIME" in runtime, "Directional waves must use their enlarged triangle lifetime")
+    require('elif spec["geometry"] == "line":' in runtime and "lifetime = DIRECTIONAL_WAVE_LIFETIME" in runtime, "Yellow and Gold fronts must reach the base of their triangle")
+    require("const SHORT_SPIRAL_LIFETIME := ResonatorGameplayRules.SPIRAL_SHORT_LIFETIME" in runtime, "Short green spirals must retain their separate tail-drain lifetime")
     require("func deploy_prying_tool" in runtime and "var prying_tools" in runtime, "Dev runtime must own persistent deployed Prying Tool state")
     for regression in (
         "game-like mode never exceeds three resonators",
@@ -487,47 +501,60 @@ def verify_refactored_architecture() -> None:
     catalog = (GODOT / "scripts" / "dev" / "ResonanceCatalog.gd").read_text(encoding="utf-8")
     main = (GODOT / "scripts" / "Main.gd").read_text(encoding="utf-8")
     wave = (GODOT / "scripts" / "Wave.gd").read_text(encoding="utf-8")
-    require("const GAME_CASCADE_SPACING := GAME_WAVE_SPEED * GAME_RESONATOR_VOLLEY_INTERVAL" in catalog, "Shared cascade spacing must derive from the shared period and speed")
+    require("const GAME_CASCADE_SPACING := ResonatorGameplayRules.WAVE_STEP_DISTANCE" in catalog, "Shared cascade spacing must use the canonical front-step distance")
     require(re.search(r"const RESONATOR_VOLLEY_INTERVAL := (.+)", main).group(1).strip() == re.search(r"const GAME_RESONATOR_VOLLEY_INTERVAL := (.+)", catalog).group(1).strip(), "Game and Dev Room volley periods must match")
-    require(re.search(r"const SHARED_SPEED := (.+)", wave).group(1).strip() == re.search(r"const GAME_WAVE_SPEED := (.+)", catalog).group(1).strip(), "Game and Dev Room wave speeds must match")
+    require("const SHARED_SPEED := ResonanceCatalog.CIRCLE_FRONT_SPEED" in wave, "Main circular waves must use the type-specific runtime circle speed")
 
 
 def verify_spiral_modes() -> None:
-    room = (GODOT / "scripts" / "DeveloperRoom.gd").read_text(encoding="utf-8")
+    runtime = (GODOT / "scripts" / "resonance" / "ResonanceRuntime.gd").read_text(encoding="utf-8")
     geometry = (GODOT / "scripts" / "dev" / "DeveloperWaveGeometry.gd").read_text(encoding="utf-8")
     smoke = (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8")
-    require("const SPIRAL_MAX_TURNS := 3.0" in geometry, "Long spiral must stop growing at three turns")
-    require("const SPIRAL_SHORT_TURNS := 1.5" in geometry, "Short spiral must remain one and a half turns long")
+    require("const SPIRAL_MAX_TURNS := ResonatorGameplayRules.SPIRAL_LONG_MAX_TURNS" in geometry, "Long spiral must use the shared effect-radius gameplay rule")
+    require("const SPIRAL_SHORT_TURNS := ResonatorGameplayRules.SPIRAL_SHORT_VISIBLE_TURNS" in geometry, "Short spiral must use the shared one-and-a-half-turn gameplay rule")
     require("const SPIRAL_TURN_SPACING := ResonanceCatalog.GAME_CASCADE_SPACING" in geometry, "Spiral turn spacing must equal circle cascade spacing")
     require("const SPIRAL_PITCH := SPIRAL_TURN_SPACING / TAU" in geometry, "Archimedean pitch must derive from the required turn spacing")
     require("const SPIRAL_POINT_CROSSINGS_PER_SOURCE_PER_CASCADE := 1.0" in geometry, "Each spiral source must cross a fixed point once per cascade")
     require("const SPIRAL_OMEGA := TAU * SPIRAL_POINT_CROSSINGS_PER_SOURCE_PER_CASCADE / ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL" in geometry, "Spiral animation speed must derive from the shared circle cascade period")
     require("const SPIRAL_GROW_TIME := TAU * SPIRAL_MAX_TURNS / SPIRAL_OMEGA" in geometry, "Long spiral growth time must follow its synchronized angular speed")
-    require("head = minf(live_head, TAU * SPIRAL_MAX_TURNS)" in geometry, "Long spiral head must stop at 6 pi")
+    require("head = minf(live_head, TAU * SPIRAL_MAX_TURNS)" in geometry, "Long spiral head must stop exactly at the displayed effect boundary")
     require("tail = maxf(0.0, head - TAU * SPIRAL_SHORT_TURNS)" in geometry, "Short spiral must use a sliding 3 pi window")
     require("tail_at_stop + SPIRAL_OMEGA * (age - stop_age)" in geometry, "Stopped short spiral must erase its remaining tail")
-    require('var chirality := 1.0 if mode == "long" else float(wave.get("spiral_chirality", 1.0))' in geometry, "Long spiral must use the source rotation direction instead of mirrored resonator chirality")
-    require('rotation := float(wave["angle"]) - chirality * phase_head' in geometry, "Rotation must exactly compensate head parameter motion")
+    require("phase_head = head + (tail - tail_at_stop)" in geometry, "Drain rotation must switch continuously from head compensation to tail compensation")
+    require('var chirality := float(wave.get("spiral_chirality", -1.0 if mode in ["long", "long_drain"] else 1.0))' in geometry, "Direct long spirals must mirror the Y-up reference while promoted spirals retain their launch chirality")
+    require('rotation := float(wave["angle"]) - chirality * phase_head' in geometry, "Base spring rotation must compensate head parameter motion")
     require("var radius := SPIRAL_PITCH * theta" in geometry, "Short spiral radius must use absolute theta")
-    require('_spawn_wave(source, "long", true, initial_age)' in room, "Held cascade must maintain a persistent long spiral with exact sub-frame timing")
-    require("if not _has_long_spiral(source.sequence_id)" in room, "Cascade must not stack long spirals")
-    require('wave.get("spiral_mode", "") == "long"' in room, "Persistent long spiral must be tracked per resonator")
+    require('if _has_long_spiral(int(source["source_id"]))' in runtime and "continue" in runtime, "Held cascade must keep exactly one persistent long spiral per source")
+    require('if _promote_latest_short_spiral(int(source["source_id"]))' in runtime, "A held green launch must promote its visible short spiral in place")
+    require('spiral_mode = "long"' in runtime and 'persistent = true' in runtime, "The first green cascade beat must create its persistent long spiral")
+    require('wave.get("spiral_mode", "") == "long"' in runtime, "Persistent long spiral must be tracked per resonator")
+    require('wave["spiral_mode"] = "long_drain"' in runtime and 'wave["spiral_release_head"] = release_head' in runtime, "Releasing a long spiral must start its tail-drain phase")
+    require('elif mode == "long_drain":' in geometry and 'phase_head = float(wave["spiral_release_phase"]) + tail' in geometry, "Long-spiral drainage must move the tail straight while the figure rotates")
     require("short spiral window remains exactly 1.5 turns" in smoke, "Developer smoke test must cover short spiral length")
     require("short spiral tail detaches from the center" in smoke, "Developer smoke test must cover the absolute-theta tail")
-    require("short spiral head stays on its fixed emission ray" in smoke, "Developer smoke test must cover alpha = beta - head")
-    require("long spiral stops growing at three turns" in smoke, "Developer smoke test must cover long spiral growth cap")
-    require("long spiral rotation does not mirror with resonator direction" in smoke, "Developer smoke test must cover canonical long-spiral rotation direction")
+    require("two consecutive short-spiral sections pass the same screen point exactly one T apart" in smoke, "Developer smoke test must lock the fixed-point passage cadence")
+    require("adjacent short-spiral turns stay exactly d apart" in smoke, "Developer smoke test must lock the short-spiral turn spacing")
+    require("short spiral head moves straight by exactly d during one T" in smoke, "Developer smoke test must lock the straight d-per-T head motion")
+    require("short green spiral tail moves on one straight ray during drainage" in smoke, "Developer smoke test must lock straight tail motion in phase two")
+    require("short green spiral rotates around the boundary during its drain phase" in smoke, "Developer smoke test must lock phase-two rotation")
+    require("long spiral grows strictly to the displayed effect boundary" in smoke, "Developer smoke test must cover the exact long-spiral growth cap")
+    require("short-to-long promotion preserves id, age, chirality and exact visible geometry" in smoke, "Developer smoke test must cover the invisible short-to-long transition")
+    require("releasing green RMB starts the long spiral's tail-drain phase instead of deleting it" in smoke, "Developer smoke test must cover long-spiral release")
+    require("released long spiral tail moves on one straight ray" in smoke, "Developer smoke test must cover straight long-spiral tail motion")
+    require("released long spiral tail advances straight at d per T" in smoke, "Developer smoke test must cover long-spiral tail speed")
+    require("long spiral uses the accepted counter-clockwise outward winding" in smoke, "Developer smoke test must lock the long-spiral winding direction")
+    require("grown long spiral rotates clockwise at exactly one turn per T" in smoke, "Developer smoke test must lock the long-spiral rotation direction and rate")
     require("each spiral crosses a fixed point once per circle cascade period" in smoke, "Developer smoke test must cover per-source spiral-to-circle frequency synchronization")
     require("two green resonators produce two fixed-point crossings per cascade period" in smoke, "Developer smoke test must cover the requested two crossings for a resonator pair")
-    require("spiral turn spacing equals circle cascade spacing" in smoke, "Developer smoke test must cover spatial spiral-to-circle synchronization")
-    require("spiral head and circle fronts share one radial speed" in smoke, "Developer smoke test must cover radial speed synchronization")
-    require("continuous cascade does not stack long spirals" in smoke, "Developer smoke test must cover held spiral persistence")
+    require("spiral turn spacing derives from its own radial head speed" in smoke, "Developer smoke test must cover type-specific spiral spacing")
+    require("spiral pitch and angular speed reproduce its radial head speed" in smoke, "Developer smoke test must cover type-specific spiral radial motion")
+    require("held green RMB lets long-spiral rotation imitate later cascade beats" in smoke, "Developer smoke test must cover the special held green cascade protocol")
     require("each straight resonator emits one line per cascade step" in smoke, "Developer smoke test must cover both straight resonator colors")
     require("straight cascade fronts use the shared circle spacing" in smoke, "Developer smoke test must cover straight-wave cascade spacing")
 
 
 def main() -> int:
-    checks = (verify_catalog, verify_bundle, verify_project, verify_developer_presets, verify_refactored_architecture)
+    checks = (verify_catalog, verify_bundle, verify_project, verify_developer_presets, verify_refactored_architecture, verify_spiral_modes)
     try:
         for check in checks:
             check()

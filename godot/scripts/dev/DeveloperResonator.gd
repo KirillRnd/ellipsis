@@ -7,6 +7,7 @@ var color_index := 0
 var sequence_id := 0
 var front_angle := 0.0
 var pulse := 0.0
+var effect_radius := 0.0
 var neutral_visual := false
 var show_orientation := false
 
@@ -17,12 +18,14 @@ func configure(new_color_index: int, new_sequence_id: int, new_front_angle: floa
 	color_index = new_color_index
 	sequence_id = new_sequence_id
 	front_angle = new_front_angle
+	effect_radius = ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
 	queue_redraw()
 
 
 func configure_neutral(new_front_angle: float = 0.0, oriented: bool = false) -> void:
 	neutral_visual = true
 	front_angle = new_front_angle
+	effect_radius = ResonatorGameplayRules.PRY_CONTACT_RADIUS
 	show_orientation = oriented
 	queue_redraw()
 
@@ -39,6 +42,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var spec := {} if neutral_visual else ResonanceCatalog.color_spec(color_index)
 	var color: Color = NEUTRAL_COLOR if neutral_visual else spec["color"]
+	_draw_effect_reach(color)
 	var radius := 19.0 + pulse * 5.0
 	draw_circle(Vector2.ZERO, radius + 7.0, Color(color, 0.10))
 	draw_circle(Vector2.ZERO, radius, Color(0.018, 0.022, 0.030, 0.98))
@@ -49,3 +53,20 @@ func _draw() -> void:
 	if show_orientation or (not neutral_visual and spec["geometry"] == "line"):
 		var tangent := Vector2.from_angle(front_angle + PI * 0.5)
 		draw_line(-tangent * 28.0, tangent * 28.0, Color(color, 0.72), 2.0, true)
+
+
+func _draw_effect_reach(color: Color) -> void:
+	if effect_radius <= 0.0:
+		return
+	if neutral_visual:
+		draw_circle(Vector2.ZERO, effect_radius, Color(0.55, 0.56, 0.58, 0.055))
+		draw_arc(Vector2.ZERO, effect_radius, 0.0, TAU, 64, Color(0.66, 0.67, 0.69, 0.46), 2.0, true)
+		return
+	if ResonanceCatalog.color_spec(color_index)["geometry"] == "line":
+		var triangle := ResonatorGameplayRules.directional_effect_triangle(front_angle)
+		draw_colored_polygon(triangle, Color(color, 0.035))
+		var outline := PackedVector2Array([triangle[0], triangle[1], triangle[2], triangle[0]])
+		draw_polyline(outline, Color(color.lightened(0.22), 0.24), 2.0, true)
+		return
+	draw_circle(Vector2.ZERO, effect_radius, Color(color, 0.035))
+	draw_arc(Vector2.ZERO, effect_radius, 0.0, TAU, 192, Color(color.lightened(0.22), 0.24), 2.0, true)
