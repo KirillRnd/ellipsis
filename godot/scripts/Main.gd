@@ -25,8 +25,8 @@ const TUTORIAL_CATALOG := preload("res://scripts/TutorialCatalog.gd")
 const ABILITY_HUD_SCRIPT := preload("res://scripts/AbilityHud.gd")
 const PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
 const DEFAULT_RESONATOR_PLACE_RANGE := 190.0
-const RESONATOR_PLACE_COOLDOWN := 0.55
-const RESONATOR_VOLLEY_INTERVAL := 2.35 * 0.25
+const RESONATOR_PLACE_COOLDOWN := ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
+const RESONATOR_VOLLEY_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const MAX_ACTIVE_RESONATORS := 2
 const MUSIC_DIALOGUE := &"dialogue"
 const MUSIC_ROOMS := &"rooms"
@@ -633,7 +633,7 @@ func _get_pointer_world_position() -> Vector2:
 
 func _place_resonator(target: Vector2) -> bool:
 	_remove_invalid_resonators()
-	if _resonators.size() >= _resonator_limit:
+	if ResonatorGameplayRules.replacement_required(_resonators.size(), _resonator_limit):
 		var oldest_resonator: Resonator = _resonators.pop_front()
 		if is_instance_valid(oldest_resonator):
 			oldest_resonator.visible = false

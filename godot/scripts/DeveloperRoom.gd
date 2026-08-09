@@ -1,9 +1,9 @@
 extends Control
 
 const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
-const MAX_RESONATORS := 5
+const MAX_RESONATORS := ResonatorGameplayRules.LABORATORY_RESONATOR_LIMIT
 const CASCADE_PERIOD := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
-const PRY_HOLD_THRESHOLD := 0.16
+const PRY_HOLD_THRESHOLD := ResonatorGameplayRules.PRY_HOLD_THRESHOLD
 const ARENA_RECT := Rect2(252.0, 72.0, 996.0, 616.0)
 const SPEEDS := [0.25, 0.5, 1.0, 2.0]
 const PRESETS := [
@@ -26,6 +26,7 @@ var _settings
 var _language := "ru"
 var _selected_color := 0
 var _next_source_id := 1
+var _gameplay_mode := true
 var _resonators: Array[DeveloperResonator] = []
 var _runtime := ResonanceRuntime.new()
 var _runtime_snapshot := {}
@@ -39,6 +40,13 @@ var _cascade_accumulator := 0.0
 var _volley_was_down := false
 var _volley_active := false
 var _volley_cooldown := 0.0
+var _place_was_down := false
+var _place_aim_active := false
+var _place_hold_time := 0.0
+var _place_cooldown := 0.0
+var _place_origin := Vector2.ZERO
+var _placement_angle := 0.0
+var _last_line_angle := 0.0
 var _pry_was_down := false
 var _pry_hold_time := 0.0
 var _pry_origin := Vector2.ZERO
@@ -57,7 +65,11 @@ var _help_label: Label
 var _pause_button: Button
 var _speed_button: Button
 var _cascade_button: Button
+var _mode_button: Button
 var _preset_menu: MenuButton
+var _ability_hud: AbilityHud
+var _gameplay_diag_label: Label
+var _prying_tool_visual: DeveloperResonator
 var _color_buttons: Array[Button] = []
 
 
@@ -67,11 +79,13 @@ func _ready() -> void:
 		_settings.set_menu_button_visible(false)
 		_language = _settings.current_language
 		_settings.language_changed.connect(_on_language_changed)
+	_build_prying_tool_visual()
 	_build_ui()
 	_runtime.rebuild_snapshot(ARENA_RECT)
 	_runtime_snapshot = _runtime.snapshot()
 	_rebuild_render_model()
 	_refresh_text()
+	_update_gameplay_hud()
 	queue_redraw()
 
 
@@ -80,6 +94,8 @@ func _process(delta: float) -> void:
 	var scaled_delta: float = delta * float(SPEEDS[_speed_index])
 	if not _simulation_paused:
 		_volley_cooldown = maxf(0.0, _volley_cooldown - scaled_delta)
+		_place_cooldown = maxf(0.0, _place_cooldown - scaled_delta)
+		_advance_place_input(Input.is_action_pressed("place_resonator"), delta)
 		_advance_volley_input(Input.is_action_pressed("resonator_volley"))
 		if _cascade_enabled:
 			_cascade_accumulator += scaled_delta
@@ -88,6 +104,7 @@ func _process(delta: float) -> void:
 				_fire_cascade_step(_cascade_accumulator)
 		_runtime.advance(scaled_delta, ARENA_RECT)
 	else:
+		_cancel_place_input()
 		_advance_volley_input(false)
 	_advance_prying_input(Input.is_action_pressed("crossbar"), delta)
 	_runtime_snapshot = _runtime.snapshot()
@@ -95,6 +112,7 @@ func _process(delta: float) -> void:
 	_effect_commands = _effects.drain_commands()
 	_rebuild_render_model()
 	_update_stats()
+	_update_gameplay_hud()
 	queue_redraw()
 
 
@@ -107,9 +125,6 @@ func _input(event: InputEvent) -> void:
 		_cursor_position = _clamp_to_arena(event.position)
 		if ARENA_RECT.has_point(event.position):
 			_place_resonator(_cursor_position)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("place_resonator"):
-		_place_resonator(_cursor_position)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("dev_color_previous"):
 		_select_color(wrapi(_selected_color - 1, 0, ResonanceCatalog.COLORS.size()))
@@ -151,9 +166,10 @@ func _draw() -> void:
 
 
 func _draw_grid() -> void:
-	for x in range(int(ARENA_RECT.position.x) + 32, int(ARENA_RECT.end.x), 32):
+	var step := int(ResonatorGameplayRules.SNAP_STEP) if _gameplay_mode else 32
+	for x in range(int(ARENA_RECT.position.x) + step, int(ARENA_RECT.end.x), step):
 		draw_line(Vector2(x, ARENA_RECT.position.y), Vector2(x, ARENA_RECT.end.y), Color(0.30, 0.36, 0.44, 0.08), 1.0)
-	for y in range(int(ARENA_RECT.position.y) + 32, int(ARENA_RECT.end.y), 32):
+	for y in range(int(ARENA_RECT.position.y) + step, int(ARENA_RECT.end.y), step):
 		draw_line(Vector2(ARENA_RECT.position.x, y), Vector2(ARENA_RECT.end.x, y), Color(0.30, 0.36, 0.44, 0.08), 1.0)
 
 
@@ -163,20 +179,86 @@ func _rebuild_render_model() -> void:
 
 func _draw_cursor() -> void:
 	var color: Color = ResonanceCatalog.color_spec(_selected_color)["color"]
-	draw_circle(_cursor_position, 14.0, Color(color, 0.08))
-	draw_arc(_cursor_position, 14.0, 0.0, TAU, 32, Color(color, 0.88), 2.0, true)
-	draw_line(_cursor_position - Vector2(20, 0), _cursor_position + Vector2(20, 0), Color(color, 0.62), 1.0)
-	draw_line(_cursor_position - Vector2(0, 20), _cursor_position + Vector2(0, 20), Color(color, 0.62), 1.0)
+	var preview_position := _placement_preview_position()
+	if _gameplay_mode:
+		draw_circle(preview_position, 22.0, Color(color, 0.08))
+		draw_arc(preview_position, 22.0, 0.0, TAU, 32, Color(color, 0.42), 1.0, true)
+	if not _gameplay_mode or _is_directional_color(_selected_color):
+		draw_circle(_cursor_position, 14.0, Color(color, 0.08))
+		draw_arc(_cursor_position, 14.0, 0.0, TAU, 32, Color(color, 0.88), 2.0, true)
+		draw_line(_cursor_position - Vector2(20, 0), _cursor_position + Vector2(20, 0), Color(color, 0.62), 1.0)
+		draw_line(_cursor_position - Vector2(0, 20), _cursor_position + Vector2(0, 20), Color(color, 0.62), 1.0)
 	if _pry_was_down:
 		var oriented := _pry_hold_time >= PRY_HOLD_THRESHOLD
 		var pry_color := Color(0.84, 0.86, 0.88, 0.90)
 		draw_circle(_pry_origin, ResonanceRuntime.PRY_CONTACT_RADIUS, Color(pry_color, 0.06), false, 2.0)
 		if oriented:
 			draw_line(_pry_origin, _pry_origin + _pry_direction * 84.0, pry_color, 3.0, true)
+	if _gameplay_mode and _is_directional_color(_selected_color):
+		var origin := _place_origin if _place_aim_active else preview_position
+		var normal := Vector2.from_angle(_line_preview_angle())
+		var tangent := Vector2(-normal.y, normal.x)
+		draw_line(origin - tangent * 54.0, origin + tangent * 54.0, Color(color, 0.88), 3.0, true)
+		draw_line(origin, origin + normal * 42.0, Color.WHITE, 2.0, true)
+
+
+func _advance_place_input(place_down: bool, delta: float) -> void:
+	if place_down and not _place_was_down:
+		_place_hold_time = 0.0
+		if _gameplay_mode and _place_cooldown > 0.0:
+			_place_aim_active = false
+		elif _gameplay_mode and _is_directional_color(_selected_color):
+			_place_aim_active = true
+			_place_origin = _placement_preview_position()
+			_placement_angle = _idle_line_angle()
+		elif _place_resonator(_cursor_position) and _gameplay_mode:
+			_place_cooldown = ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
+	elif place_down and _place_aim_active:
+		_place_hold_time += delta
+		_update_placement_angle_from_cursor()
+	elif _place_was_down and _place_aim_active:
+		_update_placement_angle_from_cursor()
+		if _place_resonator(_place_origin, _placement_angle):
+			_last_line_angle = _placement_angle
+			_place_cooldown = ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
+		_place_aim_active = false
+	_place_was_down = place_down
+
+
+func _update_placement_angle_from_cursor() -> void:
+	var aim := _cursor_position - _place_origin
+	if aim.length() >= ResonatorGameplayRules.LINE_AIM_MIN_DISTANCE:
+		_placement_angle = aim.angle()
+
+
+func _idle_line_angle() -> float:
+	var radial_aim := _cursor_position - ARENA_RECT.get_center()
+	if radial_aim.length() >= ResonatorGameplayRules.LINE_AIM_MIN_DISTANCE:
+		return radial_aim.angle()
+	return _last_line_angle
+
+
+func _line_preview_angle() -> float:
+	return _placement_angle if _place_aim_active else _idle_line_angle()
+
+
+func _cancel_place_input() -> void:
+	_place_was_down = false
+	_place_aim_active = false
+	_place_hold_time = 0.0
+
+
+func _placement_preview_position() -> Vector2:
+	return ResonatorGameplayRules.snap_position(_cursor_position, ARENA_RECT) if _gameplay_mode else _cursor_position
+
+
+func _is_directional_color(color_index: int) -> bool:
+	return String(ResonanceCatalog.color_spec(color_index)["geometry"]) == "line"
 
 
 func _advance_prying_input(pry_down: bool, delta: float) -> void:
 	if pry_down and not _pry_was_down:
+		_runtime.clear_prying_tools()
 		_pry_origin = _cursor_position
 		_pry_direction = Vector2.UP
 		_pry_hold_time = 0.0
@@ -186,28 +268,79 @@ func _advance_prying_input(pry_down: bool, delta: float) -> void:
 		if aim.length_squared() > 1.0:
 			_pry_direction = aim.normalized()
 	elif _pry_was_down:
-		_runtime.apply_prying_tool(
+		_runtime.deploy_prying_tool(
 			_pry_origin,
 			_pry_direction,
 			_pry_hold_time >= PRY_HOLD_THRESHOLD,
 			ARENA_RECT
 		)
 	_pry_was_down = pry_down
+	_sync_prying_tool_visual()
 
 
-func _place_resonator(position: Vector2) -> void:
-	if not ARENA_RECT.grow(-32.0).has_point(position):
+func _build_prying_tool_visual() -> void:
+	_prying_tool_visual = DeveloperResonator.new()
+	_prying_tool_visual.name = "DeveloperPryingToolVisual"
+	_prying_tool_visual.configure_neutral()
+	_prying_tool_visual.visible = false
+	add_child(_prying_tool_visual)
+
+
+func _sync_prying_tool_visual() -> void:
+	if not is_instance_valid(_prying_tool_visual):
 		return
+	if _pry_was_down:
+		_prying_tool_visual.visible = true
+		_prying_tool_visual.position = _pry_origin
+		_prying_tool_visual.configure_neutral(
+			_pry_direction.angle(),
+			_pry_hold_time >= PRY_HOLD_THRESHOLD
+		)
+		return
+	if _runtime.prying_tools.is_empty():
+		_prying_tool_visual.visible = false
+		return
+	var tool: Dictionary = _runtime.prying_tools[-1]
+	_prying_tool_visual.visible = true
+	_prying_tool_visual.position = Vector2(tool["contact"])
+	_prying_tool_visual.configure_neutral(
+		Vector2(tool["direction"]).angle(),
+		bool(tool["oriented"])
+	)
+
+
+func _place_resonator(pointer_position: Vector2, angle_override: float = INF) -> bool:
+	var fallback_angle := (pointer_position - ARENA_RECT.get_center()).angle()
+	if pointer_position.distance_to(ARENA_RECT.get_center()) < 24.0:
+		fallback_angle = float(_next_source_id) * 0.91
+	var front_angle := angle_override if not is_inf(angle_override) else fallback_angle
+	if _gameplay_mode and _is_directional_color(_selected_color) and is_inf(angle_override):
+		front_angle = _last_line_angle
+	var request := ResonatorGameplayRules.placement_request(
+		_selected_color,
+		pointer_position,
+		front_angle,
+		ARENA_RECT,
+		_gameplay_mode
+	)
+	var position := Vector2(request["position"])
+	if not ARENA_RECT.grow(-ResonatorGameplayRules.PLACEMENT_MARGIN).has_point(position):
+		return false
 	_selected_preset = -1
-	if _resonators.size() >= MAX_RESONATORS:
+	if ResonatorGameplayRules.replacement_required(_resonators.size(), _resonator_limit()):
 		var oldest: DeveloperResonator = _resonators.pop_front()
-		_remove_waves_for_source(oldest.sequence_id)
+		# Gameplay FIFO removes the placed source, not fronts it already emitted.
+		# Laboratory source removal keeps its explicit cleanup semantics.
+		if not _gameplay_mode:
+			_remove_waves_for_source(oldest.sequence_id)
 		oldest.queue_free()
-	var angle := (position - ARENA_RECT.get_center()).angle()
-	if position.distance_to(ARENA_RECT.get_center()) < 24.0:
-		angle = float(_next_source_id) * 0.91
-	_spawn_resonator(_selected_color, position, angle)
+	_spawn_resonator(_selected_color, position, float(request["front_angle"]))
 	_refresh_preset_menu()
+	return true
+
+
+func _resonator_limit() -> int:
+	return ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT if _gameplay_mode else ResonatorGameplayRules.LABORATORY_RESONATOR_LIMIT
 
 
 func _spawn_resonator(color_index: int, position: Vector2, angle: float) -> void:
@@ -224,6 +357,9 @@ func _spawn_resonator(color_index: int, position: Vector2, angle: float) -> void
 func _load_preset(index: int) -> void:
 	if index < 0 or index >= PRESETS.size():
 		return
+	if _gameplay_mode:
+		_gameplay_mode = false
+		_apply_mode_visibility()
 	_clear_room()
 	_selected_preset = index
 	var preset: Dictionary = PRESETS[index]
@@ -303,13 +439,20 @@ func _clear_room() -> void:
 	for source in _resonators:
 		source.queue_free()
 	_resonators.clear()
+	_next_source_id = 1
 	_runtime.clear()
 	_runtime_snapshot = _runtime.snapshot()
+	_rebuild_render_model()
 	_effects.clear()
 	_effect_commands.clear()
 	_volley_active = false
 	_volley_was_down = false
 	_volley_cooldown = 0.0
+	_place_cooldown = 0.0
+	_cancel_place_input()
+	_pry_was_down = false
+	_pry_hold_time = 0.0
+	_sync_prying_tool_visual()
 	_update_stats()
 
 
@@ -332,6 +475,34 @@ func _toggle_cascade() -> void:
 	if not _cascade_enabled:
 		_runtime.remove_persistent_waves()
 	_refresh_text()
+
+
+func _toggle_mode() -> void:
+	_set_gameplay_mode(not _gameplay_mode)
+
+
+func _set_gameplay_mode(enabled: bool) -> void:
+	if _gameplay_mode == enabled:
+		_apply_mode_visibility()
+		_refresh_text()
+		return
+	_gameplay_mode = enabled
+	_cascade_enabled = false
+	_cascade_accumulator = 0.0
+	_clear_room()
+	_apply_mode_visibility()
+	_refresh_text()
+	_update_gameplay_hud()
+	queue_redraw()
+
+
+func _apply_mode_visibility() -> void:
+	if is_instance_valid(_preset_menu):
+		_preset_menu.visible = not _gameplay_mode
+	if is_instance_valid(_cascade_button):
+		_cascade_button.visible = not _gameplay_mode
+	if is_instance_valid(_ability_hud):
+		_ability_hud.visible = _gameplay_mode
 
 
 func _change_speed(direction: int) -> void:
@@ -406,16 +577,25 @@ func _build_ui() -> void:
 	back.text = "←"
 	side.add_child(back)
 
+	_mode_button = _button(Vector2(260, 18), Vector2(186, 42), _toggle_mode)
+	_mode_button.name = "DeveloperModeButton"
+	add_child(_mode_button)
 	_preset_menu = MenuButton.new()
 	_preset_menu.name = "ResonancePresetMenu"
-	_preset_menu.position = Vector2(260, 18)
+	_preset_menu.position = Vector2(454, 18)
 	_preset_menu.size = Vector2(190, 42)
 	_preset_menu.add_theme_font_size_override("font_size", 14)
 	_preset_menu.get_popup().id_pressed.connect(_load_preset)
 	add_child(_preset_menu)
-	_help_label = _label(Vector2(458, 18), Vector2(772, 42), 14)
+	_help_label = _label(Vector2(652, 18), Vector2(578, 42), 13)
 	_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_help_label)
+	_gameplay_diag_label = _label(Vector2(260, 66), Vector2(600, 28), 13)
+	_gameplay_diag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_gameplay_diag_label)
+	_ability_hud = AbilityHud.new()
+	add_child(_ability_hud)
+	_apply_mode_visibility()
 	_select_color(0)
 
 
@@ -451,12 +631,21 @@ func _refresh_text() -> void:
 	_pause_button.text = "ПУСК" if _simulation_paused and russian else "RUN" if _simulation_paused else "ПАУЗА" if russian else "PAUSE"
 	_speed_button.text = "×%.2f" % float(SPEEDS[_speed_index])
 	_cascade_button.text = ("КАСКАД: ВКЛ" if _cascade_enabled else "КАСКАД: ВЫКЛ") if russian else ("CASCADE: ON" if _cascade_enabled else "CASCADE: OFF")
+	_mode_button.text = ("РЕЖИМ: ИГРА" if russian else "MODE: GAMEPLAY") if _gameplay_mode else ("РЕЖИМ: ЛАБ" if russian else "MODE: LAB")
 	_refresh_preset_menu()
-	_help_label.text = (
-		"E — поставить · ПКМ/удержание — залп · ЛКМ/удержание — Ковырялка · Q/F — цвет · X — удалить · C — очистить · T — пауза · −/+ — скорость"
-		if russian
-		else "E — place · RMB/hold — volley · LMB tap/hold — Prying Tool · Q/F — color · X — remove · C — clear · T — pause · −/+ — speed"
-	)
+	if _gameplay_mode:
+		_help_label.text = (
+			"E/удержание — поставить/направить · ПКМ — залп · ЛКМ — Ковырялка · Q/F — цвет"
+			if russian
+			else "E/hold — place/aim · RMB — volley · LMB — Prying Tool · Q/F — color"
+		)
+	else:
+		_help_label.text = (
+			"E — поставить · ПКМ/удержание — залп · Q/F — цвет · X — удалить · C — очистить · T — пауза"
+			if russian
+			else "E — place · RMB/hold — volley · Q/F — color · X — remove · C — clear · T — pause"
+		)
+	_apply_mode_visibility()
 	_update_stats()
 
 
@@ -486,7 +675,7 @@ func _update_stats() -> void:
 	_last_resonance_count = int(_runtime_snapshot.get("resonance_count", 0))
 	_last_pair_types = _runtime_snapshot.get("active_types", {}) as Dictionary
 	_last_geometry_usec = int(_runtime_snapshot.get("geometry_usec", 0))
-	_count_label.text = ("РЕЗОНАТОРЫ %d/%d" if _language == "ru" else "RESONATORS %d/%d") % [_resonators.size(), MAX_RESONATORS]
+	_count_label.text = ("РЕЗОНАТОРЫ %d/%d" if _language == "ru" else "RESONATORS %d/%d") % [_resonators.size(), _resonator_limit()]
 	var active_types: Array[String] = []
 	for resonance_id in _last_pair_types:
 		active_types.append(str(resonance_id).to_upper())
@@ -496,6 +685,49 @@ func _update_stats() -> void:
 		("Волны %d · Узлы %d · Разрывы %d\n%s · %.2f ms" if _language == "ru" else "Waves %d · Nodes %d · Breaks %d\n%s · %.2f ms")
 		% [int((_runtime_snapshot.get("waves", []) as Array).size()), _last_resonance_count, _effects.broken_front_count, type_text, float(_last_geometry_usec) / 1000.0]
 	)
+
+
+func _update_gameplay_hud() -> void:
+	if not is_instance_valid(_ability_hud):
+		return
+	_ability_hud.visible = _gameplay_mode
+	if not _gameplay_mode:
+		if is_instance_valid(_gameplay_diag_label):
+			_gameplay_diag_label.visible = false
+		return
+	var volley_readiness := 1.0 - _volley_cooldown / CASCADE_PERIOD
+	var pry_readiness := 1.0 if not _pry_was_down else clampf(_pry_hold_time / PRY_HOLD_THRESHOLD, 0.0, 1.0)
+	var place_readiness := 1.0 - _place_cooldown / ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
+	if _place_aim_active:
+		place_readiness = clampf(_place_hold_time / ResonatorGameplayRules.PLACE_HOLD_THRESHOLD, 0.0, 1.0)
+	_ability_hud.set_language(_language)
+	_ability_hud.set_state(
+		pry_readiness,
+		true,
+		clampf(volley_readiness, 0.0, 1.0),
+		not _resonators.is_empty(),
+		place_readiness,
+		true,
+		_resonators.size(),
+		_resonator_limit()
+	)
+	var queue_entries: Array[Dictionary] = []
+	for source in _resonators:
+		var spec := ResonanceCatalog.color_spec(source.color_index)
+		queue_entries.append({
+			"source_id": source.sequence_id,
+			"color": spec["color"],
+			"symbol": spec["symbol"],
+		})
+	var replacement_id := _resonators[0].sequence_id if ResonatorGameplayRules.replacement_required(_resonators.size(), _resonator_limit()) else -1
+	_ability_hud.set_resonator_queue(queue_entries, _resonator_limit(), replacement_id)
+	if is_instance_valid(_gameplay_diag_label):
+		_gameplay_diag_label.visible = true
+		var snapped := _placement_preview_position()
+		_gameplay_diag_label.text = (
+			"SNAP %.0f,%.0f → %.0f,%.0f · DIR %.1f° · FIFO %s"
+			% [_cursor_position.x, _cursor_position.y, snapped.x, snapped.y, rad_to_deg(_line_preview_angle()), str(replacement_id if replacement_id >= 0 else "—")]
+		)
 
 
 func _clamp_to_arena(point: Vector2) -> Vector2:

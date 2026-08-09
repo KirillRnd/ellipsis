@@ -396,6 +396,11 @@ def verify_refactored_architecture() -> None:
     effects = (GODOT / "scripts" / "dev" / "DeveloperResonanceEffects.gd").read_text(encoding="utf-8")
     room = (GODOT / "scripts" / "DeveloperRoom.gd").read_text(encoding="utf-8")
     smoke = (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8")
+    gameplay_rules = (GODOT / "scripts" / "resonance" / "ResonatorGameplayRules.gd").read_text(encoding="utf-8")
+    ability_hud = (GODOT / "scripts" / "AbilityHud.gd").read_text(encoding="utf-8")
+    player = (GODOT / "scripts" / "PlayerController.gd").read_text(encoding="utf-8")
+    crossbar = (GODOT / "scripts" / "SteelCrossbarDriven.gd").read_text(encoding="utf-8")
+    main = (GODOT / "scripts" / "Main.gd").read_text(encoding="utf-8")
 
     for label, source in (
         ("DeveloperResonanceRenderer.gd", renderer),
@@ -406,6 +411,8 @@ def verify_refactored_architecture() -> None:
         ("ResonanceRenderModel.gd", render_model),
         ("DeveloperResonanceEffects.gd", effects),
         ("DeveloperRoom.gd", room),
+        ("ResonatorGameplayRules.gd", gameplay_rules),
+        ("AbilityHud.gd", ability_hud),
     ):
         require_balanced_delimiters(source, label)
 
@@ -449,6 +456,33 @@ def verify_refactored_architecture() -> None:
     ):
         require(regression in smoke, f"Developer smoke test is missing architecture regression: {regression}")
     require("for preset_index in range(room.PRESETS.size())" in smoke, "Developer smoke must build geometry for all thirteen presets")
+
+    # Game-like Dev Room controls must reuse the real HUD and one shared rules source.
+    require("AbilityHud.new()" in room, "Game-like Dev Room must instantiate the real game AbilityHud")
+    require("set_resonator_queue" in ability_hud and "ResonatorQueueStrip.new()" in ability_hud, "AbilityHud must expose the optional FIFO queue")
+    for contract in (
+        "const GAMEPLAY_RESONATOR_LIMIT := 3",
+        "const LABORATORY_RESONATOR_LIMIT := 5",
+        "const SNAP_STEP := 16.0",
+        "const PRY_HOLD_THRESHOLD := 0.16",
+        "const RESONATOR_VOLLEY_INTERVAL := 2.35 * 0.25",
+    ):
+        require(contract in gameplay_rules, f"Shared gameplay rules are missing: {contract}")
+    require("ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL" in main, "Main game must use the shared volley interval")
+    require("ResonatorGameplayRules.PRY_HOLD_THRESHOLD" in player, "Player input must use the shared prying hold threshold")
+    require("ResonatorGameplayRules.PRY_SHORT_LIFETIME" in crossbar, "Main-game Prying Tool must use the shared effect parameters")
+    require("ResonatorGameplayRules.PRY_SHORT_LIFETIME" in runtime, "Dev runtime Prying Tool must use the shared effect parameters")
+    require("func deploy_prying_tool" in runtime and "var prying_tools" in runtime, "Dev runtime must own persistent deployed Prying Tool state")
+    for regression in (
+        "game-like mode never exceeds three resonators",
+        "fourth game-like placement replaces the oldest FIFO entry",
+        "game-like placement uses the shared fine snap",
+        "held E commits the chosen yellow/gold propagation direction",
+        "game-like Dev Room reuses the real game AbilityHud",
+        "ordinary deployed Prying Tool catches a front that arrives during its lifetime",
+        "held LMB Prying Tool can catch up to three coincident fronts during its lifetime",
+    ):
+        require(regression in smoke, f"Developer smoke is missing game-like mode regression: {regression}")
 
     catalog = (GODOT / "scripts" / "dev" / "ResonanceCatalog.gd").read_text(encoding="utf-8")
     main = (GODOT / "scripts" / "Main.gd").read_text(encoding="utf-8")

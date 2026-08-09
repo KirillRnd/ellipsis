@@ -1,7 +1,7 @@
 class_name ResonanceCatalog
 extends RefCounted
 
-const GAME_RESONATOR_VOLLEY_INTERVAL := 2.35 * 0.25
+const GAME_RESONATOR_VOLLEY_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const GAME_WAVE_SPEED := 118.0
 const GAME_CASCADE_SPACING := GAME_WAVE_SPEED * GAME_RESONATOR_VOLLEY_INTERVAL
 
@@ -11,7 +11,7 @@ const COLORS := [
 	{"id": "cyan", "symbol": "Г", "ru": "Голубой", "en": "Cyan", "geometry": "circle", "color": Color("37a9d6")},
 	{"id": "green", "symbol": "З", "ru": "Зелёный", "en": "Green", "geometry": "spiral", "color": Color("2f9054")},
 	{"id": "yellow", "symbol": "Ж", "ru": "Жёлтый", "en": "Yellow", "geometry": "line", "color": Color("e0cf42")},
-	{"id": "gold", "symbol": "G", "ru": "Золотой", "en": "Gold", "geometry": "line", "color": Color("c6a34a")},
+	{"id": "gold", "symbol": "G", "ru": "Золотой", "en": "Gold", "geometry": "line", "color": Color("d98b32")},
 	{"id": "red", "symbol": "К", "ru": "Красный", "en": "Red", "geometry": "circle", "color": Color("cf4f4f")},
 ]
 

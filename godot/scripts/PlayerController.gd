@@ -32,7 +32,7 @@ const DASH_FRAME_OFFSETS := [
 	Vector2(0.0, -18.0),
 	Vector2(0.0, -16.0),
 ]
-const CROSSBAR_HOLD_THRESHOLD := 0.16
+const CROSSBAR_HOLD_THRESHOLD := ResonatorGameplayRules.PRY_HOLD_THRESHOLD
 const CROSSBAR_AIM_SPEED_FACTOR := 0.55
 const CROSSBAR_HOLD_FRAME := 2
 const CROSSBAR_IMPACT_FRAME := 3
@@ -447,4 +447,3 @@ func _on_body_frame_changed() -> void:
 func _update_dash_frame_offset() -> void:
 	var frame_index := clampi(_body.frame, 0, DASH_FRAME_OFFSETS.size() - 1)
 	_body.offset = DASH_FRAME_OFFSETS[frame_index]
-

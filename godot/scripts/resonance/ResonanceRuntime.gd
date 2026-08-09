@@ -4,16 +4,17 @@ extends RefCounted
 const MAX_WAVES := 40
 const WAVE_SPEED := ResonanceCatalog.GAME_WAVE_SPEED
 const WAVE_LIFETIME := 4.8
-const PRY_SHORT_LIFETIME := 0.72
-const PRY_LONG_LIFETIME := 2.70
-const PRY_SHORT_MAX_FRONTS := 1
-const PRY_LONG_MAX_FRONTS := 3
-const PRY_CONTACT_RADIUS := 45.0
-const PRY_MIN_GAP_WIDTH := 112.0
-const PRY_MAX_GAP_WIDTH := 176.0
+const PRY_SHORT_LIFETIME := ResonatorGameplayRules.PRY_SHORT_LIFETIME
+const PRY_LONG_LIFETIME := ResonatorGameplayRules.PRY_LONG_LIFETIME
+const PRY_SHORT_MAX_FRONTS := ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS
+const PRY_LONG_MAX_FRONTS := ResonatorGameplayRules.PRY_LONG_MAX_FRONTS
+const PRY_CONTACT_RADIUS := ResonatorGameplayRules.PRY_CONTACT_RADIUS
+const PRY_MIN_GAP_WIDTH := ResonatorGameplayRules.PRY_MIN_GAP_WIDTH
+const PRY_MAX_GAP_WIDTH := ResonatorGameplayRules.PRY_MAX_GAP_WIDTH
 
 var simulation_age := 0.0
 var waves: Array[Dictionary] = []
+var prying_tools: Array[Dictionary] = []
 
 var _next_wave_id := 1
 var _next_volley_index := 1
@@ -24,6 +25,7 @@ var _pending_events: Array[Dictionary] = []
 var _snapshot := {
 	"simulation_age": 0.0,
 	"waves": [],
+	"prying_tools": [],
 	"groups_by_type": {},
 	"persistent_global_states": {},
 	"resonance_count": 0,
@@ -41,6 +43,13 @@ func advance(delta: float, arena: Rect2) -> void:
 	for index in range(waves.size() - 1, -1, -1):
 		if not bool(waves[index].get("persistent", false)) and waves[index]["age"] >= WAVE_LIFETIME:
 			waves.remove_at(index)
+	for index in range(prying_tools.size() - 1, -1, -1):
+		var tool: Dictionary = prying_tools[index]
+		tool["age"] = float(tool["age"]) + delta
+		if float(tool["age"]) >= float(tool["lifetime"]):
+			prying_tools.remove_at(index)
+			continue
+		_apply_prying_tool_state(tool)
 	_rebuild_snapshot(arena)
 
 
@@ -84,13 +93,48 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 
 
 func apply_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, arena: Rect2) -> int:
+	var tool := _make_prying_tool_state(contact, direction, oriented)
+	var affected := _apply_prying_tool_state(tool)
+	_rebuild_snapshot(arena)
+	return affected
+
+
+func deploy_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, arena: Rect2) -> int:
+	prying_tools.clear()
+	var tool := _make_prying_tool_state(contact, direction, oriented)
+	prying_tools.append(tool)
+	var affected := _apply_prying_tool_state(tool)
+	_rebuild_snapshot(arena)
+	return affected
+
+
+func clear_prying_tools() -> void:
+	prying_tools.clear()
+
+
+func _make_prying_tool_state(contact: Vector2, direction: Vector2, oriented: bool) -> Dictionary:
+	return {
+		"contact": contact,
+		"direction": direction.normalized() if direction.length_squared() > 0.0 else Vector2.UP,
+		"oriented": oriented,
+		"age": 0.0,
+		"lifetime": PRY_LONG_LIFETIME if oriented else PRY_SHORT_LIFETIME,
+		"max_fronts": PRY_LONG_MAX_FRONTS if oriented else PRY_SHORT_MAX_FRONTS,
+		"processed_wave_ids": {},
+	}
+
+
+func _apply_prying_tool_state(tool: Dictionary) -> int:
 	var candidates: Array[Dictionary] = []
+	var processed := tool["processed_wave_ids"] as Dictionary
 	for wave in waves:
+		if processed.has(int(wave["id"])):
+			continue
 		var gap := DeveloperWaveGeometry.make_prying_gap(
 			wave,
-			contact,
-			direction,
-			oriented,
+			Vector2(tool["contact"]),
+			Vector2(tool["direction"]),
+			bool(tool["oriented"]),
 			PRY_CONTACT_RADIUS,
 			PRY_MIN_GAP_WIDTH,
 			PRY_MAX_GAP_WIDTH
@@ -101,8 +145,8 @@ func apply_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, are
 	candidates.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
 		return float(first["distance"]) < float(second["distance"])
 	)
-	var limit := PRY_LONG_MAX_FRONTS if oriented else PRY_SHORT_MAX_FRONTS
-	var affected := mini(limit, candidates.size())
+	var remaining := maxi(0, int(tool["max_fronts"]) - processed.size())
+	var affected := mini(remaining, candidates.size())
 	for index in range(affected):
 		var candidate := candidates[index]
 		var wave: Dictionary = candidate["wave"]
@@ -111,18 +155,18 @@ func apply_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, are
 			"coordinate": candidate["coordinate"],
 			"half_width": candidate["half_width"],
 			"birth_time": simulation_age,
-			"lifetime": PRY_LONG_LIFETIME if oriented else PRY_SHORT_LIFETIME,
+			"lifetime": PRY_LONG_LIFETIME if bool(tool["oriented"]) else PRY_SHORT_LIFETIME,
 		}
 		gaps.append(gap)
 		wave["gaps"] = gaps
+		processed[int(wave["id"])] = true
 		_pending_events.append({
 			"type": &"front_broken",
 			"wave_id": int(wave["id"]),
 			"contact_point": candidate["contact_point"],
-			"oriented": oriented,
+			"oriented": bool(tool["oriented"]),
 			"simulation_age": simulation_age,
 		})
-	_rebuild_snapshot(arena)
 	return affected
 
 
@@ -141,6 +185,7 @@ func remove_persistent_waves() -> void:
 func clear() -> void:
 	simulation_age = 0.0
 	waves.clear()
+	prying_tools.clear()
 	_resonance_birth_ages.clear()
 	_global_resonance_states.clear()
 	_active_resonance_keys.clear()
@@ -149,6 +194,7 @@ func clear() -> void:
 	_snapshot = {
 		"simulation_age": 0.0,
 		"waves": waves,
+		"prying_tools": prying_tools,
 		"groups_by_type": {},
 		"persistent_global_states": _global_resonance_states,
 		"resonance_count": 0,
@@ -263,6 +309,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 	_snapshot = {
 		"simulation_age": simulation_age,
 		"waves": waves,
+		"prying_tools": prying_tools,
 		"groups_by_type": groups_by_type,
 		"persistent_global_states": _global_resonance_states,
 		"resonance_count": resonance_count,

@@ -13,6 +13,9 @@ func _run() -> void:
 	await process_frame
 	_expect(ResonanceCatalog.COLORS.size() == 7, "catalog contains seven colors")
 	_expect(ResonanceCatalog.RESONANCES.size() == 13, "catalog contains thirteen resonances")
+	var gold_spec := ResonanceCatalog.color_spec(5)
+	_expect(gold_spec["color"] == Color("d98b32"), "Gold uses the accepted warmer orange display color")
+	_expect(gold_spec["id"] == "gold" and gold_spec["symbol"] == "G" and gold_spec["ru"] == "Золотой", "Gold color adjustment does not change its identity or terminology")
 	var geometries := {}
 	var compatible_pairs := 0
 	for first in range(ResonanceCatalog.COLORS.size()):
@@ -32,6 +35,121 @@ func _run() -> void:
 	var room = DEV_ROOM.instantiate()
 	root.add_child(room)
 	await process_frame
+	_expect(room._gameplay_mode, "Dev Room opens in the game-like three-resonator mode")
+	_expect(room._ability_hud is AbilityHud and room._ability_hud.visible, "game-like Dev Room reuses the real game AbilityHud")
+	for color_index in range(ResonanceCatalog.COLORS.size()):
+		_expect(room._is_directional_color(color_index) == (color_index in [4, 5]), "directional aiming is exclusive to Yellow and Gold")
+	var raw_snap_position := Vector2(365.0, 183.0)
+	var expected_snap := ResonatorGameplayRules.snap_position(raw_snap_position, room.ARENA_RECT)
+	room._place_resonator(raw_snap_position)
+	_expect(room._resonators[0].position.is_equal_approx(expected_snap), "game-like placement uses the shared fine snap")
+	var first_gameplay_source_id: int = room._resonators[0].sequence_id
+	room._place_resonator(Vector2(520.0, 210.0))
+	room._place_resonator(Vector2(680.0, 240.0))
+	room._fire_volley()
+	room._place_resonator(Vector2(840.0, 270.0))
+	_expect(room._resonators.size() == ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT, "game-like mode never exceeds three resonators")
+	_expect(room._resonators[0].sequence_id != first_gameplay_source_id, "fourth game-like placement replaces the oldest FIFO entry")
+	var retained_source_wave := false
+	for wave in room._runtime.waves:
+		if int(wave["source_id"]) == first_gameplay_source_id:
+			retained_source_wave = true
+	_expect(retained_source_wave, "Gameplay FIFO preserves fronts already emitted by the replaced physical resonator")
+	room._update_gameplay_hud()
+	_expect(room._ability_hud._queue_strip.visible and room._ability_hud._queue_strip._entries.size() == 3, "real AbilityHud exposes the three-entry FIFO queue")
+	_expect(room._ability_hud._queue_strip._replacement_source_id == room._resonators[0].sequence_id, "AbilityHud marks the next FIFO replacement")
+
+	room._clear_room()
+	room._select_color(0)
+	room._place_resonator(room.ARENA_RECT.get_center())
+	room._advance_volley_input(true)
+	var first_hold_wave_count: int = room._runtime.waves.size()
+	room._volley_cooldown = 0.0
+	room._advance_volley_input(true)
+	room._advance_volley_input(false)
+	_expect(first_hold_wave_count == 1 and room._runtime.waves.size() == 2, "held RMB emits another volley after the shared cascade interval")
+	room._runtime.advance(1.0, room.ARENA_RECT)
+	var room_pry_contact := Vector2(room._runtime.waves[0]["origin"]) + Vector2.RIGHT * float(room._runtime.waves[0]["extent"])
+	room._cursor_position = room_pry_contact
+	room._advance_prying_input(true, 0.0)
+	_expect(room._prying_tool_visual.visible and room._prying_tool_visual.neutral_visual, "Dev Room displays the Prying Tool as a neutral gray resonator")
+	_expect(room._prying_tool_visual.position.is_equal_approx(room_pry_contact), "gray Prying Tool resonator appears at the contact origin")
+	room._advance_prying_input(false, 0.0)
+	_expect(room._runtime.prying_tools.size() == 1 and not bool(room._runtime.prying_tools[0]["oriented"]), "short LMB deploys the ordinary unoriented Prying Tool")
+	_expect(int(room._runtime.prying_tools[0]["max_fronts"]) == ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS, "ordinary LMB keeps the one-front gameplay limit")
+	_expect(room._prying_tool_visual.visible and not room._prying_tool_visual.show_orientation, "ordinary gray Prying Tool remains visible for its gameplay lifetime")
+	var short_pried_fronts := 0
+	for wave in room._runtime.waves:
+		if not (wave["gaps"] as Array).is_empty():
+			short_pried_fronts += 1
+	_expect(short_pried_fronts == ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS, "ordinary LMB breaks exactly one current front")
+	room._runtime.advance(ResonatorGameplayRules.PRY_SHORT_LIFETIME + 0.01, room.ARENA_RECT)
+	room._advance_prying_input(false, 0.0)
+	_expect(room._runtime.prying_tools.is_empty() and not room._prying_tool_visual.visible, "ordinary gray Prying Tool expires after the short gameplay lifetime")
+
+	room_pry_contact = Vector2(room._runtime.waves[0]["origin"]) + Vector2.RIGHT * float(room._runtime.waves[0]["extent"])
+	room._cursor_position = room_pry_contact
+	room._advance_prying_input(true, 0.0)
+	room._cursor_position = room_pry_contact + Vector2.RIGHT * 96.0
+	room._advance_prying_input(true, ResonatorGameplayRules.PRY_HOLD_THRESHOLD + 0.01)
+	_expect(room._prying_tool_visual.show_orientation and is_equal_approx(room._prying_tool_visual.front_angle, 0.0), "held Prying Tool shows its direction on the gray resonator body")
+	room._advance_prying_input(false, 0.0)
+	_expect(room._runtime.prying_tools.size() == 1 and bool(room._runtime.prying_tools[0]["oriented"]), "held LMB deploys the oriented long-lived Prying Tool")
+	_expect(int(room._runtime.prying_tools[0]["max_fronts"]) == ResonatorGameplayRules.PRY_LONG_MAX_FRONTS, "held LMB keeps the three-front gameplay limit")
+	_expect(room._prying_tool_visual.visible and room._prying_tool_visual.show_orientation, "oriented gray Prying Tool remains visible after LMB release")
+	room._runtime.advance(ResonatorGameplayRules.PRY_LONG_LIFETIME + 0.01, room.ARENA_RECT)
+	room._advance_prying_input(false, 0.0)
+	_expect(room._runtime.prying_tools.is_empty() and not room._prying_tool_visual.visible, "oriented gray Prying Tool expires after the long gameplay lifetime")
+
+	room._clear_room()
+	room._select_color(4) # Yellow line front.
+	room._cursor_position = room.ARENA_RECT.get_center() + Vector2.RIGHT * 150.0
+	_expect(is_equal_approx(room._line_preview_angle(), 0.0), "idle yellow/gold preview follows the mouse before placement starts")
+	room._advance_place_input(true, 0.0)
+	room._advance_place_input(false, 0.0)
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "short E commits the direction preselected with the mouse")
+	room._clear_room()
+	room._cursor_position = Vector2(520.0, 300.0)
+	room._advance_place_input(true, 0.0)
+	room._cursor_position = room._place_origin + Vector2.RIGHT * 96.0
+	room._advance_place_input(true, ResonatorGameplayRules.PLACE_HOLD_THRESHOLD + 0.01)
+	room._advance_place_input(false, 0.0)
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "held E commits the chosen yellow/gold propagation direction")
+	room._fire_volley()
+	room._runtime.advance(0.5, room.ARENA_RECT)
+	var horizontal_front := DeveloperWaveGeometry.front_points(room._runtime.waves[0])
+	var horizontal_center := (horizontal_front[0] + horizontal_front[1]) * 0.5
+	_expect(horizontal_center.x > room._resonators[0].position.x and is_equal_approx(horizontal_center.y, room._resonators[0].position.y), "chosen line angle controls the emitted front normal, not only its preview")
+	room._clear_room()
+	room._select_color(4)
+	room._cursor_position = Vector2(520.0, 300.0)
+	room._advance_place_input(true, 0.0)
+	room._cursor_position = room._place_origin + Vector2.DOWN * 96.0
+	room._advance_place_input(false, 0.0)
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "E release commits the final pointer direction even without another held process frame")
+	room._clear_room()
+	room._place_cooldown = 0.0
+	room._cursor_position = Vector2(520.0, 300.0)
+	Input.action_press(&"place_resonator")
+	await process_frame
+	room._cursor_position = room._place_origin + Vector2.DOWN * 96.0
+	await process_frame
+	Input.action_release(&"place_resonator")
+	await process_frame
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "real E press, pointer aim, and release commit the selected line direction")
+	room._fire_volley()
+	room._runtime.advance(0.5, room.ARENA_RECT)
+	var vertical_front := DeveloperWaveGeometry.front_points(room._runtime.waves[0])
+	var vertical_center := (vertical_front[0] + vertical_front[1]) * 0.5
+	_expect(vertical_center.y > room._resonators[0].position.y and is_equal_approx(vertical_center.x, room._resonators[0].position.x), "real input direction reaches emitted wave geometry")
+	room._place_cooldown = 0.0
+	room._cursor_position = room.ARENA_RECT.get_center()
+	room._advance_place_input(true, 0.0)
+	room._advance_place_input(false, 0.0)
+	_expect(room._resonators.size() == 2 and is_equal_approx(room._resonators[1].front_angle, PI * 0.5), "short E in the neutral center reuses the last chosen yellow/gold direction")
+	room._set_gameplay_mode(false)
+	_expect(not room._ability_hud.visible and room._preset_menu.visible, "Laboratory mode restores presets and hides the gameplay HUD")
+	_expect(room._resonators.is_empty() and room._runtime.waves.is_empty(), "mode changes clear incompatible gameplay state")
 	var positions := [Vector2(360, 180), Vector2(520, 210), Vector2(680, 240), Vector2(840, 270), Vector2(1000, 300), Vector2(1120, 360)]
 	for index in range(positions.size()):
 		room._select_color(index % ResonanceCatalog.COLORS.size())
@@ -90,6 +208,12 @@ func _run() -> void:
 	_expect(not prying_commands[0].has("wave") and not prying_commands[0].has("global_state"), "gameplay effect commands cannot mutate wave or geometry state")
 	pry_runtime.advance(ResonanceRuntime.PRY_SHORT_LIFETIME + 0.01, pry_arena)
 	_expect((pry_runtime.waves[0]["gaps"] as Array).is_empty(), "short prying gap expires in runtime independently of rendering")
+	var waiting_pry_runtime := ResonanceRuntime.new()
+	waiting_pry_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
+	var waiting_contact := Vector2.RIGHT * 50.0
+	_expect(waiting_pry_runtime.deploy_prying_tool(waiting_contact, Vector2.UP, false, pry_arena) == 0, "ordinary deployed Prying Tool can wait when no front is in contact")
+	waiting_pry_runtime.advance(50.0 / ResonanceCatalog.GAME_WAVE_SPEED, pry_arena)
+	_expect(not (waiting_pry_runtime.waves[0]["gaps"] as Array).is_empty(), "ordinary deployed Prying Tool catches a front that arrives during its lifetime")
 
 	var long_pry_runtime := ResonanceRuntime.new()
 	long_pry_runtime.fire_volley([
@@ -97,8 +221,13 @@ func _run() -> void:
 		{"source_id": 2, "color_index": 1, "origin": Vector2.ZERO, "angle": 0.0},
 		{"source_id": 3, "color_index": 2, "origin": Vector2.ZERO, "angle": 0.0},
 	])
+	_expect(long_pry_runtime.deploy_prying_tool(pry_contact, Vector2.UP, true, pry_arena) == 0, "held LMB deploys before distant fronts arrive")
 	long_pry_runtime.advance(1.0, pry_arena)
-	_expect(long_pry_runtime.apply_prying_tool(pry_contact, Vector2.UP, true, pry_arena) == 3, "held LMB prying can break up to three coincident fronts")
+	var long_pried_fronts := 0
+	for wave in long_pry_runtime.waves:
+		if not (wave["gaps"] as Array).is_empty():
+			long_pried_fronts += 1
+	_expect(long_pried_fronts == 3, "held LMB Prying Tool can catch up to three coincident fronts during its lifetime")
 
 	var base_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": 2.0, "spiral_chirality": 1.0}
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, TAU), "each spiral crosses a fixed point once per circle cascade period")
@@ -270,6 +399,23 @@ func _run() -> void:
 		_expect(render_commands.size() > (room._runtime.waves.size() * 3), "preset %d adds resonance primitives beyond its wave fronts" % preset_index)
 		for command in render_commands:
 			_expect(StringName(command.get("type", &"")) in allowed_render_commands, "preset %d geometry emits only renderer-neutral primitives" % preset_index)
+
+	room._set_gameplay_mode(true)
+	for preset_index in range(room.PRESETS.size()):
+		room._clear_room()
+		var gameplay_preset: Dictionary = room.PRESETS[preset_index]
+		var gameplay_pair: Vector2i = gameplay_preset["pair"]
+		for source_index in range(2):
+			room._select_color(gameplay_pair[source_index])
+			var normalized_position: Vector2 = gameplay_preset["positions"][source_index]
+			var gameplay_position: Vector2 = room.ARENA_RECT.position + normalized_position * room.ARENA_RECT.size
+			room._place_resonator(gameplay_position, float(gameplay_preset["angles"][source_index]))
+		for _volley_index in range(6):
+			room._fire_volley()
+			room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, room.ARENA_RECT)
+		var gameplay_resonance_id := String(ResonanceCatalog.resonance_spec(gameplay_pair.x, gameplay_pair.y)["id"])
+		var gameplay_groups: Dictionary = room._runtime.snapshot()["groups_by_type"]
+		_expect(gameplay_groups.has(gameplay_resonance_id), "gameplay placement and manual volleys preserve preset %d resonance %s" % [preset_index, gameplay_resonance_id])
 
 	var renderer_source := FileAccess.get_file_as_string("res://scripts/dev/DeveloperResonanceRenderer.gd")
 	_expect(not "ResonanceCatalog" in renderer_source and not "DeveloperWaveGeometry" in renderer_source, "passive renderer has no dependency on gameplay catalogs or wave geometry")

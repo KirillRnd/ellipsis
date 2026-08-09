@@ -10,6 +10,7 @@ const E_TEXTURE := preload("res://assets/ui/input_prompts/keyboard_e.png")
 var _crossbar_slot: AbilitySlot
 var _volley_slot: AbilitySlot
 var _place_slot: AbilitySlot
+var _queue_strip: ResonatorQueueStrip
 
 
 func _ready() -> void:
@@ -19,6 +20,10 @@ func _ready() -> void:
 	_crossbar_slot = _create_slot(Vector2(0.0, 0.0), LMB_TEXTURE, CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
 	_volley_slot = _create_slot(Vector2(98.0, 0.0), RMB_TEXTURE, null, "wave", "ВОЛНА")
 	_place_slot = _create_slot(Vector2(196.0, 0.0), E_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
+	_queue_strip = ResonatorQueueStrip.new()
+	_queue_strip.position = Vector2(0.0, -46.0)
+	_queue_strip.visible = false
+	add_child(_queue_strip)
 	var settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
 		settings.bindings_changed.connect(_refresh_prompts)
@@ -62,6 +67,11 @@ func set_language(language: String) -> void:
 		_crossbar_slot.set_caption("КОВЫРЯЛКА")
 		_volley_slot.set_caption("ВОЛНА")
 		_place_slot.set_caption("РЕЗОНАТОР")
+
+
+func set_resonator_queue(entries: Array[Dictionary], limit: int, replacement_source_id: int = -1) -> void:
+	if is_instance_valid(_queue_strip):
+		_queue_strip.set_queue(entries, limit, replacement_source_id)
 
 
 func _create_slot(
