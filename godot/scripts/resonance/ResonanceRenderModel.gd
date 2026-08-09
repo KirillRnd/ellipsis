@@ -5,13 +5,15 @@ var _commands: Array[Dictionary] = []
 var _sealed := false
 
 
-func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false) -> void:
-	_append(&"polyline", {
+func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null) -> void:
+	var parameters := {
 		"points": points.duplicate(),
 		"color": color,
 		"width": width,
 		"antialiased": antialiased,
-	})
+	}
+	_append_figure_origin(parameters, figure_origin)
+	_append(&"polyline", parameters)
 
 
 func draw_circle(
@@ -21,15 +23,21 @@ func draw_circle(
 	filled: bool = true,
 	width: float = -1.0,
 	antialiased: bool = false,
+	visual_role: StringName = &"",
+	figure_origin: Variant = null,
 ) -> void:
-	_append(&"circle", {
+	var parameters := {
 		"position": position,
 		"radius": radius,
 		"color": color,
 		"filled": filled,
 		"width": width,
 		"antialiased": antialiased,
-	})
+	}
+	if not visual_role.is_empty():
+		parameters["visual_role"] = visual_role
+	_append_figure_origin(parameters, figure_origin)
+	_append(&"circle", parameters)
 
 
 func draw_line(
@@ -38,14 +46,17 @@ func draw_line(
 	color: Color,
 	width: float = -1.0,
 	antialiased: bool = false,
+	figure_origin: Variant = null,
 ) -> void:
-	_append(&"line", {
+	var parameters := {
 		"from": from,
 		"to": to,
 		"color": color,
 		"width": width,
 		"antialiased": antialiased,
-	})
+	}
+	_append_figure_origin(parameters, figure_origin)
+	_append(&"line", parameters)
 
 
 func draw_arc(
@@ -57,8 +68,9 @@ func draw_arc(
 	color: Color,
 	width: float = -1.0,
 	antialiased: bool = false,
+	figure_origin: Variant = null,
 ) -> void:
-	_append(&"arc", {
+	var parameters := {
 		"center": center,
 		"radius": radius,
 		"start_angle": start_angle,
@@ -67,7 +79,9 @@ func draw_arc(
 		"color": color,
 		"width": width,
 		"antialiased": antialiased,
-	})
+	}
+	_append_figure_origin(parameters, figure_origin)
+	_append(&"arc", parameters)
 
 
 func seal() -> Array[Dictionary]:
@@ -79,3 +93,8 @@ func _append(command_type: StringName, parameters: Dictionary) -> void:
 	assert(not _sealed, "A sealed resonance render model is immutable")
 	parameters["type"] = command_type
 	_commands.append(parameters)
+
+
+func _append_figure_origin(parameters: Dictionary, figure_origin: Variant) -> void:
+	if figure_origin != null:
+		parameters["figure_origin"] = Vector2(figure_origin)

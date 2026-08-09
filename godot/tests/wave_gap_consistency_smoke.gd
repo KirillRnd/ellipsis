@@ -217,7 +217,7 @@ func test_fully_erased_enemy_crest_is_safe() -> void:
 func test_circle_visual_omits_safe_gap_for_all_stroke_layers() -> void:
 	var wave := _wave("enemy", "red", Vector2.ZERO, 100.0)
 	wave.set_visual_safe_gaps([_manager._make_safe_gap(wave, "circle", 1.0, 2.0, null, null)])
-	var glow_intervals := wave._visible_circle_intervals(wave.radius, wave.crest_width)
+	var glow_intervals := wave._visible_circle_intervals(wave.radius, ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5)
 	var core_intervals := wave._visible_circle_intervals(wave.radius, 1.0)
 	assert_eq(glow_intervals.size(), 2, "circle glow must be split around the empty Safe Zone")
 	assert_eq(core_intervals.size(), 2, "circle core must be split around the empty Safe Zone")
@@ -228,7 +228,7 @@ func test_circle_visual_omits_safe_gap_for_all_stroke_layers() -> void:
 func test_line_visual_omits_safe_gap_for_all_stroke_layers() -> void:
 	var wave := _wave("enemy", "gold", Vector2.ZERO, 100.0, {"line_direction": Vector2.RIGHT})
 	wave.set_visual_safe_gaps([_manager._make_safe_gap(wave, "line", -10.0, 10.0, null, null)])
-	var glow_intervals := wave._visible_line_intervals(wave.crest_width)
+	var glow_intervals := wave._visible_line_intervals(ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5)
 	var core_intervals := wave._visible_line_intervals(1.0)
 	assert_eq(glow_intervals.size(), 2, "line glow must be split around the empty Safe Zone")
 	assert_eq(core_intervals.size(), 2, "line core must be split around the empty Safe Zone")

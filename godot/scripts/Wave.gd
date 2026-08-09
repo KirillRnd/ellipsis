@@ -159,32 +159,18 @@ func _draw_enemy_front(crest_radius: float, _crest_index: int, is_front: bool, l
 		_draw_circle_crest(crest_radius, is_front, local_alpha)
 
 
-func _draw_circle_crest(crest_radius: float, is_front: bool, local_alpha: float) -> void:
-	var glow_color := color
-	glow_color.a = (0.10 if is_front else 0.05) * local_alpha
-	var line_color := color
-	line_color.a = (0.78 if is_front else 0.42) * local_alpha
-	var core_color := _crest_core_color(local_alpha, is_front)
-
-	_draw_circle_layer(crest_radius, glow_color, crest_width * 2.0)
-	_draw_circle_layer(crest_radius, line_color, crest_width * 0.85)
-	_draw_circle_layer(crest_radius, core_color, 2.0)
+func _draw_circle_crest(crest_radius: float, _is_front: bool, local_alpha: float) -> void:
+	for style in ResonanceVisualStyle.wave_layers(color, local_alpha):
+		_draw_circle_layer(crest_radius, style["color"], float(style["width"]))
 
 
-func _draw_enemy_line_front(crest_radius: float, is_front: bool, local_alpha: float) -> void:
+func _draw_enemy_line_front(crest_radius: float, _is_front: bool, local_alpha: float) -> void:
 	var center := line_direction * crest_radius
 	var tangent := Vector2(-line_direction.y, line_direction.x)
 	var start := center - tangent * line_half_length
 	var end := center + tangent * line_half_length
-	var glow_color := color
-	glow_color.a = (0.10 if is_front else 0.05) * local_alpha
-	var line_color := color
-	line_color.a = (0.78 if is_front else 0.42) * local_alpha
-	var core_color := _crest_core_color(local_alpha, is_front)
-
-	_draw_line_layer(start, end, tangent, glow_color, crest_width * 2.0)
-	_draw_line_layer(start, end, tangent, line_color, crest_width * 0.85)
-	_draw_line_layer(start, end, tangent, core_color, 2.0)
+	for style in ResonanceVisualStyle.wave_layers(color, local_alpha):
+		_draw_line_layer(start, end, tangent, style["color"], float(style["width"]))
 
 
 func _draw_circle_layer(crest_radius: float, layer_color: Color, width: float) -> void:
@@ -259,9 +245,3 @@ func _interval_complement(blocked: Array[Vector2], lower: float, upper: float) -
 
 func _draw_player_crest(crest_radius: float, is_front: bool, local_alpha: float) -> void:
 	_draw_circle_crest(crest_radius, is_front, local_alpha)
-
-
-func _crest_core_color(local_alpha: float, is_front: bool) -> Color:
-	var core_color := color.lerp(Color.WHITE, 0.68)
-	core_color.a = (0.42 if is_front else 0.20) * local_alpha
-	return core_color

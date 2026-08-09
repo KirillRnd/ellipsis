@@ -21,6 +21,7 @@ const FS_EDGE_RETENTION_PERIODS := 1.0
 const GOLDEN_RATIO := 1.61803398875
 const KG_FINAL_DIAMETER_TO_CASCADE_SPACING := 0.92
 const KG_BASE_OUTER_RADIUS := ResonanceCatalog.GAME_CASCADE_SPACING * KG_FINAL_DIAMETER_TO_CASCADE_SPACING * 0.5 / (GOLDEN_RATIO * GOLDEN_RATIO)
+const KG_STAR_POINTS := 8
 const DELAUNAY_COCIRCULAR_TOLERANCE := 0.08
 const CYAN_ROSETTE_LAYERS := [1, 3]
 const CYAN_ROSETTE_SOURCE_LAUNCH_TIMES := [0.00, 0.14, 0.30, 0.48]
@@ -31,7 +32,6 @@ const CYAN_ROSETTE_INSET := 0.92
 const CYAN_ROSETTE_MIN_RADIUS := 4.0
 const GY_TILE_REVEAL_TIME := 0.13
 const GG_TILE_REVEAL_TIME := 0.13
-const RESONANCE_CLIP_SAMPLE_STEP := 2.0
 const CURVE_DATA = preload("res://scripts/dev/ResonanceCurveData.gd")
 
 
@@ -44,11 +44,7 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 		var front_points := DeveloperWaveGeometry.front_points(wave)
 		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, safe_zones, color, int(wave["id"]))
 		wave_boundaries.append_array(nominal_clip["boundaries"])
-		for style in [
-			{"color": Color(color, 0.14), "width": 9.0},
-			{"color": Color(color, 0.78), "width": 3.0},
-			{"color": color.lightened(0.34), "width": 1.0},
-		]:
+		for style in ResonanceVisualStyle.wave_layers(color):
 			var expanded := SafeZoneGeometry.expanded_zones(safe_zones, float(style["width"]) * 0.5)
 			var clipped := SafeZoneGeometry.clip_polyline(front_points, expanded, color, int(wave["id"]))
 			for points in clipped["visible_segments"]:
@@ -70,18 +66,44 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 			append_same_color(resonance_model, resonance_id, groups, arena, phase)
 		else:
 			append_mixed(resonance_model, resonance_id, groups, arena, phase)
-		commands.append_array(_clip_resonance_commands(resonance_model.seal(), groups, safe_zones, arena))
+		var resonance_commands := _standardize_resonance_strokes(resonance_model.seal())
+		commands.append_array(_clip_resonance_commands(resonance_commands, groups, safe_zones, arena))
 	return commands
+
+
+static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for command in source_commands:
+		var command_type := StringName(command.get("type", &""))
+		var is_stroke := command_type in [&"polyline", &"line", &"arc"]
+		if command_type == &"circle":
+			is_stroke = not bool(command.get("filled", true))
+		if not is_stroke:
+			result.append(command)
+			continue
+		var source_color := Color(command["color"])
+		for layer in ResonanceVisualStyle.resonance_layers(source_color):
+			var styled := command.duplicate(true)
+			styled["color"] = layer["color"]
+			styled["width"] = layer["width"]
+			styled["visual_role"] = &"resonance_stroke"
+			result.append(styled)
+	return result
 
 
 static func _clip_resonance_commands(source_commands: Array[Dictionary], groups: Array, safe_zones: Array, arena: Rect2) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for command in source_commands:
+		if not _resonance_figure_allowed(_command_figure_origin(command), groups, arena):
+			continue
+		if safe_zones.is_empty():
+			result.append(command)
+			continue
 		match StringName(command.get("type", &"")):
 			&"polyline":
-				result.append_array(_clip_polyline(command["points"], command, groups, safe_zones, arena))
+				result.append_array(_clip_polyline(command["points"], command, safe_zones))
 			&"line":
-				result.append_array(_clip_polyline(PackedVector2Array([command["from"], command["to"]]), command, groups, safe_zones, arena))
+				result.append_array(_clip_polyline(PackedVector2Array([command["from"], command["to"]]), command, safe_zones))
 			&"arc":
 				var arc_points := PackedVector2Array()
 				var point_count := maxi(2, int(command["point_count"]))
@@ -89,15 +111,15 @@ static func _clip_resonance_commands(source_commands: Array[Dictionary], groups:
 					var ratio := float(index) / float(point_count)
 					var angle := lerpf(float(command["start_angle"]), float(command["end_angle"]), ratio)
 					arc_points.append(Vector2(command["center"]) + Vector2.from_angle(angle) * float(command["radius"]))
-				result.append_array(_clip_polyline(arc_points, command, groups, safe_zones, arena))
+				result.append_array(_clip_polyline(arc_points, command, safe_zones))
 			&"circle":
 				if bool(command["filled"]):
-					result.append_array(_clip_filled_circle(command, groups, safe_zones, arena))
+					result.append_array(_clip_filled_circle(command, safe_zones))
 				else:
 					var circle_points := PackedVector2Array()
 					for index in range(65):
 						circle_points.append(Vector2(command["position"]) + Vector2.from_angle(TAU * float(index) / 64.0) * float(command["radius"]))
-					result.append_array(_clip_polyline(circle_points, command, groups, safe_zones, arena))
+					result.append_array(_clip_polyline(circle_points, command, safe_zones))
 	return _deduplicate_safe_zone_boundaries(result)
 
 
@@ -124,78 +146,38 @@ static func _deduplicate_safe_zone_boundaries(commands: Array[Dictionary]) -> Ar
 	return result
 
 
-static func _clip_polyline(points: PackedVector2Array, style: Dictionary, groups: Array, safe_zones: Array, arena: Rect2, add_boundaries: bool = true) -> Array[Dictionary]:
+static func _clip_polyline(points: PackedVector2Array, style: Dictionary, safe_zones: Array, add_boundaries: bool = true) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if points.size() < 2:
 		return result
-	var sampled := PackedVector2Array([points[0]])
-	for index in range(points.size() - 1):
-		var first := points[index]
-		var second := points[index + 1]
-		var steps := maxi(1, ceili(first.distance_to(second) / RESONANCE_CLIP_SAMPLE_STEP))
-		for step in range(1, steps + 1):
-			sampled.append(first.lerp(second, float(step) / float(steps)))
-	var current := PackedVector2Array()
-	var previous := sampled[0]
-	var previous_allowed := _resonance_point_allowed(previous, groups, arena)
-	if previous_allowed:
-		current.append(previous)
-	for index in range(1, sampled.size()):
-		var point := sampled[index]
-		var allowed := _resonance_point_allowed(point, groups, arena)
-		if allowed != previous_allowed:
-			var boundary := _clip_boundary(previous, point, previous_allowed, groups, arena)
-			if previous_allowed:
-				current.append(boundary)
-				_append_clipped_polyline(result, current, style)
-				current = PackedVector2Array()
-			else:
-				current.append(boundary)
-		if allowed:
-			current.append(point)
-		previous = point
-		previous_allowed = allowed
-	_append_clipped_polyline(result, current, style)
-	var domain_commands := result
-	result = []
 	var expanded_zones := SafeZoneGeometry.expanded_zones(safe_zones, maxf(0.0, float(style["width"])) * 0.5)
-	for domain_command in domain_commands:
-		var clipped := SafeZoneGeometry.clip_polyline(domain_command["points"], expanded_zones, Color(style["color"]))
-		for visible_points in clipped["visible_segments"]:
-			var visible_command := domain_command.duplicate(true)
-			visible_command["points"] = visible_points
-			result.append(visible_command)
-		if add_boundaries and float(style["width"]) <= 3.0:
-			var nominal := SafeZoneGeometry.clip_polyline(domain_command["points"], safe_zones, Color(style["color"]))
-			result.append_array(SafeZoneGeometry.boundary_commands(nominal["boundaries"]))
+	var clipped := SafeZoneGeometry.clip_polyline(points, expanded_zones, Color(style["color"]))
+	for visible_points in clipped["visible_segments"]:
+		_append_clipped_polyline(result, visible_points, style)
+	if add_boundaries and float(style["width"]) <= 3.0:
+		var nominal := SafeZoneGeometry.clip_polyline(points, safe_zones, Color(style["color"]))
+		result.append_array(SafeZoneGeometry.boundary_commands(nominal["boundaries"]))
 	return result
 
 
 static func _append_clipped_polyline(result: Array[Dictionary], points: PackedVector2Array, style: Dictionary) -> void:
 	if points.size() < 2:
 		return
-	result.append({
+	var command := {
 		"type": &"polyline",
 		"points": points,
 		"color": style["color"],
 		"width": style["width"],
 		"antialiased": style["antialiased"],
-	})
+	}
+	if style.has("visual_role"):
+		command["visual_role"] = style["visual_role"]
+	if style.has("figure_origin"):
+		command["figure_origin"] = style["figure_origin"]
+	result.append(command)
 
 
-static func _clip_boundary(first: Vector2, second: Vector2, first_allowed: bool, groups: Array, arena: Rect2) -> Vector2:
-	var inside := first if first_allowed else second
-	var outside := second if first_allowed else first
-	for _iteration in range(12):
-		var midpoint := (inside + outside) * 0.5
-		if _resonance_point_allowed(midpoint, groups, arena):
-			inside = midpoint
-		else:
-			outside = midpoint
-	return inside
-
-
-static func _clip_filled_circle(command: Dictionary, groups: Array, safe_zones: Array, arena: Rect2) -> Array[Dictionary]:
+static func _clip_filled_circle(command: Dictionary, safe_zones: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var center := Vector2(command["position"])
 	var radius := float(command["radius"])
@@ -205,15 +187,34 @@ static func _clip_filled_circle(command: Dictionary, groups: Array, safe_zones: 
 		var scanline := PackedVector2Array([center + Vector2(-half_width, y), center + Vector2(half_width, y)])
 		var style := command.duplicate(true)
 		style["width"] = 1.25
-		result.append_array(_clip_polyline(scanline, style, groups, safe_zones, arena, false))
+		result.append_array(_clip_polyline(scanline, style, safe_zones, false))
 		y += 1.0
 	return result
 
 
-static func _resonance_point_allowed(point: Vector2, groups: Array, arena: Rect2) -> bool:
+static func _command_figure_origin(command: Dictionary) -> Vector2:
+	if command.has("figure_origin"):
+		return Vector2(command["figure_origin"])
+	match StringName(command.get("type", &"")):
+		&"line":
+			return (Vector2(command["from"]) + Vector2(command["to"])) * 0.5
+		&"arc":
+			return Vector2(command["center"])
+		&"circle":
+			return Vector2(command["position"])
+		&"polyline":
+			var points: PackedVector2Array = command["points"]
+			var center := Vector2.ZERO
+			for point in points:
+				center += point
+			return center / maxf(float(points.size()), 1.0)
+	return Vector2.ZERO
+
+
+static func _resonance_figure_allowed(origin: Vector2, groups: Array, arena: Rect2) -> bool:
 	for group_value in groups:
 		var group: Dictionary = group_value
-		if ResonatorGameplayRules.point_in_resonance_domain(point, group["first"], group["second"], arena):
+		if ResonatorGameplayRules.point_in_resonance_domain(origin, group["first"], group["second"], arena):
 			return true
 	return false
 
@@ -283,14 +284,16 @@ static func _append_lissajous_groups(model: ResonanceRenderModel, groups: Array,
 		var precession := _lissajous_precession_from_seed(age, seed)
 		var color := ResonanceCatalog.resonance_color(0, 0)
 		var curve := _lissajous_curve(center, axis, perpendicular, longitudinal, transverse, ratio, precession)
-		model.draw_polyline(curve, Color(color, 0.20 * reveal), 8.0, true)
-		model.draw_polyline(curve, Color(color, 0.62 * reveal), 1.8, true)
-		model.draw_circle(first, 3.2, Color(INK, 0.82))
-		model.draw_circle(second, 3.2, Color(INK, 0.82))
+		model.draw_polyline(curve, Color(color, reveal), 1.0, true, center)
 
 
 static func _append_guarded_delaunay_edges(model: ResonanceRenderModel, points: Array[Vector2], groups: Array, color: Color) -> void:
-	for stage in _guarded_delaunay_stages(points, groups):
+	var stages := _guarded_delaunay_stages(points, groups)
+	if stages.is_empty():
+		for edge in ResonanceGraphGeometry.minimum_spanning_graph_edges(points, groups):
+			model.draw_line(edge["first"], edge["second"], Color(color, 0.72), 2.0, true)
+		return
+	for stage in stages:
 		var cluster: Array[Vector2] = stage["points"]
 		var all_points: Array[Vector2] = stage["all_points"]
 		var triangles: Array[Vector3i] = stage["triangles"]
@@ -322,8 +325,6 @@ static func _append_guarded_delaunay_edges(model: ResonanceRenderModel, points: 
 						continue
 			var edge: Vector2i = edge_data["edge"]
 			model.draw_line(cluster[edge.x], cluster[edge.y], Color(color, 0.72), 2.0, true)
-	for point in points:
-		model.draw_circle(point, 3.2, INK)
 
 
 static func _append_lissajous_projections(model: ResonanceRenderModel, groups: Array, _phase: float) -> void:
@@ -357,8 +358,8 @@ static func _append_lissajous_projection_edge(model: ResonanceRenderModel, edge:
 	var half_length := distance * 0.5 * reveal
 	var color := ResonanceCatalog.resonance_color(0, 1)
 	var runner := center + axis * half_length * coordinate
-	model.draw_circle(runner, 7.5, Color(color.lightened(0.25), 0.24 * alpha))
-	model.draw_circle(runner, 4.5, Color(INK, INK.a * alpha))
+	model.draw_circle(runner, 7.5, Color(color.lightened(0.25), 0.24 * alpha), true, -1.0, false, &"resonance_effect", runner)
+	model.draw_circle(runner, 4.5, Color(INK, INK.a * alpha), true, -1.0, false, &"resonance_effect", runner)
 
 
 static func _append_persistent_lissajous_projections(model: ResonanceRenderModel, state: Dictionary, simulation_age: float) -> void:
@@ -443,7 +444,17 @@ static func _append_delaunay_circumcircles(model: ResonanceRenderModel, points: 
 	if not groups.is_empty():
 		source_distance = Vector2(groups[0]["first"]["origin"]).distance_to(Vector2(groups[0]["second"]["origin"]))
 	var radius_limit := source_distance * 0.55 # accepted limit 2.2 for sources four units apart
-	for stage in _guarded_delaunay_stages(points, groups):
+	var stages := _guarded_delaunay_stages(points, groups)
+	if stages.is_empty():
+		for edge in ResonanceGraphGeometry.minimum_spanning_graph_edges(points, groups):
+			var first := Vector2(edge["first"])
+			var second := Vector2(edge["second"])
+			var radius := first.distance_to(second) * 0.5
+			if radius > 0.5 and radius <= radius_limit:
+				var source := (first + second) * 0.5
+				model.draw_arc(source, radius, 0.0, TAU, 72, Color(color, 0.55), 1.6, true, source)
+		return
+	for stage in stages:
 		var cluster: Array[Vector2] = stage["points"]
 		var local_step := float(stage["local_step"])
 		var accepted_circles: Array[Dictionary] = []
@@ -464,9 +475,8 @@ static func _append_delaunay_circumcircles(model: ResonanceRenderModel, points: 
 			if duplicate:
 				continue
 			accepted_circles.append(circle)
-			model.draw_arc(circle["center"], radius, 0.0, TAU, 72, Color(color, 0.55), 1.6, true)
-	for point in points:
-		model.draw_circle(point, 3.0, INK)
+			var source := (cluster[triangle.x] + cluster[triangle.y] + cluster[triangle.z]) / 3.0
+			model.draw_arc(circle["center"], radius, 0.0, TAU, 72, Color(color, 0.55), 1.6, true, source)
 
 
 static func _append_radial_fourier(model: ResonanceRenderModel, groups: Array, phase: float) -> void:
@@ -486,7 +496,7 @@ static func _append_radial_fourier(model: ResonanceRenderModel, groups: Array, p
 			var orientation := (point - Vector2(green_wave["origin"])).angle() - PI * 0.5
 			for stage in range(stages):
 				var curve := _placed_stage_curve(master, smooth, maturities[stage], point, scales[stage] * CURVE_UNIT, orientation, 1.0)
-				model.draw_polyline(curve, Color(color.lightened(stage * 0.07), 0.64 + stage * 0.15), 1.55 + stage * 0.28, true)
+				model.draw_polyline(curve, Color(color.lightened(stage * 0.07), 0.64 + stage * 0.15), 1.55 + stage * 0.28, true, point)
 
 
 static func _append_branching_bushes(model: ResonanceRenderModel, groups: Array) -> void:
@@ -513,7 +523,7 @@ static func _append_branching_bushes(model: ResonanceRenderModel, groups: Array)
 				local_b.y *= side
 				var a := point + (local_a * 43.2).rotated(rotation)
 				var b := point + (local_b * 43.2).rotated(rotation)
-				model.draw_line(a, b, Color(color, 0.86), 1.8, true)
+				model.draw_line(a, b, Color(color, 0.86), 1.8, true, point)
 
 
 static func _append_rhombic_grids(model: ResonanceRenderModel, groups: Array, _arena: Rect2) -> void:
@@ -543,7 +553,7 @@ static func _render_rhombic_grid(model: ResonanceRenderModel, state: Dictionary,
 			continue
 		var alpha := _smoothstep((simulation_age - birth) / GY_TILE_REVEAL_TIME)
 		var tile := PackedVector2Array([p0, p0 + u, p0 + u + v, p0 + v, p0])
-		model.draw_polyline(tile, Color(color, 0.76 * alpha), 1.65, true)
+		model.draw_polyline(tile, Color(color, 0.76 * alpha), 1.65, true, center)
 
 
 static func _global_grid_origin(state: Dictionary, simulation_age: float) -> Vector2:
@@ -727,12 +737,17 @@ static func _append_inflation_stars(model: ResonanceRenderModel, groups: Array, 
 			for stage in range(stages):
 				var outer_radius := KG_BASE_OUTER_RADIUS * pow(GOLDEN_RATIO, stage)
 				var inner_radius := outer_radius * 0.52
-				var star := PackedVector2Array()
-				for vertex in range(11):
-					var angle := -PI * 0.5 + PI * float(vertex) / 5.0 + phase * 0.025
-					var radius := outer_radius if vertex % 2 == 0 else inner_radius
-					star.append(point + Vector2.from_angle(angle) * radius)
-				model.draw_polyline(star, Color(color.lightened(stage * 0.08), 0.62 + stage * 0.13), 1.5, true)
+				var star := _inflation_star_polygon(point, outer_radius, inner_radius, -PI * 0.5 + phase * 0.025)
+				model.draw_polyline(star, Color(color.lightened(stage * 0.08), 0.62 + stage * 0.13), 1.5, true, point)
+
+
+static func _inflation_star_polygon(center: Vector2, outer_radius: float, inner_radius: float, orientation: float) -> PackedVector2Array:
+	var star := PackedVector2Array()
+	for vertex in range(KG_STAR_POINTS * 2 + 1):
+		var angle := orientation + PI * float(vertex) / float(KG_STAR_POINTS)
+		var radius := outer_radius if vertex % 2 == 0 else inner_radius
+		star.append(center + Vector2.from_angle(angle) * radius)
+	return star
 
 
 static func _append_rosettes(model: ResonanceRenderModel, groups: Array, _phase: float) -> void:
@@ -744,7 +759,16 @@ static func _append_rosettes(model: ResonanceRenderModel, groups: Array, _phase:
 	var inner_final_age := 1.0 - float(CYAN_ROSETTE_SOURCE_LAUNCH_TIMES[inner_layer])
 	var inner_final_params := _cyan_rosette_front_params(inner_final_age, inner_layer)
 	var inner_color := Color(color.lightened(0.08 * inner_layer), 0.58 + 0.10 * inner_layer)
-	for stage in _guarded_delaunay_stages(points, groups):
+	var stages := _guarded_delaunay_stages(points, groups)
+	if stages.is_empty():
+		for edge in ResonanceGraphGeometry.minimum_spanning_graph_edges(points, groups):
+			var first := Vector2(edge["first"])
+			var second := Vector2(edge["second"])
+			var base := first.distance_to(second) * 0.5 * CYAN_ROSETTE_INSET
+			var age := minf(float(point_ages.get(first, 0.0)), float(point_ages.get(second, 0.0)))
+			_append_cyan_rosette_growth(model, (first + second) * 0.5, base, age, color, inner_layer, outer_layer, inner_final_params, inner_color)
+		return
+	for stage in stages:
 		var cluster: Array[Vector2] = stage["points"]
 		var triangles: Array[Vector3i] = stage["triangles"]
 		for triangle in triangles:
@@ -761,25 +785,32 @@ static func _append_rosettes(model: ResonanceRenderModel, groups: Array, _phase:
 				continue
 			var center: Vector2 = incircle["center"]
 			var age := minf(float(point_ages.get(first, 0.0)), minf(float(point_ages.get(second, 0.0)), float(point_ages.get(third, 0.0))))
-			var first_period := _cyan_rosette_period_progress(age, 0)
-			var second_period := _cyan_rosette_period_progress(age, 1)
-			if first_period > 0.0:
-				if second_period <= 0.0:
-					var first_profile := _cyan_rosette_profile(inner_layer, first_period)
-					_append_cyan_rosette_profile(model, center, base * 0.5 * first_period, first_profile, inner_color)
-				else:
-					var transition := second_period
-					var outer_age := transition * (1.0 - float(CYAN_ROSETTE_SOURCE_LAUNCH_TIMES[outer_layer]))
-					var outer_params := _cyan_rosette_front_params(outer_age, outer_layer)
-					var expanded_params := inner_final_params.lerp(outer_params, transition)
-					var expanded_profile := _cyan_rosette_profile_from_params(expanded_params)
-					var expanded_lightening := lerpf(0.08 * inner_layer, 0.08 * outer_layer, transition)
-					var expanded_alpha := lerpf(0.58 + 0.10 * inner_layer, 0.58 + 0.10 * outer_layer, transition)
-					var expanded_color := Color(color.lightened(expanded_lightening), expanded_alpha)
-					var shared_rotation := _cyan_rosette_profile_rotation(expanded_profile)
-					_append_cyan_rosette_profile(model, center, base * lerpf(0.5, 1.0, transition), expanded_profile, expanded_color, shared_rotation)
-					var new_inner_profile := _cyan_rosette_profile(inner_layer, second_period)
-					_append_cyan_rosette_profile(model, center, base * 0.5 * second_period, new_inner_profile, inner_color, shared_rotation)
+			_append_cyan_rosette_growth(model, center, base, age, color, inner_layer, outer_layer, inner_final_params, inner_color)
+
+
+static func _append_cyan_rosette_growth(model: ResonanceRenderModel, center: Vector2, base: float, age: float, color: Color, inner_layer: int, outer_layer: int, inner_final_params: Vector4, inner_color: Color) -> void:
+	if base < CYAN_ROSETTE_MIN_RADIUS:
+		return
+	var first_period := _cyan_rosette_period_progress(age, 0)
+	var second_period := _cyan_rosette_period_progress(age, 1)
+	if first_period <= 0.0:
+		return
+	if second_period <= 0.0:
+		var first_profile := _cyan_rosette_profile(inner_layer, first_period)
+		_append_cyan_rosette_profile(model, center, base * 0.5 * first_period, first_profile, inner_color)
+		return
+	var transition := second_period
+	var outer_age := transition * (1.0 - float(CYAN_ROSETTE_SOURCE_LAUNCH_TIMES[outer_layer]))
+	var outer_params := _cyan_rosette_front_params(outer_age, outer_layer)
+	var expanded_params := inner_final_params.lerp(outer_params, transition)
+	var expanded_profile := _cyan_rosette_profile_from_params(expanded_params)
+	var expanded_lightening := lerpf(0.08 * inner_layer, 0.08 * outer_layer, transition)
+	var expanded_alpha := lerpf(0.58 + 0.10 * inner_layer, 0.58 + 0.10 * outer_layer, transition)
+	var expanded_color := Color(color.lightened(expanded_lightening), expanded_alpha)
+	var shared_rotation := _cyan_rosette_profile_rotation(expanded_profile)
+	_append_cyan_rosette_profile(model, center, base * lerpf(0.5, 1.0, transition), expanded_profile, expanded_color, shared_rotation)
+	var new_inner_profile := _cyan_rosette_profile(inner_layer, second_period)
+	_append_cyan_rosette_profile(model, center, base * 0.5 * second_period, new_inner_profile, inner_color, shared_rotation)
 
 
 static func _cyan_rosette_period_progress(age: float, growth_step: int) -> float:
@@ -840,7 +871,7 @@ static func _append_cyan_rosette_profile(model: ResonanceRenderModel, center: Ve
 	for index in range(profile.size()):
 		var theta := TAU * float(index) / float(CYAN_ROSETTE_CURVE_SEGMENTS)
 		curve.append(center + Vector2.from_angle(theta + rotation) * envelope_radius * profile[index] / peak_radius)
-	model.draw_polyline(curve, color, 2.0, true)
+	model.draw_polyline(curve, color, 2.0, true, center)
 
 
 static func _append_gielis_leaves(model: ResonanceRenderModel, groups: Array, phase: float) -> void:
@@ -861,7 +892,7 @@ static func _append_gielis_leaves(model: ResonanceRenderModel, groups: Array, ph
 			for stage in range(stages):
 				var curve := _placed_stage_curve(master, smooth, maturities[stage], point, scales[stage] * CURVE_UNIT, axis_angle, side)
 				var green := ResonanceCatalog.color_spec(3)["color"] as Color
-				model.draw_polyline(curve, Color(green.lightened(0.08 * stage), 0.62 + stage * 0.11), 1.48 + stage * 0.22, true)
+				model.draw_polyline(curve, Color(green.lightened(0.08 * stage), 0.62 + stage * 0.11), 1.48 + stage * 0.22, true, point)
 
 
 static func _placed_stage_curve(master: PackedVector2Array, smooth: PackedVector2Array, maturity: float, center: Vector2, scale: float, rotation: float, y_sign: float) -> PackedVector2Array:
@@ -913,7 +944,7 @@ static func _append_sector_fans(model: ResonanceRenderModel, groups: Array) -> v
 				var local_alpha := _smoothstep(local_age / YY_LINE_REVEAL_TIME) * fade
 				var center_peak := 1.0 + (YY_CENTER_LENGTH_BOOST - 1.0) * (1.0 - absf(2.0 * ratio - 1.0))
 				var half_length := YY_PARENT_HALF_LENGTH * center_peak * local_alpha
-				model.draw_line(point - direction * half_length, point + direction * half_length, Color(yellow.lightened(0.24), 0.92 * global_alpha), 2.4, true)
+				model.draw_line(point - direction * half_length, point + direction * half_length, Color(yellow.lightened(0.24), 0.92 * global_alpha), 2.4, true, point)
 
 
 static func _yy_reverse_sweep(wave_a: Dictionary, wave_b: Dictionary) -> bool:
@@ -955,7 +986,7 @@ static func _render_penrose_grid(model: ResonanceRenderModel, state: Dictionary,
 			continue
 		var alpha := _smoothstep((simulation_age - birth) / GG_TILE_REVEAL_TIME)
 		world.append(world[0])
-		model.draw_polyline(world, Color(gold.lightened(0.14), 0.82 * alpha), 1.75, true)
+		model.draw_polyline(world, Color(gold.lightened(0.14), 0.82 * alpha), 1.75, true, center)
 
 
 static func _append_guarded_voronoi(model: ResonanceRenderModel, points: Array[Vector2], groups: Array, color: Color) -> void:
@@ -972,10 +1003,18 @@ static func _append_guarded_voronoi(model: ResonanceRenderModel, points: Array[V
 			upper.append(point)
 		else:
 			lower.append(point)
+	if points.size() == 2 and upper.size() == 1 and lower.size() == 1:
+		var first_site := points[0]
+		var second_site := points[1]
+		var site_axis := second_site - first_site
+		if site_axis.length_squared() > 0.0001:
+			var bisector := Vector2(-site_axis.y, site_axis.x).normalized()
+			var midpoint := (first_site + second_site) * 0.5
+			var extent := origin_a.distance_to(origin_b)
+			model.draw_line(midpoint - bisector * extent, midpoint + bisector * extent, Color(color.lightened(0.18), 0.72), 1.5, true)
+		return
 	for cluster in [upper, lower]:
 		_append_guarded_cluster(model, cluster, origin_a, origin_b, axis, baseline, color)
-	for point in points:
-		model.draw_circle(point, 2.8, INK)
 
 
 static func _append_guarded_cluster(model: ResonanceRenderModel, cluster: Array[Vector2], origin_a: Vector2, origin_b: Vector2, axis: Vector2, baseline: Vector2, color: Color) -> void:

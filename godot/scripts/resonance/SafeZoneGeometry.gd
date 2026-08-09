@@ -4,9 +4,9 @@ extends RefCounted
 const EPSILON := 0.0001
 const LEGACY_BOUNDARY_HALF_LENGTH := 28.0
 const BOUNDARY_HALF_LENGTH := LEGACY_BOUNDARY_HALF_LENGTH / 3.0
-const BOUNDARY_GLOW_WIDTH := 14.0
-const BOUNDARY_LINE_WIDTH := 5.95
-const BOUNDARY_CORE_WIDTH := 1.0
+const BOUNDARY_GLOW_WIDTH := ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5
+const BOUNDARY_LINE_WIDTH := ResonanceVisualStyle.WAVE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO * 0.5
+const BOUNDARY_CORE_WIDTH := ResonanceVisualStyle.CORE_WIDTH * 0.5
 
 
 static func make_zone(

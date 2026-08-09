@@ -13,6 +13,23 @@ func _run() -> void:
 	await process_frame
 	_expect(ResonanceCatalog.COLORS.size() == 7, "catalog contains seven colors")
 	_expect(ResonanceCatalog.RESONANCES.size() == 13, "catalog contains thirteen resonances")
+	var wave_visual_layers := ResonanceVisualStyle.wave_layers(Color.WHITE)
+	_expect(wave_visual_layers.size() == 3 and is_equal_approx(float(wave_visual_layers[0]["width"]), ResonanceVisualStyle.WAVE_GLOW_WIDTH), "all wave geometries use the shared glow-envelope constant")
+	_expect(is_equal_approx(float(wave_visual_layers[1]["width"]), ResonanceVisualStyle.WAVE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO) and is_equal_approx(float(wave_visual_layers[2]["width"]), ResonanceVisualStyle.CORE_WIDTH), "wave main and core widths derive from the shared visual standard")
+	var resonance_visual_commands := DeveloperResonanceGeometry._standardize_resonance_strokes([{
+		"type": &"line",
+		"from": Vector2.ZERO,
+		"to": Vector2.RIGHT,
+		"color": Color(0.2, 0.4, 0.8, 0.5),
+		"width": 99.0,
+		"antialiased": true,
+	}])
+	_expect(resonance_visual_commands.size() == 3 and is_equal_approx(float(resonance_visual_commands[0]["width"]), ResonanceVisualStyle.RESONANCE_GLOW_WIDTH), "all resonance contours replace source widths with the shared glow-envelope constant")
+	_expect(is_equal_approx(float(resonance_visual_commands[1]["width"]), ResonanceVisualStyle.RESONANCE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO) and is_equal_approx(float(resonance_visual_commands[2]["width"]), ResonanceVisualStyle.CORE_WIDTH), "resonance main and core widths derive from the shared visual standard")
+	_expect(is_equal_approx(Color(resonance_visual_commands[0]["color"]).a, 0.05) and is_equal_approx(Color(resonance_visual_commands[1]["color"]).a, 0.39) and is_equal_approx(Color(resonance_visual_commands[2]["color"]).a, 0.21), "resonance strokes preserve the main-game glow/main/core brightness distribution")
+	var eight_point_star := DeveloperResonanceGeometry._inflation_star_polygon(Vector2.ZERO, 10.0, 5.2, -PI * 0.5)
+	_expect(DeveloperResonanceGeometry.KG_STAR_POINTS == 8 and eight_point_star.size() == 17, "inflation stars use eight outer points and eight inner notches plus closure")
+	_expect(eight_point_star[0].is_equal_approx(eight_point_star[-1]), "eight-point inflation star polygon closes exactly")
 	_expect(is_equal_approx(ResonatorGameplayRules.METRONOME_PERIOD, 0.5875), "shared gameplay rules expose the accepted metronome period")
 	_expect(is_equal_approx(ResonatorGameplayRules.WAVE_STEP_DISTANCE, 69.325), "shared gameplay rules expose the accepted front-step distance")
 	_expect(is_equal_approx(ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, 3.25 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "resonator effect radius derives from the shared front step")
@@ -277,20 +294,57 @@ func _run() -> void:
 			clipped_resonance_boundaries.append(clipped_command)
 	_expect(clipped_resonance_bodies.size() == 2, "Prying Tool cuts only its local interval out of resonance geometry")
 	_expect(clipped_resonance_boundaries.size() == 12, "both Safe Zone ends receive two colored three-layer boundaries")
+	_expect(is_equal_approx(SafeZoneGeometry.BOUNDARY_GLOW_WIDTH, ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5), "each Safe Zone glow half is exactly half of the standardized wave glow width")
+	_expect(is_equal_approx(SafeZoneGeometry.BOUNDARY_LINE_WIDTH, ResonanceVisualStyle.WAVE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO * 0.5), "each Safe Zone main half is exactly half of the standardized wave main width")
+	_expect(is_equal_approx(SafeZoneGeometry.BOUNDARY_CORE_WIDTH, ResonanceVisualStyle.CORE_WIDTH * 0.5), "each Safe Zone core half is exactly half of the standardized wave core width")
 	for boundary_command in clipped_resonance_boundaries:
 		_expect(boundary_command["type"] == &"arc", "Safe Zone boundaries follow circular arcs instead of straight bars")
+		_expect(not boundary_command.has("visual_role"), "Safe Zone boundary halves bypass resonance stroke standardization")
 		_expect(Vector2(boundary_command["center"]).is_equal_approx(Vector2.ZERO), "Safe Zone boundary curvature uses the Safe Zone circle center")
 		var centerline_arc_length := ResonatorGameplayRules.PRY_CONTACT_RADIUS * (float(boundary_command["end_angle"]) - float(boundary_command["start_angle"]))
 		_expect(is_equal_approx(centerline_arc_length, SafeZoneGeometry.BOUNDARY_HALF_LENGTH * 2.0), "Safe Zone boundaries are exactly three times shorter along the Safe Zone radius")
+	for half_width in [SafeZoneGeometry.BOUNDARY_GLOW_WIDTH, SafeZoneGeometry.BOUNDARY_LINE_WIDTH, SafeZoneGeometry.BOUNDARY_CORE_WIDTH]:
+		var outer_half_count := 0
+		var inner_half_count := 0
+		for boundary_command in clipped_resonance_boundaries:
+			if not is_equal_approx(float(boundary_command["width"]), half_width):
+				continue
+			if is_equal_approx(float(boundary_command["radius"]), ResonatorGameplayRules.PRY_CONTACT_RADIUS + half_width * 0.5):
+				outer_half_count += 1
+			elif is_equal_approx(float(boundary_command["radius"]), ResonatorGameplayRules.PRY_CONTACT_RADIUS - half_width * 0.5):
+				inner_half_count += 1
+		_expect(outer_half_count == 2 and inner_half_count == 2, "each Safe Zone end retains separate outer and inner halves for every brightness layer")
 	var retained_left_resonance := false
 	var retained_right_resonance := false
+	var retained_outside_arena := false
 	for clipped_command in clipped_resonance_bodies:
 		for clipped_point in clipped_command["points"]:
-			_expect(Rect2(-80.0, -40.0, 160.0, 80.0).grow(0.01).has_point(clipped_point), "clipped resonance geometry stays inside the arena")
 			_expect(clipped_point.distance_to(Vector2.ZERO) >= ResonatorGameplayRules.PRY_CONTACT_RADIUS - 0.01, "Prying Tool never propagates resonance suppression beyond its radius")
 			retained_left_resonance = retained_left_resonance or clipped_point.x < -ResonatorGameplayRules.PRY_CONTACT_RADIUS
 			retained_right_resonance = retained_right_resonance or clipped_point.x > ResonatorGameplayRules.PRY_CONTACT_RADIUS
+			retained_outside_arena = retained_outside_arena or absf(clipped_point.x) > 80.0
 	_expect(retained_left_resonance and retained_right_resonance, "resonance geometry outside both sides of the Prying Tool radius remains active")
+	_expect(retained_outside_arena, "an accepted resonance figure is not hard-clipped at the arena boundary")
+	var source_accepted_figure := DeveloperResonanceGeometry._clip_resonance_commands([{
+		"type": &"line",
+		"from": Vector2(200.0, 0.0),
+		"to": Vector2(400.0, 0.0),
+		"figure_origin": Vector2.ZERO,
+		"color": Color.WHITE,
+		"width": 1.0,
+		"antialiased": true,
+	}], clip_groups, [], Rect2(-80.0, -40.0, 160.0, 80.0))
+	_expect(source_accepted_figure.size() == 1 and source_accepted_figure[0]["type"] == &"line", "a figure whose explicit source is allowed renders whole even when all of its geometry lies outside the domain")
+	var source_rejected_figure := DeveloperResonanceGeometry._clip_resonance_commands([{
+		"type": &"line",
+		"from": Vector2(-20.0, 0.0),
+		"to": Vector2(20.0, 0.0),
+		"figure_origin": Vector2(90.0, 0.0),
+		"color": Color.WHITE,
+		"width": 1.0,
+		"antialiased": true,
+	}], clip_groups, [], Rect2(-80.0, -40.0, 160.0, 80.0))
+	_expect(source_rejected_figure.is_empty(), "a figure whose source is outside the domain is rejected whole even when its geometry crosses the arena")
 	var local_resonance_runtime := ResonanceRuntime.new()
 	local_resonance_runtime.fire_volley([
 		{"source_id": 1, "color_index": 0, "origin": Vector2(-50.0, 0.0), "angle": 0.0},
@@ -586,6 +640,27 @@ func _run() -> void:
 	for preset_index in range(room.PRESETS.size()):
 		room._clear_room()
 		room._load_preset(preset_index)
+		var single_preset: Dictionary = room.PRESETS[preset_index]
+		var single_pair: Vector2i = single_preset["pair"]
+		var single_resonance_id := String(ResonanceCatalog.resonance_spec(single_pair.x, single_pair.y)["id"])
+		room._fire_volley()
+		var observed_single_group := false
+		var observed_single_figure := false
+		for _sample_index in range(18):
+			room._runtime.advance(ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 0.20, room.ARENA_RECT)
+			room._runtime_snapshot = room._runtime.snapshot()
+			var single_groups: Dictionary = room._runtime_snapshot["groups_by_type"]
+			observed_single_group = observed_single_group or single_groups.has(single_resonance_id)
+			for command in DeveloperResonanceGeometry.build_snapshot(room._runtime_snapshot, room.ARENA_RECT):
+				var role := StringName(command.get("visual_role", &""))
+				if role in [&"resonance_stroke", &"resonance_effect"] and Color(command["color"]).a > 0.001:
+					observed_single_figure = true
+		_expect(observed_single_group, "preset %d creates %s from one wave per resonator" % [preset_index, single_resonance_id])
+		_expect(observed_single_figure, "preset %d shows a base %s figure from one wave per resonator" % [preset_index, single_resonance_id])
+
+	for preset_index in range(room.PRESETS.size()):
+		room._clear_room()
+		room._load_preset(preset_index)
 		var preset: Dictionary = room.PRESETS[preset_index]
 		var pair: Vector2i = preset["pair"]
 		var resonance_id := String(ResonanceCatalog.resonance_spec(pair.x, pair.y)["id"])
@@ -605,6 +680,16 @@ func _run() -> void:
 				observed_resonance_primitives = observed_resonance_primitives or render_commands.size() > (room._runtime.waves.size() * 3)
 				for command in render_commands:
 					_expect(StringName(command.get("type", &"")) in allowed_render_commands, "preset %d geometry emits only renderer-neutral primitives" % preset_index)
+					if StringName(command.get("type", &"")) == &"circle":
+						_expect(command.get("visual_role", &"") == &"resonance_effect", "preset %d emits no generic bright marker at a wave intersection" % preset_index)
+					if command.get("visual_role", &"") == &"resonance_stroke":
+						var standardized_width := float(command["width"])
+						_expect(
+							is_equal_approx(standardized_width, ResonanceVisualStyle.RESONANCE_GLOW_WIDTH)
+							or is_equal_approx(standardized_width, ResonanceVisualStyle.RESONANCE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO)
+							or is_equal_approx(standardized_width, ResonanceVisualStyle.CORE_WIDTH),
+							"preset %d emits no resonance contour outside the shared three widths" % preset_index
+						)
 		_expect(observed_resonance, "preset %d produces its accepted %s resonance geometry before fronts reach their effect-radius limit" % [preset_index, resonance_id])
 		_expect(observed_resonance_primitives, "preset %d adds resonance primitives before fronts reach their effect-radius limit" % preset_index)
 

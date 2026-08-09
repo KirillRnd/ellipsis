@@ -404,6 +404,7 @@ def verify_refactored_architecture() -> None:
     wave_manager = (GODOT / "scripts" / "WaveManager.gd").read_text(encoding="utf-8")
     wave = (GODOT / "scripts" / "Wave.gd").read_text(encoding="utf-8")
     safe_zone_geometry = (GODOT / "scripts" / "resonance" / "SafeZoneGeometry.gd").read_text(encoding="utf-8")
+    visual_style = (GODOT / "scripts" / "resonance" / "ResonanceVisualStyle.gd").read_text(encoding="utf-8")
     settings = (GODOT / "scripts" / "SettingsMenu.gd").read_text(encoding="utf-8")
 
     for label, source in (
@@ -420,6 +421,7 @@ def verify_refactored_architecture() -> None:
         ("SettingsMenu.gd", settings),
         ("Wave.gd", wave),
         ("SafeZoneGeometry.gd", safe_zone_geometry),
+        ("ResonanceVisualStyle.gd", visual_style),
     ):
         require_balanced_delimiters(source, label)
 
@@ -515,9 +517,22 @@ def verify_refactored_architecture() -> None:
     require('"incompatible_intersection"' in runtime and "not ResonanceCatalog.can_resonate" in runtime, "Every incompatible wave intersection must create a Safe Zone")
     require("_segment_circle_roots" in safe_zone_geometry and "clip_polyline" in safe_zone_geometry, "Safe Zone geometry must clip front segments at exact circle intersections")
     require("BOUNDARY_GLOW_WIDTH" in safe_zone_geometry and "BOUNDARY_LINE_WIDTH" in safe_zone_geometry and "BOUNDARY_CORE_WIDTH" in safe_zone_geometry, "Safe Zone boundaries must retain all three visual layers")
+    require("const WAVE_GLOW_WIDTH := 11.0" in visual_style and "const RESONANCE_GLOW_WIDTH := 9.0" in visual_style, "Wave and resonance contour widths must use the accepted shared standards")
+    require("return _layers(base_color, WAVE_GLOW_WIDTH, strength)" in visual_style and "return _layers(base_color, RESONANCE_GLOW_WIDTH, strength)" in visual_style, "Every wave and resonance stroke stack must derive from the two shared width constants")
+    require("const BOUNDARY_GLOW_WIDTH := ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5" in safe_zone_geometry and "const BOUNDARY_LINE_WIDTH := ResonanceVisualStyle.WAVE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO * 0.5" in safe_zone_geometry and "const BOUNDARY_CORE_WIDTH := ResonanceVisualStyle.CORE_WIDTH * 0.5" in safe_zone_geometry, "Safe Zone boundary halves must derive from the shared wave style instead of duplicating widths")
+    require("const GLOW_ALPHA := 0.10" in visual_style and "const MAIN_ALPHA := 0.78" in visual_style and "const CORE_ALPHA := 0.42" in visual_style, "All standardized strokes must use the main-game brightness distribution")
+    require("ResonanceVisualStyle.wave_layers" in geometry and "_standardize_resonance_strokes" in geometry, "Dev wave and resonance commands must pass through the shared visual style")
+    require("model.draw_circle(point" not in geometry and "model.draw_circle(first" not in geometry and "model.draw_circle(second" not in geometry, "Resonances must not add generic bright markers at wave-intersection points")
+    require('&"resonance_effect"' in geometry, "Filled points retained by a resonance must be explicitly identified as part of that resonance effect")
+    require("const KG_STAR_POINTS := 8" in geometry and "range(KG_STAR_POINTS * 2 + 1)" in geometry, "Gold/Red inflation stars must use the accepted eight-point closed polygon")
+    require("stages.is_empty()" in geometry and "minimum_spanning_graph_edges(points, groups)" in geometry, "Topology-driven resonances must provide a base figure for the first pair of fronts")
+    require("ResonanceVisualStyle.wave_layers" in wave, "Main-game waves must use the same shared visual style as Dev Room")
     require("const BOUNDARY_HALF_LENGTH := LEGACY_BOUNDARY_HALF_LENGTH / 3.0" in safe_zone_geometry, "Safe Zone boundaries must be exactly three times shorter")
     require('"type": &"arc"' in safe_zone_geometry and 'var zone_radius := float(boundary["safe_zone_radius"])' in safe_zone_geometry, "Safe Zone boundaries must curve around their own circular radius")
     require("_clip_resonance_commands" in geometry and "SafeZoneGeometry.clip_polyline" in geometry, "Front and resonance visuals must share Safe Zone clipping")
+    require("_resonance_figure_allowed(_command_figure_origin(command), groups, arena)" in geometry, "Resonance domain admission must be decided once from each complete figure's origin")
+    require("_resonance_point_allowed" not in geometry and "_clip_boundary" not in geometry, "Arena and resonator domains must not hard-clip accepted resonance geometry")
+    require('parameters["figure_origin"]' in render_model, "Render commands must be able to carry an exact semantic figure origin")
     require("set_visual_safe_gaps" in wave and "_interval_complement" in wave, "Main-game waves must omit Safe Zone intervals in their own geometry")
     require("SAFE_GAP_CLEAR_WIDTH" not in wave_manager and "SAFE_GAP_CORE_WIDTH" not in wave_manager, "Main-game Safe Zone interiors must be empty instead of overpainted")
     require("DeveloperWaveGeometry.intersections(first, second)" in runtime and '"gaps"' not in runtime, "Safe Zones must replace wave-attached gaps without destroying a whole resonance pair")
