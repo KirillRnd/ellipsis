@@ -27,6 +27,7 @@ var line_half_length := 720.0
 var can_damage_emitters := true
 var can_create_resonance := true
 var damaged_emitters := {}
+var visual_safe_gaps: Array = []
 
 
 func setup(new_owner: String, new_kind: String, origin: Vector2, config: Dictionary = {}) -> void:
@@ -97,6 +98,11 @@ func get_crest_radii() -> Array[float]:
 	return [radius]
 
 
+func set_visual_safe_gaps(gaps: Array) -> void:
+	visual_safe_gaps = gaps.duplicate()
+	queue_redraw()
+
+
 func is_crest_at(global_point: Vector2, margin: float = 0.0) -> bool:
 	if wave_shape == "line":
 		return _line_crest_at(global_point, margin)
@@ -160,9 +166,9 @@ func _draw_circle_crest(crest_radius: float, is_front: bool, local_alpha: float)
 	line_color.a = (0.78 if is_front else 0.42) * local_alpha
 	var core_color := _crest_core_color(local_alpha, is_front)
 
-	draw_arc(Vector2.ZERO, crest_radius, 0.0, TAU, 160, glow_color, crest_width * 2.0, true)
-	draw_arc(Vector2.ZERO, crest_radius, 0.0, TAU, 160, line_color, crest_width * 0.85, true)
-	draw_arc(Vector2.ZERO, crest_radius, 0.0, TAU, 160, core_color, 2.0, true)
+	_draw_circle_layer(crest_radius, glow_color, crest_width * 2.0)
+	_draw_circle_layer(crest_radius, line_color, crest_width * 0.85)
+	_draw_circle_layer(crest_radius, core_color, 2.0)
 
 
 func _draw_enemy_line_front(crest_radius: float, is_front: bool, local_alpha: float) -> void:
@@ -176,9 +182,79 @@ func _draw_enemy_line_front(crest_radius: float, is_front: bool, local_alpha: fl
 	line_color.a = (0.78 if is_front else 0.42) * local_alpha
 	var core_color := _crest_core_color(local_alpha, is_front)
 
-	draw_line(start, end, glow_color, crest_width * 2.0, true)
-	draw_line(start, end, line_color, crest_width * 0.85, true)
-	draw_line(start, end, core_color, 2.0, true)
+	_draw_line_layer(start, end, tangent, glow_color, crest_width * 2.0)
+	_draw_line_layer(start, end, tangent, line_color, crest_width * 0.85)
+	_draw_line_layer(start, end, tangent, core_color, 2.0)
+
+
+func _draw_circle_layer(crest_radius: float, layer_color: Color, width: float) -> void:
+	for interval in _visible_circle_intervals(crest_radius, width * 0.5):
+		var start_angle: float = interval.x
+		var end_angle: float = interval.y
+		var point_count := maxi(2, int(ceil((end_angle - start_angle) / TAU * 160.0)))
+		draw_arc(Vector2.ZERO, crest_radius, start_angle, end_angle, point_count, layer_color, width, true)
+
+
+func _draw_line_layer(start: Vector2, end: Vector2, tangent: Vector2, layer_color: Color, width: float) -> void:
+	for interval in _visible_line_intervals(width * 0.5):
+		var from := start + tangent * (float(interval.x) + line_half_length)
+		var to := start + tangent * (float(interval.y) + line_half_length)
+		draw_line(from, to, layer_color, width, true)
+
+
+func _visible_circle_intervals(crest_radius: float, margin: float) -> Array[Vector2]:
+	var blocked: Array[Vector2] = []
+	var angle_margin := margin / maxf(crest_radius, 1.0)
+	for gap_value in visual_safe_gaps:
+		var gap: Dictionary = gap_value
+		if gap.get("shape", "") != "circle":
+			continue
+		var start := float(gap["start"]) - angle_margin
+		var end := float(gap["end"]) + angle_margin
+		if end - start >= TAU:
+			return []
+		while start < 0.0:
+			start += TAU
+			end += TAU
+		while start >= TAU:
+			start -= TAU
+			end -= TAU
+		if end <= TAU:
+			blocked.append(Vector2(start, end))
+		else:
+			blocked.append(Vector2(start, TAU))
+			blocked.append(Vector2(0.0, end - TAU))
+	return _interval_complement(blocked, 0.0, TAU)
+
+
+func _visible_line_intervals(margin: float) -> Array[Vector2]:
+	var blocked: Array[Vector2] = []
+	for gap_value in visual_safe_gaps:
+		var gap: Dictionary = gap_value
+		if gap.get("shape", "") != "line":
+			continue
+		blocked.append(Vector2(
+			clampf(float(gap["start"]) - margin, -line_half_length, line_half_length),
+			clampf(float(gap["end"]) + margin, -line_half_length, line_half_length),
+		))
+	return _interval_complement(blocked, -line_half_length, line_half_length)
+
+
+func _interval_complement(blocked: Array[Vector2], lower: float, upper: float) -> Array[Vector2]:
+	if blocked.is_empty():
+		return [Vector2(lower, upper)]
+	blocked.sort_custom(func(first: Vector2, second: Vector2): return first.x < second.x)
+	var visible: Array[Vector2] = []
+	var cursor := lower
+	for interval in blocked:
+		var start := clampf(interval.x, lower, upper)
+		var end := clampf(interval.y, lower, upper)
+		if start > cursor:
+			visible.append(Vector2(cursor, start))
+		cursor = maxf(cursor, end)
+	if cursor < upper:
+		visible.append(Vector2(cursor, upper))
+	return visible
 
 
 func _draw_player_crest(crest_radius: float, is_front: bool, local_alpha: float) -> void:

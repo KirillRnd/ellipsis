@@ -47,7 +47,7 @@ func consume(events: Array[Dictionary]) -> void:
 					"type": &"prying_success",
 					"wave_id": int(event.get("wave_id", 0)),
 					"position": Vector2(event.get("contact_point", Vector2.ZERO)),
-					"oriented": bool(event.get("oriented", false)),
+					"long_deployment": bool(event.get("long_deployment", false)),
 					"simulation_age": float(event.get("simulation_age", 0.0)),
 				})
 		recent_events.append(event)

@@ -94,6 +94,7 @@ const TOGGLE_ACTION := &"toggle_pause_menu"
 const RESUME_DURATION := 1.0
 const DEFAULT_LANGUAGE := "ru"
 const SUPPORTED_LANGUAGES := ["ru", "en"]
+const INPUT_LAYOUT_VERSION := 2
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -416,8 +417,16 @@ func _load_settings() -> void:
 	_fullscreen = bool(config.get_value("display", "fullscreen", false))
 	_sfx_volume = clampf(float(config.get_value("audio", "sfx_volume", 100.0)), 0.0, 100.0)
 	_music_volume = clampf(float(config.get_value("audio", "music_volume", 100.0)), 0.0, 100.0)
+	var migrate_legacy_controls := (
+		int(config.get_value("general", "input_layout_version", 1)) < INPUT_LAYOUT_VERSION
+		and _stored_action_is_mouse_button(config, &"crossbar", MOUSE_BUTTON_LEFT)
+		and _stored_action_is_key(config, &"place_resonator", KEY_E)
+		and _stored_action_is_mouse_button(config, &"resonator_volley", MOUSE_BUTTON_RIGHT)
+	)
 	for action in REBINDABLE_ACTIONS:
 		if not InputMap.has_action(action) or not config.has_section_key("input", str(action)):
+			continue
+		if migrate_legacy_controls and action in [&"crossbar", &"place_resonator", &"resonator_volley"]:
 			continue
 		var stored_events = config.get_value("input", str(action), [])
 		if stored_events is Array:
@@ -425,11 +434,24 @@ func _load_settings() -> void:
 			for event in stored_events:
 				if event is InputEvent:
 					InputMap.action_add_event(action, event)
+	if migrate_legacy_controls:
+		_save_settings()
+
+
+func _stored_action_is_key(config: ConfigFile, action: StringName, keycode: Key) -> bool:
+	var events = config.get_value("input", str(action), [])
+	return events is Array and events.size() == 1 and events[0] is InputEventKey and events[0].keycode == keycode
+
+
+func _stored_action_is_mouse_button(config: ConfigFile, action: StringName, button: MouseButton) -> bool:
+	var events = config.get_value("input", str(action), [])
+	return events is Array and events.size() == 1 and events[0] is InputEventMouseButton and events[0].button_index == button
 
 
 func _save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("general", "language", current_language)
+	config.set_value("general", "input_layout_version", INPUT_LAYOUT_VERSION)
 	config.set_value("display", "fullscreen", _fullscreen)
 	config.set_value("audio", "sfx_volume", _sfx_volume)
 	config.set_value("audio", "music_volume", _music_volume)

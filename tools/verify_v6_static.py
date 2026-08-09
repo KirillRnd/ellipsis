@@ -400,6 +400,11 @@ def verify_refactored_architecture() -> None:
     player = (GODOT / "scripts" / "PlayerController.gd").read_text(encoding="utf-8")
     crossbar = (GODOT / "scripts" / "SteelCrossbarDriven.gd").read_text(encoding="utf-8")
     main = (GODOT / "scripts" / "Main.gd").read_text(encoding="utf-8")
+    project = (GODOT / "project.godot").read_text(encoding="utf-8")
+    wave_manager = (GODOT / "scripts" / "WaveManager.gd").read_text(encoding="utf-8")
+    wave = (GODOT / "scripts" / "Wave.gd").read_text(encoding="utf-8")
+    safe_zone_geometry = (GODOT / "scripts" / "resonance" / "SafeZoneGeometry.gd").read_text(encoding="utf-8")
+    settings = (GODOT / "scripts" / "SettingsMenu.gd").read_text(encoding="utf-8")
 
     for label, source in (
         ("DeveloperResonanceRenderer.gd", renderer),
@@ -412,6 +417,9 @@ def verify_refactored_architecture() -> None:
         ("DeveloperRoom.gd", room),
         ("ResonatorGameplayRules.gd", gameplay_rules),
         ("AbilityHud.gd", ability_hud),
+        ("SettingsMenu.gd", settings),
+        ("Wave.gd", wave),
+        ("SafeZoneGeometry.gd", safe_zone_geometry),
     ):
         require_balanced_delimiters(source, label)
 
@@ -487,14 +495,48 @@ def verify_refactored_architecture() -> None:
     require('elif spec["geometry"] == "line":' in runtime and "lifetime = DIRECTIONAL_WAVE_LIFETIME" in runtime, "Yellow and Gold fronts must reach the base of their triangle")
     require("const SHORT_SPIRAL_LIFETIME := ResonatorGameplayRules.SPIRAL_SHORT_LIFETIME" in runtime, "Short green spirals must retain their separate tail-drain lifetime")
     require("func deploy_prying_tool" in runtime and "var prying_tools" in runtime, "Dev runtime must own persistent deployed Prying Tool state")
+
+    def input_action_block(action: str) -> str:
+        return project.split(f"{action}={{", 1)[1].split("\n}", 1)[0]
+
+    require("InputEventKey" in input_action_block("crossbar") and '"keycode":69' in input_action_block("crossbar"), "Prying Tool must use E")
+    require("InputEventMouseButton" in input_action_block("place_resonator") and '"button_index":2' in input_action_block("place_resonator"), "Resonator placement and direction must use RMB")
+    require("InputEventMouseButton" in input_action_block("resonator_volley") and '"button_index":1' in input_action_block("resonator_volley"), "Wave launch must use LMB")
+    require('_create_slot(Vector2(0.0, 0.0), E_TEXTURE' in ability_hud, "Ability HUD must show E for the Prying Tool")
+    require('_create_slot(Vector2(98.0, 0.0), LMB_TEXTURE' in ability_hud, "Ability HUD must show LMB for waves")
+    require('_create_slot(Vector2(196.0, 0.0), RMB_TEXTURE' in ability_hud, "Ability HUD must show RMB for placement")
+    require("const INPUT_LAYOUT_VERSION := 2" in settings and "migrate_legacy_controls" in settings, "Saved legacy default controls must migrate to the new LMB/RMB/E layout")
+    require("_update_crossbar_aim_direction" not in player, "Prying Tool must not expose pointer direction selection")
+    require('"direction"' not in runtime.split("func _make_prying_tool_state", 1)[1].split("\n\nfunc ", 1)[0], "Dev Prying Tool state must be directionless")
+    require("for wave in waves:" in runtime.split("func _apply_prying_tool_state", 1)[1].split("\n\nfunc ", 1)[0], "Dev Prying Tool must inspect every coincident front in its radius")
+    require("SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS - normal_distance * normal_distance" in wave_manager, "Main Prying Tool line gap must be the exact local circle chord")
+    require("point_in_resonance_domain" in gameplay_rules and "point_in_wave_effect_zone" in gameplay_rules, "Resonances must share circle, triangle, and arena domain predicates")
+    require('"safe_zones": safe_zones' in runtime and "func _build_safe_zones" in runtime, "Runtime snapshot must publish one unified world-space Safe Zone model")
+    require('"incompatible_intersection"' in runtime and "not ResonanceCatalog.can_resonate" in runtime, "Every incompatible wave intersection must create a Safe Zone")
+    require("_segment_circle_roots" in safe_zone_geometry and "clip_polyline" in safe_zone_geometry, "Safe Zone geometry must clip front segments at exact circle intersections")
+    require("BOUNDARY_GLOW_WIDTH" in safe_zone_geometry and "BOUNDARY_LINE_WIDTH" in safe_zone_geometry and "BOUNDARY_CORE_WIDTH" in safe_zone_geometry, "Safe Zone boundaries must retain all three visual layers")
+    require("const BOUNDARY_HALF_LENGTH := LEGACY_BOUNDARY_HALF_LENGTH / 3.0" in safe_zone_geometry, "Safe Zone boundaries must be exactly three times shorter")
+    require('"type": &"arc"' in safe_zone_geometry and 'var zone_radius := float(boundary["safe_zone_radius"])' in safe_zone_geometry, "Safe Zone boundaries must curve around their own circular radius")
+    require("_clip_resonance_commands" in geometry and "SafeZoneGeometry.clip_polyline" in geometry, "Front and resonance visuals must share Safe Zone clipping")
+    require("set_visual_safe_gaps" in wave and "_interval_complement" in wave, "Main-game waves must omit Safe Zone intervals in their own geometry")
+    require("SAFE_GAP_CLEAR_WIDTH" not in wave_manager and "SAFE_GAP_CORE_WIDTH" not in wave_manager, "Main-game Safe Zone interiors must be empty instead of overpainted")
+    require("DeveloperWaveGeometry.intersections(first, second)" in runtime and '"gaps"' not in runtime, "Safe Zones must replace wave-attached gaps without destroying a whole resonance pair")
+    build_snapshot_body = geometry.split("static func build_snapshot", 1)[1].split("\n\nstatic func ", 1)[0]
+    require("persistent_global_states" not in build_snapshot_body, "Inactive persistent resonance geometry must not remain after active wave groups disappear")
     for regression in (
         "game-like mode never exceeds three resonators",
         "fourth game-like placement replaces the oldest FIFO entry",
         "game-like placement uses the shared fine snap",
-        "held E commits the chosen yellow/gold propagation direction",
+        "held RMB commits the chosen yellow/gold propagation direction",
         "game-like Dev Room reuses the real game AbilityHud",
         "ordinary deployed Prying Tool catches a front that arrives during its lifetime",
-        "held LMB Prying Tool can catch up to three coincident fronts during its lifetime",
+        "held E Prying Tool suppresses every coincident front without a count limit",
+        "moving the pointer during held E cannot select a Prying Tool direction",
+        "Prying Tool cuts only its local interval out of resonance geometry",
+        "local Prying Tool mask does not destroy an entire resonance pair outside its radius",
+        "every active Violet/Green non-pair intersection becomes a Safe Zone",
+        "both Safe Zone ends receive two colored three-layer boundaries",
+        "persistent resonance geometry cannot remain after its active wave groups leave their zones",
     ):
         require(regression in smoke, f"Developer smoke is missing game-like mode regression: {regression}")
 

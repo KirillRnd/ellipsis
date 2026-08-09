@@ -7,11 +7,7 @@ const DIRECTIONAL_WAVE_LIFETIME := ResonatorGameplayRules.DIRECTIONAL_WAVE_LIFET
 const SHORT_SPIRAL_LIFETIME := ResonatorGameplayRules.SPIRAL_SHORT_LIFETIME
 const PRY_SHORT_LIFETIME := ResonatorGameplayRules.PRY_SHORT_LIFETIME
 const PRY_LONG_LIFETIME := ResonatorGameplayRules.PRY_LONG_LIFETIME
-const PRY_SHORT_MAX_FRONTS := ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS
-const PRY_LONG_MAX_FRONTS := ResonatorGameplayRules.PRY_LONG_MAX_FRONTS
 const PRY_CONTACT_RADIUS := ResonatorGameplayRules.PRY_CONTACT_RADIUS
-const PRY_MIN_GAP_WIDTH := ResonatorGameplayRules.PRY_MIN_GAP_WIDTH
-const PRY_MAX_GAP_WIDTH := ResonatorGameplayRules.PRY_MAX_GAP_WIDTH
 
 var simulation_age := 0.0
 var waves: Array[Dictionary] = []
@@ -27,6 +23,7 @@ var _snapshot := {
 	"simulation_age": 0.0,
 	"waves": [],
 	"prying_tools": [],
+	"safe_zones": [],
 	"groups_by_type": {},
 	"persistent_global_states": {},
 	"resonance_count": 0,
@@ -40,7 +37,6 @@ func advance(delta: float, arena: Rect2) -> void:
 	for wave in waves:
 		wave["age"] += delta
 		wave["extent"] = _front_extent(wave)
-		_prune_wave_gaps(wave)
 	for index in range(waves.size() - 1, -1, -1):
 		if not bool(waves[index].get("persistent", false)) and waves[index]["age"] >= waves[index]["lifetime"]:
 			waves.remove_at(index)
@@ -86,7 +82,6 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			"spiral_stop_age": ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE if spec["geometry"] == "spiral" and spiral_mode == "short" else INF,
 			"persistent": persistent,
 			"lifetime": lifetime,
-			"gaps": [],
 			"age": initial_age,
 			"extent": _initial_front_extent(initial_age, spec["geometry"], spiral_mode),
 		})
@@ -119,16 +114,16 @@ func _initial_front_extent(age: float, geometry: String, spiral_mode: String) ->
 	return 0.0
 
 
-func apply_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, arena: Rect2) -> int:
-	var tool := _make_prying_tool_state(contact, direction, oriented)
+func apply_prying_tool(contact: Vector2, long_deployment: bool, arena: Rect2) -> int:
+	var tool := _make_prying_tool_state(contact, long_deployment)
 	var affected := _apply_prying_tool_state(tool)
 	_rebuild_snapshot(arena)
 	return affected
 
 
-func deploy_prying_tool(contact: Vector2, direction: Vector2, oriented: bool, arena: Rect2) -> int:
+func deploy_prying_tool(contact: Vector2, long_deployment: bool, arena: Rect2) -> int:
 	prying_tools.clear()
-	var tool := _make_prying_tool_state(contact, direction, oriented)
+	var tool := _make_prying_tool_state(contact, long_deployment)
 	prying_tools.append(tool)
 	var affected := _apply_prying_tool_state(tool)
 	_rebuild_snapshot(arena)
@@ -139,59 +134,31 @@ func clear_prying_tools() -> void:
 	prying_tools.clear()
 
 
-func _make_prying_tool_state(contact: Vector2, direction: Vector2, oriented: bool) -> Dictionary:
+func _make_prying_tool_state(contact: Vector2, long_deployment: bool) -> Dictionary:
 	return {
 		"contact": contact,
-		"direction": direction.normalized() if direction.length_squared() > 0.0 else Vector2.UP,
-		"oriented": oriented,
+		"long_deployment": long_deployment,
 		"age": 0.0,
-		"lifetime": PRY_LONG_LIFETIME if oriented else PRY_SHORT_LIFETIME,
-		"max_fronts": PRY_LONG_MAX_FRONTS if oriented else PRY_SHORT_MAX_FRONTS,
+		"lifetime": PRY_LONG_LIFETIME if long_deployment else PRY_SHORT_LIFETIME,
 		"processed_wave_ids": {},
 	}
 
 
 func _apply_prying_tool_state(tool: Dictionary) -> int:
-	var candidates: Array[Dictionary] = []
 	var processed := tool["processed_wave_ids"] as Dictionary
+	var affected := 0
 	for wave in waves:
 		if processed.has(int(wave["id"])):
 			continue
-		var gap := DeveloperWaveGeometry.make_prying_gap(
-			wave,
-			Vector2(tool["contact"]),
-			Vector2(tool["direction"]),
-			bool(tool["oriented"]),
-			PRY_CONTACT_RADIUS,
-			PRY_MIN_GAP_WIDTH,
-			PRY_MAX_GAP_WIDTH
-		)
-		if not gap.is_empty():
-			gap["wave"] = wave
-			candidates.append(gap)
-	candidates.sort_custom(func(first: Dictionary, second: Dictionary) -> bool:
-		return float(first["distance"]) < float(second["distance"])
-	)
-	var remaining := maxi(0, int(tool["max_fronts"]) - processed.size())
-	var affected := mini(remaining, candidates.size())
-	for index in range(affected):
-		var candidate := candidates[index]
-		var wave: Dictionary = candidate["wave"]
-		var gaps: Array = wave.get("gaps", [])
-		var gap := {
-			"coordinate": candidate["coordinate"],
-			"half_width": candidate["half_width"],
-			"birth_time": simulation_age,
-			"lifetime": PRY_LONG_LIFETIME if bool(tool["oriented"]) else PRY_SHORT_LIFETIME,
-		}
-		gaps.append(gap)
-		wave["gaps"] = gaps
+		if not DeveloperWaveGeometry.front_intersects_circle(wave, Vector2(tool["contact"]), PRY_CONTACT_RADIUS):
+			continue
 		processed[int(wave["id"])] = true
+		affected += 1
 		_pending_events.append({
 			"type": &"front_broken",
 			"wave_id": int(wave["id"]),
-			"contact_point": candidate["contact_point"],
-			"oriented": bool(tool["oriented"]),
+			"contact_point": Vector2(tool["contact"]),
+			"long_deployment": bool(tool["long_deployment"]),
 			"simulation_age": simulation_age,
 		})
 	return affected
@@ -229,6 +196,7 @@ func clear() -> void:
 		"simulation_age": 0.0,
 		"waves": waves,
 		"prying_tools": prying_tools,
+		"safe_zones": [],
 		"groups_by_type": {},
 		"persistent_global_states": _global_resonance_states,
 		"resonance_count": 0,
@@ -253,6 +221,7 @@ func rebuild_snapshot(arena: Rect2) -> void:
 
 func _rebuild_snapshot(arena: Rect2) -> void:
 	var started_usec := Time.get_ticks_usec()
+	var safe_zones := _build_safe_zones(arena)
 	var resonance_count := 0
 	var active_types := {}
 	var groups_by_type := {}
@@ -267,8 +236,10 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 			if resonance.is_empty():
 				continue
 			var visible_points: Array[Vector2] = []
+			# Safe Zones are local render/gameplay masks. They do not delete the
+			# whole resonance pair outside their exact world-space circles.
 			for point in DeveloperWaveGeometry.intersections(first, second):
-				if not arena.grow(-3.0).has_point(point):
+				if not ResonatorGameplayRules.point_in_resonance_domain(point, first, second, arena):
 					continue
 				resonance_count += 1
 				active_types[resonance["id"]] = true
@@ -344,6 +315,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 		"simulation_age": simulation_age,
 		"waves": waves,
 		"prying_tools": prying_tools,
+		"safe_zones": safe_zones,
 		"groups_by_type": groups_by_type,
 		"persistent_global_states": _global_resonance_states,
 		"resonance_count": resonance_count,
@@ -371,13 +343,41 @@ func _promote_latest_short_spiral(source_id: int) -> bool:
 	return false
 
 
-func _prune_wave_gaps(wave: Dictionary) -> void:
-	var gaps: Array = wave.get("gaps", [])
-	for index in range(gaps.size() - 1, -1, -1):
-		var gap: Dictionary = gaps[index]
-		if simulation_age - float(gap["birth_time"]) >= float(gap["lifetime"]):
-			gaps.remove_at(index)
-	wave["gaps"] = gaps
+func _build_safe_zones(arena: Rect2) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for tool_index in range(prying_tools.size()):
+		var tool: Dictionary = prying_tools[tool_index]
+		result.append(SafeZoneGeometry.make_zone(
+			"prying:%d" % tool_index,
+			Vector2(tool["contact"]),
+			PRY_CONTACT_RADIUS,
+			Color(0.56, 0.57, 0.58),
+			"prying_tool"
+		))
+	for first_index in range(waves.size()):
+		var first: Dictionary = waves[first_index]
+		for second_index in range(first_index + 1, waves.size()):
+			var second: Dictionary = waves[second_index]
+			if int(first["source_id"]) == int(second["source_id"]):
+				continue
+			if ResonanceCatalog.can_resonate(int(first["color_index"]), int(second["color_index"])):
+				continue
+			var first_color: Color = ResonanceCatalog.color_spec(int(first["color_index"]))["color"]
+			var second_color: Color = ResonanceCatalog.color_spec(int(second["color_index"]))["color"]
+			var intersection_index := 0
+			for point in DeveloperWaveGeometry.intersections(first, second):
+				if not ResonatorGameplayRules.point_in_resonance_domain(point, first, second, arena):
+					continue
+				result.append(SafeZoneGeometry.make_zone(
+					"incompatible:%d:%d:%d" % [int(first["id"]), int(second["id"]), intersection_index],
+					point,
+					PRY_CONTACT_RADIUS,
+					first_color.lerp(second_color, 0.5),
+					"incompatible_intersection",
+					{int(first["id"]): second_color, int(second["id"]): first_color}
+				))
+				intersection_index += 1
+	return result
 
 
 func _trim_waves() -> void:

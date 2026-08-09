@@ -12,8 +12,11 @@ func _init() -> void:
 	_run_test("blue/violet resonance", test_blue_violet_resonance_requires_both_present_crests)
 	_run_test("violet/violet resonance", test_violet_violet_resonance_requires_both_present_crests)
 	_run_test("blue and violet cancellation", test_blue_and_violet_cancellation_remove_enemy_nodes)
-	_run_test("partially erased overlap", test_one_erased_enemy_crest_does_not_hide_another_active_crest)
+	_run_test("all coincident crests erased", test_prying_tool_erases_every_coincident_crest)
+	_run_test("local Prying Tool radius", test_prying_tool_does_not_erase_front_outside_its_radius)
 	_run_test("fully erased crest", test_fully_erased_enemy_crest_is_safe)
+	_run_test("empty circular Safe Zone interior", test_circle_visual_omits_safe_gap_for_all_stroke_layers)
+	_run_test("empty line Safe Zone interior", test_line_visual_omits_safe_gap_for_all_stroke_layers)
 	if _failed:
 		quit(1)
 		return
@@ -167,7 +170,7 @@ func test_blue_and_violet_cancellation_remove_enemy_nodes() -> void:
 		)
 
 
-func test_one_erased_enemy_crest_does_not_hide_another_active_crest() -> void:
+func test_prying_tool_erases_every_coincident_crest() -> void:
 	var first := _wave("enemy", "red", Vector2(400.0, 300.0), 100.0)
 	var second := _wave("enemy", "red", Vector2(600.0, 300.0), 100.0)
 	var contact := Vector2(500.0, 300.0)
@@ -177,8 +180,23 @@ func test_one_erased_enemy_crest_does_not_hide_another_active_crest() -> void:
 	_manager.driven_crossbar = crossbar
 	assert_eq(
 		_manager.get_point_danger(contact),
+		-1,
+		"the Prying Tool must erase every coincident active crest inside its radius",
+	)
+
+
+func test_prying_tool_does_not_erase_front_outside_its_radius() -> void:
+	var red := _wave("enemy", "red", Vector2(400.0, 300.0), 100.0)
+	var contact := Vector2(500.0, 300.0)
+	var outside_front := red.global_position + Vector2.from_angle(0.6) * red.radius
+	var crossbar := track(SteelCrossbarDriven.new()) as SteelCrossbarDriven
+	crossbar.setup(contact, Vector2.UP, true)
+	_manager.waves = [red]
+	_manager.driven_crossbar = crossbar
+	assert_eq(
+		_manager.get_point_danger(outside_front),
 		1,
-		"a gap in one overlapping enemy crest must not erase the other crest's damage",
+		"Prying Tool suppression must not propagate beyond its circular contact radius",
 	)
 
 
@@ -194,6 +212,28 @@ func test_fully_erased_enemy_crest_is_safe() -> void:
 		-1,
 		"a point containing only erased enemy crests must remain a safe gap",
 	)
+
+
+func test_circle_visual_omits_safe_gap_for_all_stroke_layers() -> void:
+	var wave := _wave("enemy", "red", Vector2.ZERO, 100.0)
+	wave.set_visual_safe_gaps([_manager._make_safe_gap(wave, "circle", 1.0, 2.0, null, null)])
+	var glow_intervals := wave._visible_circle_intervals(wave.radius, wave.crest_width)
+	var core_intervals := wave._visible_circle_intervals(wave.radius, 1.0)
+	assert_eq(glow_intervals.size(), 2, "circle glow must be split around the empty Safe Zone")
+	assert_eq(core_intervals.size(), 2, "circle core must be split around the empty Safe Zone")
+	if glow_intervals.size() == 2:
+		assert_eq(glow_intervals[0].y < 1.0 and glow_intervals[1].x > 2.0, true, "stroke margin must keep circle pixels out of the Safe Zone")
+
+
+func test_line_visual_omits_safe_gap_for_all_stroke_layers() -> void:
+	var wave := _wave("enemy", "gold", Vector2.ZERO, 100.0, {"line_direction": Vector2.RIGHT})
+	wave.set_visual_safe_gaps([_manager._make_safe_gap(wave, "line", -10.0, 10.0, null, null)])
+	var glow_intervals := wave._visible_line_intervals(wave.crest_width)
+	var core_intervals := wave._visible_line_intervals(1.0)
+	assert_eq(glow_intervals.size(), 2, "line glow must be split around the empty Safe Zone")
+	assert_eq(core_intervals.size(), 2, "line core must be split around the empty Safe Zone")
+	if glow_intervals.size() == 2:
+		assert_eq(glow_intervals[0].y < -10.0 and glow_intervals[1].x > 10.0, true, "stroke margin must keep line pixels out of the Safe Zone")
 
 
 func _wave(

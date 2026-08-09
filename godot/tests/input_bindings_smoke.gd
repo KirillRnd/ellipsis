@@ -33,10 +33,20 @@ func _run() -> void:
 	settings._reset_bindings()
 	_expect(not _action_has_event(&"move_left", q_event), "reset restores the original layout")
 	_expect(not settings.get_action_binding_text(&"dash").is_empty(), "binding has display text")
+	var e_event := InputEventKey.new()
+	e_event.keycode = KEY_E
+	var left_mouse := InputEventMouseButton.new()
+	left_mouse.button_index = MOUSE_BUTTON_LEFT
+	var right_mouse := InputEventMouseButton.new()
+	right_mouse.button_index = MOUSE_BUTTON_RIGHT
+	_expect(_action_has_event(&"crossbar", e_event), "default Prying Tool binding is E")
+	_expect(_action_has_event(&"resonator_volley", left_mouse), "default wave binding is LMB")
+	_expect(_action_has_event(&"place_resonator", right_mouse), "default placement and aiming binding is RMB")
 
 	var config := ConfigFile.new()
 	_expect(config.load(SettingsMenu.SETTINGS_PATH) == OK, "bindings are persisted in settings.cfg")
 	_expect(config.has_section_key("input", "dash"), "persisted config contains gameplay actions")
+	_expect(int(config.get_value("general", "input_layout_version", 0)) == SettingsMenu.INPUT_LAYOUT_VERSION, "persisted controls carry the current input-layout version")
 	_finish()
 
 

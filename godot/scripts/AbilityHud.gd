@@ -17,9 +17,9 @@ func _ready() -> void:
 	position = Vector2(968.0, 552.0)
 	size = Vector2(292.0, 116.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crossbar_slot = _create_slot(Vector2(0.0, 0.0), LMB_TEXTURE, CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
-	_volley_slot = _create_slot(Vector2(98.0, 0.0), RMB_TEXTURE, null, "wave", "ВОЛНА")
-	_place_slot = _create_slot(Vector2(196.0, 0.0), E_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
+	_crossbar_slot = _create_slot(Vector2(0.0, 0.0), E_TEXTURE, CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
+	_volley_slot = _create_slot(Vector2(98.0, 0.0), LMB_TEXTURE, null, "wave", "ВОЛНА")
+	_place_slot = _create_slot(Vector2(196.0, 0.0), RMB_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
 	_queue_strip = ResonatorQueueStrip.new()
 	_queue_strip.position = Vector2(0.0, -46.0)
 	_queue_strip.visible = false

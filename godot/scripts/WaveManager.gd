@@ -19,8 +19,6 @@ const RESONANCE_NODE_RADIUS = 28.0
 const EMITTER_HITBOX_RADIUS := WaveEmitter.HITBOX_RADIUS
 const MIN_ERASE_SEGMENT = 72.0
 const ERASE_ARC_WIDTH = 0.30
-const SAFE_GAP_CLEAR_WIDTH := 32.0
-const SAFE_GAP_CORE_WIDTH := 13.333333
 const SAFE_GAP_JAMB_DEPTH := 28.0
 const SAFE_GAP_BOUNDARY_GLOW_WIDTH := Wave.SHARED_CREST_WIDTH
 const SAFE_GAP_BOUNDARY_LINE_WIDTH := Wave.SHARED_CREST_WIDTH * 0.425
@@ -75,6 +73,7 @@ func clear_all_waves() -> void:
 func _process(_delta: float) -> void:
 	_cleanup_dead_waves()
 	_damage_emitters()
+	_sync_wave_visual_safe_gaps(_build_safe_gaps())
 	if is_instance_valid(player):
 		var danger = get_point_danger(player.global_position)
 		if danger != _last_danger_value:
@@ -83,6 +82,23 @@ func _process(_delta: float) -> void:
 		if danger > 0:
 			player.take_hit(danger)
 	queue_redraw()
+
+
+func _sync_wave_visual_safe_gaps(safe_gaps: Array) -> void:
+	var gaps_by_wave := {}
+	for gap_value in safe_gaps:
+		var gap: Dictionary = gap_value
+		var protected_wave = gap.get("protected_wave")
+		if not is_instance_valid(protected_wave):
+			continue
+		var wave_id = protected_wave.get_instance_id()
+		if not gaps_by_wave.has(wave_id):
+			gaps_by_wave[wave_id] = []
+		gaps_by_wave[wave_id].append(gap)
+	for wave in waves:
+		if not is_instance_valid(wave):
+			continue
+		wave.set_visual_safe_gaps(gaps_by_wave.get(wave.get_instance_id(), []))
 
 
 func set_driven_crossbar(crossbar: SteelCrossbarDriven) -> void:
@@ -302,7 +318,6 @@ func _append_crossbar_safe_gaps(raw_by_wave: Dictionary) -> void:
 			continue
 		if not wave.is_crest_at(driven_crossbar.global_position, SteelCrossbarDriven.CONTACT_RADIUS):
 			continue
-		driven_crossbar.mark_wave_processed(wave)
 		_append_crossbar_safe_gap(raw_by_wave, wave, driven_crossbar)
 
 
@@ -330,12 +345,23 @@ func _append_crossbar_arc_safe_gap(
 	crossbar: SteelCrossbarDriven,
 ) -> void:
 	var from_center: Vector2 = crossbar.global_position - wave.global_position
-	if from_center.length_squared() <= 0.0 or wave.radius <= 0.0:
+	if wave.radius <= 0.0:
 		return
-	var direction := from_center.normalized()
-	var tangent := Vector2(-direction.y, direction.x)
-	var width := crossbar.get_gap_width(tangent)
-	var half_angle := minf(width * 0.5 / wave.radius, PI)
+	var center_distance := from_center.length()
+	var half_angle := 0.0
+	if center_distance <= 0.0001:
+		if wave.radius > SteelCrossbarDriven.CONTACT_RADIUS:
+			return
+		half_angle = PI
+	elif center_distance + wave.radius <= SteelCrossbarDriven.CONTACT_RADIUS:
+		half_angle = PI
+	else:
+		var cosine: float = (
+			center_distance * center_distance + wave.radius * wave.radius
+			- SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS
+		) / (2.0 * center_distance * wave.radius)
+		half_angle = acos(clampf(cosine, -1.0, 1.0))
+	var direction := from_center.normalized() if center_distance > 0.0001 else Vector2.RIGHT
 	var center_angle := _normalize_angle_positive(direction.angle())
 	var start := center_angle - half_angle
 	var end := center_angle + half_angle
@@ -356,8 +382,14 @@ func _append_crossbar_line_safe_gap(
 ) -> void:
 	var tangent := Vector2(-wave.line_direction.y, wave.line_direction.x)
 	var base: Vector2 = wave.global_position + wave.line_direction * wave.radius
+	var normal_distance := absf((crossbar.global_position - base).dot(wave.line_direction))
+	if normal_distance > SteelCrossbarDriven.CONTACT_RADIUS:
+		return
 	var side := (crossbar.global_position - base).dot(tangent)
-	var half_width := crossbar.get_gap_width(tangent) * 0.5
+	var half_width := sqrt(maxf(
+		0.0,
+		SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS - normal_distance * normal_distance
+	))
 	var start := clampf(side - half_width, -wave.line_half_length, wave.line_half_length)
 	var end := clampf(side + half_width, -wave.line_half_length, wave.line_half_length)
 	gaps.append(_make_crossbar_safe_gap(wave, "line", start, end))
@@ -617,13 +649,6 @@ func _draw_merged_arc_safe_gap(gap: Dictionary) -> void:
 	var radius: float = protected_wave.radius
 	var start_angle: float = gap["start"]
 	var end_angle: float = gap["end"]
-	var point_count = maxi(8, int(ceil(absf(end_angle - start_angle) / TAU * 160.0)))
-	var clear := Color(0.91, 0.90, 0.87, 0.88)
-	var calm := _safe_gap_body_color(gap)
-	calm.a = 0.10
-	draw_arc(center, radius, start_angle, end_angle, point_count, clear, SAFE_GAP_CLEAR_WIDTH, true)
-	draw_arc(center, radius, start_angle, end_angle, point_count, calm, SAFE_GAP_CORE_WIDTH, true)
-
 	_draw_arc_safe_gap_jamb(center, radius, start_angle, 1.0, protected_wave, _safe_gap_edge_inner_color(gap, true))
 	_draw_arc_safe_gap_jamb(center, radius, end_angle, -1.0, protected_wave, _safe_gap_edge_inner_color(gap, false))
 
@@ -636,11 +661,6 @@ func _draw_merged_line_safe_gap(gap: Dictionary) -> void:
 	var base = protected_wave.global_position + protected_wave.line_direction * protected_wave.radius
 	var start = base + tangent * float(gap["start"])
 	var end = base + tangent * float(gap["end"])
-	var clear := Color(0.91, 0.90, 0.87, 0.88)
-	var calm := _safe_gap_body_color(gap)
-	calm.a = 0.10
-	draw_line(start, end, clear, SAFE_GAP_CLEAR_WIDTH, true)
-	draw_line(start, end, calm, SAFE_GAP_CORE_WIDTH, true)
 	_draw_line_safe_gap_jamb(start, tangent, 1.0, protected_wave, _safe_gap_edge_inner_color(gap, true))
 	_draw_line_safe_gap_jamb(end, tangent, -1.0, protected_wave, _safe_gap_edge_inner_color(gap, false))
 
@@ -715,14 +735,6 @@ func _safe_gap_suppress_color(suppress_wave) -> Color:
 	if suppress_wave.wave_kind == "blue":
 		return Color(0.26, 0.76, 1.0)
 	return Color(0.62, 0.36, 1.0)
-
-
-func _safe_gap_body_color(gap: Dictionary) -> Color:
-	var start_color := _safe_gap_edge_inner_color(gap, true)
-	var end_color := _safe_gap_edge_inner_color(gap, false)
-	if start_color == end_color:
-		return start_color
-	return start_color.lerp(end_color, 0.5)
 
 
 func _safe_gap_edge_inner_color(gap: Dictionary, start_edge: bool) -> Color:

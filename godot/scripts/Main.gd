@@ -40,7 +40,7 @@ const DEFAULT_LANGUAGE := "ru"
 const SUPPORTED_LANGUAGES := ["ru", "en"]
 const UI_TEXT := {
 	"blue_source": {"en": "BLUE SOURCE", "ru": "СИНИЙ ИСТОЧНИК"},
-	"controls": {"en": "WASD move | Space dash | LMB crossbar | E resonator | RMB volley | Esc menu", "ru": "WASD ходьба | Space рывок | ЛКМ поперечина | E резонатор | ПКМ залп | Esc меню"},
+	"controls": {"en": "WASD move | Space dash | E Prying Tool | RMB resonator | LMB volley | Esc menu", "ru": "WASD ходьба | Space рывок | E Ковырялка | ПКМ резонатор | ЛКМ залп | Esc меню"},
 	"counter_ready": {"en": "COUNTER READY", "ru": "КОНТРВОЛНА ГОТОВА"},
 	"resonator_volley": {"en": "RESONATOR VOLLEY", "ru": "ЗАЛП РЕЗОНАТОРА"},
 	"danger_node": {"en": "DANGER NODE", "ru": "ОПАСНЫЙ УЗЕЛ"},

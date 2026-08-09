@@ -76,8 +76,8 @@ func _draw_safe_gap() -> void:
 
 
 func _draw_resonator() -> void:
-	_draw_action_prompt(&"place_resonator", KEY_E, Rect2(42, 120, 64, 64))
-	_draw_action_prompt(&"resonator_volley", MOUSE_RIGHT, Rect2(42, 220, 64, 64))
+	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(42, 120, 64, 64))
+	_draw_action_prompt(&"resonator_volley", MOUSE_LEFT, Rect2(42, 220, 64, 64))
 	_draw_resonator_sprite(Vector2(265, 205))
 	_draw_wave_arc(Vector2(265, 205), 145.0, -1.05, 1.05, VIOLET)
 	_draw_arrow(Vector2(120, 152), Vector2(212, 190), Color.WHITE)
@@ -93,8 +93,8 @@ func _draw_blue_violet() -> void:
 	_draw_resonator_sprite(right)
 	for point in _circle_intersections(left, radius, right, radius):
 		_draw_resonance_node(point, "blue_violet")
-	_draw_action_prompt(&"place_resonator", KEY_E, Rect2(44, 120, 56, 56))
-	_draw_action_prompt(&"resonator_volley", MOUSE_RIGHT, Rect2(44, 215, 56, 56))
+	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(44, 120, 56, 56))
+	_draw_action_prompt(&"resonator_volley", MOUSE_LEFT, Rect2(44, 215, 56, 56))
 
 
 func _draw_violet_pair() -> void:
@@ -107,7 +107,7 @@ func _draw_violet_pair() -> void:
 	_draw_wave_arc(right, radius, PI - 1.0, PI + 1.0, VIOLET)
 	for point in _circle_intersections(left, radius, right, radius):
 		_draw_resonance_node(point, "violet_violet")
-	_draw_action_prompt(&"resonator_volley", MOUSE_RIGHT, Rect2(50, 185, 64, 64))
+	_draw_action_prompt(&"resonator_volley", MOUSE_LEFT, Rect2(50, 185, 64, 64))
 
 
 func _draw_crossbar() -> void:
@@ -115,15 +115,15 @@ func _draw_crossbar() -> void:
 	var short_radius := 100.0
 	var long_center := Vector2(450, 205)
 	var long_radius := 135.0
-	_draw_action_prompt(&"crossbar", MOUSE_LEFT, Rect2(45, 52, 60, 60))
-	_draw_action_prompt(&"crossbar", MOUSE_LEFT, Rect2(370, 52, 60, 60))
+	_draw_action_prompt(&"crossbar", KEY_E, Rect2(45, 52, 60, 60))
+	_draw_action_prompt(&"crossbar", KEY_E, Rect2(370, 52, 60, 60))
 	draw_arc(Vector2(400, 82), 38.0, -PI * 0.5, PI * 1.35, 32, Color.WHITE, 3.0, true)
 	_draw_wave_arc(short_center, short_radius, -1.0, 1.0, RED)
 	_draw_safe_gap_arc(
 		short_center,
 		short_radius,
-		-SteelCrossbarDriven.MIN_GAP_WIDTH * 0.5 / short_radius,
-		SteelCrossbarDriven.MIN_GAP_WIDTH * 0.5 / short_radius,
+		-acos(clampf(1.0 - SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS / (2.0 * short_radius * short_radius), -1.0, 1.0)),
+		acos(clampf(1.0 - SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS / (2.0 * short_radius * short_radius), -1.0, 1.0)),
 		RED,
 		CROSSBAR_GREY
 	)
@@ -132,8 +132,8 @@ func _draw_crossbar() -> void:
 	_draw_safe_gap_arc(
 		long_center,
 		long_radius,
-		-SteelCrossbarDriven.MAX_GAP_WIDTH * 0.5 / long_radius,
-		SteelCrossbarDriven.MAX_GAP_WIDTH * 0.5 / long_radius,
+		-acos(clampf(1.0 - SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS / (2.0 * long_radius * long_radius), -1.0, 1.0)),
+		acos(clampf(1.0 - SteelCrossbarDriven.CONTACT_RADIUS * SteelCrossbarDriven.CONTACT_RADIUS / (2.0 * long_radius * long_radius), -1.0, 1.0)),
 		RED,
 		CROSSBAR_GREY
 	)

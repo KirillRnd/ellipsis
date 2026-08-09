@@ -50,7 +50,6 @@ var _last_line_angle := 0.0
 var _pry_was_down := false
 var _pry_hold_time := 0.0
 var _pry_origin := Vector2.ZERO
-var _pry_direction := Vector2.UP
 var _selected_preset := -1
 var _speed_index := 2
 var _last_resonance_count := 0
@@ -189,10 +188,8 @@ func _draw_cursor() -> void:
 		draw_line(_cursor_position - Vector2(20, 0), _cursor_position + Vector2(20, 0), Color(color, 0.62), 1.0)
 		draw_line(_cursor_position - Vector2(0, 20), _cursor_position + Vector2(0, 20), Color(color, 0.62), 1.0)
 	if _pry_was_down:
-		var oriented := _pry_hold_time >= PRY_HOLD_THRESHOLD
 		var pry_color := Color(0.84, 0.86, 0.88, 0.90)
-		if oriented:
-			draw_line(_pry_origin, _pry_origin + _pry_direction * 84.0, pry_color, 3.0, true)
+		draw_circle(_pry_origin, 5.0, pry_color)
 	if _gameplay_mode and _is_directional_color(_selected_color):
 		var origin := _place_origin if _place_aim_active else preview_position
 		var normal := Vector2.from_angle(_line_preview_angle())
@@ -259,17 +256,12 @@ func _advance_prying_input(pry_down: bool, delta: float) -> void:
 	if pry_down and not _pry_was_down:
 		_runtime.clear_prying_tools()
 		_pry_origin = _cursor_position
-		_pry_direction = Vector2.UP
 		_pry_hold_time = 0.0
 	elif pry_down:
 		_pry_hold_time += delta
-		var aim := _cursor_position - _pry_origin
-		if aim.length_squared() > 1.0:
-			_pry_direction = aim.normalized()
 	elif _pry_was_down:
 		_runtime.deploy_prying_tool(
 			_pry_origin,
-			_pry_direction,
 			_pry_hold_time >= PRY_HOLD_THRESHOLD,
 			ARENA_RECT
 		)
@@ -291,10 +283,7 @@ func _sync_prying_tool_visual() -> void:
 	if _pry_was_down:
 		_prying_tool_visual.visible = true
 		_prying_tool_visual.position = _pry_origin
-		_prying_tool_visual.configure_neutral(
-			_pry_direction.angle(),
-			_pry_hold_time >= PRY_HOLD_THRESHOLD
-		)
+		_prying_tool_visual.configure_neutral()
 		return
 	if _runtime.prying_tools.is_empty():
 		_prying_tool_visual.visible = false
@@ -302,10 +291,7 @@ func _sync_prying_tool_visual() -> void:
 	var tool: Dictionary = _runtime.prying_tools[-1]
 	_prying_tool_visual.visible = true
 	_prying_tool_visual.position = Vector2(tool["contact"])
-	_prying_tool_visual.configure_neutral(
-		Vector2(tool["direction"]).angle(),
-		bool(tool["oriented"])
-	)
+	_prying_tool_visual.configure_neutral()
 
 
 func _place_resonator(pointer_position: Vector2, angle_override: float = INF) -> bool:
@@ -636,15 +622,15 @@ func _refresh_text() -> void:
 	_refresh_preset_menu()
 	if _gameplay_mode:
 		_help_label.text = (
-			"E/удержание — поставить/направить · ПКМ — залп · ЛКМ — Ковырялка · Q/F — цвет"
+			"ПКМ/удержание — поставить/направить · ЛКМ/удержание — залп · E — Ковырялка · Q/F — цвет"
 			if russian
-			else "E/hold — place/aim · RMB — volley · LMB — Prying Tool · Q/F — color"
+			else "RMB/hold — place/aim · LMB/hold — volley · E — Prying Tool · Q/F — color"
 		)
 	else:
 		_help_label.text = (
-			"E — поставить · ПКМ/удержание — залп · Q/F — цвет · X — удалить · C — очистить · T — пауза"
+			"ПКМ — поставить · ЛКМ/удержание — залп · E — Ковырялка · Q/F — цвет · X — удалить · C — очистить · T — пауза"
 			if russian
-			else "E — place · RMB/hold — volley · Q/F — color · X — remove · C — clear · T — pause"
+			else "RMB — place · LMB/hold — volley · E — Prying Tool · Q/F — color · X — remove · C — clear · T — pause"
 		)
 	_apply_mode_visibility()
 	_update_stats()

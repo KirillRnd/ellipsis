@@ -24,6 +24,13 @@ func _run() -> void:
 	_expect(directional_triangle.size() == 3, "yellow/gold effect area is triangular")
 	_expect(is_equal_approx(directional_triangle[0].distance_to(directional_triangle[1]), directional_triangle[1].distance_to(directional_triangle[2])) and is_equal_approx(directional_triangle[1].distance_to(directional_triangle[2]), directional_triangle[2].distance_to(directional_triangle[0])), "yellow/gold effect area is an equilateral triangle")
 	_expect(is_equal_approx(ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH, 7.25 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "yellow/gold triangle depth preserves seven full cascade steps plus one quarter-step")
+	var circular_zone_wave := {"geometry": "circle", "origin": Vector2.ZERO, "angle": 0.0}
+	_expect(ResonatorGameplayRules.point_in_wave_effect_zone(Vector2.RIGHT * ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, circular_zone_wave), "circular effect-zone predicate includes its displayed boundary")
+	_expect(not ResonatorGameplayRules.point_in_wave_effect_zone(Vector2.RIGHT * (ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS + 1.0), circular_zone_wave), "circular effect-zone predicate rejects points beyond its displayed boundary")
+	var directional_zone_wave := {"geometry": "line", "origin": Vector2.ZERO, "angle": 0.0}
+	_expect(ResonatorGameplayRules.point_in_wave_effect_zone(Vector2.RIGHT * ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH, directional_zone_wave), "triangular effect-zone predicate includes its displayed base")
+	_expect(not ResonatorGameplayRules.point_in_wave_effect_zone(Vector2.LEFT, directional_zone_wave), "triangular effect-zone predicate rejects points behind its apex")
+	_expect(not ResonatorGameplayRules.point_in_resonance_domain(Vector2(11.0, 0.0), circular_zone_wave, circular_zone_wave, Rect2(-10.0, -10.0, 20.0, 20.0)), "resonance-domain predicate rejects points outside the arena even when both source zones contain them")
 	var gold_spec := ResonanceCatalog.color_spec(5)
 	_expect(gold_spec["color"] == Color("d98b32"), "Gold uses the accepted warmer orange display color")
 	_expect(gold_spec["id"] == "gold" and gold_spec["symbol"] == "G" and gold_spec["ru"] == "Золотой", "Gold color adjustment does not change its identity or terminology")
@@ -104,7 +111,7 @@ func _run() -> void:
 	room._volley_cooldown = 0.0
 	room._advance_volley_input(true)
 	room._advance_volley_input(false)
-	_expect(first_hold_wave_count == 1 and room._runtime.waves.size() == 2, "held RMB emits another volley after the shared cascade interval")
+	_expect(first_hold_wave_count == 1 and room._runtime.waves.size() == 2, "held LMB emits another volley after the shared cascade interval")
 	room._runtime.advance(1.0, room.ARENA_RECT)
 	var room_pry_contact := Vector2(room._runtime.waves[0]["origin"]) + Vector2.RIGHT * float(room._runtime.waves[0]["extent"])
 	room._cursor_position = room_pry_contact
@@ -113,31 +120,32 @@ func _run() -> void:
 	_expect(is_equal_approx(room._prying_tool_visual.effect_radius, ResonatorGameplayRules.PRY_CONTACT_RADIUS), "gray Prying Tool displays its shared gameplay contact radius")
 	_expect(room._prying_tool_visual.position.is_equal_approx(room_pry_contact), "gray Prying Tool resonator appears at the contact origin")
 	room._advance_prying_input(false, 0.0)
-	_expect(room._runtime.prying_tools.size() == 1 and not bool(room._runtime.prying_tools[0]["oriented"]), "short LMB deploys the ordinary unoriented Prying Tool")
-	_expect(int(room._runtime.prying_tools[0]["max_fronts"]) == ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS, "ordinary LMB keeps the one-front gameplay limit")
-	_expect(room._prying_tool_visual.visible and not room._prying_tool_visual.show_orientation, "ordinary gray Prying Tool remains visible for its gameplay lifetime")
+	_expect(room._runtime.prying_tools.size() == 1 and not bool(room._runtime.prying_tools[0]["long_deployment"]), "short E deploys the ordinary Prying Tool")
+	_expect(room._prying_tool_visual.visible and not room._prying_tool_visual.show_orientation, "gray Prying Tool never displays a selectable direction")
+	var room_safe_zones: Array = room._runtime.snapshot()["safe_zones"]
+	_expect(room_safe_zones.size() == 1 and room_safe_zones[0]["source_kind"] == "prying_tool", "short E creates one world-space Prying Tool Safe Zone")
 	var short_pried_fronts := 0
 	for wave in room._runtime.waves:
-		if not (wave["gaps"] as Array).is_empty():
+		var clipped_front := SafeZoneGeometry.clip_polyline(DeveloperWaveGeometry.front_points(wave), room_safe_zones, Color.WHITE, int(wave["id"]))
+		if clipped_front["boundaries"].size() == 2 and not clipped_front["visible_segments"].is_empty():
 			short_pried_fronts += 1
-	_expect(short_pried_fronts == ResonatorGameplayRules.PRY_SHORT_MAX_FRONTS, "ordinary LMB breaks exactly one current front")
+	_expect(short_pried_fronts == 2, "short E clips every coincident front through the same local Safe Zone")
 	room._runtime.advance(ResonatorGameplayRules.PRY_SHORT_LIFETIME + 0.01, room.ARENA_RECT)
 	room._advance_prying_input(false, 0.0)
-	_expect(room._runtime.prying_tools.is_empty() and not room._prying_tool_visual.visible, "ordinary gray Prying Tool expires after the short gameplay lifetime")
+	_expect(room._runtime.prying_tools.is_empty() and not room._prying_tool_visual.visible, "ordinary gray Prying Tool expires after the short E lifetime")
 
 	room_pry_contact = Vector2(room._runtime.waves[0]["origin"]) + Vector2.RIGHT * float(room._runtime.waves[0]["extent"])
 	room._cursor_position = room_pry_contact
 	room._advance_prying_input(true, 0.0)
 	room._cursor_position = room_pry_contact + Vector2.RIGHT * 96.0
 	room._advance_prying_input(true, ResonatorGameplayRules.PRY_HOLD_THRESHOLD + 0.01)
-	_expect(room._prying_tool_visual.show_orientation and is_equal_approx(room._prying_tool_visual.front_angle, 0.0), "held Prying Tool shows its direction on the gray resonator body")
+	_expect(not room._prying_tool_visual.show_orientation, "moving the pointer during held E cannot select a Prying Tool direction")
 	room._advance_prying_input(false, 0.0)
-	_expect(room._runtime.prying_tools.size() == 1 and bool(room._runtime.prying_tools[0]["oriented"]), "held LMB deploys the oriented long-lived Prying Tool")
-	_expect(int(room._runtime.prying_tools[0]["max_fronts"]) == ResonatorGameplayRules.PRY_LONG_MAX_FRONTS, "held LMB keeps the three-front gameplay limit")
-	_expect(room._prying_tool_visual.visible and room._prying_tool_visual.show_orientation, "oriented gray Prying Tool remains visible after LMB release")
+	_expect(room._runtime.prying_tools.size() == 1 and bool(room._runtime.prying_tools[0]["long_deployment"]), "held E deploys the long-lived Prying Tool without orientation")
+	_expect(room._prying_tool_visual.visible and not room._prying_tool_visual.show_orientation, "long-lived gray Prying Tool remains visually unoriented after E release")
 	room._runtime.advance(ResonatorGameplayRules.PRY_LONG_LIFETIME + 0.01, room.ARENA_RECT)
 	room._advance_prying_input(false, 0.0)
-	_expect(room._runtime.prying_tools.is_empty() and not room._prying_tool_visual.visible, "oriented gray Prying Tool expires after the long gameplay lifetime")
+	_expect(room._runtime.prying_tools.is_empty() and not room._prying_tool_visual.visible, "held-E gray Prying Tool expires after the long gameplay lifetime")
 
 	room._clear_room()
 	room._select_color(4) # Yellow line front.
@@ -145,14 +153,14 @@ func _run() -> void:
 	_expect(is_equal_approx(room._line_preview_angle(), 0.0), "idle yellow/gold preview follows the mouse before placement starts")
 	room._advance_place_input(true, 0.0)
 	room._advance_place_input(false, 0.0)
-	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "short E commits the direction preselected with the mouse")
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "short RMB commits the direction preselected with the mouse")
 	room._clear_room()
 	room._cursor_position = Vector2(520.0, 300.0)
 	room._advance_place_input(true, 0.0)
 	room._cursor_position = room._place_origin + Vector2.RIGHT * 96.0
 	room._advance_place_input(true, ResonatorGameplayRules.PLACE_HOLD_THRESHOLD + 0.01)
 	room._advance_place_input(false, 0.0)
-	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "held E commits the chosen yellow/gold propagation direction")
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "held RMB commits the chosen yellow/gold propagation direction")
 	room._fire_volley()
 	room._runtime.advance(0.5, room.ARENA_RECT)
 	var horizontal_front := DeveloperWaveGeometry.front_points(room._runtime.waves[0])
@@ -164,7 +172,7 @@ func _run() -> void:
 	room._advance_place_input(true, 0.0)
 	room._cursor_position = room._place_origin + Vector2.DOWN * 96.0
 	room._advance_place_input(false, 0.0)
-	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "E release commits the final pointer direction even without another held process frame")
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "RMB release commits the final pointer direction even without another held process frame")
 	room._clear_room()
 	room._place_cooldown = 0.0
 	room._cursor_position = Vector2(520.0, 300.0)
@@ -174,7 +182,7 @@ func _run() -> void:
 	await process_frame
 	Input.action_release(&"place_resonator")
 	await process_frame
-	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "real E press, pointer aim, and release commit the selected line direction")
+	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "real RMB action, pointer aim, and release commit the selected line direction")
 	room._fire_volley()
 	room._runtime.advance(0.5, room.ARENA_RECT)
 	var vertical_front := DeveloperWaveGeometry.front_points(room._runtime.waves[0])
@@ -184,7 +192,7 @@ func _run() -> void:
 	room._cursor_position = room.ARENA_RECT.get_center()
 	room._advance_place_input(true, 0.0)
 	room._advance_place_input(false, 0.0)
-	_expect(room._resonators.size() == 2 and is_equal_approx(room._resonators[1].front_angle, PI * 0.5), "short E in the neutral center reuses the last chosen yellow/gold direction")
+	_expect(room._resonators.size() == 2 and is_equal_approx(room._resonators[1].front_angle, PI * 0.5), "short RMB in the neutral center reuses the last chosen yellow/gold direction")
 	room._set_gameplay_mode(false)
 	_expect(not room._ability_hud.visible and room._preset_menu.visible, "Laboratory mode restores presets and hides the gameplay HUD")
 	_expect(room._resonators.is_empty() and room._runtime.waves.is_empty(), "mode changes clear incompatible gameplay state")
@@ -247,14 +255,74 @@ func _run() -> void:
 	_expect(is_equal_approx(float(room._runtime.waves[0]["age"]), 0.125) and is_equal_approx(float(room._runtime.waves[0]["extent"]), 0.125 * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED), "cascade waves preserve their exact sub-frame launch age")
 
 	var pry_arena := Rect2(-1000.0, -1000.0, 2000.0, 2000.0)
+	var clip_groups := [{
+		"first": {"geometry": "circle", "origin": Vector2.ZERO, "angle": 0.0},
+		"second": {"geometry": "circle", "origin": Vector2.ZERO, "angle": 0.0},
+	}]
+	var local_safe_zones := [SafeZoneGeometry.make_zone("test", Vector2.ZERO, ResonatorGameplayRules.PRY_CONTACT_RADIUS, Color(0.56, 0.57, 0.58), "prying_tool")]
+	var clipped_resonance := DeveloperResonanceGeometry._clip_resonance_commands([{
+		"type": &"line",
+		"from": Vector2(-100.0, 0.0),
+		"to": Vector2(100.0, 0.0),
+		"color": Color.WHITE,
+		"width": 1.0,
+		"antialiased": true,
+	}], clip_groups, local_safe_zones, Rect2(-80.0, -40.0, 160.0, 80.0))
+	var clipped_resonance_bodies := []
+	var clipped_resonance_boundaries := []
+	for clipped_command in clipped_resonance:
+		if clipped_command["type"] == &"polyline":
+			clipped_resonance_bodies.append(clipped_command)
+		else:
+			clipped_resonance_boundaries.append(clipped_command)
+	_expect(clipped_resonance_bodies.size() == 2, "Prying Tool cuts only its local interval out of resonance geometry")
+	_expect(clipped_resonance_boundaries.size() == 12, "both Safe Zone ends receive two colored three-layer boundaries")
+	for boundary_command in clipped_resonance_boundaries:
+		_expect(boundary_command["type"] == &"arc", "Safe Zone boundaries follow circular arcs instead of straight bars")
+		_expect(Vector2(boundary_command["center"]).is_equal_approx(Vector2.ZERO), "Safe Zone boundary curvature uses the Safe Zone circle center")
+		var centerline_arc_length := ResonatorGameplayRules.PRY_CONTACT_RADIUS * (float(boundary_command["end_angle"]) - float(boundary_command["start_angle"]))
+		_expect(is_equal_approx(centerline_arc_length, SafeZoneGeometry.BOUNDARY_HALF_LENGTH * 2.0), "Safe Zone boundaries are exactly three times shorter along the Safe Zone radius")
+	var retained_left_resonance := false
+	var retained_right_resonance := false
+	for clipped_command in clipped_resonance_bodies:
+		for clipped_point in clipped_command["points"]:
+			_expect(Rect2(-80.0, -40.0, 160.0, 80.0).grow(0.01).has_point(clipped_point), "clipped resonance geometry stays inside the arena")
+			_expect(clipped_point.distance_to(Vector2.ZERO) >= ResonatorGameplayRules.PRY_CONTACT_RADIUS - 0.01, "Prying Tool never propagates resonance suppression beyond its radius")
+			retained_left_resonance = retained_left_resonance or clipped_point.x < -ResonatorGameplayRules.PRY_CONTACT_RADIUS
+			retained_right_resonance = retained_right_resonance or clipped_point.x > ResonatorGameplayRules.PRY_CONTACT_RADIUS
+	_expect(retained_left_resonance and retained_right_resonance, "resonance geometry outside both sides of the Prying Tool radius remains active")
+	var local_resonance_runtime := ResonanceRuntime.new()
+	local_resonance_runtime.fire_volley([
+		{"source_id": 1, "color_index": 0, "origin": Vector2(-50.0, 0.0), "angle": 0.0},
+		{"source_id": 2, "color_index": 0, "origin": Vector2(50.0, 0.0), "angle": 0.0},
+	])
+	local_resonance_runtime.advance(1.0, pry_arena)
+	var natural_resonance_points: Array = local_resonance_runtime.snapshot()["groups_by_type"]["ff"][0]["points"]
+	local_resonance_runtime.deploy_prying_tool(Vector2(natural_resonance_points[0]), false, pry_arena)
+	var pried_resonance_points: Array = local_resonance_runtime.snapshot()["groups_by_type"]["ff"][0]["points"]
+	_expect(pried_resonance_points.size() == natural_resonance_points.size(), "local Prying Tool mask does not destroy an entire resonance pair outside its radius")
+	var stale_persistent_commands := DeveloperResonanceGeometry.build_snapshot({
+		"waves": [],
+		"groups_by_type": {},
+		"persistent_global_states": {"gy": {"anchor": Vector2.ZERO}},
+		"prying_tools": [],
+		"safe_zones": [],
+		"simulation_age": 0.0,
+	}, pry_arena)
+	_expect(stale_persistent_commands.is_empty(), "persistent resonance geometry cannot remain after its active wave groups leave their zones")
 	var pry_runtime := ResonanceRuntime.new()
 	pry_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
 	pry_runtime.advance(1.0, pry_arena)
 	pry_runtime.drain_events()
 	var pry_contact := Vector2.RIGHT * ResonanceCatalog.CIRCLE_FRONT_SPEED
-	_expect(pry_runtime.apply_prying_tool(pry_contact, Vector2.UP, false, pry_arena) == 1, "short LMB prying breaks exactly one nearby front")
-	_expect(not (pry_runtime.waves[0]["gaps"] as Array).is_empty(), "successful prying stores its gap in runtime wave state")
-	_expect(DeveloperWaveGeometry.visible_front_segments(pry_runtime.waves[0])[0].size() < DeveloperWaveGeometry.front_points(pry_runtime.waves[0]).size(), "renderer geometry receives a front with the pried interval removed")
+	_expect(pry_runtime.deploy_prying_tool(pry_contact, false, pry_arena) == 1, "short E prying suppresses the nearby front")
+	var pry_safe_zones: Array = pry_runtime.snapshot()["safe_zones"]
+	_expect(pry_safe_zones.size() == 1 and not pry_runtime.waves[0].has("gaps"), "successful prying keeps one world-space Safe Zone instead of a wave-attached gap")
+	var clipped_pry_front := SafeZoneGeometry.clip_polyline(DeveloperWaveGeometry.front_points(pry_runtime.waves[0]), pry_safe_zones, Color.WHITE, int(pry_runtime.waves[0]["id"]))
+	_expect(not clipped_pry_front["visible_segments"].is_empty() and clipped_pry_front["boundaries"].size() == 2, "renderer geometry receives an exactly clipped front with both cut boundaries")
+	for segment in clipped_pry_front["visible_segments"]:
+		for front_point in segment:
+			_expect(front_point.distance_to(pry_contact) >= ResonatorGameplayRules.PRY_CONTACT_RADIUS - 0.05, "Prying Tool wave suppression never extends beyond its circular radius")
 	var pry_events := pry_runtime.drain_events()
 	_expect(pry_events.size() == 1 and pry_events[0]["type"] == &"front_broken", "successful prying emits the universal front_broken event")
 	var isolated_effects := DeveloperResonanceEffects.new()
@@ -265,13 +333,13 @@ func _run() -> void:
 	_expect(Vector2(prying_commands[0]["position"]) != Vector2(999.0, 999.0), "gameplay effect commands do not retain mutable references to runtime events")
 	_expect(not prying_commands[0].has("wave") and not prying_commands[0].has("global_state"), "gameplay effect commands cannot mutate wave or geometry state")
 	pry_runtime.advance(ResonanceRuntime.PRY_SHORT_LIFETIME + 0.01, pry_arena)
-	_expect((pry_runtime.waves[0]["gaps"] as Array).is_empty(), "short prying gap expires in runtime independently of rendering")
+	_expect((pry_runtime.snapshot()["safe_zones"] as Array).is_empty(), "short Prying Tool Safe Zone expires without leaving a wave-attached remnant")
 	var waiting_pry_runtime := ResonanceRuntime.new()
 	waiting_pry_runtime.fire_volley([{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}])
 	var waiting_contact := Vector2.RIGHT * 50.0
-	_expect(waiting_pry_runtime.deploy_prying_tool(waiting_contact, Vector2.UP, false, pry_arena) == 0, "ordinary deployed Prying Tool can wait when no front is in contact")
+	_expect(waiting_pry_runtime.deploy_prying_tool(waiting_contact, false, pry_arena) == 0, "ordinary deployed Prying Tool can wait when no front is in contact")
 	waiting_pry_runtime.advance(50.0 / ResonanceCatalog.CIRCLE_FRONT_SPEED, pry_arena)
-	_expect(not (waiting_pry_runtime.waves[0]["gaps"] as Array).is_empty(), "ordinary deployed Prying Tool catches a front that arrives during its lifetime")
+	_expect(waiting_pry_runtime.drain_events().any(func(event): return event["type"] == &"front_broken"), "ordinary deployed Prying Tool catches a front that arrives during its lifetime")
 
 	var long_pry_runtime := ResonanceRuntime.new()
 	long_pry_runtime.fire_volley([
@@ -279,13 +347,32 @@ func _run() -> void:
 		{"source_id": 2, "color_index": 1, "origin": Vector2.ZERO, "angle": 0.0},
 		{"source_id": 3, "color_index": 2, "origin": Vector2.ZERO, "angle": 0.0},
 	])
-	_expect(long_pry_runtime.deploy_prying_tool(pry_contact, Vector2.UP, true, pry_arena) == 0, "held LMB deploys before distant fronts arrive")
+	_expect(long_pry_runtime.deploy_prying_tool(pry_contact, true, pry_arena) == 0, "held E deploys before distant fronts arrive")
 	long_pry_runtime.advance(1.0, pry_arena)
-	var long_pried_fronts := 0
-	for wave in long_pry_runtime.waves:
-		if not (wave["gaps"] as Array).is_empty():
-			long_pried_fronts += 1
-	_expect(long_pried_fronts == 3, "held LMB Prying Tool can catch up to three coincident fronts during its lifetime")
+	var long_pry_events := long_pry_runtime.drain_events().filter(func(event): return event["type"] == &"front_broken")
+	_expect(long_pry_events.size() == 3, "held E Prying Tool suppresses every coincident front without a count limit")
+
+	var incompatible_runtime := ResonanceRuntime.new()
+	incompatible_runtime.fire_volley([
+		{"source_id": 1, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}, # Violet / F.
+		{"source_id": 2, "color_index": 3, "origin": Vector2.ZERO, "angle": 0.0}, # Green / Z.
+	])
+	incompatible_runtime.advance(1.0, pry_arena)
+	var incompatible_snapshot := incompatible_runtime.snapshot()
+	var incompatible_zones: Array = incompatible_snapshot["safe_zones"]
+	_expect(not incompatible_zones.is_empty() and incompatible_zones.all(func(zone): return zone["source_kind"] == "incompatible_intersection"), "every active Violet/Green non-pair intersection becomes a Safe Zone")
+	_expect((incompatible_snapshot["groups_by_type"] as Dictionary).is_empty(), "an incompatible Safe Zone cannot also survive as a resonance")
+	if not incompatible_zones.is_empty():
+		var first_incompatible_wave: Dictionary = incompatible_runtime.waves[0]
+		var incompatible_clip := SafeZoneGeometry.clip_polyline(
+			DeveloperWaveGeometry.front_points(first_incompatible_wave),
+			incompatible_zones,
+			ResonanceCatalog.color_spec(0)["color"],
+			int(first_incompatible_wave["id"])
+		)
+		_expect(not incompatible_clip["boundaries"].is_empty(), "incompatible Safe Zone cuts the participating front at exact world-space boundaries")
+		for boundary in incompatible_clip["boundaries"]:
+			_expect(Color(boundary["safe_zone_color"]) == Color(ResonanceCatalog.color_spec(3)["color"]), "Violet/Green Safe Zone uses the opposing front color on the inner boundary half")
 
 	var base_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": 2.0, "spiral_chirality": 1.0}
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, TAU), "each spiral crosses a fixed point once per circle cascade period")

@@ -32,60 +32,12 @@ static func intersections(first: Dictionary, second: Dictionary) -> Array[Vector
 		candidates = circle_circle_intersections(first["origin"], first["extent"], second["origin"], second["extent"])
 	else:
 		candidates = polyline_intersections(front_points(first), front_points(second))
-	var result: Array[Vector2] = []
-	for point in candidates:
-		if front_exists_at(first, point) and front_exists_at(second, point):
-			result.append(point)
-	return result
+	return candidates
 
 
-static func visible_front_segments(wave: Dictionary) -> Array[PackedVector2Array]:
-	var result: Array[PackedVector2Array] = []
-	var current := PackedVector2Array()
-	for point in front_points(wave):
-		if front_exists_at(wave, point):
-			current.append(point)
-		elif current.size() >= 2:
-			result.append(current)
-			current = PackedVector2Array()
-		else:
-			current = PackedVector2Array()
-	if current.size() >= 2:
-		result.append(current)
-	return result
-
-
-static func make_prying_gap(
-	wave: Dictionary,
-	contact: Vector2,
-	placement_direction: Vector2,
-	oriented: bool,
-	contact_radius: float,
-	min_width: float,
-	max_width: float,
-) -> Dictionary:
-	var closest := _closest_front_point(wave, contact)
-	if closest.is_empty() or float(closest["distance"]) > contact_radius:
-		return {}
-	var tangent := Vector2(closest["tangent"])
-	var width := min_width
-	if oriented and tangent.length_squared() > EPSILON:
-		width = lerpf(min_width, max_width, absf(placement_direction.normalized().dot(tangent)))
-	return {
-		"coordinate": _front_coordinate(wave, Vector2(closest["point"])),
-		"half_width": width * 0.5,
-		"contact_point": Vector2(closest["point"]),
-		"distance": float(closest["distance"]),
-	}
-
-
-static func front_exists_at(wave: Dictionary, point: Vector2) -> bool:
-	var coordinate := _front_coordinate(wave, point)
-	for gap_value in wave.get("gaps", []):
-		var gap: Dictionary = gap_value
-		if _front_coordinate_distance(wave, coordinate, float(gap["coordinate"])) <= float(gap["half_width"]):
-			return false
-	return true
+static func front_intersects_circle(wave: Dictionary, center: Vector2, radius: float) -> bool:
+	var closest := _closest_front_point(wave, center)
+	return not closest.is_empty() and float(closest["distance"]) <= radius
 
 
 static func _closest_front_point(wave: Dictionary, target: Vector2) -> Dictionary:
@@ -109,31 +61,6 @@ static func _closest_front_point(wave: Dictionary, target: Vector2) -> Dictionar
 				"distance": sqrt(distance_sq),
 			}
 	return result
-
-
-static func _front_coordinate(wave: Dictionary, point: Vector2) -> float:
-	match String(wave["geometry"]):
-		"circle":
-			return fposmod((point - Vector2(wave["origin"])).angle(), TAU)
-		"line":
-			var normal := Vector2.from_angle(float(wave["angle"]))
-			var tangent := Vector2(-normal.y, normal.x)
-			var center := Vector2(wave["origin"]) + normal * float(wave["extent"])
-			return (point - center).dot(tangent)
-		"spiral":
-			return point.distance_to(Vector2(wave["origin"])) / SPIRAL_PITCH
-	return 0.0
-
-
-static func _front_coordinate_distance(wave: Dictionary, first: float, second: float) -> float:
-	match String(wave["geometry"]):
-		"circle":
-			var angle_distance := absf(fposmod(first - second + PI, TAU) - PI)
-			return angle_distance * maxf(float(wave["extent"]), EPSILON)
-		"spiral":
-			var average_theta := 0.5 * (first + second)
-			return absf(first - second) * SPIRAL_PITCH * sqrt(1.0 + average_theta * average_theta)
-	return absf(first - second)
 
 
 static func circle_circle_intersections(c0: Vector2, r0: float, c1: Vector2, r1: float) -> Array[Vector2]:

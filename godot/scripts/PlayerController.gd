@@ -183,7 +183,6 @@ func _advance_crossbar_input(crossbar_down: bool, delta: float) -> void:
 		_start_crossbar_aim()
 	elif crossbar_down:
 		if _is_crossbar_aim_active():
-			_update_crossbar_aim_direction()
 			_hold_crossbar_at_aim_frame()
 	elif _crossbar_was_down:
 		_release_crossbar()
@@ -199,7 +198,7 @@ func _start_crossbar_aim() -> void:
 	_crossbar_state = CrossbarInputState.PRESSING
 	_crossbar_hold_time = 0.0
 	_clear_pending_crossbar_impact()
-	_update_crossbar_aim_direction()
+	_crossbar_aim_direction = _last_move_dir.normalized() if _last_move_dir.length_squared() > 0.0 else Vector2.UP
 	crossbar_action_started.emit(&"crossbar_aim")
 	_crossbar_pivot.visible = true
 	play_action(&"crossbar_aim", _crossbar_aim_direction)
@@ -212,27 +211,12 @@ func _release_crossbar() -> void:
 		_switch_crossbar_animation(&"crossbar_drive")
 		crossbar_short_committed.emit(global_position)
 	elif _crossbar_state == CrossbarInputState.AIMING:
-		_update_crossbar_aim_direction()
 		_crossbar_state = CrossbarInputState.RECOVERING
 		_queue_crossbar_impact(true)
 		_resume_body_animation()
 		crossbar_long_committed.emit(global_position, _crossbar_aim_direction)
 	elif _crossbar_state == CrossbarInputState.CANCELLED:
 		_crossbar_state = CrossbarInputState.READY
-
-
-func _update_crossbar_aim_direction() -> void:
-	var direction := _get_pointer_world_position() - global_position
-	if direction.length_squared() > 0.0:
-		_crossbar_aim_direction = direction.normalized()
-		_last_move_dir = _crossbar_aim_direction
-
-
-func _get_pointer_world_position() -> Vector2:
-	var phase_cursor := get_tree().get_first_node_in_group("phase_cursor")
-	if is_instance_valid(phase_cursor) and phase_cursor.has_method("get_world_position"):
-		return phase_cursor.get_world_position()
-	return get_global_mouse_position()
 
 
 func _hold_crossbar_at_aim_frame() -> void:

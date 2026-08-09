@@ -27,11 +27,7 @@ const RESONATOR_PLACE_COOLDOWN := 0.55
 const RESONATOR_VOLLEY_INTERVAL := METRONOME_PERIOD
 const PRY_SHORT_LIFETIME := 0.72
 const PRY_LONG_LIFETIME := 2.70
-const PRY_SHORT_MAX_FRONTS := 1
-const PRY_LONG_MAX_FRONTS := 3
 const PRY_CONTACT_RADIUS := PRY_CONTACT_RADIUS_STEPS * WAVE_STEP_DISTANCE
-const PRY_MIN_GAP_WIDTH := 112.0
-const PRY_MAX_GAP_WIDTH := 176.0
 
 
 static func snap_position(point: Vector2, arena: Rect2, margin: float = PLACEMENT_MARGIN) -> Vector2:
@@ -62,6 +58,37 @@ static func directional_effect_triangle(angle: float) -> PackedVector2Array:
 
 static func directional_front_half_width(distance: float) -> float:
 	return clampf(distance, 0.0, DIRECTIONAL_EFFECT_DEPTH) * INV_SQRT_3
+
+
+static func point_in_wave_effect_zone(point: Vector2, wave: Dictionary) -> bool:
+	var origin := Vector2(wave["origin"])
+	if String(wave["geometry"]) != "line":
+		return point.distance_squared_to(origin) <= RESONATOR_EFFECT_RADIUS * RESONATOR_EFFECT_RADIUS + 0.01
+	var normal := Vector2.from_angle(float(wave["angle"]))
+	var tangent := Vector2(-normal.y, normal.x)
+	var offset := point - origin
+	var along := offset.dot(normal)
+	return (
+		along >= -0.01
+		and along <= DIRECTIONAL_EFFECT_DEPTH + 0.01
+		and absf(offset.dot(tangent)) <= directional_front_half_width(along) + 0.01
+	)
+
+
+static func point_in_resonance_domain(point: Vector2, first: Dictionary, second: Dictionary, arena: Rect2) -> bool:
+	return (
+		arena.grow(-0.001).has_point(point)
+		and point_in_wave_effect_zone(point, first)
+		and point_in_wave_effect_zone(point, second)
+	)
+
+
+static func point_suppressed_by_prying_tools(point: Vector2, prying_tools: Array) -> bool:
+	for tool_value in prying_tools:
+		var tool: Dictionary = tool_value
+		if point.distance_squared_to(Vector2(tool["contact"])) <= PRY_CONTACT_RADIUS * PRY_CONTACT_RADIUS:
+			return true
+	return false
 
 
 static func placement_request(
