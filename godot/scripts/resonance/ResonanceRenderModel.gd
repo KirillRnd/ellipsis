@@ -5,15 +5,28 @@ var _commands: Array[Dictionary] = []
 var _sealed := false
 
 
-func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null) -> void:
+func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null, batchable: bool = false) -> void:
 	var parameters := {
 		"points": points.duplicate(),
 		"color": color,
 		"width": width,
 		"antialiased": antialiased,
 	}
+	if batchable:
+		parameters["batchable"] = true
 	_append_figure_origin(parameters, figure_origin)
 	_append(&"polyline", parameters)
+
+
+func draw_multiline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, domain_admitted: bool = false) -> void:
+	_append(&"multiline", {
+		"points": points,
+		"color": color,
+		"width": width,
+		"antialiased": antialiased,
+		"domain_admitted": domain_admitted,
+		"batchable": true,
+	})
 
 
 func draw_circle(
@@ -47,6 +60,7 @@ func draw_line(
 	width: float = -1.0,
 	antialiased: bool = false,
 	figure_origin: Variant = null,
+	batchable: bool = false,
 ) -> void:
 	var parameters := {
 		"from": from,
@@ -55,6 +69,8 @@ func draw_line(
 		"width": width,
 		"antialiased": antialiased,
 	}
+	if batchable:
+		parameters["batchable"] = true
 	_append_figure_origin(parameters, figure_origin)
 	_append(&"line", parameters)
 
@@ -86,7 +102,9 @@ func draw_arc(
 
 func seal() -> Array[Dictionary]:
 	_sealed = true
-	return _commands.duplicate(true)
+	# Commands and their packed geometry become immutable after sealing.
+	# Keep a separate command array, but do not clone every point buffer.
+	return _commands.duplicate(false)
 
 
 func _append(command_type: StringName, parameters: Dictionary) -> void:

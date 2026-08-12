@@ -30,6 +30,9 @@ func _run() -> void:
 	var eight_point_star := DeveloperResonanceGeometry._inflation_star_polygon(Vector2.ZERO, 10.0, 5.2, -PI * 0.5)
 	_expect(DeveloperResonanceGeometry.KG_STAR_POINTS == 8 and eight_point_star.size() == 17, "inflation stars use eight outer points and eight inner notches plus closure")
 	_expect(eight_point_star[0].is_equal_approx(eight_point_star[-1]), "eight-point inflation star polygon closes exactly")
+	_expect(DeveloperResonanceGeometry.KG_STAGE_COUNT == 2 and DeveloperResonanceGeometry.KG_INNER_RADIUS_RATIOS == [0.60, 0.78], "gold-red inflation uses two coarse steps and a shield-like outer contour")
+	var kk_segment := DeveloperResonanceGeometry._base_voronoi_segment(Vector2.ZERO, Vector2(-200.0, 0.0), Vector2(200.0, 0.0))
+	_expect(kk_segment.size() == 2 and is_zero_approx(kk_segment[0].y) and is_zero_approx(kk_segment[1].y) and is_equal_approx(kk_segment[0].distance_to(kk_segment[1]), 400.0 * 2.0 * DeveloperResonanceGeometry.KK_BASE_SEGMENT_HALF_LENGTH_RATIO), "base red-red Voronoi figure is one short straight segment centered between both resonators")
 	_expect(is_equal_approx(ResonatorGameplayRules.METRONOME_PERIOD, 0.5875), "shared gameplay rules expose the accepted metronome period")
 	_expect(is_equal_approx(ResonatorGameplayRules.WAVE_STEP_DISTANCE, 69.325), "shared gameplay rules expose the accepted front-step distance")
 	_expect(is_equal_approx(ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, 3.25 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "resonator effect radius derives from the shared front step")
@@ -536,7 +539,7 @@ func _run() -> void:
 	_expect(is_equal_approx(DeveloperResonanceGeometry.YY_CYCLE_TIME, 2.0 * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "yellow fan pulse cycle lasts exactly two cascade periods")
 	_expect(is_equal_approx(DeveloperResonanceGeometry.YY_PLATEAU_TIME + DeveloperResonanceGeometry.YY_FADE_TIME, DeveloperResonanceGeometry.YY_CYCLE_TIME), "yellow fan appearance and fade exactly fill its pulse cycle")
 	_expect(is_equal_approx(DeveloperResonanceGeometry.YY_PARENT_HALF_LENGTH, 0.88 * (24.0 + 92.0 * DeveloperResonanceGeometry.YY_PLATEAU_TIME)), "all yellow fan rows use the accepted bottom-row size")
-	var kg_final_diameter := 2.0 * DeveloperResonanceGeometry.KG_BASE_OUTER_RADIUS * pow(DeveloperResonanceGeometry.GOLDEN_RATIO, 2.0)
+	var kg_final_diameter := 2.0 * DeveloperResonanceGeometry.KG_BASE_OUTER_RADIUS * pow(DeveloperResonanceGeometry.GOLDEN_RATIO, 1.0)
 	_expect(is_equal_approx(kg_final_diameter, ResonanceCatalog.GAME_CASCADE_SPACING * DeveloperResonanceGeometry.KG_FINAL_DIAMETER_TO_CASCADE_SPACING), "final gold-red stars nearly touch across one cascade step")
 	_expect(DeveloperResonanceGeometry.LISSAJOUS_RATIOS == [Vector2i(2, 1)], "Lissajous resonances use only the accepted 2-to-1 frequency ratio")
 	var lissajous_group := {"first": {"volley_index": 2, "source_id": 1}, "second": {"volley_index": 5, "source_id": 2}}
@@ -621,6 +624,30 @@ func _run() -> void:
 	var near_penrose_tiles: Dictionary = ResonancePersistentGeometry.INFINITE_PENROSE.tiles_around(Vector2.ZERO, 3.0)
 	var distant_penrose_tiles: Dictionary = ResonancePersistentGeometry.INFINITE_PENROSE.tiles_around(Vector2(48.0, -31.0), 3.0)
 	_expect(not near_penrose_tiles.is_empty() and not distant_penrose_tiles.is_empty(), "Penrose pentagrid generates tiles around arbitrarily distant visible regions")
+	var chunked_penrose_tiles := {}
+	for pair_index in range(ResonancePersistentGeometry.INFINITE_PENROSE.FAMILY_PAIRS.size()):
+		chunked_penrose_tiles.merge(ResonancePersistentGeometry.INFINITE_PENROSE.tiles_around_family_pair(Vector2.ZERO, 3.0, pair_index), true)
+	_expect(chunked_penrose_tiles.keys().all(func(key): return near_penrose_tiles.has(key)) and chunked_penrose_tiles.size() == near_penrose_tiles.size(), "incremental Penrose family chunks reproduce the monolithic window exactly")
+	var async_penrose_state := {
+		"penrose_tiles": near_penrose_tiles,
+		"penrose_cache_center": Vector2.ZERO,
+		"penrose_cache_radius": 3.0,
+	}
+	var async_target := Vector2(1.0, 0.0)
+	ResonancePersistentGeometry._start_penrose_window_build(async_penrose_state, async_target, 3.0)
+	var published_partial_window := false
+	var async_poll_count := 0
+	while async_penrose_state.has("penrose_build_thread") and async_poll_count < 2000:
+		var before_poll_tiles: Dictionary = async_penrose_state["penrose_tiles"]
+		ResonancePersistentGeometry._poll_penrose_window_build(async_penrose_state)
+		if async_penrose_state.has("penrose_build_thread") and async_penrose_state["penrose_tiles"] != before_poll_tiles:
+			published_partial_window = true
+		OS.delay_msec(1)
+		async_poll_count += 1
+	var expected_async_tiles: Dictionary = ResonancePersistentGeometry.INFINITE_PENROSE.tiles_around(async_target, 3.0)
+	var actual_async_tiles: Dictionary = async_penrose_state["penrose_tiles"]
+	_expect(not published_partial_window and not async_penrose_state.has("penrose_build_thread"), "Penrose belt remains private until every worker chunk completes")
+	_expect(actual_async_tiles.keys().all(func(key): return expected_async_tiles.has(key)) and actual_async_tiles.size() == expected_async_tiles.size(), "background Penrose belt atomically reproduces the requested window")
 	var bush_segments := DeveloperResonanceGeometry._build_local_bush()
 	_expect(DeveloperResonanceGeometry.BUSH_INITIAL_COMPLETED_BRANCHES == 1, "branching bush animation starts directly from its second step")
 	for branch_index in range(5):
@@ -636,7 +663,7 @@ func _run() -> void:
 		_expect(is_equal_approx(branch_start, float(branch_index) * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "each bush branch starts after the previous cascade period")
 		_expect(is_equal_approx(branch_end, float(branch_index + 1) * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "each bush branch grows for exactly one cascade period")
 
-	var allowed_render_commands := [&"polyline", &"circle", &"line", &"arc"]
+	var allowed_render_commands := [&"polyline", &"multiline", &"circle", &"line", &"arc"]
 	for preset_index in range(room.PRESETS.size()):
 		room._clear_room()
 		room._load_preset(preset_index)

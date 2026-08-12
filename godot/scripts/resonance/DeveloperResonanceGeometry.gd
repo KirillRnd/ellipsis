@@ -16,32 +16,42 @@ const YY_PARENT_HALF_LENGTH := 0.88 * (24.0 + 92.0 * YY_PLATEAU_TIME)
 const LISSAJOUS_RATIOS := [Vector2i(2, 1)]
 const LISSAJOUS_CYCLE_PERIODS := 2.0
 const LISSAJOUS_PRECESSION_PERIODS := 8.0
-const LISSAJOUS_CURVE_SEGMENTS := 192
+const LISSAJOUS_CURVE_SEGMENTS := 128
 const FS_EDGE_RETENTION_PERIODS := 1.0
 const GOLDEN_RATIO := 1.61803398875
 const KG_FINAL_DIAMETER_TO_CASCADE_SPACING := 0.92
-const KG_BASE_OUTER_RADIUS := ResonanceCatalog.GAME_CASCADE_SPACING * KG_FINAL_DIAMETER_TO_CASCADE_SPACING * 0.5 / (GOLDEN_RATIO * GOLDEN_RATIO)
+const KG_STAGE_COUNT := 2
+const KG_STAGE_TIME := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
+const KG_FINAL_OUTER_RADIUS := ResonanceCatalog.GAME_CASCADE_SPACING * KG_FINAL_DIAMETER_TO_CASCADE_SPACING * 0.5
+const KG_BASE_OUTER_RADIUS := KG_FINAL_OUTER_RADIUS / GOLDEN_RATIO
+const KG_INNER_RADIUS_RATIOS := [0.60, 0.78]
 const KG_STAR_POINTS := 8
+const KK_BASE_SEGMENT_HALF_LENGTH_RATIO := 0.14
 const DELAUNAY_COCIRCULAR_TOLERANCE := 0.08
 const CYAN_ROSETTE_LAYERS := [1, 3]
 const CYAN_ROSETTE_SOURCE_LAUNCH_TIMES := [0.00, 0.14, 0.30, 0.48]
 const CYAN_ROSETTE_SOURCE_BASE_SPEED := 1.22
 const CYAN_ROSETTE_SOURCE_HARMONIC := 6.0
-const CYAN_ROSETTE_CURVE_SEGMENTS := 360
+const CYAN_ROSETTE_CURVE_SEGMENTS := 192
 const CYAN_ROSETTE_INSET := 0.92
 const CYAN_ROSETTE_MIN_RADIUS := 4.0
 const GY_TILE_REVEAL_TIME := 0.13
+const GY_TILE_REVEAL_STEPS := 8
 const GG_TILE_REVEAL_TIME := 0.13
+const GG_TILE_REVEAL_STEPS := 8
 const CURVE_DATA = preload("res://scripts/dev/ResonanceCurveData.gd")
 
 
 static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:
 	var wave_model := ResonanceRenderModel.new()
 	var safe_zones: Array = snapshot.get("safe_zones", [])
+	var front_cache: Dictionary = snapshot.get("front_points", {})
 	var wave_boundaries: Array[Dictionary] = []
 	for wave in snapshot.get("waves", []):
 		var color: Color = ResonanceCatalog.color_spec(wave["color_index"])["color"]
-		var front_points := DeveloperWaveGeometry.front_points(wave)
+		var front_points: PackedVector2Array = front_cache.get(int(wave["id"]), PackedVector2Array())
+		if front_points.is_empty():
+			front_points = DeveloperWaveGeometry.front_points(wave)
 		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, safe_zones, color, int(wave["id"]))
 		wave_boundaries.append_array(nominal_clip["boundaries"])
 		for style in ResonanceVisualStyle.wave_layers(color):
@@ -75,7 +85,7 @@ static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -
 	var result: Array[Dictionary] = []
 	for command in source_commands:
 		var command_type := StringName(command.get("type", &""))
-		var is_stroke := command_type in [&"polyline", &"line", &"arc"]
+		var is_stroke := command_type in [&"polyline", &"multiline", &"line", &"arc"]
 		if command_type == &"circle":
 			is_stroke = not bool(command.get("filled", true))
 		if not is_stroke:
@@ -83,7 +93,10 @@ static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -
 			continue
 		var source_color := Color(command["color"])
 		for layer in ResonanceVisualStyle.resonance_layers(source_color):
-			var styled := command.duplicate(true)
+			# Stroke layers are immutable and can share their (often large)
+			# PackedVector2Array. A deep copy here multiplied spiral/rosette
+			# allocation volume by the brightness-layer count every frame.
+			var styled := command.duplicate(false)
 			styled["color"] = layer["color"]
 			styled["width"] = layer["width"]
 			styled["visual_role"] = &"resonance_stroke"
@@ -93,13 +106,18 @@ static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -
 
 static func _clip_resonance_commands(source_commands: Array[Dictionary], groups: Array, safe_zones: Array, arena: Rect2) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var domains := _unique_resonance_domains(groups)
 	for command in source_commands:
-		if not _resonance_figure_allowed(_command_figure_origin(command), groups, arena):
+		if not bool(command.get("domain_admitted", false)) and not _resonance_figure_allowed(_command_figure_origin(command), domains, arena):
 			continue
 		if safe_zones.is_empty():
 			result.append(command)
 			continue
 		match StringName(command.get("type", &"")):
+			&"multiline":
+				var segment_points: PackedVector2Array = command["points"]
+				for index in range(0, segment_points.size() - 1, 2):
+					result.append_array(_clip_polyline(PackedVector2Array([segment_points[index], segment_points[index + 1]]), command, safe_zones))
 			&"polyline":
 				result.append_array(_clip_polyline(command["points"], command, safe_zones))
 			&"line":
@@ -120,7 +138,30 @@ static func _clip_resonance_commands(source_commands: Array[Dictionary], groups:
 					for index in range(65):
 						circle_points.append(Vector2(command["position"]) + Vector2.from_angle(TAU * float(index) / 64.0) * float(command["radius"]))
 					result.append_array(_clip_polyline(circle_points, command, safe_zones))
-	return _deduplicate_safe_zone_boundaries(result)
+	return _batch_multilines(_deduplicate_safe_zone_boundaries(result))
+
+
+static func _unique_resonance_domains(groups: Array) -> Array[Dictionary]:
+	# A cascade produces many wave pairs, but every volley from the same two
+	# resonators has the same gameplay domain. Admission therefore only needs
+	# one representative pair per source pair.
+	var result: Array[Dictionary] = []
+	var seen := {}
+	for group_value in groups:
+		var group: Dictionary = group_value
+		var first: Dictionary = group["first"]
+		var second: Dictionary = group["second"]
+		if not first.has("source_id") or not second.has("source_id"):
+			result.append(group)
+			continue
+		var first_id := int(first["source_id"])
+		var second_id := int(second["source_id"])
+		var key := Vector2i(mini(first_id, second_id), maxi(first_id, second_id))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		result.append(group)
+	return result
 
 
 static func _deduplicate_safe_zone_boundaries(commands: Array[Dictionary]) -> Array[Dictionary]:
@@ -143,6 +184,37 @@ static func _deduplicate_safe_zone_boundaries(commands: Array[Dictionary]) -> Ar
 			continue
 		seen[key] = true
 		result.append(command)
+	return result
+
+
+static func _batch_multilines(commands: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var batches := {}
+	for command in commands:
+		var command_type := StringName(command.get("type", &""))
+		if command_type not in [&"polyline", &"line"] or not bool(command.get("batchable", false)):
+			result.append(command)
+			continue
+		var color := Color(command["color"])
+		var key := "%d:%d:%d" % [color.to_rgba32(), roundi(float(command["width"]) * 100.0), int(bool(command["antialiased"]))]
+		if not batches.has(key):
+			batches[key] = {
+				"type": &"multiline",
+				"points": PackedVector2Array(),
+				"color": color,
+				"width": command["width"],
+				"antialiased": command["antialiased"],
+				"visual_role": command.get("visual_role", &""),
+			}
+		var points: PackedVector2Array = command["points"] if command_type == &"polyline" else PackedVector2Array([command["from"], command["to"]])
+		var batch: Dictionary = batches[key]
+		var segments: PackedVector2Array = batch["points"]
+		for index in range(points.size() - 1):
+			segments.append(points[index])
+			segments.append(points[index + 1])
+		batch["points"] = segments
+	for batch in batches.values():
+		result.append(batch)
 	return result
 
 
@@ -174,6 +246,8 @@ static func _append_clipped_polyline(result: Array[Dictionary], points: PackedVe
 		command["visual_role"] = style["visual_role"]
 	if style.has("figure_origin"):
 		command["figure_origin"] = style["figure_origin"]
+	if style.has("batchable"):
+		command["batchable"] = style["batchable"]
 	result.append(command)
 
 
@@ -291,7 +365,7 @@ static func _append_guarded_delaunay_edges(model: ResonanceRenderModel, points: 
 	var stages := _guarded_delaunay_stages(points, groups)
 	if stages.is_empty():
 		for edge in ResonanceGraphGeometry.minimum_spanning_graph_edges(points, groups):
-			model.draw_line(edge["first"], edge["second"], Color(color, 0.72), 2.0, true)
+			model.draw_line(edge["first"], edge["second"], Color(color, 0.72), 2.0, true, null, true)
 		return
 	for stage in stages:
 		var cluster: Array[Vector2] = stage["points"]
@@ -324,7 +398,7 @@ static func _append_guarded_delaunay_edges(model: ResonanceRenderModel, points: 
 					if _circumcircles_are_equivalent(circles[first_triangle_index], circles[second_triangle_index], local_step):
 						continue
 			var edge: Vector2i = edge_data["edge"]
-			model.draw_line(cluster[edge.x], cluster[edge.y], Color(color, 0.72), 2.0, true)
+			model.draw_line(cluster[edge.x], cluster[edge.y], Color(color, 0.72), 2.0, true, null, true)
 
 
 static func _append_lissajous_projections(model: ResonanceRenderModel, groups: Array, _phase: float) -> void:
@@ -523,7 +597,7 @@ static func _append_branching_bushes(model: ResonanceRenderModel, groups: Array)
 				local_b.y *= side
 				var a := point + (local_a * 43.2).rotated(rotation)
 				var b := point + (local_b * 43.2).rotated(rotation)
-				model.draw_line(a, b, Color(color, 0.86), 1.8, true, point)
+				model.draw_line(a, b, Color(color, 0.86), 1.8, true, point, true)
 
 
 static func _append_rhombic_grids(model: ResonanceRenderModel, groups: Array, _arena: Rect2) -> void:
@@ -551,9 +625,11 @@ static func _render_rhombic_grid(model: ResonanceRenderModel, state: Dictionary,
 		var center := p0 + 0.5 * (u + v)
 		if not arena.grow(48.0).has_point(center):
 			continue
-		var alpha := _smoothstep((simulation_age - birth) / GY_TILE_REVEAL_TIME)
+		# Quantized reveal frames are visually indistinguishable at 60 Hz and
+		# let all tiles on the same animation frame share one multiline draw.
+		var alpha := snappedf(_smoothstep((simulation_age - birth) / GY_TILE_REVEAL_TIME), 1.0 / float(GY_TILE_REVEAL_STEPS))
 		var tile := PackedVector2Array([p0, p0 + u, p0 + u + v, p0 + v, p0])
-		model.draw_polyline(tile, Color(color, 0.76 * alpha), 1.65, true, center)
+		model.draw_polyline(tile, Color(color, 0.76 * alpha), 1.65, true, center, true)
 
 
 static func _global_grid_origin(state: Dictionary, simulation_age: float) -> Vector2:
@@ -731,14 +807,14 @@ static func _append_inflation_stars(model: ResonanceRenderModel, groups: Array, 
 		var first: Dictionary = group["first"]
 		var second: Dictionary = group["second"]
 		var age := minf(float(first["age"]), float(second["age"]))
-		var stages := clampi(int(age / 0.55) + 1, 1, 3)
+		var stages := clampi(int(age / KG_STAGE_TIME) + 1, 1, KG_STAGE_COUNT)
 		for point_value in group["points"]:
 			var point: Vector2 = point_value
 			for stage in range(stages):
 				var outer_radius := KG_BASE_OUTER_RADIUS * pow(GOLDEN_RATIO, stage)
-				var inner_radius := outer_radius * 0.52
+				var inner_radius := outer_radius * float(KG_INNER_RADIUS_RATIOS[stage])
 				var star := _inflation_star_polygon(point, outer_radius, inner_radius, -PI * 0.5 + phase * 0.025)
-				model.draw_polyline(star, Color(color.lightened(stage * 0.08), 0.62 + stage * 0.13), 1.5, true, point)
+				model.draw_polyline(star, Color(color.lightened(stage * 0.10), 0.68 + stage * 0.20), 1.5, true, point)
 
 
 static func _inflation_star_polygon(center: Vector2, outer_radius: float, inner_radius: float, orientation: float) -> PackedVector2Array:
@@ -932,6 +1008,7 @@ static func _append_sector_fans(model: ResonanceRenderModel, groups: Array) -> v
 			continue
 		var yellow := ResonanceCatalog.color_spec(4)["color"] as Color
 		# Draw and animate an independent fan at every current geometric intersection.
+		var fan_segments := PackedVector2Array()
 		for point_value in group["points"]:
 			var point: Vector2 = point_value
 			for line_index in range(YY_LINE_COUNT):
@@ -944,7 +1021,10 @@ static func _append_sector_fans(model: ResonanceRenderModel, groups: Array) -> v
 				var local_alpha := _smoothstep(local_age / YY_LINE_REVEAL_TIME) * fade
 				var center_peak := 1.0 + (YY_CENTER_LENGTH_BOOST - 1.0) * (1.0 - absf(2.0 * ratio - 1.0))
 				var half_length := YY_PARENT_HALF_LENGTH * center_peak * local_alpha
-				model.draw_line(point - direction * half_length, point + direction * half_length, Color(yellow.lightened(0.24), 0.92 * global_alpha), 2.4, true, point)
+				fan_segments.append(point - direction * half_length)
+				fan_segments.append(point + direction * half_length)
+		if not fan_segments.is_empty():
+			model.draw_multiline(fan_segments, Color(yellow.lightened(0.24), 0.92 * global_alpha), 2.4, true, true)
 
 
 static func _yy_reverse_sweep(wave_a: Dictionary, wave_b: Dictionary) -> bool:
@@ -981,12 +1061,12 @@ static func _render_penrose_grid(model: ResonanceRenderModel, state: Dictionary,
 			var transformed := origin + (Vector2(local_point) * tile_edge).rotated(base_angle)
 			world.append(transformed)
 			center += transformed
-		center /= 4.0
+		center /= float(maxi(world.size(), 1))
 		if not arena.grow(48.0).has_point(center):
 			continue
-		var alpha := _smoothstep((simulation_age - birth) / GG_TILE_REVEAL_TIME)
+		var alpha := snappedf(_smoothstep((simulation_age - birth) / GG_TILE_REVEAL_TIME), 1.0 / float(GG_TILE_REVEAL_STEPS))
 		world.append(world[0])
-		model.draw_polyline(world, Color(gold.lightened(0.14), 0.82 * alpha), 1.75, true, center)
+		model.draw_polyline(world, Color(gold.lightened(0.14), 0.82 * alpha), 1.75, true, center, true)
 
 
 static func _append_guarded_voronoi(model: ResonanceRenderModel, points: Array[Vector2], groups: Array, color: Color) -> void:
@@ -1006,12 +1086,10 @@ static func _append_guarded_voronoi(model: ResonanceRenderModel, points: Array[V
 	if points.size() == 2 and upper.size() == 1 and lower.size() == 1:
 		var first_site := points[0]
 		var second_site := points[1]
-		var site_axis := second_site - first_site
-		if site_axis.length_squared() > 0.0001:
-			var bisector := Vector2(-site_axis.y, site_axis.x).normalized()
-			var midpoint := (first_site + second_site) * 0.5
-			var extent := origin_a.distance_to(origin_b)
-			model.draw_line(midpoint - bisector * extent, midpoint + bisector * extent, Color(color.lightened(0.18), 0.72), 1.5, true)
+		var midpoint := (first_site + second_site) * 0.5
+		var segment := _base_voronoi_segment(midpoint, origin_a, origin_b)
+		if segment.size() == 2:
+			model.draw_line(segment[0], segment[1], Color(color.lightened(0.18), 0.72), 1.5, true, midpoint, true)
 		return
 	for cluster in [upper, lower]:
 		_append_guarded_cluster(model, cluster, origin_a, origin_b, axis, baseline, color)
@@ -1070,7 +1148,15 @@ static func _append_guarded_cluster(model: ResonanceRenderModel, cluster: Array[
 		var clearance := source_distance * 0.109375
 		if _point_segment_distance(origin_a, a, b) < clearance or _point_segment_distance(origin_b, a, b) < clearance:
 			continue
-		model.draw_line(a, b, Color(color.lightened(0.18), 0.72), 1.5, true)
+		model.draw_line(a, b, Color(color.lightened(0.18), 0.72), 1.5, true, null, true)
+
+
+static func _base_voronoi_segment(midpoint: Vector2, origin_a: Vector2, origin_b: Vector2) -> PackedVector2Array:
+	var source_axis := origin_b - origin_a
+	if source_axis.length_squared() <= 0.0001:
+		return PackedVector2Array()
+	var half_segment := source_axis * KK_BASE_SEGMENT_HALF_LENGTH_RATIO
+	return PackedVector2Array([midpoint - half_segment, midpoint + half_segment])
 
 
 static func _delaunay_edges(points: Array[Vector2]) -> Array[Vector2i]:

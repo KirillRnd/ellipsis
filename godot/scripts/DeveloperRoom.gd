@@ -88,6 +88,10 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func _exit_tree() -> void:
+	_runtime.finish_async_work()
+
+
 func _process(delta: float) -> void:
 	_track_mouse_cursor()
 	var scaled_delta: float = delta * float(SPEEDS[_speed_index])

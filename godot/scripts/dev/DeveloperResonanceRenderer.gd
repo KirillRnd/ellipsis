@@ -5,6 +5,13 @@ extends RefCounted
 static func draw(canvas: CanvasItem, commands: Array[Dictionary]) -> void:
 	for command in commands:
 		match StringName(command.get("type", &"")):
+			&"multiline":
+				canvas.draw_multiline(
+					command["points"],
+					command["color"],
+					float(command["width"]),
+					bool(command["antialiased"])
+				)
 			&"polyline":
 				canvas.draw_polyline(
 					command["points"],

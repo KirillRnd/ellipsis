@@ -8,6 +8,10 @@ const GG_TILE_EDGE_SCALE := 0.42
 const GG_REVEAL_RADIUS_SCALE := 1.18
 const GG_TILE_DELAY := 0.055
 const FS_EDGE_RETENTION_PERIODS := 1.0
+const PENROSE_BUILD_AHEAD_RADIUS := 2.0
+const PENROSE_CACHE_GUARD_RADIUS := 8.0
+const PENROSE_BELT_OVERLAP := 1.0
+const PENROSE_INDEX_CELL_SIZE := 4.0
 const INFINITE_PENROSE = preload("res://scripts/dev/InfinitePenroseGrid.gd")
 
 
@@ -87,12 +91,16 @@ static func _advance_rhombic_grid(groups: Array, state: Dictionary, simulation_a
 	for group in groups:
 		var pair_key: String = group["resonance_key"]
 		var local := _update_pair_local_position(state, pair_key, group["points"], origin)
-		if bool(state["scheduled_pairs"].get(pair_key, false)):
-			continue
-		state["scheduled_pairs"][pair_key] = true
 		var seed := _nearest_lattice_vertex(local, u, v)
-		var fragment_offset := _lattice_vertex_offset(local, seed, u, v)
-		var fragment_key := "global" if fragment_offset.length_squared() <= 0.0625 else pair_key
+		var group_first: Dictionary = group["first"]
+		var group_second: Dictionary = group["second"]
+		var first_source := int(group_first.get("source_id", group_first.get("id", 0)))
+		var second_source := int(group_second.get("source_id", group_second.get("id", 0)))
+		var source_pair := Vector2i(mini(first_source, second_source), maxi(first_source, second_source))
+		var reveal_key := "%d:%d|%d:%d" % [source_pair.x, source_pair.y, seed.x, seed.y]
+		if bool(state["scheduled_pairs"].get(reveal_key, false)):
+			continue
+		state["scheduled_pairs"][reveal_key] = true
 		var candidates: Array[Dictionary] = []
 		for di in range(-GY_REVEAL_MANHATTAN_RADIUS, GY_REVEAL_MANHATTAN_RADIUS + 1):
 			for dj in range(-GY_REVEAL_MANHATTAN_RADIUS, GY_REVEAL_MANHATTAN_RADIUS + 1):
@@ -110,13 +118,13 @@ static func _advance_rhombic_grid(groups: Array, state: Dictionary, simulation_a
 		var pair_birth := simulation_age - float(group.get("effect_age", 0.0))
 		for order in range(candidates.size()):
 			var coordinate: Vector2i = candidates[order]["coordinate"]
-			var tile_key := "%s|%d:%d" % [fragment_key, coordinate.x, coordinate.y]
+			var tile_key := "%d:%d" % [coordinate.x, coordinate.y]
 			var scheduled := pair_birth + float(order) * GY_TILE_DELAY
 			if coordinate == seed:
 				scheduled = pair_birth - GLOBAL_SEED_LEAD_TIME
 			state["tile_births"][tile_key] = minf(float(state["tile_births"].get(tile_key, INF)), scheduled)
 			state["tile_coordinates"][tile_key] = coordinate
-			state["tile_offsets"][tile_key] = Vector2.ZERO if fragment_key == "global" else fragment_offset
+			state["tile_offsets"][tile_key] = Vector2.ZERO
 
 
 static func _advance_penrose_grid(groups: Array, state: Dictionary, arena: Rect2, simulation_age: float) -> void:
@@ -156,8 +164,10 @@ static func _advance_penrose_grid(groups: Array, state: Dictionary, arena: Rect2
 		var candidates: Array[Dictionary] = []
 		var nearest_key := ""
 		var nearest_distance := INF
-		for tile_key in local_tiles:
-			var center := _penrose_tile_center(local_tiles[tile_key], tile_edge, base_angle)
+		var nearby_keys := _penrose_tile_keys_near(state, local, tile_edge, base_angle, reveal_radius)
+		for tile_key in nearby_keys:
+			var local_center := Vector2(state["penrose_tile_centers"][tile_key])
+			var center := (local_center * tile_edge).rotated(base_angle)
 			var distance := center.distance_to(local)
 			if distance < nearest_distance:
 				nearest_distance = distance
@@ -246,11 +256,171 @@ static func _ensure_infinite_penrose_tiles(state: Dictionary, arena: Rect2, orig
 	var base_angle := float(state["base_angle"])
 	var local_center := ((arena.get_center() - origin) / tile_edge).rotated(-base_angle)
 	var visible_radius := arena.size.length() * 0.5 / tile_edge + 6.0
+	var window_radius := visible_radius + PENROSE_CACHE_GUARD_RADIUS
+	_poll_penrose_window_build(state)
 	var cached_center := Vector2(state.get("penrose_cache_center", Vector2(INF, INF)))
-	if state.has("penrose_tiles") and cached_center.distance_to(local_center) <= 4.0:
+	if not state.has("penrose_tiles"):
+		# The first figure must still appear immediately. Subsequent moving
+		# windows use the incremental background pipeline below.
+		state["penrose_cache_center"] = local_center
+		state["penrose_cache_radius"] = window_radius
+		state["penrose_tiles"] = INFINITE_PENROSE.tiles_around(local_center, window_radius)
+		var initial_index := _build_penrose_spatial_index(state["penrose_tiles"])
+		state["penrose_tile_centers"] = initial_index["centers"]
+		state["penrose_tile_grid"] = initial_index["grid"]
 		return
-	state["penrose_cache_center"] = local_center
-	state["penrose_tiles"] = INFINITE_PENROSE.tiles_around(local_center, visible_radius + 8.0)
+	var drift := cached_center.distance_to(local_center)
+	if drift <= PENROSE_BUILD_AHEAD_RADIUS or state.has("penrose_build_thread"):
+		return
+	_start_penrose_window_build(state, local_center, window_radius)
+
+
+static func _start_penrose_window_build(state: Dictionary, center: Vector2, radius: float) -> void:
+	state["penrose_build_center"] = center
+	state["penrose_build_radius"] = radius
+	state["penrose_build_exclude_center"] = Vector2(state["penrose_cache_center"])
+	state["penrose_build_exclude_radius"] = maxf(0.0, float(state.get("penrose_cache_radius", radius)) - PENROSE_BELT_OVERLAP)
+	state["penrose_build_pair_index"] = 0
+	state["penrose_build_tiles"] = state["penrose_tiles"].duplicate(false)
+	_start_next_penrose_chunk(state)
+
+
+static func _start_next_penrose_chunk(state: Dictionary) -> void:
+	var pair_index := int(state["penrose_build_pair_index"])
+	var thread := Thread.new()
+	var error := thread.start(_build_penrose_chunk.bind(
+		state["penrose_build_tiles"],
+		Vector2(state["penrose_build_center"]),
+		float(state["penrose_build_radius"]),
+		pair_index,
+		Vector2(state["penrose_build_exclude_center"]),
+		float(state["penrose_build_exclude_radius"]),
+	))
+	if error != OK:
+		_cancel_penrose_window_build(state)
+		return
+	state["penrose_build_thread"] = thread
+
+
+static func _build_penrose_chunk(
+	accumulated: Dictionary,
+	center: Vector2,
+	radius: float,
+	pair_index: int,
+	exclude_center: Vector2,
+	exclude_radius: float,
+) -> Dictionary:
+	# This dictionary is private build state. Copying, belt generation, merging,
+	# and final pruning all remain outside the main thread.
+	var result := accumulated.duplicate(false)
+	result.merge(INFINITE_PENROSE.tiles_around_family_pair(
+		center, radius, pair_index, exclude_center, exclude_radius
+	), true)
+	if pair_index == INFINITE_PENROSE.FAMILY_PAIRS.size() - 1:
+		var completed := _penrose_tiles_inside(result, center, radius)
+		var index := _build_penrose_spatial_index(completed)
+		return {
+			"completed": true,
+			"tiles": completed,
+			"centers": index["centers"],
+			"grid": index["grid"],
+		}
+	return result
+
+
+static func _poll_penrose_window_build(state: Dictionary) -> void:
+	if not state.has("penrose_build_thread"):
+		return
+	var thread: Thread = state["penrose_build_thread"]
+	if thread.is_alive():
+		return
+	var chunk = thread.wait_to_finish()
+	state.erase("penrose_build_thread")
+	if chunk is Dictionary and bool(chunk.get("completed", false)):
+		state["penrose_build_result"] = chunk
+	elif chunk is Dictionary:
+		state["penrose_build_tiles"] = chunk
+	state["penrose_build_pair_index"] = int(state["penrose_build_pair_index"]) + 1
+	if int(state["penrose_build_pair_index"]) < INFINITE_PENROSE.FAMILY_PAIRS.size():
+		_start_next_penrose_chunk(state)
+		return
+	var center := Vector2(state["penrose_build_center"])
+	var radius := float(state["penrose_build_radius"])
+	# Atomic publication: render code sees either the complete old window or
+	# the complete new one, never a partially generated belt.
+	var completed: Dictionary = state["penrose_build_result"]
+	state["penrose_tiles"] = completed["tiles"]
+	state["penrose_tile_centers"] = completed["centers"]
+	state["penrose_tile_grid"] = completed["grid"]
+	state["penrose_cache_center"] = center
+	state["penrose_cache_radius"] = radius
+	_clear_penrose_build_metadata(state)
+
+
+static func _penrose_tiles_inside(source: Dictionary, center: Vector2, radius: float) -> Dictionary:
+	var result := {}
+	var radius_squared := radius * radius
+	for tile_key in source:
+		var tile: PackedVector2Array = source[tile_key]
+		var tile_center := Vector2.ZERO
+		for point in tile:
+			tile_center += point
+		tile_center /= float(maxi(tile.size(), 1))
+		if tile_center.distance_squared_to(center) <= radius_squared:
+			result[tile_key] = tile
+	return result
+
+
+static func _build_penrose_spatial_index(tiles: Dictionary) -> Dictionary:
+	var centers := {}
+	var grid := {}
+	for tile_key in tiles:
+		var tile: PackedVector2Array = tiles[tile_key]
+		var center := Vector2.ZERO
+		for point in tile:
+			center += point
+		center /= float(maxi(tile.size(), 1))
+		centers[tile_key] = center
+		var cell := Vector2i(floori(center.x / PENROSE_INDEX_CELL_SIZE), floori(center.y / PENROSE_INDEX_CELL_SIZE))
+		if not grid.has(cell):
+			grid[cell] = []
+		grid[cell].append(tile_key)
+	return {"centers": centers, "grid": grid}
+
+
+static func _penrose_tile_keys_near(state: Dictionary, target: Vector2, tile_edge: float, base_angle: float, radius: float) -> Array:
+	var local_target := (target / tile_edge).rotated(-base_angle)
+	var local_radius := radius / tile_edge
+	var grid: Dictionary = state["penrose_tile_grid"]
+	var cell_radius := ceili(local_radius / PENROSE_INDEX_CELL_SIZE) + 1
+	var center_cell := Vector2i(floori(local_target.x / PENROSE_INDEX_CELL_SIZE), floori(local_target.y / PENROSE_INDEX_CELL_SIZE))
+	var result: Array = []
+	for x in range(center_cell.x - cell_radius, center_cell.x + cell_radius + 1):
+		for y in range(center_cell.y - cell_radius, center_cell.y + cell_radius + 1):
+			result.append_array(grid.get(Vector2i(x, y), []))
+	return result
+
+
+static func finish_async_work(state: Dictionary) -> void:
+	if state.has("penrose_build_thread"):
+		var thread: Thread = state["penrose_build_thread"]
+		if thread.is_started():
+			thread.wait_to_finish()
+	_cancel_penrose_window_build(state)
+
+
+static func _cancel_penrose_window_build(state: Dictionary) -> void:
+	state.erase("penrose_build_thread")
+	_clear_penrose_build_metadata(state)
+
+
+static func _clear_penrose_build_metadata(state: Dictionary) -> void:
+	for key in [
+		"penrose_build_center", "penrose_build_radius", "penrose_build_exclude_center",
+		"penrose_build_exclude_radius", "penrose_build_pair_index", "penrose_build_tiles",
+		"penrose_build_result",
+	]:
+		state.erase(key)
 
 
 static func _penrose_tile_center(local_tile: PackedVector2Array, tile_edge: float, base_angle: float) -> Vector2:

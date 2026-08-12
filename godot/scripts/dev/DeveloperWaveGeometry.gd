@@ -11,6 +11,7 @@ const SPIRAL_OMEGA := TAU * SPIRAL_POINT_CROSSINGS_PER_SOURCE_PER_CASCADE / Reso
 const SPIRAL_GROW_TIME := TAU * SPIRAL_MAX_TURNS / SPIRAL_OMEGA
 const SPIRAL_SHORT_DRAIN_TIME := ResonatorGameplayRules.SPIRAL_DRAIN_TIME
 const SPIRAL_SAMPLES_PER_TURN := 96.0
+const INTERSECTION_GRID_CELL_SIZE := ResonatorGameplayRules.WAVE_STEP_DISTANCE * 0.5
 
 
 static func front_points(wave: Dictionary) -> PackedVector2Array:
@@ -25,14 +26,47 @@ static func front_points(wave: Dictionary) -> PackedVector2Array:
 
 
 static func intersections(first: Dictionary, second: Dictionary) -> Array[Vector2]:
+	return intersections_cached(first, second, {}, {})
+
+
+static func intersections_cached(first: Dictionary, second: Dictionary, front_cache: Dictionary, grid_cache: Dictionary) -> Array[Vector2]:
 	if first["source_id"] == second["source_id"]:
 		return []
-	var candidates: Array[Vector2]
 	if first["geometry"] == "circle" and second["geometry"] == "circle":
-		candidates = circle_circle_intersections(first["origin"], first["extent"], second["origin"], second["extent"])
-	else:
-		candidates = polyline_intersections(front_points(first), front_points(second))
-	return candidates
+		return circle_circle_intersections(first["origin"], first["extent"], second["origin"], second["extent"])
+	if first["geometry"] == "circle" and second["geometry"] == "line":
+		return _circle_segment_intersections(Vector2(first["origin"]), float(first["extent"]), _front_points_cached(second, front_cache))
+	if first["geometry"] == "line" and second["geometry"] == "circle":
+		return _circle_segment_intersections(Vector2(second["origin"]), float(second["extent"]), _front_points_cached(first, front_cache))
+	if first["geometry"] == "line" and second["geometry"] == "line":
+		var first_points := _front_points_cached(first, front_cache)
+		var second_points := _front_points_cached(second, front_cache)
+		if first_points.size() < 2 or second_points.size() < 2:
+			return []
+		var point = _segment_intersection(first_points[0], first_points[-1], second_points[0], second_points[-1])
+		return [] if point == null else [point]
+	var first_points := _front_points_cached(first, front_cache)
+	var second_points := _front_points_cached(second, front_cache)
+	var second_grid := _segment_grid_cached(second, second_points, grid_cache)
+	return _polyline_intersections_with_grid(first_points, second_points, second_grid)
+
+
+static func _front_points_cached(wave: Dictionary, cache: Dictionary) -> PackedVector2Array:
+	if not wave.has("id"):
+		return front_points(wave)
+	var wave_id := int(wave["id"])
+	if not cache.has(wave_id):
+		cache[wave_id] = front_points(wave)
+	return cache[wave_id]
+
+
+static func _segment_grid_cached(wave: Dictionary, points: PackedVector2Array, cache: Dictionary) -> Dictionary:
+	if not wave.has("id"):
+		return _segment_grid(points)
+	var wave_id := int(wave["id"])
+	if not cache.has(wave_id):
+		cache[wave_id] = _segment_grid(points)
+	return cache[wave_id]
 
 
 static func front_intersects_circle(wave: Dictionary, center: Vector2, radius: float) -> bool:
@@ -80,11 +114,23 @@ static func circle_circle_intersections(c0: Vector2, r0: float, c1: Vector2, r1:
 
 
 static func polyline_intersections(first: PackedVector2Array, second: PackedVector2Array) -> Array[Vector2]:
-	var result: Array[Vector2] = []
 	if first.size() < 2 or second.size() < 2:
-		return result
+		return []
+	return _polyline_intersections_with_grid(first, second, _segment_grid(second))
+
+
+static func _polyline_intersections_with_grid(first: PackedVector2Array, second: PackedVector2Array, second_grid: Dictionary) -> Array[Vector2]:
+	var result: Array[Vector2] = []
 	for i in range(first.size() - 1):
-		for j in range(second.size() - 1):
+		var candidate_indices: Array[int] = []
+		var seen_candidates := {}
+		for cell in _segment_cells(first[i], first[i + 1]):
+			for segment_index in second_grid.get(cell, []):
+				if seen_candidates.has(segment_index):
+					continue
+				seen_candidates[segment_index] = true
+				candidate_indices.append(segment_index)
+		for j in candidate_indices:
 			var point = _segment_intersection(first[i], first[i + 1], second[j], second[j + 1])
 			if point == null:
 				continue
@@ -96,6 +142,56 @@ static func polyline_intersections(first: PackedVector2Array, second: PackedVect
 			if not duplicate:
 				result.append(point)
 	return result
+
+
+static func _circle_segment_intersections(center: Vector2, radius: float, segment: PackedVector2Array) -> Array[Vector2]:
+	if segment.size() < 2 or radius <= EPSILON:
+		return []
+	var first := segment[0]
+	var delta := segment[-1] - first
+	var a := delta.dot(delta)
+	if a <= EPSILON:
+		return []
+	var offset := first - center
+	var b := 2.0 * offset.dot(delta)
+	var c := offset.dot(offset) - radius * radius
+	var discriminant := b * b - 4.0 * a * c
+	if discriminant < -EPSILON:
+		return []
+	if discriminant <= EPSILON:
+		var tangent_t := -b / (2.0 * a)
+		return [first + delta * tangent_t] if tangent_t >= 0.0 and tangent_t <= 1.0 else []
+	var root := sqrt(maxf(discriminant, 0.0))
+	var first_t := (-b - root) / (2.0 * a)
+	var second_t := (-b + root) / (2.0 * a)
+	var result: Array[Vector2] = []
+	if first_t >= 0.0 and first_t <= 1.0:
+		result.append(first + delta * first_t)
+	if second_t >= 0.0 and second_t <= 1.0 and absf(second_t - first_t) > EPSILON:
+		result.append(first + delta * second_t)
+	return result
+
+
+static func _segment_grid(points: PackedVector2Array) -> Dictionary:
+	var grid := {}
+	for index in range(points.size() - 1):
+		for cell in _segment_cells(points[index], points[index + 1]):
+			if not grid.has(cell):
+				grid[cell] = []
+			grid[cell].append(index)
+	return grid
+
+
+static func _segment_cells(first: Vector2, second: Vector2) -> Array[Vector2i]:
+	var minimum := Vector2(minf(first.x, second.x), minf(first.y, second.y))
+	var maximum := Vector2(maxf(first.x, second.x), maxf(first.y, second.y))
+	var first_cell := Vector2i(floori(minimum.x / INTERSECTION_GRID_CELL_SIZE), floori(minimum.y / INTERSECTION_GRID_CELL_SIZE))
+	var last_cell := Vector2i(floori(maximum.x / INTERSECTION_GRID_CELL_SIZE), floori(maximum.y / INTERSECTION_GRID_CELL_SIZE))
+	var cells: Array[Vector2i] = []
+	for x in range(first_cell.x, last_cell.x + 1):
+		for y in range(first_cell.y, last_cell.y + 1):
+			cells.append(Vector2i(x, y))
+	return cells
 
 
 static func _segment_intersection(p: Vector2, p2: Vector2, q: Vector2, q2: Vector2):

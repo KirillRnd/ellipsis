@@ -184,6 +184,7 @@ func remove_persistent_waves() -> void:
 
 
 func clear() -> void:
+	_finish_persistent_async_work()
 	simulation_age = 0.0
 	waves.clear()
 	prying_tools.clear()
@@ -205,6 +206,15 @@ func clear() -> void:
 	}
 
 
+func finish_async_work() -> void:
+	_finish_persistent_async_work()
+
+
+func _finish_persistent_async_work() -> void:
+	for state_value in _global_resonance_states.values():
+		ResonancePersistentGeometry.finish_async_work(state_value)
+
+
 func snapshot() -> Dictionary:
 	return _snapshot
 
@@ -221,7 +231,9 @@ func rebuild_snapshot(arena: Rect2) -> void:
 
 func _rebuild_snapshot(arena: Rect2) -> void:
 	var started_usec := Time.get_ticks_usec()
-	var safe_zones := _build_safe_zones(arena)
+	var front_cache := {}
+	var intersection_grid_cache := {}
+	var safe_zones := _build_safe_zones(arena, front_cache, intersection_grid_cache)
 	var resonance_count := 0
 	var active_types := {}
 	var groups_by_type := {}
@@ -238,7 +250,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 			var visible_points: Array[Vector2] = []
 			# Safe Zones are local render/gameplay masks. They do not delete the
 			# whole resonance pair outside their exact world-space circles.
-			for point in DeveloperWaveGeometry.intersections(first, second):
+			for point in DeveloperWaveGeometry.intersections_cached(first, second, front_cache, intersection_grid_cache):
 				if not ResonatorGameplayRules.point_in_resonance_domain(point, first, second, arena):
 					continue
 				resonance_count += 1
@@ -310,10 +322,18 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 		arena,
 		simulation_age
 	)
+	# The visual layer consumes the exact same fronts as the geometry layer.
+	# Materialize missing fronts once instead of tessellating circles and
+	# spirals for a second time during render-model construction.
+	for wave in waves:
+		var wave_id := int(wave["id"])
+		if not front_cache.has(wave_id):
+			front_cache[wave_id] = DeveloperWaveGeometry.front_points(wave)
 
 	_snapshot = {
 		"simulation_age": simulation_age,
 		"waves": waves,
+		"front_points": front_cache,
 		"prying_tools": prying_tools,
 		"safe_zones": safe_zones,
 		"groups_by_type": groups_by_type,
@@ -343,7 +363,7 @@ func _promote_latest_short_spiral(source_id: int) -> bool:
 	return false
 
 
-func _build_safe_zones(arena: Rect2) -> Array[Dictionary]:
+func _build_safe_zones(arena: Rect2, front_cache: Dictionary = {}, intersection_grid_cache: Dictionary = {}) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for tool_index in range(prying_tools.size()):
 		var tool: Dictionary = prying_tools[tool_index]
@@ -365,7 +385,7 @@ func _build_safe_zones(arena: Rect2) -> Array[Dictionary]:
 			var first_color: Color = ResonanceCatalog.color_spec(int(first["color_index"]))["color"]
 			var second_color: Color = ResonanceCatalog.color_spec(int(second["color_index"]))["color"]
 			var intersection_index := 0
-			for point in DeveloperWaveGeometry.intersections(first, second):
+			for point in DeveloperWaveGeometry.intersections_cached(first, second, front_cache, intersection_grid_cache):
 				if not ResonatorGameplayRules.point_in_resonance_domain(point, first, second, arena):
 					continue
 				result.append(SafeZoneGeometry.make_zone(

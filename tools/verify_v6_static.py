@@ -218,7 +218,9 @@ def verify_exact_restorations() -> None:
 
     for kg_contract in (
         "const KG_FINAL_DIAMETER_TO_CASCADE_SPACING := 0.92",
-        "const KG_BASE_OUTER_RADIUS := ResonanceCatalog.GAME_CASCADE_SPACING",
+        "const KG_STAGE_COUNT := 2",
+        "const KG_BASE_OUTER_RADIUS := KG_FINAL_OUTER_RADIUS / GOLDEN_RATIO",
+        "const KG_INNER_RADIUS_RATIOS := [0.60, 0.78]",
         "KG_BASE_OUTER_RADIUS * pow(GOLDEN_RATIO, stage)",
     ):
         require(kg_contract in renderer, f"Missing accepted K/G star-spacing contract: {kg_contract}")
@@ -340,7 +342,7 @@ def verify_exact_restorations() -> None:
         'tiles["|".join(vertex_keys)] = points',
     ):
         require(infinite_contract in infinite_penrose, f"Missing infinite de Bruijn pentagrid contract: {infinite_contract}")
-    require("INFINITE_PENROSE.tiles_around(local_center, visible_radius + 8.0)" in renderer, "G/G must stream a moving window of the infinite pentagrid")
+    require("tiles_around_family_pair" in infinite_penrose and "penrose_build_thread" in (GODOT / "scripts" / "resonance" / "ResonancePersistentGeometry.gd").read_text(encoding="utf-8"), "G/G must stream its moving pentagrid window incrementally outside the main thread")
     require("Penrose pentagrid generates tiles around arbitrarily distant visible regions" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover conditionally infinite G/G generation")
     require("Geometry2D.triangulate_delaunay" in renderer, "K/K must use guarded Delaunay dual segments")
     require('preload("res://scripts/dev/ResonanceCurveData.gd")' in renderer, "Curve tables must be loaded explicitly without the editor class cache")
@@ -525,17 +527,18 @@ def verify_refactored_architecture() -> None:
     require("model.draw_circle(point" not in geometry and "model.draw_circle(first" not in geometry and "model.draw_circle(second" not in geometry, "Resonances must not add generic bright markers at wave-intersection points")
     require('&"resonance_effect"' in geometry, "Filled points retained by a resonance must be explicitly identified as part of that resonance effect")
     require("const KG_STAR_POINTS := 8" in geometry and "range(KG_STAR_POINTS * 2 + 1)" in geometry, "Gold/Red inflation stars must use the accepted eight-point closed polygon")
+    require("_base_voronoi_segment" in geometry and "KK_BASE_SEGMENT_HALF_LENGTH_RATIO" in geometry, "Base red-red Voronoi geometry must use one compact central straight segment")
     require("stages.is_empty()" in geometry and "minimum_spanning_graph_edges(points, groups)" in geometry, "Topology-driven resonances must provide a base figure for the first pair of fronts")
     require("ResonanceVisualStyle.wave_layers" in wave, "Main-game waves must use the same shared visual style as Dev Room")
     require("const BOUNDARY_HALF_LENGTH := LEGACY_BOUNDARY_HALF_LENGTH / 3.0" in safe_zone_geometry, "Safe Zone boundaries must be exactly three times shorter")
     require('"type": &"arc"' in safe_zone_geometry and 'var zone_radius := float(boundary["safe_zone_radius"])' in safe_zone_geometry, "Safe Zone boundaries must curve around their own circular radius")
     require("_clip_resonance_commands" in geometry and "SafeZoneGeometry.clip_polyline" in geometry, "Front and resonance visuals must share Safe Zone clipping")
-    require("_resonance_figure_allowed(_command_figure_origin(command), groups, arena)" in geometry, "Resonance domain admission must be decided once from each complete figure's origin")
+    require("_resonance_figure_allowed(_command_figure_origin(command), domains, arena)" in geometry, "Resonance domain admission must be decided once from each complete figure's origin")
     require("_resonance_point_allowed" not in geometry and "_clip_boundary" not in geometry, "Arena and resonator domains must not hard-clip accepted resonance geometry")
     require('parameters["figure_origin"]' in render_model, "Render commands must be able to carry an exact semantic figure origin")
     require("set_visual_safe_gaps" in wave and "_interval_complement" in wave, "Main-game waves must omit Safe Zone intervals in their own geometry")
     require("SAFE_GAP_CLEAR_WIDTH" not in wave_manager and "SAFE_GAP_CORE_WIDTH" not in wave_manager, "Main-game Safe Zone interiors must be empty instead of overpainted")
-    require("DeveloperWaveGeometry.intersections(first, second)" in runtime and '"gaps"' not in runtime, "Safe Zones must replace wave-attached gaps without destroying a whole resonance pair")
+    require("DeveloperWaveGeometry.intersections_cached(first, second" in runtime and '"gaps"' not in runtime, "Safe Zones must replace wave-attached gaps without destroying a whole resonance pair")
     build_snapshot_body = geometry.split("static func build_snapshot", 1)[1].split("\n\nstatic func ", 1)[0]
     require("persistent_global_states" not in build_snapshot_body, "Inactive persistent resonance geometry must not remain after active wave groups disappear")
     for regression in (
