@@ -89,7 +89,8 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_language = language
 	_messages = config.get("messages", [])
 	_message_index = 0
-	_background.texture = load(config.get("background", ""))
+	var background_path := String(config.get("background", ""))
+	_background.texture = load(background_path) if not background_path.is_empty() else null
 	_set_portrait(_left, config.get("left", ""))
 	_set_portrait(_right, config.get("right", ""))
 	_right.position = Vector2(710, 12) if config.get("right_is_item", false) else Vector2(680, 8)

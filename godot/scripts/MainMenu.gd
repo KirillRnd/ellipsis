@@ -2,12 +2,14 @@ extends Control
 
 const GAME_SCENE := "res://main.tscn"
 const DEVELOPER_ROOM_SCENE := "res://scenes/DeveloperRoom.tscn"
+const ADVENTURE_SHOWCASE_SCENE := "res://scenes/PrologueFourRooms.tscn"
 const BACKGROUND := preload("res://assets/ui/main_menu/Ellipsis.png")
 
 const TEXT := {
 	"title": {"ru": "ЭЛЛИПС", "en": "ELLIPSE"},
 	"new_game": {"ru": "НОВАЯ ИГРА", "en": "NEW GAME"},
 	"developer_room": {"ru": "КОМНАТА РАЗРАБОТЧИКА", "en": "DEVELOPER ROOM"},
+	"adventure_slice": {"ru": "ПРОЛОГ 6.3 · 4 КОМНАТЫ", "en": "PROLOGUE 6.3 · 4 ROOMS"},
 	"settings": {"ru": "НАСТРОЙКИ", "en": "SETTINGS"},
 	"quit": {"ru": "ВЫХОД", "en": "QUIT"},
 	"version": {"ru": "ИТЕРАЦИЯ 6.0", "en": "ITERATION 6.0"},
@@ -18,6 +20,7 @@ var _title: Label
 var _version: Label
 var _new_game: Button
 var _developer_room: Button
+var _adventure_slice: Button
 var _settings_button: Button
 var _quit: Button
 
@@ -94,10 +97,12 @@ func _build_ui() -> void:
 
 	_new_game = _make_button("NewGameButton", _start_new_game)
 	_developer_room = _make_button("DeveloperRoomButton", _open_developer_room)
+	_adventure_slice = _make_button("AdventureSliceButton", _open_adventure_slice)
 	_settings_button = _make_button("SettingsButton", _open_settings)
 	_quit = _make_button("QuitButton", _quit_game)
 	column.add_child(_new_game)
 	column.add_child(_developer_room)
+	column.add_child(_adventure_slice)
 	column.add_child(_settings_button)
 	column.add_child(_quit)
 
@@ -145,6 +150,7 @@ func _refresh_text(_language: String = "") -> void:
 	_version.text = TEXT["version"][language]
 	_new_game.text = TEXT["new_game"][language]
 	_developer_room.text = TEXT["developer_room"][language]
+	_adventure_slice.text = TEXT["adventure_slice"][language]
 	_settings_button.text = TEXT["settings"][language]
 	_quit.text = TEXT["quit"][language]
 
@@ -155,6 +161,10 @@ func _start_new_game() -> void:
 
 func _open_developer_room() -> void:
 	get_tree().change_scene_to_file(DEVELOPER_ROOM_SCENE)
+
+
+func _open_adventure_slice() -> void:
+	get_tree().change_scene_to_file(ADVENTURE_SHOWCASE_SCENE)
 
 
 func _open_settings() -> void:

@@ -1,0 +1,24 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure/PrologueFourRooms.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/Adventure.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/Arena.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/resonance/ArenaResonanceField.gd" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/Player.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/PhaseCursor.gd" id="6"]
+
+[node name="PrologueFourRooms" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Adventure" parent="." instance=ExtResource("2")]
+
+[node name="Arena" parent="." instance=ExtResource("3")]
+
+[node name="ResonanceField" type="Node2D" parent="Arena"]
+script = ExtResource("4")
+
+[node name="Player" parent="Arena" instance=ExtResource("5")]
+
+[node name="PhaseCursor" type="CanvasLayer" parent="."]
+layer = 2000
+script = ExtResource("6")

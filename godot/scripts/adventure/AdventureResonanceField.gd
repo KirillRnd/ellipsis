@@ -1,0 +1,244 @@
+class_name AdventureResonanceField
+extends Node2D
+
+signal queue_changed(entries: Array[Dictionary])
+signal wave_contact(item: AdventureItem, wave: Dictionary)
+signal resonance_contact(item: AdventureItem, resonance_id: StringName)
+
+const AUTO_VOLLEY_INTERVAL := ResonatorGameplayRules.METRONOME_PERIOD
+const AUTO_CASCADE_STEPS := 3
+const AUTO_SEQUENCE_STEPS := 1 + AUTO_CASCADE_STEPS + 2
+
+var placement_rect := Rect2(Vector2(70.0, 130.0), Vector2(1140.0, 520.0))
+var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
+var auto_fire_enabled := true
+
+var _placement_queue := ResonatorPlacementQueue.new()
+var _sources: Array[DeveloperResonator] = []
+var _runtime := ResonanceRuntime.new()
+var _modifier_runtime := ModifierRuntime.new()
+var _snapshot: Dictionary = {}
+var _render_commands: Array[Dictionary] = []
+var _items: Array[AdventureItem] = []
+var _wave_marks: Dictionary = {}
+var _resonance_marks: Dictionary = {}
+var _modifier_commands: Array[Dictionary] = []
+var _next_source_id := 1
+var _auto_fire_left := 0.0
+var _auto_sequence_step := 0
+
+
+func _ready() -> void:
+	_placement_queue.limit = placement_limit
+	_runtime.rebuild_snapshot(placement_rect)
+	_snapshot = _runtime.snapshot()
+	_rebuild_render_model()
+
+
+func _exit_tree() -> void:
+	_runtime.finish_async_work()
+
+
+func _process(delta: float) -> void:
+	if auto_fire_enabled and not _sources.is_empty():
+		_auto_fire_left -= delta
+		while _auto_fire_left <= 0.0:
+			_advance_automatic_sequence()
+			_auto_fire_left += AUTO_VOLLEY_INTERVAL
+	_runtime.advance(delta, placement_rect)
+	_consume_runtime_events()
+	_snapshot = _runtime.snapshot()
+	_rebuild_render_model()
+	_apply_item_reactions()
+	_prune_reaction_marks()
+	queue_redraw()
+
+
+func _draw() -> void:
+	DeveloperResonanceRenderer.draw(self, _render_commands)
+
+
+func configure(next_rect: Rect2, next_limit: int = ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT) -> void:
+	placement_rect = next_rect
+	placement_limit = clampi(next_limit, 1, ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT)
+	_placement_queue.limit = placement_limit
+	_runtime.rebuild_snapshot(placement_rect)
+	_snapshot = _runtime.snapshot()
+	_rebuild_render_model()
+
+
+func set_items(items: Array[AdventureItem]) -> void:
+	_items = items.duplicate()
+
+
+func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: float = 0.0) -> bool:
+	var position := ResonatorGameplayRules.snap_position(pointer_position, placement_rect)
+	if not placement_rect.grow(-ResonatorGameplayRules.PLACEMENT_MARGIN).has_point(position):
+		return false
+	var previous := _placement_queue.remove_instance(instance.resonator_instance_id)
+	if not previous.is_empty():
+		_remove_source_for_entry(previous)
+	var removed := _placement_queue.place(instance, _next_source_id, position, front_angle)
+	if not removed.is_empty():
+		_remove_source_for_entry(removed)
+	var source := DeveloperResonator.new()
+	source.position = position
+	source.configure_instance(instance, _next_source_id, front_angle)
+	_next_source_id += 1
+	add_child(source)
+	_sources.append(source)
+	_auto_fire_left = 0.0
+	_auto_sequence_step = 0
+	queue_changed.emit(queue_entries())
+	return true
+
+
+func fire_automatic_volley(initial_age: float = 0.0, cascade_mode: bool = false) -> bool:
+	if _sources.is_empty():
+		return false
+	for source in _sources:
+		source.trigger()
+	_runtime.fire_volley(_source_specs(), cascade_mode, initial_age)
+	return true
+
+
+func deploy_prying_tool(contact: Vector2) -> int:
+	return _runtime.deploy_prying_tool(contact, false, placement_rect)
+
+
+func clear_temporary_setup() -> void:
+	for source in _sources:
+		if is_instance_valid(source):
+			source.queue_free()
+	_sources.clear()
+	_placement_queue.clear()
+	_runtime.clear()
+	_snapshot = _runtime.snapshot()
+	_render_commands.clear()
+	_wave_marks.clear()
+	_resonance_marks.clear()
+	_modifier_runtime.clear_transient_state()
+	_modifier_commands.clear()
+	_next_source_id = 1
+	_auto_fire_left = 0.0
+	_auto_sequence_step = 0
+	queue_changed.emit(queue_entries())
+	queue_redraw()
+
+
+func queue_entries() -> Array[Dictionary]:
+	return _placement_queue.entries()
+
+
+func placed_count() -> int:
+	return _placement_queue.size()
+
+
+func replacement_instance_id() -> StringName:
+	return _placement_queue.replacement_instance_id()
+
+
+func runtime_snapshot() -> Dictionary:
+	return _snapshot.duplicate(true)
+
+
+func automatic_sequence_step() -> int:
+	return _auto_sequence_step
+
+
+func install_modifier(item_instance_id: StringName, definition_id: StringName, edge_index: int = -1) -> void:
+	_modifier_runtime.install(item_instance_id, definition_id, edge_index)
+
+
+func drain_modifier_commands() -> Array[Dictionary]:
+	var result := _modifier_commands
+	_modifier_commands = []
+	return result
+
+
+func consume_adventure_event(event: Dictionary) -> void:
+	_modifier_commands.append_array(_modifier_runtime.consume(event))
+
+
+func _advance_automatic_sequence() -> void:
+	if _auto_sequence_step == 0:
+		fire_automatic_volley()
+	elif _auto_sequence_step <= AUTO_CASCADE_STEPS:
+		fire_automatic_volley(0.0, true)
+	elif _auto_sequence_step == AUTO_CASCADE_STEPS + 1:
+		_runtime.remove_persistent_waves()
+	_auto_sequence_step = (_auto_sequence_step + 1) % AUTO_SEQUENCE_STEPS
+
+
+func _source_specs() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for source in _sources:
+		if is_instance_valid(source):
+			result.append(source.resonator_instance.runtime_spec(source.sequence_id, source.position, source.front_angle, &"player"))
+	return result
+
+
+func _remove_source_for_entry(entry: Dictionary) -> void:
+	var source_id := int(entry.get("source_id", 0))
+	for index in range(_sources.size() - 1, -1, -1):
+		if _sources[index].sequence_id != source_id:
+			continue
+		_sources[index].queue_free()
+		_sources.remove_at(index)
+		return
+
+
+func _rebuild_render_model() -> void:
+	_render_commands = DeveloperResonanceGeometry.build_snapshot(_snapshot, placement_rect)
+
+
+func _consume_runtime_events() -> void:
+	for source_event in _runtime.drain_events():
+		var event := source_event.duplicate(true) as Dictionary
+		_modifier_commands.append_array(_modifier_runtime.consume(event))
+
+
+func _apply_item_reactions() -> void:
+	for item in _items:
+		if not is_instance_valid(item) or not item.visible:
+			continue
+		for wave in _runtime.waves:
+			var wave_mark := "%s:%s" % [wave.get("id", 0), item.definition.item_id]
+			if _wave_marks.has(wave_mark):
+				continue
+			if not DeveloperWaveGeometry.front_intersects_circle(wave, item.center_position(), item.interaction_radius()):
+				continue
+			_wave_marks[wave_mark] = true
+			wave_contact.emit(item, wave)
+		for resonance_id in _snapshot.get("groups_by_type", {}):
+			for group in _snapshot["groups_by_type"][resonance_id]:
+				var resonance_mark := "%s:%s" % [group.get("resonance_key", resonance_id), item.definition.item_id]
+				if _resonance_marks.has(resonance_mark):
+					continue
+				for point in group.get("points", []):
+					if Vector2(point).distance_to(item.center_position()) > item.interaction_radius() + 28.0:
+						continue
+					_resonance_marks[resonance_mark] = true
+					resonance_contact.emit(item, StringName(resonance_id))
+					break
+
+
+func _prune_reaction_marks() -> void:
+	if _wave_marks.size() > 256:
+		var active_wave_ids: Dictionary = {}
+		for wave in _runtime.waves:
+			active_wave_ids[String(wave.get("id", 0))] = true
+		for mark in _wave_marks.keys():
+			if not active_wave_ids.has(String(mark).get_slice(":", 0)):
+				_wave_marks.erase(mark)
+	if _resonance_marks.size() > 256:
+		var active_resonance_keys: Dictionary = {}
+		for resonance_id in _snapshot.get("groups_by_type", {}):
+			for group in _snapshot["groups_by_type"][resonance_id]:
+				active_resonance_keys[String(group.get("resonance_key", resonance_id))] = true
+		for mark in _resonance_marks.keys():
+			var mark_text := String(mark)
+			var item_separator := mark_text.rfind(":")
+			var resonance_key := mark_text.left(item_separator)
+			if not active_resonance_keys.has(resonance_key):
+				_resonance_marks.erase(mark)

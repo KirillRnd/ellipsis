@@ -1,0 +1,227 @@
+class_name AdventureItem
+extends Node2D
+
+signal state_changed(item_id: StringName, state: StringName)
+
+var definition: AdventureItemDefinition
+var state: StringName = &"default"
+var hovered := false
+var interaction_enabled := true
+
+
+func configure(
+	item_definition: AdventureItemDefinition,
+	initial_state: StringName,
+	initial_enabled: bool = true,
+	initial_visible: bool = true,
+) -> void:
+	definition = item_definition
+	name = String(definition.item_id)
+	z_index = definition.z_layer
+	state = initial_state
+	interaction_enabled = initial_enabled
+	visible = initial_visible
+	_sync_state_geometry()
+	queue_redraw()
+
+
+func hit_test(world_point: Vector2) -> bool:
+	return interaction_enabled and visible and Rect2(Vector2.ZERO, current_rect().size).has_point(to_local(world_point))
+
+
+func interaction_radius() -> float:
+	return maxf(current_rect().size.x, current_rect().size.y) * 0.5
+
+
+func center_position() -> Vector2:
+	return global_position + current_rect().size * 0.5
+
+
+func current_rect() -> Rect2:
+	return definition.state_rects.get(state, definition.rect) as Rect2
+
+
+func set_interaction_enabled(enabled: bool) -> void:
+	interaction_enabled = enabled
+	if not interaction_enabled:
+		set_hovered(false)
+
+
+func set_runtime_visible(is_visible: bool) -> void:
+	visible = is_visible
+	if not visible:
+		set_hovered(false)
+
+
+func set_hovered(next_hovered: bool) -> void:
+	if hovered == next_hovered:
+		return
+	hovered = next_hovered
+	queue_redraw()
+
+
+func set_state(next_state: StringName) -> void:
+	if state == next_state:
+		return
+	state = next_state
+	_sync_state_geometry()
+	state_changed.emit(definition.item_id, state)
+	queue_redraw()
+
+
+func interact() -> Dictionary:
+	if definition.kind == &"door" and state == &"open":
+		return _result("Проход открыт.", false, &"transition_requested")
+	if definition.effects.has("inspect"):
+		return _effect_result("inspect", definition.inspect_text)
+	return _result(definition.inspect_text)
+
+
+func apply_prying_tool() -> Dictionary:
+	if definition.pry_action.is_empty():
+		return _result(definition.unavailable_text)
+	if state in [&"broken", &"open", &"moved"]:
+		return _result("Здесь Ковырялка уже сделала всё возможное.")
+	var next_state: StringName = {
+		&"break": &"broken",
+		&"open": &"open",
+		&"move": &"moved",
+		&"pry": &"moved",
+		&"lift": &"moved",
+		&"wedge": &"open",
+	}.get(definition.pry_action, &"changed")
+	set_state(next_state)
+	var result := _result(definition.pry_text, true, &"pried")
+	var effect: Dictionary = definition.effects.get("pry", {})
+	result["text"] = String(effect.get("text", result["text"]))
+	result["event"] = StringName(effect.get("event", result["event"]))
+	result["set_states"] = effect.get("set_states", {}).duplicate(true)
+	result["set_enabled"] = effect.get("set_enabled", {}).duplicate(true)
+	result["set_visible"] = effect.get("set_visible", {}).duplicate(true)
+	result["acquire_items"] = effect.get("acquire_items", []).duplicate()
+	result["discover_secrets"] = effect.get("discover_secrets", []).duplicate()
+	result["payload"] = effect.get("payload", {}).duplicate(true)
+	result["modifier_event"] = &"prying_success"
+	return result
+
+
+func apply_wave(wave: Dictionary) -> Dictionary:
+	if not definition.effects.has("wave"):
+		return {}
+	if definition.required_wave_color >= 0 and int(wave.get("color_index", -1)) != definition.required_wave_color:
+		return {}
+	return _effect_result("wave", "Предмет отвечает на волну.")
+
+
+func apply_resonance(resonance_id: StringName) -> Dictionary:
+	if definition.required_resonance.is_empty() or resonance_id != definition.required_resonance:
+		return {}
+	if state == &"activated":
+		return {}
+	set_state(&"activated")
+	var result := _effect_result("resonance", definition.resonance_text)
+	result["modifier_event"] = &"resonance_hit"
+	return result
+
+
+func _effect_result(effect_name: String, fallback_text: String) -> Dictionary:
+	var effect: Dictionary = definition.effects.get(effect_name, {})
+	var result := _result(String(effect.get("text", fallback_text)), true, StringName(effect.get("event", effect_name)))
+	result["set_states"] = effect.get("set_states", {}).duplicate(true)
+	result["set_enabled"] = effect.get("set_enabled", {}).duplicate(true)
+	result["set_visible"] = effect.get("set_visible", {}).duplicate(true)
+	result["acquire_items"] = effect.get("acquire_items", []).duplicate()
+	result["discover_secrets"] = effect.get("discover_secrets", []).duplicate()
+	result["payload"] = effect.get("payload", {}).duplicate(true)
+	return result
+
+
+func _result(text: String, changed: bool = false, event: StringName = &"") -> Dictionary:
+	return {
+		"handled": true,
+		"item_id": definition.item_id,
+		"text": text,
+		"changed": changed,
+		"event": event,
+		"modifier_event": &"",
+		"set_states": {},
+		"set_enabled": {},
+		"set_visible": {},
+		"acquire_items": [],
+		"discover_secrets": [],
+		"payload": {},
+	}
+
+
+func _draw() -> void:
+	var size := current_rect().size
+	var fill := Color("59646a")
+	var outline := Color("252c30")
+	if state in [&"open", &"activated", &"broken", &"moved"]:
+		fill = Color("698b70")
+	if hovered:
+		outline = Color("fff0a6")
+	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
+	if active_texture != null:
+		draw_texture_rect(active_texture, Rect2(Vector2.ZERO, size), false)
+		draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
+		_draw_label(size, outline)
+		return
+	match definition.kind:
+		&"door":
+			_draw_door(size, fill, outline)
+		&"mechanism":
+			_draw_mechanism(size, fill, outline)
+		&"npc":
+			_draw_npc(size, fill, outline)
+		&"barrier":
+			_draw_barrier(size, fill, outline)
+		_:
+			draw_rect(Rect2(Vector2.ZERO, size), fill, true)
+			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
+	_draw_label(size, outline)
+
+
+func _draw_door(size: Vector2, fill: Color, outline: Color) -> void:
+	if state == &"open":
+		draw_rect(Rect2(Vector2.ZERO, size), Color("1c2528"), true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("91a49b"), false, 6.0)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), fill, true)
+		draw_rect(Rect2(Vector2.ZERO, size), outline, false, 6.0)
+		draw_circle(Vector2(size.x * 0.78, size.y * 0.55), 6.0, outline)
+
+
+func _draw_mechanism(size: Vector2, fill: Color, outline: Color) -> void:
+	var center := size * 0.5
+	draw_circle(center, minf(size.x, size.y) * 0.46, fill)
+	draw_arc(center, minf(size.x, size.y) * 0.46, 0.0, TAU, 32, outline, 4.0, true)
+	draw_circle(center, 10.0, Color("e1d55d") if state == &"activated" else outline)
+
+
+func _draw_npc(size: Vector2, fill: Color, outline: Color) -> void:
+	var center_x := size.x * 0.5
+	draw_circle(Vector2(center_x, size.y * 0.22), size.x * 0.20, fill)
+	draw_rect(Rect2(Vector2(size.x * 0.22, size.y * 0.40), Vector2(size.x * 0.56, size.y * 0.52)), fill, true)
+	draw_line(Vector2(center_x, size.y * 0.40), Vector2(center_x, size.y * 0.92), outline, 3.0)
+
+
+func _draw_barrier(size: Vector2, fill: Color, outline: Color) -> void:
+	if state in [&"broken", &"moved"]:
+		draw_line(Vector2(0.0, size.y), Vector2(size.x * 0.65, size.y * 0.55), outline, 8.0, true)
+		draw_line(Vector2(size.x * 0.40, size.y), Vector2(size.x, size.y * 0.72), outline, 8.0, true)
+		return
+	for x in range(8, int(size.x), 24):
+		draw_line(Vector2(x, 0.0), Vector2(x, size.y), fill, 9.0, true)
+	draw_rect(Rect2(Vector2.ZERO, size), outline, false, 4.0)
+
+
+func _draw_label(size: Vector2, color: Color) -> void:
+	var text := "ПРОХОД" if definition.kind == &"door" and state == &"open" else definition.label.to_upper()
+	if definition.kind == &"door" and state == &"open":
+		color = Color("dce8df")
+	draw_string(ThemeDB.fallback_font, Vector2(0.0, size.y * 0.52 + 7.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, color)
+
+
+func _sync_state_geometry() -> void:
+	position = current_rect().position

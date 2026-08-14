@@ -3,32 +3,202 @@ extends Node2D
 
 signal interaction_requested(interaction_id: StringName)
 signal presentation_finished
+signal item_response(item_id: StringName, text: String)
+signal transition_requested(transition_id: StringName)
+signal item_event(event_id: StringName, item_id: StringName, payload: Dictionary)
+signal playable_dialogue_finished
 
 const VIEW_RECT := Rect2(Vector2.ZERO, Vector2(1280, 720))
+const DEFAULT_PLACEMENT_RECT := Rect2(Vector2(70.0, 130.0), Vector2(1140.0, 520.0))
 const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 
 @onready var _background: TextureRect = $Background
+@onready var _placeholder_background: AdventurePlaceholderBackground = $PlaceholderBackground
+@onready var _resonance_field: AdventureResonanceField = $ResonanceField
 @onready var _layered_sprites: Node2D = $LayeredSprites
 
 var _interlude_overlay: InterludeOverlay
 var _interactive_sprites: Array[Dictionary] = []
+var _items: Array[AdventureItem] = []
+var _items_by_id: Dictionary = {}
+var _world_state := AdventureWorldState.new()
+var _scene_id: StringName = &""
+var _equipped_resonators: Array[ResonatorInstance] = []
+var _selected_slot := 0
+var _prying_mode := false
+var _playable := false
+var _pointer_position := Vector2(640.0, 360.0)
+var _directional_aim_active := false
+var _directional_origin := Vector2.ZERO
+var _input_suspended := false
+var _overlay_mode: StringName = &""
+var _status_label: Label
+var _ability_hud: AbilityHud
 
 
 func _ready() -> void:
 	_interlude_overlay = INTERLUDE_OVERLAY_SCENE.instantiate()
-	_interlude_overlay.finished.connect(presentation_finished.emit)
+	_interlude_overlay.finished.connect(_on_overlay_finished)
 	add_child(_interlude_overlay)
+	_resonance_field.wave_contact.connect(_on_wave_contact)
+	_resonance_field.resonance_contact.connect(_on_resonance_contact)
+	_resonance_field.queue_changed.connect(_on_queue_changed)
+	_build_playable_hud()
+	_set_playable_hud_visible(false)
 
 
 func set_background(texture: Texture2D) -> void:
 	_background.texture = texture
+	_background.visible = texture != null
+	_placeholder_background.visible = texture == null
 
 
 func clear_scene() -> void:
 	for child in _layered_sprites.get_children():
+		_layered_sprites.remove_child(child)
 		child.queue_free()
 	_interactive_sprites.clear()
+	_items.clear()
+	_items_by_id.clear()
+	_resonance_field.set_items([])
+	_resonance_field.clear_temporary_setup()
 	_background.texture = null
+	_background.visible = false
+	_placeholder_background.visible = true
+	_playable = false
+	_set_playable_hud_visible(false)
+	queue_redraw()
+
+
+func configure_playable_scene(
+	config: Dictionary,
+	equipped_resonators: Array[ResonatorInstance],
+	world_state: AdventureWorldState = null,
+) -> void:
+	clear_scene()
+	_scene_id = StringName(config.get("id", "adventure"))
+	_world_state = world_state if world_state != null else AdventureWorldState.new()
+	_equipped_resonators = equipped_resonators.duplicate()
+	_selected_slot = 0
+	_prying_mode = false
+	_playable = true
+	visible = true
+	var background_texture: Texture2D = config.get("background")
+	set_background(background_texture)
+	_placeholder_background.configure(
+		String(config.get("title", "ADVENTURE PLACEHOLDER")),
+		float(config.get("horizon_y", 390.0))
+	)
+	_resonance_field.configure(config.get("placement_rect", DEFAULT_PLACEMENT_RECT))
+	for item_data in config.get("items", []):
+		var definition := AdventureItemDefinition.from_dict(item_data)
+		var item: AdventureItem
+		if definition.runtime_scene != null:
+			item = definition.runtime_scene.instantiate() as AdventureItem
+		else:
+			item = AdventureItem.new()
+			if definition.runtime_script != null:
+				item.set_script(definition.runtime_script)
+		assert(item != null, "Custom Adventure item scenes and scripts must extend AdventureItem.")
+		var initial_state := _world_state.item_state(_scene_id, definition.item_id, definition.initial_state)
+		item.configure(
+			definition,
+			initial_state,
+			_world_state.item_enabled(_scene_id, definition.item_id, definition.initially_enabled),
+			_world_state.item_visible(_scene_id, definition.item_id, definition.initially_visible),
+		)
+		_layered_sprites.add_child(item)
+		_items.append(item)
+		_items_by_id[definition.item_id] = item
+	_resonance_field.set_items(_items)
+	_set_playable_hud_visible(true)
+	_set_status(String(config.get("intro_text", "Осмотрите сцену или разместите Резонаторы.")))
+	_refresh_selection_hud()
+	_update_hover()
+	queue_redraw()
+
+
+func leave_playable_scene() -> void:
+	_resonance_field.clear_temporary_setup()
+	_playable = false
+	_input_suspended = false
+	_directional_aim_active = false
+	_set_playable_hud_visible(false)
+	queue_redraw()
+
+
+func world_state() -> AdventureWorldState:
+	return _world_state
+
+
+func resonance_field() -> AdventureResonanceField:
+	return _resonance_field
+
+
+func adventure_items() -> Array[AdventureItem]:
+	return _items.duplicate()
+
+
+func item_by_id(item_id: StringName) -> AdventureItem:
+	return _items_by_id.get(item_id) as AdventureItem
+
+
+func set_equipped_resonators(equipped_resonators: Array[ResonatorInstance]) -> void:
+	_equipped_resonators = equipped_resonators.duplicate()
+	_selected_slot = clampi(_selected_slot, 0, maxi(0, _equipped_resonators.size() - 1))
+	_refresh_selection_hud()
+	queue_redraw()
+
+
+func select_resonator_slot(slot_index: int) -> void:
+	if _equipped_resonators.is_empty():
+		return
+	_selected_slot = clampi(slot_index, 0, _equipped_resonators.size() - 1)
+	_prying_mode = false
+	_refresh_selection_hud()
+	queue_redraw()
+
+
+func select_prying_tool() -> void:
+	_prying_mode = true
+	_directional_aim_active = false
+	_refresh_selection_hud()
+	queue_redraw()
+
+
+func cancel_directional_placement() -> void:
+	_directional_aim_active = false
+	queue_redraw()
+
+
+func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bool:
+	if _equipped_resonators.is_empty() or _prying_mode:
+		return false
+	var placed := _resonance_field.place(_equipped_resonators[_selected_slot], position, front_angle)
+	if placed:
+		_set_status("Резонатор установлен. Волны запускаются автоматически.")
+		_refresh_selection_hud()
+	return placed
+
+
+func apply_item_interaction(item_id: StringName, mode: StringName = &"inspect") -> Dictionary:
+	var item := item_by_id(item_id)
+	if item == null:
+		return {}
+	var result := item.apply_prying_tool() if mode == &"pry" else item.interact()
+	if mode == &"pry":
+		_resonance_field.deploy_prying_tool(item.center_position())
+	_apply_item_result(item, result)
+	return result
+
+
+func apply_resonance_to_item(item_id: StringName, resonance_id: StringName) -> Dictionary:
+	var item := item_by_id(item_id)
+	if item == null:
+		return {}
+	var result := item.apply_resonance(resonance_id)
+	_apply_item_result(item, result)
+	return result
 
 
 func add_layered_sprite(
@@ -50,13 +220,33 @@ func add_layered_sprite(
 
 
 func show_presentation(config: Dictionary, language: String) -> void:
+	_playable = false
+	_input_suspended = true
+	_overlay_mode = &"presentation"
+	_set_playable_hud_visible(false)
 	visible = true
 	_interlude_overlay.show_interlude(config, language)
+
+
+func show_playable_dialogue(config: Dictionary, language: String) -> void:
+	if not _playable or config.is_empty():
+		return
+	_input_suspended = true
+	_overlay_mode = &"playable_dialogue"
+	_resonance_field.process_mode = Node.PROCESS_MODE_DISABLED
+	_set_playable_hud_visible(false)
+	_interlude_overlay.show_interlude(config, language)
+
+
+func is_playable_dialogue_active() -> bool:
+	return _overlay_mode == &"playable_dialogue" and _interlude_overlay.is_active()
 
 
 func set_language(language: String) -> void:
 	if is_instance_valid(_interlude_overlay):
 		_interlude_overlay.set_language(language)
+	if is_instance_valid(_ability_hud):
+		_ability_hud.set_language(language)
 
 
 func presentation_overlay() -> InterludeOverlay:
@@ -64,7 +254,12 @@ func presentation_overlay() -> InterludeOverlay:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+	if not visible:
+		return
+	if _playable:
+		_handle_playable_input(event)
+		return
+	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var pointer := get_global_mouse_position()
 	for index in range(_interactive_sprites.size() - 1, -1, -1):
@@ -79,3 +274,238 @@ func _unhandled_input(event: InputEvent) -> void:
 			interaction_requested.emit(entry["interaction_id"])
 			get_viewport().set_input_as_handled()
 			return
+
+
+func _handle_playable_input(event: InputEvent) -> void:
+	if _input_suspended:
+		return
+	if event is InputEventMouseMotion:
+		_pointer_position = event.position
+		_update_hover()
+		queue_redraw()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE and _directional_aim_active:
+			cancel_directional_placement()
+			_set_status("Установка отменена. FIFO не изменён.")
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode >= KEY_1 and event.keycode <= KEY_3:
+			select_resonator_slot(event.keycode - KEY_1)
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("crossbar"):
+			select_prying_tool()
+			_set_status("Ковырялка выбрана. ЛКМ — применить к предмету.")
+			get_viewport().set_input_as_handled()
+			return
+	if not event is InputEventMouseButton:
+		return
+	_pointer_position = event.position
+	if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		var item := _top_item_at(_pointer_position)
+		if item != null:
+			apply_item_interaction(item.definition.item_id, &"pry" if _prying_mode else &"inspect")
+			get_viewport().set_input_as_handled()
+	elif event.button_index == MOUSE_BUTTON_RIGHT:
+		_handle_place_button(event)
+
+
+func _handle_place_button(event: InputEventMouseButton) -> void:
+	if _equipped_resonators.is_empty() or _prying_mode:
+		return
+	var instance := _equipped_resonators[_selected_slot]
+	var directional: bool = ResonanceCatalog.color_spec(instance.color_index)["geometry"] == "line"
+	if event.pressed:
+		if directional:
+			_directional_aim_active = true
+			_directional_origin = ResonatorGameplayRules.snap_position(event.position, _resonance_field.placement_rect)
+		else:
+			place_selected_resonator(event.position)
+	else:
+		if not _directional_aim_active:
+			return
+		if event.canceled:
+			cancel_directional_placement()
+			get_viewport().set_input_as_handled()
+			return
+		var aim := event.position - _directional_origin
+		var angle := aim.angle() if aim.length_squared() > 16.0 else 0.0
+		place_selected_resonator(_directional_origin, angle)
+		_directional_aim_active = false
+	get_viewport().set_input_as_handled()
+	queue_redraw()
+
+
+func _top_item_at(point: Vector2) -> AdventureItem:
+	var top: AdventureItem
+	for item in _items:
+		if not item.hit_test(point):
+			continue
+		if top == null or item.z_index > top.z_index or (
+			item.z_index == top.z_index and item.get_index() > top.get_index()
+		):
+			top = item
+	return top
+
+
+func _update_hover() -> void:
+	var top := _top_item_at(_pointer_position)
+	for item in _items:
+		item.set_hovered(item == top)
+
+
+func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
+	_apply_item_result(item, item.apply_wave(wave))
+
+
+func _on_resonance_contact(item: AdventureItem, resonance_id: StringName) -> void:
+	_apply_item_result(item, item.apply_resonance(resonance_id))
+
+
+func _apply_item_result(item: AdventureItem, result: Dictionary) -> void:
+	if result.is_empty() or not bool(result.get("handled", false)):
+		return
+	if bool(result.get("changed", false)) and item.definition.persistent:
+		_world_state.set_item_state(_scene_id, item.definition.item_id, item.state)
+	for target_id in result.get("set_states", {}):
+		var target := item_by_id(StringName(target_id))
+		if target == null:
+			continue
+		target.set_state(StringName(result["set_states"][target_id]))
+		if target.definition.persistent:
+			_world_state.set_item_state(_scene_id, target.definition.item_id, target.state)
+	for target_id in result.get("set_enabled", {}):
+		var target := item_by_id(StringName(target_id))
+		if target == null:
+			continue
+		var enabled := bool(result["set_enabled"][target_id])
+		target.set_interaction_enabled(enabled)
+		if target.definition.persistent:
+			_world_state.set_item_enabled(_scene_id, target.definition.item_id, enabled)
+	for target_id in result.get("set_visible", {}):
+		var target := item_by_id(StringName(target_id))
+		if target == null:
+			continue
+		var is_visible := bool(result["set_visible"][target_id])
+		target.set_runtime_visible(is_visible)
+		if target.definition.persistent:
+			_world_state.set_item_visible(_scene_id, target.definition.item_id, is_visible)
+	for acquired_id in result.get("acquire_items", []):
+		_world_state.acquire_story_item(StringName(acquired_id))
+	for secret_id in result.get("discover_secrets", []):
+		_world_state.discover_secret(StringName(secret_id))
+	var text := String(result.get("text", ""))
+	if not text.is_empty():
+		_set_status(text)
+		item_response.emit(item.definition.item_id, text)
+	var event_id := StringName(result.get("event", &""))
+	if event_id == &"transition_requested":
+		transition_requested.emit(item.definition.item_id)
+	elif not event_id.is_empty():
+		item_event.emit(event_id, item.definition.item_id, result.get("payload", {}).duplicate(true))
+	var modifier_event := StringName(result.get("modifier_event", &""))
+	if not modifier_event.is_empty():
+		_resonance_field.consume_adventure_event({
+			"type": modifier_event,
+			"item_id": item.definition.item_id,
+			"target_id": item.definition.item_id,
+			"item_state": item.state,
+			"position": item.center_position(),
+		})
+
+
+func _build_playable_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "PlayableHud"
+	layer.layer = 100
+	add_child(layer)
+	_ability_hud = AbilityHud.new()
+	_ability_hud.name = "AbilityHud"
+	layer.add_child(_ability_hud)
+	var status_panel := ColorRect.new()
+	status_panel.name = "StatusPanel"
+	status_panel.position = Vector2(18.0, 654.0)
+	status_panel.size = Vector2(920.0, 50.0)
+	status_panel.color = Color(0.03, 0.04, 0.05, 0.88)
+	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(status_panel)
+	_status_label = Label.new()
+	_status_label.position = Vector2(18.0, 11.0)
+	_status_label.size = Vector2(884.0, 28.0)
+	_status_label.add_theme_font_size_override("font_size", 18)
+	status_panel.add_child(_status_label)
+
+
+func _set_playable_hud_visible(is_visible: bool) -> void:
+	var hud := get_node_or_null("PlayableHud")
+	if hud != null:
+		hud.visible = is_visible
+
+
+func _set_status(text: String) -> void:
+	if is_instance_valid(_status_label):
+		_status_label.text = text
+
+
+func _on_queue_changed(_entries: Array[Dictionary]) -> void:
+	_refresh_selection_hud()
+
+
+func _refresh_selection_hud() -> void:
+	if not is_instance_valid(_ability_hud):
+		return
+	var queue_entries: Array[Dictionary] = []
+	for entry in _resonance_field.queue_entries():
+		var instance: ResonatorInstance = entry["instance"]
+		var spec := ResonanceCatalog.color_spec(instance.color_index)
+		queue_entries.append({
+			"source_id": int(entry["source_id"]),
+			"resonator_instance_id": instance.resonator_instance_id,
+			"color": spec["color"],
+			"symbol": spec["symbol"],
+		})
+	var limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
+	var replacement_id := int(queue_entries[0]["source_id"]) if queue_entries.size() >= limit else -1
+	var language := "ru"
+	var settings := get_node_or_null("/root/Settings")
+	if is_instance_valid(settings):
+		language = settings.current_language
+	_ability_hud.set_language(language)
+	_ability_hud.set_state(
+		1.0,
+		true,
+		1.0,
+		not queue_entries.is_empty(),
+		1.0,
+		not _equipped_resonators.is_empty(),
+		queue_entries.size(),
+		limit,
+	)
+	_ability_hud.set_resonator_queue(queue_entries, limit, replacement_id)
+
+
+func _draw() -> void:
+	if not _playable or _prying_mode or _equipped_resonators.is_empty():
+		return
+	var instance := _equipped_resonators[_selected_slot]
+	var color: Color = ResonanceCatalog.color_spec(instance.color_index)["color"]
+	var preview := ResonatorGameplayRules.snap_position(_pointer_position, _resonance_field.placement_rect)
+	draw_circle(preview, 22.0, Color(color, 0.10))
+	draw_arc(preview, 22.0, 0.0, TAU, 32, Color(color, 0.72), 2.0, true)
+	if _directional_aim_active:
+		var normal := (_pointer_position - _directional_origin).normalized()
+		draw_line(_directional_origin, _directional_origin + normal * 72.0, color, 3.0, true)
+
+
+func _on_overlay_finished() -> void:
+	var completed_mode := _overlay_mode
+	_overlay_mode = &""
+	if completed_mode == &"playable_dialogue":
+		_input_suspended = false
+		_resonance_field.process_mode = Node.PROCESS_MODE_INHERIT
+		_set_playable_hud_visible(true)
+		playable_dialogue_finished.emit()
+		return
+	_input_suspended = false
+	presentation_finished.emit()
