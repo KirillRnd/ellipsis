@@ -13,12 +13,10 @@ const HUD_CENTER_LABEL_RECT := Rect2(Vector2(360, HUD_TOP_Y), Vector2(560, 36))
 const HUD_CONTROLS_RECT := Rect2(Vector2(70, HUD_BOTTOM_Y), Vector2(1140, 40))
 const ENCOUNTER_CATALOG := preload("res://scripts/EncounterCatalog.gd")
 const BLUE_BEACON_SCRIPT := preload("res://scripts/BlueBeacon.gd")
-const RESONATOR_SCRIPT := preload("res://scripts/Resonator.gd")
 const WAVE_EMITTER_SCENE := preload("res://scenes/WaveEmitter.tscn")
 const EXIT_GATE_SCENE := preload("res://scenes/ExitGate.tscn")
 const STEEL_CROSSBAR_DRIVEN_SCENE := preload("res://scenes/SteelCrossbarDriven.tscn")
 const RAHN_BOSS_SCENE := preload("res://scenes/RahnBoss.tscn")
-const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 const INTERLUDE_CATALOG := preload("res://scripts/InterludeCatalog.gd")
 const TUTORIAL_OVERLAY_SCENE := preload("res://scenes/TutorialOverlay.tscn")
 const TUTORIAL_CATALOG := preload("res://scripts/TutorialCatalog.gd")
@@ -27,7 +25,7 @@ const PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
 const DEFAULT_RESONATOR_PLACE_RANGE := 190.0
 const RESONATOR_PLACE_COOLDOWN := ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
 const RESONATOR_VOLLEY_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
-const MAX_ACTIVE_RESONATORS := 2
+const MAX_ACTIVE_RESONATORS := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 const MUSIC_DIALOGUE := &"dialogue"
 const MUSIC_ROOMS := &"rooms"
 const MUSIC_RAHN_DIALOGUE := &"rahn_dialogue"
@@ -64,9 +62,10 @@ const UI_TEXT := {
 	"target_down": {"en": "TARGET DOWN", "ru": "ЦЕЛЬ УНИЧТОЖЕНА"},
 }
 
-@onready var wave_manager = $WaveManager
-@onready var player = $Player
+@onready var adventure: Adventure = $Adventure
 @onready var arena: Arena = $Arena
+@onready var player = $Arena/Player
+@onready var resonance_field: ArenaResonanceField = $Arena/ResonanceField
 @onready var _audio: AudioRuntime = get_node_or_null("/root/Audio") as AudioRuntime
 @onready var _settings = get_node_or_null("/root/Settings")
 
@@ -100,8 +99,8 @@ var _dash_available := true
 var _crossbar_available := true
 var _resonator_available := true
 var _emitters: Array = []
-var _resonators: Array[Resonator] = []
-var _next_resonator_number := 1
+var _equipped_resonators: Array[ResonatorInstance] = []
+var _next_resonator_selection := 0
 var _driven_crossbar: SteelCrossbarDriven
 var _rahn_boss: RahnBoss
 var _exit_unlocked := false
@@ -115,7 +114,6 @@ var _status_label: Label
 var _hint_label: Label
 var _boss_hp_bar: ProgressBar
 var _boss_hp_label: Label
-var _interlude_overlay: InterludeOverlay
 var _shown_interludes := {}
 var _tutorial_overlay: TutorialOverlay
 var _shown_tutorials := {}
@@ -128,17 +126,17 @@ func _ready() -> void:
 		_settings.set_menu_button_visible(true)
 		_language = _settings.current_language
 		_settings.language_changed.connect(_on_settings_language_changed)
-	wave_manager.player = player
+	resonance_field.player = player
 	player.crossbar_action_started.connect(_on_player_crossbar_action_started)
 	player.crossbar_drive_impact.connect(_on_player_crossbar_drive_impact)
 	player.hit_points_changed.connect(_on_player_hit_points_changed)
 	player.defeat_started.connect(_on_player_defeat_started)
 	player.died.connect(_on_player_died)
-	wave_manager.danger_changed.connect(_on_danger_changed)
+	resonance_field.danger_changed.connect(_on_danger_changed)
 
 	_create_exit_door_visual()
 	_create_ui()
-	_create_interlude_overlay()
+	adventure.presentation_finished.connect(_on_interlude_finished)
 	_create_tutorial_overlay()
 
 	_dungeon_sequence = ENCOUNTER_CATALOG.get_dungeon_sequence(DUNGEON_ID)
@@ -158,21 +156,22 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_kills = 0
 	_next_emitter_index = 1
 	_state = "combat"
+	_show_gameplay_entity(false)
 	_exit_unlocked = _objective == "reach_exit"
 	player.dash_enabled = _dash_available
 	arena.set_background(_current_encounter.get("arena_background", "red_fault"))
 	_set_exit_gate_open(_exit_unlocked)
 
 	_create_emitters(_current_encounter.get("emitters", []))
-	wave_manager.emitters = _emitters
 	_scheduled_active_times.clear()
 	for i in range(_emitters.size()):
 		var emitter = _emitters[i]
-		emitter.wave_manager = wave_manager
+		emitter.wave_manager = resonance_field
 		_scheduled_active_times.append(emitter.active_at)
 		emitter.defeated.connect(_on_emitter_defeated)
 
 	_create_boss(_current_encounter.get("boss", {}))
+	_sync_resonance_targets()
 	if _audio != null:
 		_audio.play_music(MUSIC_RAHN_BATTLE if is_instance_valid(_rahn_boss) else MUSIC_ROOMS)
 	_create_blue_beacon(_current_encounter.get("blue_beacon", {}))
@@ -192,6 +191,7 @@ func _try_start_interlude(index: int) -> bool:
 	_pending_encounter_index = index
 	_clear_current_encounter()
 	_state = "interlude"
+	_show_gameplay_entity(true)
 	if _audio != null:
 		_audio.play_music(
 			MUSIC_RAHN_DIALOGUE if interlude_id == RAHN_INTERLUDE_ID else MUSIC_DIALOGUE
@@ -200,14 +200,13 @@ func _try_start_interlude(index: int) -> bool:
 	player.controls_enabled = false
 	player.velocity = Vector2.ZERO
 	_set_exit_gate_open(false)
-	_interlude_overlay.show_interlude(config, _language)
+	adventure.show_presentation(config, _language)
 	return true
 
 
-func _create_interlude_overlay() -> void:
-	_interlude_overlay = INTERLUDE_OVERLAY_SCENE.instantiate()
-	_interlude_overlay.finished.connect(_on_interlude_finished)
-	add_child(_interlude_overlay)
+func _show_gameplay_entity(show_adventure: bool) -> void:
+	adventure.visible = show_adventure
+	arena.visible = not show_adventure
 
 
 func _create_tutorial_overlay() -> void:
@@ -239,13 +238,10 @@ func _clear_current_encounter() -> void:
 		if is_instance_valid(emitter):
 			emitter.queue_free()
 	_emitters.clear()
-	wave_manager.emitters = []
 
 	if is_instance_valid(_rahn_boss):
 		_rahn_boss.queue_free()
 	_rahn_boss = null
-	if is_instance_valid(wave_manager):
-		wave_manager.set_boss_target(null)
 	_set_boss_hp_visible(false)
 
 	if is_instance_valid(_blue_beacon):
@@ -253,16 +249,12 @@ func _clear_current_encounter() -> void:
 	_blue_beacon = null
 	_blue_beacon_wave_config = {}
 
-	for resonator in _resonators:
-		if is_instance_valid(resonator):
-			resonator.queue_free()
-	_resonators.clear()
-	_next_resonator_number = 1
+	resonance_field.clear_field()
+	_next_resonator_selection = 0
 
 	_clear_driven_crossbar()
 
-	if is_instance_valid(wave_manager):
-		wave_manager.clear_all_waves()
+	resonance_field.clear_waves()
 
 	for pickup in _pickup_items:
 		var visual = pickup.get("visual")
@@ -280,8 +272,10 @@ func _apply_encounter_settings(encounter: Dictionary) -> void:
 	_resonator_limit = clampi(
 		encounter.get("resonator_limit", MAX_ACTIVE_RESONATORS),
 		1,
-		MAX_ACTIVE_RESONATORS
+		ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 	)
+	_ensure_equipped_resonators(_resonator_limit)
+	resonance_field.set_placement_limit(_resonator_limit)
 	_resonator_place_was_down = Input.is_action_pressed("place_resonator")
 	_resonator_place_cooldown = 0.0
 	_resonator_volley_was_down = Input.is_action_pressed("resonator_volley")
@@ -313,7 +307,7 @@ func _create_emitters(emitter_configs: Array) -> void:
 		emitter.max_hit_points = emitter_config.get("max_hit_points", emitter.max_hit_points)
 		emitter.wave_config = emitter_config.get("wave", {})
 		emitter.damage_mode = emitter_config.get("damage_mode", emitter.damage_mode)
-		add_child(emitter)
+		arena.add_child(emitter)
 		_emitters.append(emitter)
 
 
@@ -332,12 +326,11 @@ func _create_boss(config: Dictionary) -> void:
 		_rahn_boss.reposition_interval
 	)
 	_rahn_boss.player = player
-	_rahn_boss.wave_manager = wave_manager
+	_rahn_boss.wave_manager = resonance_field
 	_rahn_boss.hit_points_changed.connect(_on_boss_hit_points_changed)
 	_rahn_boss.defeat_started.connect(_on_rahn_defeat_started)
 	_rahn_boss.defeated.connect(_on_rahn_defeated)
-	add_child(_rahn_boss)
-	wave_manager.set_boss_target(_rahn_boss)
+	arena.add_child(_rahn_boss)
 	_on_boss_hit_points_changed(_rahn_boss.hit_points, _rahn_boss.max_hit_points)
 	_set_boss_hp_visible(true)
 
@@ -349,9 +342,9 @@ func _on_player_crossbar_drive_impact(
 ) -> void:
 	_clear_driven_crossbar()
 	_driven_crossbar = STEEL_CROSSBAR_DRIVEN_SCENE.instantiate()
-	add_child(_driven_crossbar)
+	arena.add_child(_driven_crossbar)
 	_driven_crossbar.setup(origin, direction, is_oriented)
-	wave_manager.set_driven_crossbar(_driven_crossbar)
+	resonance_field.deploy_prying_tool(origin, is_oriented)
 	if _audio != null:
 		_audio.play_2d(
 			&"crossbar.install.charged" if is_oriented else &"crossbar.install.quick",
@@ -364,8 +357,6 @@ func _on_player_crossbar_action_started(_animation_name: StringName) -> void:
 
 
 func _clear_driven_crossbar() -> void:
-	if is_instance_valid(wave_manager):
-		wave_manager.set_driven_crossbar(null)
 	if is_instance_valid(_driven_crossbar):
 		_driven_crossbar.visible = false
 		_driven_crossbar.queue_free()
@@ -383,7 +374,7 @@ func _create_pickups(pickup_configs: Array) -> void:
 		var visual_scale := PICKUP_VISUAL_HEIGHT / float(PICKUP_TEXTURE.get_height())
 		visual.scale = Vector2.ONE * visual_scale
 		visual.z_index = 5
-		add_child(visual)
+		arena.add_child(visual)
 		_pickup_items.append({
 			"kind": pickup_config.get("kind", ""),
 			"rect": Rect2(position - size * 0.75, size * 1.5),
@@ -409,7 +400,9 @@ func _apply_pickup(kind: String) -> void:
 		_resonator_available = true
 		_status_label.text = _t("resonator_pickup")
 	elif kind == "resonator_capacity":
-		_resonator_limit = MAX_ACTIVE_RESONATORS
+		_resonator_limit = mini(MAX_ACTIVE_RESONATORS, maxi(2, _resonator_limit + 1))
+		_ensure_equipped_resonators(_resonator_limit)
+		resonance_field.set_placement_limit(_resonator_limit)
 		_status_label.text = _t("second_resonator_pickup")
 	elif kind == "steel_crossbar":
 		_crossbar_available = true
@@ -490,8 +483,8 @@ func _on_settings_language_changed(language: String) -> void:
 
 
 func _refresh_visible_text() -> void:
-	if is_instance_valid(_interlude_overlay):
-		_interlude_overlay.set_language(_language)
+	if is_instance_valid(adventure):
+		adventure.set_language(_language)
 	if is_instance_valid(_tutorial_overlay):
 		_tutorial_overlay.set_language(_language)
 	_update_ui()
@@ -512,7 +505,7 @@ func _unlock_exit() -> void:
 	_exit_unlocked = true
 	_update_emitters(false)
 	_update_blue_beacon(false)
-	wave_manager.clear_all_waves()
+	resonance_field.clear_waves()
 	_set_boss_hp_visible(false)
 	_set_exit_gate_open(true)
 	_status_label.text = _t("exit_open")
@@ -521,7 +514,7 @@ func _unlock_exit() -> void:
 
 func _create_exit_door_visual() -> void:
 	_exit_gate = EXIT_GATE_SCENE.instantiate()
-	add_child(_exit_gate)
+	arena.add_child(_exit_gate)
 
 
 func _set_exit_gate_open(is_open: bool) -> void:
@@ -558,11 +551,11 @@ func _create_blue_beacon(config: Dictionary) -> void:
 	_blue_beacon.active_at = config.get("active_at", _blue_beacon.active_at)
 	_blue_beacon_wave_config = config.get("wave", {})
 	_blue_beacon.fired_friendly_wave.connect(_on_blue_beacon_fired)
-	add_child(_blue_beacon)
+	arena.add_child(_blue_beacon)
 
 
 func _on_blue_beacon_fired(origin: Vector2) -> void:
-	wave_manager.spawn_wave("player", "blue", origin, _blue_beacon_wave_config)
+	resonance_field.fire_external(1, origin, &"arena-blue-beacon")
 	_status_label.text = _t("blue_source")
 
 
@@ -606,12 +599,8 @@ func _advance_resonator_volley_input(resonator_volley_down: bool) -> void:
 
 
 func _fire_resonator_volley() -> bool:
-	_remove_invalid_resonators()
-	if _resonators.is_empty():
+	if not resonance_field.fire_volley():
 		return false
-	for resonator in _resonators:
-		wave_manager.spawn_wave("player", "resonator", resonator.global_position)
-		resonator.trigger()
 	_status_label.text = _t("resonator_volley")
 	return true
 
@@ -632,35 +621,35 @@ func _get_pointer_world_position() -> Vector2:
 
 
 func _place_resonator(target: Vector2) -> bool:
-	_remove_invalid_resonators()
-	if ResonatorGameplayRules.replacement_required(_resonators.size(), _resonator_limit):
-		var oldest_resonator: Resonator = _resonators.pop_front()
-		if is_instance_valid(oldest_resonator):
-			oldest_resonator.visible = false
-			oldest_resonator.queue_free()
-
-	var resonator: Resonator = RESONATOR_SCRIPT.new()
-	resonator.name = "Resonator%d" % _next_resonator_number
-	_next_resonator_number += 1
-	resonator.global_position = target
-	resonator.expired.connect(_on_resonator_expired)
-	add_child(resonator)
-	_resonators.append(resonator)
+	if _equipped_resonators.is_empty():
+		return false
+	var available_count := mini(_resonator_limit, _equipped_resonators.size())
+	var instance := _equipped_resonators[_next_resonator_selection % available_count]
+	_next_resonator_selection = (_next_resonator_selection + 1) % available_count
+	if not resonance_field.place(instance, target):
+		return false
 	if _audio != null:
 		_audio.play_2d(&"resonator.place.player", target)
 	player.play_action(&"place_resonator", target - player.global_position)
 	_status_label.text = _t("resonator_set")
 	return true
 
+func _ensure_equipped_resonators(required_count: int) -> void:
+	while _equipped_resonators.size() < required_count:
+		var number := _equipped_resonators.size() + 1
+		_equipped_resonators.append(ResonatorInstance.new(
+			StringName("player-violet-%03d" % number),
+			0,
+			StringName("violet-sibling-%d" % ((number - 1) % 3)),
+			ResonatorInstance.OwnershipState.BLUEPRINT
+		))
 
-func _on_resonator_expired(resonator) -> void:
-	_resonators.erase(resonator)
 
-
-func _remove_invalid_resonators() -> void:
-	for index in range(_resonators.size() - 1, -1, -1):
-		if not is_instance_valid(_resonators[index]):
-			_resonators.remove_at(index)
+func _sync_resonance_targets() -> void:
+	var targets := _emitters.duplicate()
+	if is_instance_valid(_rahn_boss):
+		targets.append(_rahn_boss)
+	resonance_field.set_targets(targets)
 
 
 func _on_player_hit_points_changed(hit_points: int) -> void:
@@ -673,8 +662,7 @@ func _on_player_defeat_started() -> void:
 	_clear_driven_crossbar()
 	_resonator_volley_active = false
 	_set_boss_hp_visible(false)
-	if is_instance_valid(wave_manager):
-		wave_manager.clear_all_waves()
+	resonance_field.clear_waves()
 
 
 func _on_player_died() -> void:
@@ -890,7 +878,6 @@ func _update_ui() -> void:
 func _update_ability_hud() -> void:
 	if not is_instance_valid(_ability_hud):
 		return
-	_remove_invalid_resonators()
 	var place_readiness := 1.0 - _resonator_place_cooldown / RESONATOR_PLACE_COOLDOWN
 	var volley_readiness := 1.0 - _resonator_volley_cooldown / RESONATOR_VOLLEY_INTERVAL
 	var in_gameplay := _state in ["combat", "room_clear"]
@@ -899,9 +886,21 @@ func _update_ability_hud() -> void:
 		player.get_crossbar_readiness(),
 		in_gameplay and _crossbar_available,
 		clampf(volley_readiness, 0.0, 1.0),
-		in_gameplay and _resonator_available and not _resonators.is_empty(),
+		in_gameplay and _resonator_available and resonance_field.placed_count() > 0,
 		clampf(place_readiness, 0.0, 1.0),
 		in_gameplay and _resonator_available,
-		_resonators.size(),
+		resonance_field.placed_count(),
 		_resonator_limit
 	)
+	var queue_entries: Array[Dictionary] = []
+	for entry in resonance_field.queue_entries():
+		var instance: ResonatorInstance = entry["instance"]
+		var spec := ResonanceCatalog.color_spec(instance.color_index)
+		queue_entries.append({
+			"source_id": int(entry["source_id"]),
+			"resonator_instance_id": instance.resonator_instance_id,
+			"color": spec["color"],
+			"symbol": spec["symbol"],
+		})
+	var replacement_id := int(queue_entries[0]["source_id"]) if queue_entries.size() >= _resonator_limit else -1
+	_ability_hud.set_resonator_queue(queue_entries, _resonator_limit, replacement_id)

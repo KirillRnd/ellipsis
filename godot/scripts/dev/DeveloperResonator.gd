@@ -5,6 +5,7 @@ const NEUTRAL_COLOR := Color(0.58, 0.61, 0.66)
 
 var color_index := 0
 var sequence_id := 0
+var resonator_instance: ResonatorInstance
 var front_angle := 0.0
 var pulse := 0.0
 var effect_radius := 0.0
@@ -13,9 +14,18 @@ var show_orientation := false
 
 
 func configure(new_color_index: int, new_sequence_id: int, new_front_angle: float) -> void:
+	configure_instance(
+		ResonatorInstance.new(StringName("dev-%d" % new_sequence_id), new_color_index),
+		new_sequence_id,
+		new_front_angle
+	)
+
+
+func configure_instance(instance: ResonatorInstance, new_sequence_id: int, new_front_angle: float) -> void:
 	neutral_visual = false
 	show_orientation = false
-	color_index = new_color_index
+	resonator_instance = instance
+	color_index = instance.color_index
 	sequence_id = new_sequence_id
 	front_angle = new_front_angle
 	effect_radius = ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS

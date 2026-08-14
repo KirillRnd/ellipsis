@@ -11,9 +11,8 @@ signal defeated(emitter)
 @export var max_hit_points := 8
 
 const TELEGRAPH_TIME := 0.55
-const RED_REACH_RADIUS := Wave.RED_MAX_RADIUS
-const GOLD_REACH_LENGTH := Wave.GOLD_MAX_RADIUS
-const GOLD_REACH_HALF_WIDTH := Wave.GOLD_LINE_HALF_LENGTH
+const RED_REACH_RADIUS := ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
+const GOLD_REACH_LENGTH := ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH
 const HITBOX_RADIUS := 7.0
 const HITBOX_DOT_RADIUS := 5.0
 const TIMER_BAR_HEIGHT := 7.0
@@ -90,7 +89,10 @@ func take_damage(amount: int) -> void:
 func _fire_wave() -> void:
 	if not is_instance_valid(wave_manager):
 		return
-	wave_manager.spawn_wave("enemy", wave_kind, global_position, wave_config)
+	if wave_manager.has_method("fire_combat_wave"):
+		wave_manager.fire_combat_wave(self, &"enemy", wave_kind, global_position, wave_config)
+	else:
+		wave_manager.spawn_wave("enemy", wave_kind, global_position, wave_config)
 
 
 func _draw() -> void:
@@ -129,17 +131,7 @@ func _draw_damage_reach(base_color: Color, active: bool) -> void:
 
 
 func _draw_line_damage_reach(fill: Color, edge: Color) -> void:
-	var direction := Vector2.DOWN
-	var tangent := Vector2.RIGHT
-	var reach_length: float = wave_config.get("max_radius", GOLD_REACH_LENGTH)
-	var half_width: float = wave_config.get("line_half_length", GOLD_REACH_HALF_WIDTH)
-	var front := direction * reach_length
-	var points: PackedVector2Array = [
-		-tangent * half_width,
-		tangent * half_width,
-		front + tangent * half_width,
-		front - tangent * half_width,
-	]
+	var points := ResonatorGameplayRules.directional_effect_triangle(PI * 0.5)
 	draw_colored_polygon(points, fill)
 	for i in range(points.size()):
 		draw_line(points[i], points[(i + 1) % points.size()], edge, 2.0, true)

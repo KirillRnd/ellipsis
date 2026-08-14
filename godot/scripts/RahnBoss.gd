@@ -179,7 +179,10 @@ func _fire_volley() -> void:
 	for resonator in _active_resonators:
 		if not is_instance_valid(resonator):
 			continue
-		wave_manager.spawn_wave("enemy", "red", resonator.global_position)
+		if wave_manager.has_method("fire_combat_wave"):
+			wave_manager.fire_combat_wave(resonator, &"enemy", "red", resonator.global_position)
+		else:
+			wave_manager.spawn_wave("enemy", "red", resonator.global_position)
 		resonator.trigger()
 	_play_action()
 

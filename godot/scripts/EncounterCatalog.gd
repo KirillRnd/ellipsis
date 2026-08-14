@@ -157,7 +157,7 @@ static func _old_sluice_room_02_blue_safe_route() -> Dictionary:
 		"initial_delay": 0.0,
 		"wave": {
 			"lifetime": 7.2,
-			"max_radius": Wave.RED_MAX_RADIUS,
+			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
 			"can_damage_emitters": false,
 			"can_create_resonance": false,
 		},
@@ -174,7 +174,7 @@ static func _old_sluice_room_02_blue_safe_route() -> Dictionary:
 			"max_hit_points": 5,
 			"wave": {
 				"lifetime": 7.2,
-				"max_radius": Wave.RED_MAX_RADIUS,
+				"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
 			},
 		},
 	]
@@ -242,7 +242,7 @@ static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 		"initial_delay": 0.0,
 		"wave": {
 			"lifetime": 7.2,
-			"max_radius": Wave.RED_MAX_RADIUS,
+			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
 			"can_damage_emitters": false,
 			"can_create_resonance": true,
 		},
@@ -259,7 +259,7 @@ static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 		"max_hit_points": 12,
 		"wave": {
 			"lifetime": 7.2,
-			"max_radius": Wave.RED_MAX_RADIUS,
+			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
 		},
 	}]
 	return room
@@ -430,7 +430,7 @@ static func _mvp_combat_test() -> Dictionary:
 		"position": Vector2(305, 515),
 		"wave": {
 			"lifetime": 2.6,
-			"max_radius": Wave.RED_MAX_RADIUS,
+			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
 			"can_damage_emitters": false,
 			"can_create_resonance": false,
 		},

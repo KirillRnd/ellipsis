@@ -216,12 +216,13 @@ scale = Vector2(0.35, 0.35)
 [node name="CrossbarPivot" type="Node2D" parent="VisualRoot"]
 visible = false
 position = Vector2(0, -104)
-z_index = -1
+z_index = 0
 
 [node name="Crossbar" parent="VisualRoot/CrossbarPivot" instance=ExtResource("8_crossbar_scene")]
 scale = Vector2(0.149143, 0.149143)
 
 [node name="Body" type="AnimatedSprite2D" parent="VisualRoot"]
+z_index = 1
 sprite_frames = SubResource("SpriteFrames_colorless")
 animation = &"idle"
 centered = true

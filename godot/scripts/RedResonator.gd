@@ -19,10 +19,10 @@ func trigger() -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, Wave.PLAYER_MAX_RADIUS, Color(0.55, 0.03, 0.08, 0.025))
+	draw_circle(Vector2.ZERO, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, Color(0.55, 0.03, 0.08, 0.025))
 	draw_arc(
 		Vector2.ZERO,
-		Wave.PLAYER_MAX_RADIUS,
+		ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
 		0.0,
 		TAU,
 		192,

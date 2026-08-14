@@ -7,7 +7,7 @@ signal fired_friendly_wave(origin: Vector2)
 @export var initial_delay := 0.45
 @export var active_at := 0.0
 
-const BLUE_REACH_RADIUS := Wave.RED_MAX_RADIUS
+const BLUE_REACH_RADIUS := ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
 const TELEGRAPH_TIME := 0.65
 const TIMER_BAR_HEIGHT := 7.0
 const BEACON_TEXTURE := preload("res://assets/actors/beacon_blue_base.png")

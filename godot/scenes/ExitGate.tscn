@@ -10,7 +10,7 @@ size = Vector2(400, 424)
 size = Vector2(400, 424)
 
 [node name="ExitGate" type="Sprite2D"]
-z_index = -90
+z_index = 0
 texture = ExtResource("1_gate")
 hframes = 2
 script = ExtResource("2_script")

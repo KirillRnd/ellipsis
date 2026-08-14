@@ -361,7 +361,55 @@ def verify_developer_presets() -> None:
     require(preset_block.count('"angles":') == 13, "Every preset needs two configured wave angles")
     require('name = "ResonancePresetMenu"' in room, "Developer room needs a visible preset menu")
     require("func _load_preset(index: int)" in room, "Preset selection must rebuild the sandbox")
-    require("_spawn_resonator(colors[source_index]" in room, "Preset must place both configured colors")
+    require('ResonatorInstance.new(StringName("dev-%d" % _next_source_id), colors[source_index])' in room, "Preset must create physical instances for both configured colors")
+    require("_spawn_resonator(instance" in room, "Preset must place both configured physical instances")
+
+
+def verify_v6_3_foundation() -> None:
+    instance = (GODOT / "scripts" / "resonance" / "ResonatorInstance.gd").read_text(encoding="utf-8")
+    queue = (GODOT / "scripts" / "resonance" / "ResonatorPlacementQueue.gd").read_text(encoding="utf-8")
+    blueprint = (GODOT / "scripts" / "resonance" / "ResonatorBlueprint.gd").read_text(encoding="utf-8")
+    modifiers = (GODOT / "scripts" / "modifiers" / "ModifierCatalog.gd").read_text(encoding="utf-8")
+    room = (GODOT / "scripts" / "DeveloperRoom.gd").read_text(encoding="utf-8")
+    smoke = (GODOT / "tests" / "v6_3_foundation_smoke.gd").read_text(encoding="utf-8")
+    require("resonator_instance_id" in instance and "visual_variant_id" in instance, "Physical Resonator instances need stable identity and sibling visuals")
+    require("var _placement_queue := ResonatorPlacementQueue.new()" in room, "Dev Room must use the shared gameplay FIFO")
+    require("removed = _entries.pop_front()" in queue, "Shared placement queue must evict the oldest physical instance")
+    require("const EDGES := [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 0)]" in blueprint, "Blueprint must expose three stable physical edges")
+    for definition_id in (
+        "edge_power_boost", "edge_phase_overheat", "edge_neutral_discharge",
+        "edge_residue_collector", "global_gray_charge", "global_gray_climax",
+    ):
+        require(f'&"{definition_id}"' in modifiers, f"Modifier catalog is missing {definition_id}")
+    require("v6_3_foundation_smoke: PASS" in smoke, "6.3 foundation needs a dedicated smoke test")
+
+
+def verify_gameplay_entity_split() -> None:
+    project = (GODOT / "project.godot").read_text(encoding="utf-8")
+    main_scene = (GODOT / "main.tscn").read_text(encoding="utf-8")
+    main = (GODOT / "scripts" / "Main.gd").read_text(encoding="utf-8")
+    adventure = (GODOT / "scripts" / "Adventure.gd").read_text(encoding="utf-8")
+    arena_field = (GODOT / "scripts" / "resonance" / "ArenaResonanceField.gd").read_text(encoding="utf-8")
+    player_scene = (GODOT / "scenes" / "Player.tscn").read_text(encoding="utf-8")
+    exit_gate_scene = (GODOT / "scenes" / "ExitGate.tscn").read_text(encoding="utf-8")
+    driven_crossbar_scene = (GODOT / "scenes" / "SteelCrossbarDriven.tscn").read_text(encoding="utf-8")
+    architecture_smoke = (GODOT / "tests" / "adventure_arena_architecture_smoke.gd").read_text(encoding="utf-8")
+    runtime_smoke = (GODOT / "tests" / "arena_shared_resonance_smoke.gd").read_text(encoding="utf-8")
+    require('run/main_scene="res://scenes/MainMenu.tscn"' in project, "Main Menu must remain the application entry shell")
+    require('Settings="*res://scripts/SettingsMenu.gd"' in project, "ordinary Settings menu must remain a global overlay")
+    require('[node name="Adventure" parent="."' in main_scene and '[node name="Arena" parent="."' in main_scene, "game session must expose Adventure and Arena as its two gameplay roots")
+    require("WaveManager.tscn" not in main_scene, "game session must not mount the legacy parallel wave runtime")
+    require(main_scene.index('[node name="ResonanceField"') < main_scene.index('[node name="Player"'), "shared wave layer must render behind physical Arena sprites")
+    require("Background" in adventure and "LayeredSprites" in adventure and "add_layered_sprite" in adventure, "Adventure must use background plus optionally interactive layered sprites")
+    require("INTERLUDE_OVERLAY_SCENE" in adventure and "INTERLUDE_OVERLAY_SCENE" not in main, "former interlude presentation must be owned by Adventure")
+    require("RESONATOR_SCRIPT" not in main and 'spawn_wave("player", "resonator"' not in main, "Arena must not create legacy player Resonators or waves")
+    require("var _runtime := ResonanceRuntime.new()" in arena_field and "DeveloperResonanceGeometry.build_snapshot" in arena_field, "Arena must use the Dev Room simulation and render model")
+    require('position = Vector2(0, -104)\nz_index = 0' in player_scene, "held Kovyryalka must render above the Arena background")
+    require('[node name="Body" type="AnimatedSprite2D" parent="VisualRoot"]\nz_index = 1' in player_scene, "player body must render in front of the held Kovyryalka")
+    require('[node name="ExitGate" type="Sprite2D"]\nz_index = 0' in exit_gate_scene, "exit gate must render above the Arena background")
+    require('[node name="SteelCrossbarDriven" type="Node2D"]\nz_index = 1' in driven_crossbar_scene, "driven Kovyryalka must render above the Arena background")
+    require("adventure_arena_architecture_smoke: PASS" in architecture_smoke, "gameplay entity split needs a dedicated smoke test")
+    require("arena_shared_resonance_smoke: PASS" in runtime_smoke, "shared Arena resonance runtime needs a dedicated smoke test")
 
 
 def verify_developer_timing() -> None:
@@ -614,7 +662,7 @@ def verify_spiral_modes() -> None:
 
 
 def main() -> int:
-    checks = (verify_catalog, verify_bundle, verify_project, verify_developer_presets, verify_refactored_architecture, verify_spiral_modes)
+    checks = (verify_catalog, verify_bundle, verify_project, verify_developer_presets, verify_refactored_architecture, verify_spiral_modes, verify_v6_3_foundation, verify_gameplay_entity_split)
     try:
         for check in checks:
             check()

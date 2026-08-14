@@ -77,6 +77,7 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			"geometry": spec["geometry"],
 			"origin": Vector2(source["origin"]),
 			"angle": float(source["angle"]),
+			"owner": StringName(source.get("owner", &"neutral")),
 			"spiral_mode": spiral_mode,
 			"spiral_chirality": -1.0 if spiral_mode == "long" else (1.0 if cos(float(source["angle"])) >= 0.0 else -1.0),
 			"spiral_stop_age": ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE if spec["geometry"] == "spiral" and spiral_mode == "short" else INF,

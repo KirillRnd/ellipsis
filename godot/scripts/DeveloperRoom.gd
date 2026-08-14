@@ -28,6 +28,7 @@ var _selected_color := 0
 var _next_source_id := 1
 var _gameplay_mode := true
 var _resonators: Array[DeveloperResonator] = []
+var _placement_queue := ResonatorPlacementQueue.new()
 var _runtime := ResonanceRuntime.new()
 var _runtime_snapshot := {}
 var _render_commands: Array[Dictionary] = []
@@ -316,14 +317,20 @@ func _place_resonator(pointer_position: Vector2, angle_override: float = INF) ->
 	if not ARENA_RECT.grow(-ResonatorGameplayRules.PLACEMENT_MARGIN).has_point(position):
 		return false
 	_selected_preset = -1
-	if ResonatorGameplayRules.replacement_required(_resonators.size(), _resonator_limit()):
+	var instance := ResonatorInstance.new(
+		StringName("dev-%d" % _next_source_id),
+		_selected_color,
+		StringName("dev-sibling-%d" % ((_next_source_id - 1) % 3))
+	)
+	var removed := _placement_queue.place(instance, _next_source_id, position, float(request["front_angle"]))
+	if not removed.is_empty():
 		var oldest: DeveloperResonator = _resonators.pop_front()
 		# Gameplay FIFO removes the placed source, not fronts it already emitted.
 		# Laboratory source removal keeps its explicit cleanup semantics.
 		if not _gameplay_mode:
 			_remove_waves_for_source(oldest.sequence_id)
 		oldest.queue_free()
-	_spawn_resonator(_selected_color, position, float(request["front_angle"]))
+	_spawn_resonator(instance, position, float(request["front_angle"]))
 	_refresh_preset_menu()
 	return true
 
@@ -332,10 +339,10 @@ func _resonator_limit() -> int:
 	return ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT if _gameplay_mode else ResonatorGameplayRules.LABORATORY_RESONATOR_LIMIT
 
 
-func _spawn_resonator(color_index: int, position: Vector2, angle: float) -> void:
+func _spawn_resonator(instance: ResonatorInstance, position: Vector2, angle: float) -> void:
 	var source := DeveloperResonator.new()
 	source.position = position
-	source.configure(color_index, _next_source_id, angle)
+	source.configure_instance(instance, _next_source_id, angle)
 	_next_source_id += 1
 	add_child(source)
 	move_child(source, 0)
@@ -357,7 +364,9 @@ func _load_preset(index: int) -> void:
 	for source_index in range(2):
 		var normalized: Vector2 = preset["positions"][source_index]
 		var position := ARENA_RECT.position + normalized * ARENA_RECT.size
-		_spawn_resonator(colors[source_index], position, float(preset["angles"][source_index]))
+		var instance := ResonatorInstance.new(StringName("dev-%d" % _next_source_id), colors[source_index])
+		_placement_queue.place(instance, _next_source_id, position, float(preset["angles"][source_index]))
+		_spawn_resonator(instance, position, float(preset["angles"][source_index]))
 	_selected_color = pair.y
 	for button_index in range(_color_buttons.size()):
 		_color_buttons[button_index].button_pressed = button_index == _selected_color
@@ -404,12 +413,7 @@ func _resonator_specs() -> Array[Dictionary]:
 	for source in _resonators:
 		if not is_instance_valid(source):
 			continue
-		result.append({
-			"source_id": source.sequence_id,
-			"color_index": source.color_index,
-			"origin": source.position,
-			"angle": source.front_angle,
-		})
+		result.append(source.resonator_instance.runtime_spec(source.sequence_id, source.position, source.front_angle))
 	return result
 
 
@@ -417,6 +421,7 @@ func _remove_last_resonator() -> void:
 	if _resonators.is_empty():
 		return
 	var source: DeveloperResonator = _resonators.pop_back()
+	_placement_queue.remove_newest()
 	_remove_waves_for_source(source.sequence_id)
 	source.queue_free()
 	_update_stats()
@@ -430,6 +435,8 @@ func _clear_room() -> void:
 	for source in _resonators:
 		source.queue_free()
 	_resonators.clear()
+	_placement_queue.clear()
+	_placement_queue.limit = _resonator_limit()
 	_next_source_id = 1
 	_runtime.clear()
 	_runtime_snapshot = _runtime.snapshot()
