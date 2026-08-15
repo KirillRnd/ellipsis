@@ -19,7 +19,7 @@ func _run() -> void:
 	_expect(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/MainMenu.tscn", "MainMenu is the project entry scene")
 	_expect(ResourceLoader.exists("res://assets/ui/main_menu/Ellipsis.png"), "Ellipsis background is available")
 	_expect(DEVELOPER_ROOM.can_instantiate(), "DeveloperRoom scene can instantiate")
-	_expect(ADVENTURE_SHOWCASE.can_instantiate(), "first four prologue rooms can instantiate from MainMenu")
+	_expect(ADVENTURE_SHOWCASE.can_instantiate(), "complete prologue can instantiate from MainMenu")
 
 	for button_name in ["NewGameButton", "DeveloperRoomButton", "AdventureSliceButton", "SettingsButton", "QuitButton"]:
 		var button = menu.find_child(button_name, true, false)

@@ -18,7 +18,7 @@ var player
 
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 var _placement_queue := ResonatorPlacementQueue.new()
-var _sources: Array[DeveloperResonator] = []
+var _sources: Array[GameplayResonator] = []
 var _runtime := ResonanceRuntime.new()
 var _modifier_runtime := ModifierRuntime.new()
 var _snapshot: Dictionary = {}
@@ -85,7 +85,7 @@ func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: 
 	var removed := _placement_queue.place(instance, _next_source_id, position, front_angle)
 	if not removed.is_empty():
 		_remove_source_for_entry(removed)
-	var source := DeveloperResonator.new()
+	var source := GameplayResonator.new()
 	source.position = position
 	source.configure_instance(instance, _next_source_id, front_angle)
 	_next_source_id += 1

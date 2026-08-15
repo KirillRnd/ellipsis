@@ -138,6 +138,7 @@ func _ready() -> void:
 	_create_ui()
 	adventure.presentation_finished.connect(_on_interlude_finished)
 	_create_tutorial_overlay()
+	_restore_progress_equipment()
 
 	_dungeon_sequence = ENCOUNTER_CATALOG.get_dungeon_sequence(DUNGEON_ID)
 	_load_encounter(0)
@@ -215,6 +216,9 @@ func _create_tutorial_overlay() -> void:
 
 
 func _try_show_tutorial(config: Dictionary) -> bool:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress) and progress.story_flag(&"prologue.completed"):
+		return false
 	if config.is_empty():
 		return false
 	var tutorial_id: String = config.get("id", "")
@@ -274,6 +278,10 @@ func _apply_encounter_settings(encounter: Dictionary) -> void:
 		1,
 		ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 	)
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	var post_prologue := is_instance_valid(progress) and progress.story_flag(&"prologue.completed")
+	if post_prologue:
+		_resonator_limit = ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 	_ensure_equipped_resonators(_resonator_limit)
 	resonance_field.set_placement_limit(_resonator_limit)
 	_resonator_place_was_down = Input.is_action_pressed("place_resonator")
@@ -285,6 +293,10 @@ func _apply_encounter_settings(encounter: Dictionary) -> void:
 	_dash_available = encounter.get("dash_enabled", true)
 	_crossbar_available = encounter.get("crossbar_enabled", true)
 	_resonator_available = encounter.get("resonator_enabled", true)
+	if post_prologue:
+		_dash_available = true
+		_crossbar_available = true
+		_resonator_available = true
 	player.reset_for_encounter(encounter.get("player_position", player.global_position))
 	player.dash_enabled = _dash_available
 	player.crossbar_enabled = _crossbar_available
@@ -641,6 +653,26 @@ func _ensure_equipped_resonators(required_count: int) -> void:
 			StringName("player-violet-%03d" % number),
 			0,
 			StringName("violet-sibling-%d" % ((number - 1) % 3)),
+			ResonatorInstance.OwnershipState.BLUEPRINT
+		))
+
+
+func _restore_progress_equipment() -> void:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if not is_instance_valid(progress):
+		return
+	var saved := progress.snapshot(&"player.resonators")
+	var entries: Array = saved.get("equipped", [])
+	if entries.is_empty():
+		return
+	_equipped_resonators.clear()
+	for entry in entries:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		_equipped_resonators.append(ResonatorInstance.new(
+			StringName(entry.get("instance_id", "")),
+			int(entry.get("color_index", 0)),
+			StringName(entry.get("visual_variant_id", "violet")),
 			ResonatorInstance.OwnershipState.BLUEPRINT
 		))
 

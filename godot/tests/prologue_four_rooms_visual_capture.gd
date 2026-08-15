@@ -1,7 +1,7 @@
 extends SceneTree
 
 const PROLOGUE_SCENE := preload("res://scenes/PrologueFourRooms.tscn")
-const OUTPUT_DIR := "user://prologue_four_rooms_capture"
+const OUTPUT_DIR := "user://prologue_capture"
 
 var _failed := false
 
@@ -12,63 +12,105 @@ func _init() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR))
+	var progress := root.get_node("Progress") as ProgressState
+	var saved_progress := progress.serialize()
+	progress.persistence_enabled = false
+	progress.reset_for_new_game(false)
 	var prologue := PROLOGUE_SCENE.instantiate() as PrologueFourRooms
 	prologue.perform_scene_transition = false
 	root.add_child(prologue)
 	await process_frame
 	await process_frame
-	prologue.adventure.presentation_overlay().advance()
-	await _capture("01_astarim_adventure.png")
 	await _close_dialogue(prologue.adventure)
+	await _capture("01_astarim_workshop.png")
 
-	prologue._show_room(PrologueFourRooms.ROOM_BLUEPRINT)
+	prologue._show_room(1)
 	await process_frame
 	prologue.adventure.apply_item_interaction(&"yellow_training_set")
-	await process_frame
-	await _capture("02_blueprint_yellow_trio.png")
+	await _capture("02_blueprint_acquired.png")
+	var settings := root.get_node("Settings") as SettingsMenu
+	settings.open_blueprint()
+	await _capture("02b_blueprint_interface.png")
+	settings.close_document()
+	await _close_dialogue(prologue.adventure)
 
-	prologue._show_room(PrologueFourRooms.ROOM_ARENA_YELLOW)
+	prologue._show_room(2)
 	await process_frame
-	prologue._place_selected_yellow(Vector2(380.0, 250.0), 0.05)
-	prologue._place_selected_yellow(Vector2(560.0, 360.0), 0.0)
-	prologue._place_selected_yellow(Vector2(740.0, 470.0), -0.05)
+	await _capture("03_arena1_tutorial.png")
+	if prologue._tutorial_overlay.is_active():
+		prologue._tutorial_overlay.close_card()
+	prologue._place_selected(Vector2(360, 235), 0.1)
+	prologue._place_selected(Vector2(550, 360), 0.0)
+	prologue._place_selected(Vector2(735, 475), -0.1)
 	prologue.resonance_field.fire_volley(false)
-	for _step in range(45):
-		prologue.resonance_field._process(1.0 / 60.0)
-	await _capture("03_yellow_arena_fifo.png")
+	await _capture("03b_arena1_fifo.png")
 
-	prologue._show_room(PrologueFourRooms.ROOM_ADVENTURE_YELLOW)
-	await process_frame
+	prologue._show_room(3)
 	await process_frame
 	await _close_dialogue(prologue.adventure)
-	var field := prologue.adventure.resonance_field()
-	field.place(prologue.training_resonators[0], Vector2(500.0, 315.0), 0.0)
-	field.place(prologue.training_resonators[1], Vector2(520.0, 420.0), -0.2)
-	field.place(prologue.training_resonators[2], Vector2(500.0, 210.0), 0.2)
-	for _step in range(240):
-		field._process(1.0 / 60.0)
-		if prologue.adventure.item_by_id(&"prologue_exit").state == &"open":
-			break
-	await _capture("04_yellow_adventure_autonomous.png")
-	var phase_cursor := prologue.get_node("PhaseCursor") as PhaseCursor
-	var cursor_motion := InputEventMouseMotion.new()
-	cursor_motion.position = Vector2(948.0, 410.0)
-	phase_cursor._input(cursor_motion)
 	prologue.adventure.select_prying_tool()
-	await _capture("05_prying_tool_cursor.png")
+	await _capture("04_yellow_adventure_prying.png")
 	prologue.adventure.deselect_prying_tool()
 
+	prologue.green_acquired = true
+	prologue._show_room(6)
+	await process_frame
+	await _close_dialogue(prologue.adventure)
+	await _capture("07_yellow_green_discovery.png")
+
+	prologue.cyan_acquired = true
+	prologue._show_room(9)
+	await process_frame
+	if prologue._tutorial_overlay.is_active():
+		prologue._tutorial_overlay.close_card()
+	prologue._place_selected(Vector2(380, 250), 0.0)
+	prologue._place_selected(Vector2(560, 360), 0.0)
+	prologue._place_selected(Vector2(740, 470), 0.0)
+	await _capture("10_full_trio_arena.png")
+
+	prologue._show_room(10)
+	await process_frame
+	await _close_dialogue(prologue.adventure)
+	await _capture("11_full_trio_adventure.png")
+
+	prologue._show_room(12)
+	await process_frame
+	await _close_dialogue(prologue.adventure)
+	await _capture("13_prefinal_ship.png")
+
+	prologue._show_room(13)
+	await process_frame
+	await _capture("14_astarim_boss.png")
+
+	prologue._show_room(14)
+	await process_frame
+	await _close_dialogue(prologue.adventure)
+	await _capture("15_astarim_legacy.png")
+	prologue.adventure.apply_item_interaction(&"astarim_legacy")
+	for slot_index in range(3):
+		prologue.adventure.select_resonator_slot(slot_index)
+		prologue.adventure.place_selected_resonator(Vector2(430 + slot_index * 170, 360))
+	await _capture("15b_violet_trio.png")
+	settings.open_blueprint()
+	await _capture("15c_violet_blueprint.png")
+	settings.close_document()
+
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_music(0.0)
+	audio.stop_all_sfx()
 	prologue.queue_free()
+	progress.restore(saved_progress, false)
+	progress.persistence_enabled = true
 	await process_frame
 	if _failed:
 		quit(1)
 		return
-	print("prologue_four_rooms_visual_capture: PASS -> %s" % ProjectSettings.globalize_path(OUTPUT_DIR))
+	print("prologue_visual_capture: PASS -> %s" % ProjectSettings.globalize_path(OUTPUT_DIR))
 	quit(0)
 
 
 func _close_dialogue(adventure: Adventure) -> void:
-	for _step in range(10):
+	for _step in range(12):
 		if not adventure.is_playable_dialogue_active():
 			return
 		adventure.presentation_overlay().advance()

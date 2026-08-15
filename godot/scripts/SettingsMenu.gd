@@ -149,6 +149,7 @@ var _music_base_db := 0.0
 var _tree_was_paused := false
 var _time_scale_before_pause := 1.0
 var _is_open := false
+var _document_open := false
 var _resume_tween: Tween
 var _menu_button_enabled := true
 var _default_input_events := {}
@@ -157,6 +158,12 @@ var _pending_input_event: InputEvent
 var _pending_conflicts: Array[StringName] = []
 
 var _menu_button: Button
+var _blueprint_button: Button
+var _map_button: Button
+var _document_root: Control
+var _document_title: Label
+var _document_sheet: TextureRect
+var _document_inventory: Control
 var _modal_root: Control
 var _panel: Panel
 var _close_button: Button
@@ -190,6 +197,7 @@ func _ready() -> void:
 	_capture_default_input_events()
 	_load_settings()
 	_build_ui()
+	_progress().interface_documents_changed.connect(_on_interface_documents_changed)
 	_apply_saved_settings()
 	_refresh_text()
 
@@ -197,7 +205,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if is_instance_valid(_resume_tween):
 		_resume_tween.kill()
-	if _is_open and not _tree_was_paused and is_instance_valid(get_tree()):
+	if (_is_open or _document_open) and not _tree_was_paused and is_instance_valid(get_tree()):
 		get_tree().paused = false
 		Engine.time_scale = _time_scale_before_pause
 
@@ -216,6 +224,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.echo:
 		return
 	get_viewport().set_input_as_handled()
+	if _document_open:
+		close_document()
+		return
 	if _is_open:
 		close_settings()
 	else:
@@ -223,7 +234,7 @@ func _input(event: InputEvent) -> void:
 
 
 func is_open() -> bool:
-	return _is_open
+	return _is_open or _document_open
 
 
 func is_menu_button_pointer_event(event: InputEvent) -> bool:
@@ -263,8 +274,52 @@ func open_settings() -> void:
 
 func set_menu_button_visible(enabled: bool) -> void:
 	_menu_button_enabled = enabled
-	if is_instance_valid(_menu_button) and not _is_open:
-		_menu_button.visible = enabled
+	_refresh_interface_buttons()
+
+
+func unlock_blueprint() -> void:
+	_progress().unlock_blueprint()
+
+
+func unlock_map() -> void:
+	_progress().unlock_map()
+
+
+func is_blueprint_unlocked() -> bool:
+	return _progress().is_blueprint_unlocked()
+
+
+func is_map_unlocked() -> bool:
+	return _progress().is_map_unlocked()
+
+
+func open_blueprint() -> void:
+	if _progress().is_blueprint_unlocked():
+		_open_document(
+			"ЧЕРТЁЖ" if current_language == "ru" else "BLUEPRINT",
+			preload("res://assets/prologue/items/blueprint_sheet_alpha.png"),
+			true
+		)
+
+
+func open_map() -> void:
+	if _progress().is_map_unlocked():
+		_open_document(
+			"КАРТА АСТАРИМА" if current_language == "ru" else "ASTYRIM'S MAP",
+			preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
+		)
+
+
+func close_document() -> void:
+	if not _document_open:
+		return
+	_document_open = false
+	_document_root.visible = false
+	if _tree_was_paused:
+		get_tree().paused = true
+	else:
+		_resume_gameplay()
+	_refresh_interface_buttons()
 
 
 func close_settings() -> void:
@@ -276,7 +331,7 @@ func close_settings() -> void:
 	_screen_option.collapse()
 	_close_button.release_focus()
 	_modal_root.visible = false
-	_menu_button.visible = _menu_button_enabled
+	_refresh_interface_buttons()
 	if _tree_was_paused:
 		get_tree().paused = true
 		return
@@ -503,6 +558,13 @@ func _build_ui() -> void:
 	_menu_button.pressed.connect(open_settings)
 	root.add_child(_menu_button)
 
+	_blueprint_button = _make_interface_button("BlueprintButton", -326.0, -158.0)
+	_blueprint_button.pressed.connect(open_blueprint)
+	root.add_child(_blueprint_button)
+	_map_button = _make_interface_button("MapButton", -458.0, -334.0)
+	_map_button.pressed.connect(open_map)
+	root.add_child(_map_button)
+
 	_modal_root = Control.new()
 	_modal_root.name = "SettingsModal"
 	_modal_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -607,6 +669,197 @@ func _build_ui() -> void:
 	_panel.add_child(_bindings_button)
 
 	_build_bindings_ui()
+	_build_document_ui(root)
+	_refresh_interface_buttons()
+
+
+func _make_interface_button(node_name: String, left: float, right: float) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.anchor_left = 1.0
+	button.anchor_right = 1.0
+	button.offset_left = left
+	button.offset_top = 16.0
+	button.offset_right = right
+	button.offset_bottom = 62.0
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_stylebox_override("normal", _make_button_style(Color(0.055, 0.045, 0.032, 0.94)))
+	button.add_theme_stylebox_override("hover", _make_button_style(Color(0.15, 0.115, 0.065, 0.98)))
+	button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.16, 0.08, 1.0)))
+	return button
+
+
+func _build_document_ui(root: Control) -> void:
+	_document_root = Control.new()
+	_document_root.name = "InterfaceDocument"
+	_document_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_document_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_document_root.visible = false
+	root.add_child(_document_root)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.005, 0.008, 0.012, 0.9)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_document_root.add_child(shade)
+
+	var table := TextureRect.new()
+	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	table.texture = preload("res://assets/prologue/items/wood_table_background.png")
+	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_root.add_child(table)
+
+	var veil := ColorRect.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.color = Color(0.02, 0.015, 0.01, 0.28)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_root.add_child(veil)
+
+	_document_title = _make_label(Vector2(100, 14), Vector2(1080, 52), 26)
+	_document_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_document_title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	_document_root.add_child(_document_title)
+
+	_document_sheet = TextureRect.new()
+	_document_sheet.name = "Sheet"
+	_document_sheet.position = Vector2(80, 68)
+	_document_sheet.size = Vector2(1120, 626)
+	_document_sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_document_sheet.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_document_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_root.add_child(_document_sheet)
+
+	_document_inventory = Control.new()
+	_document_inventory.name = "AvailableResonators"
+	_document_inventory.position = Vector2(770, 78)
+	_document_inventory.size = Vector2(430, 600)
+	_document_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_inventory.visible = false
+	_document_root.add_child(_document_inventory)
+
+	var close_button := Button.new()
+	close_button.name = "CloseDocumentButton"
+	close_button.text = "×"
+	close_button.anchor_left = 1.0
+	close_button.anchor_right = 1.0
+	close_button.offset_left = -68.0
+	close_button.offset_top = 16.0
+	close_button.offset_right = -16.0
+	close_button.offset_bottom = 62.0
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.add_theme_font_size_override("font_size", 28)
+	close_button.pressed.connect(close_document)
+	_document_root.add_child(close_button)
+
+
+func _open_document(title: String, texture: Texture2D, show_resonators: bool = false) -> void:
+	if _document_open or _is_open:
+		return
+	_tree_was_paused = get_tree().paused
+	_time_scale_before_pause = Engine.time_scale
+	get_tree().paused = true
+	_document_open = true
+	_document_title.text = title
+	_document_sheet.texture = texture
+	_document_sheet.position = Vector2(32, 76) if show_resonators else Vector2(80, 68)
+	_document_sheet.size = Vector2(720, 610) if show_resonators else Vector2(1120, 626)
+	_document_inventory.visible = show_resonators
+	if show_resonators:
+		_populate_blueprint_resonators()
+	_document_root.visible = true
+	_refresh_interface_buttons()
+
+
+func _populate_blueprint_resonators() -> void:
+	for child in _document_inventory.get_children():
+		_document_inventory.remove_child(child)
+		child.queue_free()
+
+	var backing := ColorRect.new()
+	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backing.color = Color(0.025, 0.020, 0.014, 0.72)
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_inventory.add_child(backing)
+
+	var heading := _make_label(Vector2(18, 14), Vector2(394, 38), 19)
+	heading.text = "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if current_language == "ru" else "AVAILABLE RESONATORS"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_inventory.add_child(heading)
+
+	var entries: Array = _progress().snapshot(&"blueprint.resonators").get("equipped", [])
+	if entries.is_empty() and _progress().story_flag(&"prologue.legacy_acquired"):
+		entries = _progress().snapshot(&"player.resonators").get("equipped", [])
+	if entries.is_empty():
+		var empty_label := _make_label(Vector2(30, 258), Vector2(370, 70), 18)
+		empty_label.text = "Пока пусто" if current_language == "ru" else "No Resonators yet"
+		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_label.add_theme_color_override("font_color", Color(0.72, 0.67, 0.57))
+		empty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_document_inventory.add_child(empty_label)
+		return
+
+	var label_totals := {}
+	for entry in entries:
+		var base_label := ResonatorVisualCatalog.short_label(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
+		label_totals[base_label] = int(label_totals.get(base_label, 0)) + 1
+	var label_counts := {}
+	for index in range(entries.size()):
+		var entry: Dictionary = entries[index]
+		var color_index := int(entry.get("color_index", 0))
+		var variant := StringName(entry.get("visual_variant_id", "standard"))
+		var base_label := ResonatorVisualCatalog.short_label(color_index, variant)
+		label_counts[base_label] = int(label_counts.get(base_label, 0)) + 1
+		var display_label := base_label
+		if int(label_totals.get(base_label, 0)) > 1:
+			display_label = "%s · %d" % [base_label, int(label_counts[base_label])]
+
+		var card := Control.new()
+		card.name = "Resonator%d" % index
+		card.position = Vector2(22 + (index % 2) * 198, 62 + (index / 2) * 172)
+		card.size = Vector2(188, 160)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_document_inventory.add_child(card)
+
+		var portrait := TextureRect.new()
+		portrait.name = "Sprite"
+		portrait.position = Vector2(9, 0)
+		portrait.size = Vector2(170, 126)
+		portrait.texture = ResonatorVisualCatalog.texture_for(color_index, variant)
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(portrait)
+
+		var label := _make_label(Vector2(4, 126), Vector2(180, 30), 18)
+		label.text = display_label
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.80))
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(label)
+
+
+func _refresh_interface_buttons() -> void:
+	var show_buttons := _menu_button_enabled and not _is_open and not _document_open
+	if is_instance_valid(_menu_button):
+		_menu_button.visible = show_buttons
+	if is_instance_valid(_blueprint_button):
+		_blueprint_button.visible = show_buttons and _progress().is_blueprint_unlocked()
+	if is_instance_valid(_map_button):
+		_map_button.visible = show_buttons and _progress().is_map_unlocked()
+
+
+func _on_interface_documents_changed(_blueprint_unlocked: bool, _map_unlocked: bool) -> void:
+	_refresh_interface_buttons()
+
+
+func _progress() -> ProgressState:
+	return get_node("/root/Progress") as ProgressState
 
 
 func _build_bindings_ui() -> void:
@@ -907,6 +1160,10 @@ func _refresh_text() -> void:
 	_title_label.text = "НАСТРОЙКИ" if is_russian else "SETTINGS"
 	_menu_button.text = "☰  МЕНЮ" if is_russian else "☰  MENU"
 	_menu_button.tooltip_text = "Меню и пауза (Esc)" if is_russian else "Menu and pause (Esc)"
+	_blueprint_button.text = "ЧЕРТЁЖ" if is_russian else "BLUEPRINT"
+	_blueprint_button.tooltip_text = "Открыть Чертёж" if is_russian else "Open Blueprint"
+	_map_button.text = "КАРТА" if is_russian else "MAP"
+	_map_button.tooltip_text = "Открыть карту Астарима" if is_russian else "Open Astyrim's map"
 	_language_label.text = "Язык" if is_russian else "Language"
 	_screen_label.text = "Режим экрана" if is_russian else "Screen mode"
 	_sfx_label.text = "Громкость звуков" if is_russian else "SFX volume"

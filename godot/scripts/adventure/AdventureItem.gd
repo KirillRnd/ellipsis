@@ -164,8 +164,10 @@ func _draw() -> void:
 	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
 	if active_texture != null:
 		draw_texture_rect(active_texture, Rect2(Vector2.ZERO, size), false)
-		draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
-		_draw_label(size, outline)
+		if hovered:
+			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
+		return
+	if definition.kind == &"door" and not hovered:
 		return
 	match definition.kind:
 		&"door":
@@ -179,15 +181,15 @@ func _draw() -> void:
 		_:
 			draw_rect(Rect2(Vector2.ZERO, size), fill, true)
 			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
-	_draw_label(size, outline)
+	if definition.kind != &"door" or hovered:
+		_draw_label(size, outline)
 
 
 func _draw_door(size: Vector2, fill: Color, outline: Color) -> void:
 	if state == &"open":
-		draw_rect(Rect2(Vector2.ZERO, size), Color("1c2528"), true)
-		draw_rect(Rect2(Vector2.ZERO, size), Color("91a49b"), false, 6.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("dce8df", 0.72), false, 4.0)
 	else:
-		draw_rect(Rect2(Vector2.ZERO, size), fill, true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(fill, 0.18), true)
 		draw_rect(Rect2(Vector2.ZERO, size), outline, false, 6.0)
 		draw_circle(Vector2(size.x * 0.78, size.y * 0.55), 6.0, outline)
 

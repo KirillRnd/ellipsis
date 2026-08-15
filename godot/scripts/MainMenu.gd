@@ -1,6 +1,7 @@
 extends Control
 
 const GAME_SCENE := "res://main.tscn"
+const PROLOGUE_SCENE := "res://scenes/PrologueFourRooms.tscn"
 const DEVELOPER_ROOM_SCENE := "res://scenes/DeveloperRoom.tscn"
 const ADVENTURE_SHOWCASE_SCENE := "res://scenes/PrologueFourRooms.tscn"
 const BACKGROUND := preload("res://assets/ui/main_menu/Ellipsis.png")
@@ -9,10 +10,10 @@ const TEXT := {
 	"title": {"ru": "ЭЛЛИПС", "en": "ELLIPSE"},
 	"new_game": {"ru": "НОВАЯ ИГРА", "en": "NEW GAME"},
 	"developer_room": {"ru": "КОМНАТА РАЗРАБОТЧИКА", "en": "DEVELOPER ROOM"},
-	"adventure_slice": {"ru": "ПРОЛОГ 6.3 · 4 КОМНАТЫ", "en": "PROLOGUE 6.3 · 4 ROOMS"},
+	"adventure_slice": {"ru": "ПРОДОЛЖИТЬ ПРОЛОГ", "en": "CONTINUE PROLOGUE"},
 	"settings": {"ru": "НАСТРОЙКИ", "en": "SETTINGS"},
 	"quit": {"ru": "ВЫХОД", "en": "QUIT"},
-	"version": {"ru": "ИТЕРАЦИЯ 6.0", "en": "ITERATION 6.0"},
+	"version": {"ru": "ИТЕРАЦИЯ 6.3", "en": "ITERATION 6.3"},
 }
 
 var _settings
@@ -156,7 +157,10 @@ func _refresh_text(_language: String = "") -> void:
 
 
 func _start_new_game() -> void:
-	get_tree().change_scene_to_file(GAME_SCENE)
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress):
+		progress.reset_for_new_game()
+	get_tree().change_scene_to_file(PROLOGUE_SCENE)
 
 
 func _open_developer_room() -> void:
@@ -164,7 +168,11 @@ func _open_developer_room() -> void:
 
 
 func _open_adventure_slice() -> void:
-	get_tree().change_scene_to_file(ADVENTURE_SHOWCASE_SCENE)
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress) and progress.story_flag(&"prologue.completed"):
+		get_tree().change_scene_to_file(GAME_SCENE)
+	else:
+		get_tree().change_scene_to_file(ADVENTURE_SHOWCASE_SCENE)
 
 
 func _open_settings() -> void:
