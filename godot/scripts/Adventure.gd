@@ -54,6 +54,7 @@ func set_background(texture: Texture2D) -> void:
 
 
 func clear_scene() -> void:
+	_set_prying_mode(false)
 	for child in _layered_sprites.get_children():
 		_layered_sprites.remove_child(child)
 		child.queue_free()
@@ -80,7 +81,6 @@ func configure_playable_scene(
 	_world_state = world_state if world_state != null else AdventureWorldState.new()
 	_equipped_resonators = equipped_resonators.duplicate()
 	_selected_slot = 0
-	_prying_mode = false
 	_playable = true
 	visible = true
 	var background_texture: Texture2D = config.get("background")
@@ -120,6 +120,7 @@ func configure_playable_scene(
 
 func leave_playable_scene() -> void:
 	_resonance_field.clear_temporary_setup()
+	_set_prying_mode(false)
 	_playable = false
 	_input_suspended = false
 	_directional_aim_active = false
@@ -154,16 +155,24 @@ func select_resonator_slot(slot_index: int) -> void:
 	if _equipped_resonators.is_empty():
 		return
 	_selected_slot = clampi(slot_index, 0, _equipped_resonators.size() - 1)
-	_prying_mode = false
-	_refresh_selection_hud()
-	queue_redraw()
+	_set_prying_mode(false)
 
 
 func select_prying_tool() -> void:
-	_prying_mode = true
-	_directional_aim_active = false
-	_refresh_selection_hud()
-	queue_redraw()
+	_set_prying_mode(true)
+
+
+func deselect_prying_tool() -> void:
+	_set_prying_mode(false)
+
+
+func toggle_prying_tool() -> bool:
+	_set_prying_mode(not _prying_mode)
+	return _prying_mode
+
+
+func is_prying_tool_selected() -> bool:
+	return _prying_mode
 
 
 func cancel_directional_placement() -> void:
@@ -295,8 +304,10 @@ func _handle_playable_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("crossbar"):
-			select_prying_tool()
-			_set_status("Ковырялка выбрана. ЛКМ — применить к предмету.")
+			if toggle_prying_tool():
+				_set_status("Ковырялка выбрана. ЛКМ — применить к предмету. E — убрать.")
+			else:
+				_set_status("Ковырялка убрана. ЛКМ — осмотреть предмет, 1–3 — выбрать Резонатор.")
 			get_viewport().set_input_as_handled()
 			return
 	if not event is InputEventMouseButton:
@@ -441,6 +452,17 @@ func _set_playable_hud_visible(is_visible: bool) -> void:
 	var hud := get_node_or_null("PlayableHud")
 	if hud != null:
 		hud.visible = is_visible
+
+
+func _set_prying_mode(active: bool) -> void:
+	_prying_mode = active
+	if active:
+		_directional_aim_active = false
+	var phase_cursor := get_tree().get_first_node_in_group("phase_cursor")
+	if is_instance_valid(phase_cursor) and phase_cursor.has_method("set_prying_tool_active"):
+		phase_cursor.set_prying_tool_active(active)
+	_refresh_selection_hud()
+	queue_redraw()
 
 
 func _set_status(text: String) -> void:

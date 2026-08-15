@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PROLOGUE_SCENE := preload("res://scenes/PrologueFourRooms.tscn")
+const SECOND_FOCUS_BACKGROUND := preload("res://assets/interlude/backgrounds/steel_crossbar.png")
 
 var _failures: Array[String] = []
 
@@ -19,12 +20,15 @@ func _run() -> void:
 	_expect(prologue.current_room == PrologueFourRooms.ROOM_ASTARIM, "prologue starts in Astyrim Adventure room")
 	_expect(prologue.adventure.is_playable_dialogue_active(), "room 1 opens with Astyrim dialogue inside Adventure")
 	await _close_dialogue(prologue.adventure)
+	_expect(prologue.adventure._background.texture == SECOND_FOCUS_BACKGROUND, "room 1 uses the second_focus Adventure background")
+	_expect(not prologue.adventure._placeholder_background.visible, "room 1 does not expose the placeholder background")
 	_expect(prologue.adventure.item_by_id(&"astarim_map") != null, "room 1 exposes Astyrim map as a physical item")
 	_expect(prologue.adventure.item_by_id(&"training_rack") != null, "room 1 exposes training equipment as a physical item")
 	prologue.adventure.apply_item_interaction(&"blueprint_door")
 	await process_frame
 
 	_expect(prologue.current_room == PrologueFourRooms.ROOM_BLUEPRINT, "open room-1 door enters physical Blueprint room")
+	_expect(prologue.adventure._background.texture == SECOND_FOCUS_BACKGROUND, "room 2 uses the second_focus Adventure background")
 	_expect(prologue.adventure.item_by_id(&"blueprint_slot_a") != null, "Blueprint room has three stable physical vertices")
 	prologue.adventure.apply_item_interaction(&"yellow_training_set")
 	await process_frame
@@ -37,6 +41,7 @@ func _run() -> void:
 
 	_expect(prologue.current_room == PrologueFourRooms.ROOM_ARENA_YELLOW, "room 3 is a real top-down Yellow Arena")
 	_expect(prologue.arena.visible and prologue.player.controls_enabled, "Arena room enables the shared PlayerController")
+	_expect(prologue.arena._background == Arena.BACKGROUNDS["blue_guides"], "room 3 keeps the dedicated Arena background")
 	_expect(prologue._arena_ability_hud.position == Vector2(968.0, 552.0), "Arena uses AbilityHud in exactly the Dev Room location")
 	prologue._place_selected_yellow(Vector2(380.0, 250.0), 0.0)
 	prologue._place_selected_yellow(Vector2(560.0, 360.0), 0.0)
@@ -56,7 +61,19 @@ func _run() -> void:
 
 	_expect(prologue.current_room == PrologueFourRooms.ROOM_ADVENTURE_YELLOW, "room 4 returns Yellow to autonomous Adventure context")
 	await _close_dialogue(prologue.adventure)
+	_expect(prologue.adventure._background.texture == SECOND_FOCUS_BACKGROUND, "room 4 uses the second_focus Adventure background")
 	_expect(prologue.adventure._ability_hud.position == Vector2(968.0, 552.0), "Adventure reuses AbilityHud in exactly the Dev Room location")
+	var phase_cursor := prologue.get_node("PhaseCursor") as PhaseCursor
+	var crossbar_toggle := InputEventKey.new()
+	crossbar_toggle.keycode = KEY_E
+	crossbar_toggle.pressed = true
+	prologue.adventure._handle_playable_input(crossbar_toggle)
+	_expect(prologue.adventure.is_prying_tool_selected(), "E selects the Adventure Prying Tool")
+	_expect(phase_cursor.is_prying_tool_active(), "selected Prying Tool replaces the shared pointer sprite")
+	_expect(phase_cursor._visual.texture == PhaseCursor.PRYING_TOOL_TEXTURE, "Prying Tool pointer uses the top-down sprite from sprites_orig")
+	prologue.adventure._handle_playable_input(crossbar_toggle)
+	_expect(not prologue.adventure.is_prying_tool_selected(), "pressing E again deselects the Adventure Prying Tool")
+	_expect(not phase_cursor.is_prying_tool_active() and phase_cursor._visual.texture == PhaseCursor.CURSOR_TEXTURE, "second E restores the normal pointer sprite")
 	var adventure_field := prologue.adventure.resonance_field()
 	adventure_field.place(prologue.training_resonators[0], Vector2(500.0, 315.0), 0.0)
 	adventure_field.place(prologue.training_resonators[1], Vector2(520.0, 420.0), -0.2)

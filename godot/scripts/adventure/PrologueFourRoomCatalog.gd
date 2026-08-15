@@ -1,6 +1,8 @@
 class_name PrologueFourRoomCatalog
 extends RefCounted
 
+const SECOND_FOCUS_BACKGROUND := preload("res://assets/interlude/backgrounds/steel_crossbar.png")
+
 
 static func room(room_index: int) -> Dictionary:
 	match room_index:
@@ -39,6 +41,7 @@ static func _astarim_room() -> Dictionary:
 	])
 	return {
 		"id": &"prologue_01_astarim",
+		"background": SECOND_FOCUS_BACKGROUND,
 		"title": "МОРЕ ОБЛОМКОВ · ПРИВАЛ АСТАРИМА · 1/4",
 		"horizon_y": 388.0,
 		"intro_text": "ЛКМ — осмотреть предмет · поговорите с Астаримом · дверь ведёт к Чертежу",
@@ -86,6 +89,7 @@ static func _astarim_room() -> Dictionary:
 static func _blueprint_room() -> Dictionary:
 	return {
 		"id": &"prologue_02_blueprint",
+		"background": SECOND_FOCUS_BACKGROUND,
 		"title": "ЧЕРТЁЖ АСТАРИМА · 2/4",
 		"horizon_y": 510.0,
 		"intro_text": "Возьмите учебный набор Yellow: три физических экземпляра займут вершины Чертежа",
@@ -170,6 +174,7 @@ static func _yellow_adventure_room() -> Dictionary:
 	])
 	return {
 		"id": &"prologue_04_yellow_adventure",
+		"background": SECOND_FOCUS_BACKGROUND,
 		"title": "НАПРАВЛЯЮЩИЙ ЗАТВОР · 4/4",
 		"horizon_y": 390.0,
 		"intro_text": "1–3 — Yellow · зажмите ПКМ и направьте фронт на затвор · E — физический обход",

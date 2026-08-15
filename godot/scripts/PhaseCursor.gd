@@ -8,9 +8,13 @@ enum InputMode {
 }
 
 const CURSOR_TEXTURE := preload("res://assets/ui/cursor_phase_compass.png")
+const PRYING_TOOL_TEXTURE := preload("res://assets/items/steel_crossbar_topdown.png")
 const MOUSE_SIZE := 54.0
 const GAMEPAD_SIZE := 68.0
 const TOUCH_SIZE := 78.0
+const PRYING_MOUSE_LENGTH := 132.0
+const PRYING_GAMEPAD_LENGTH := 148.0
+const PRYING_TOUCH_LENGTH := 164.0
 const GAMEPAD_SPEED := 720.0
 const TOUCH_MOUSE_GRACE := 0.18
 const CURSOR_LAYER := 2000
@@ -20,6 +24,7 @@ var _pointer_position := Vector2.ZERO
 var _input_mode := InputMode.MOUSE
 var _touch_active := false
 var _touch_mouse_grace_left := 0.0
+var _prying_tool_active := false
 
 
 func _ready() -> void:
@@ -95,6 +100,17 @@ func get_input_mode() -> InputMode:
 	return _input_mode
 
 
+func set_prying_tool_active(active: bool) -> void:
+	if _prying_tool_active == active:
+		return
+	_prying_tool_active = active
+	_apply_mode(_input_mode)
+
+
+func is_prying_tool_active() -> bool:
+	return _prying_tool_active
+
+
 func _set_pointer_position(value: Vector2) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	_pointer_position = value.clamp(Vector2.ZERO, viewport_size)
@@ -104,12 +120,23 @@ func _set_pointer_position(value: Vector2) -> void:
 func _apply_mode(mode: InputMode) -> void:
 	_input_mode = mode
 	var display_size := MOUSE_SIZE
+	var prying_length := PRYING_MOUSE_LENGTH
 	match _input_mode:
 		InputMode.GAMEPAD:
 			display_size = GAMEPAD_SIZE
+			prying_length = PRYING_GAMEPAD_LENGTH
 		InputMode.TOUCH:
 			display_size = TOUCH_SIZE
-	_visual.size = Vector2.ONE * display_size
+			prying_length = PRYING_TOUCH_LENGTH
+	if _prying_tool_active:
+		var source_size := PRYING_TOOL_TEXTURE.get_size()
+		_visual.texture = PRYING_TOOL_TEXTURE
+		_visual.size = Vector2(prying_length, prying_length * source_size.y / source_size.x)
+		_visual.rotation = deg_to_rad(-28.0)
+	else:
+		_visual.texture = CURSOR_TEXTURE
+		_visual.size = Vector2.ONE * display_size
+		_visual.rotation = 0.0
 	_visual.pivot_offset = _visual.size * 0.5
 	_update_visual_position()
 

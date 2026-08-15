@@ -50,6 +50,13 @@ func _run() -> void:
 		if prologue.adventure.item_by_id(&"prologue_exit").state == &"open":
 			break
 	await _capture("04_yellow_adventure_autonomous.png")
+	var phase_cursor := prologue.get_node("PhaseCursor") as PhaseCursor
+	var cursor_motion := InputEventMouseMotion.new()
+	cursor_motion.position = Vector2(948.0, 410.0)
+	phase_cursor._input(cursor_motion)
+	prologue.adventure.select_prying_tool()
+	await _capture("05_prying_tool_cursor.png")
+	prologue.adventure.deselect_prying_tool()
 
 	prologue.queue_free()
 	await process_frame
