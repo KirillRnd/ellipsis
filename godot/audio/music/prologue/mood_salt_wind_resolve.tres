@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MusicCue" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/MusicCue.gd" id="1_cue"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/prologue/mood/Salt Wind Resolve.mp3" id="2_stream"]
+
+[resource]
+script = ExtResource("1_cue")
+cue_id = &"prologue.mood.salt_wind_resolve"
+stream = ExtResource("2_stream")
+volume_db = -5.036
+fade_seconds = 0.4

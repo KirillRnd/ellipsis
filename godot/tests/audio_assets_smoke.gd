@@ -1,12 +1,24 @@
 extends SceneTree
 
 const EXPECTED_SFX_EVENT_COUNT := 17
-const EXPECTED_MUSIC_CUE_COUNT := 5
+const EXPECTED_MUSIC_CUE_COUNT := 15
 const EXPECTED_MUSIC_FILES := [
 	"Crimson Steppe.mp3",
 	"Gears of the Gilded Age.mp3",
 	"The Clockwork Garden.mp3",
 	"The Idle Mechanism.mp3",
+]
+const EXPECTED_PROLOGUE_MUSIC_FILES := [
+	"res://assets/audio/music/prologue/mood/Evening Blue.mp3",
+	"res://assets/audio/music/prologue/mood/Salt and Still Water.mp3",
+	"res://assets/audio/music/prologue/mood/Salt and Stone.mp3",
+	"res://assets/audio/music/prologue/mood/Salt Wind Resolve.mp3",
+	"res://assets/audio/music/prologue/mood/The Celestial Archipelago.mp3",
+	"res://assets/audio/music/prologue/mood/The Last Tide.mp3",
+	"res://assets/audio/music/prologue/mood/The Salt Wind's Warning.mp3",
+	"res://assets/audio/music/prologue/mood/The Tide Knows Your Name.mp3",
+	"res://assets/audio/music/prologue/sea_of_debris/Bleached Coral.mp3",
+	"res://assets/audio/music/prologue/sea_of_debris/Salt-Whitened Memory.mp3",
 ]
 
 
@@ -50,6 +62,10 @@ func _init() -> void:
 	for cue in music_catalog.cues:
 		if not cue.stream is AudioStreamMP3:
 			_fail("music cue %s must use MP3 at runtime" % cue.cue_id)
+			return
+	for music_path in EXPECTED_PROLOGUE_MUSIC_FILES:
+		if not ResourceLoader.exists(music_path):
+			_fail("prologue runtime music is missing: %s" % music_path)
 			return
 
 	var music_directory := DirAccess.open("res://assets/audio/music")

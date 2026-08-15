@@ -46,6 +46,21 @@ Audio.set_bus_volume_linear(&"SFX", 0.8)
 music-каталог. Проверки находятся в `tests/audio_assets_smoke.gd` и
 `tests/audio_runtime_smoke.gd`.
 
+## Музыка полного пролога
+
+Production-копии WAV-мастеров пролога находятся в
+`music/2026-08-15/prologue/` и отслеживаются через Git LFS. Сырая входная
+папка `Музыка/` не является частью коммита и не изменяется pipeline-операциями.
+В `assets/audio/music/prologue/` лежат только runtime MP3-копии: 48 kHz,
+stereo, 192 kbps.
+
+- `mood/` — восемь глобальных Adventure/Narrative-тем из раздела 54 GDD 6.3;
+- `sea_of_debris/` — две региональные темы Моря обломков.
+
+Cue ID сохраняют production-функцию, но не закрепляют трек за конкретной
+комнатой: `prologue.mood.*` и `prologue.sea_of_debris.*`. Сценарная раскладка
+будет задаваться контроллером полного пролога, а не каталогом ассетов.
+
 ## Фонемы диалогов
 
 Десять событий `dialogue.voice.*` направлены в шину `Dialogue`, вложенную в

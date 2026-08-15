@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://woc2tio2wel6"
+path="res://.godot/imported/Salt and Still Water.mp3-78aeaf92c303d435f3f33c9cbf646660.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/prologue/mood/Salt and Still Water.mp3"
+dest_files=["res://.godot/imported/Salt and Still Water.mp3-78aeaf92c303d435f3f33c9cbf646660.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

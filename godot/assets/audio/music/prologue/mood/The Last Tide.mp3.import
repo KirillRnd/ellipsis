@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://da65tit8ghnjw"
+path="res://.godot/imported/The Last Tide.mp3-7f8a179ef978ba5cfb2f762bfc1247a4.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/prologue/mood/The Last Tide.mp3"
+dest_files=["res://.godot/imported/The Last Tide.mp3-7f8a179ef978ba5cfb2f762bfc1247a4.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

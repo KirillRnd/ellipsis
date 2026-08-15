@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b3vajktvn00le"
+path="res://.godot/imported/Salt Wind Resolve.mp3-5354947d91847337b347d98a5b744272.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/prologue/mood/Salt Wind Resolve.mp3"
+dest_files=["res://.godot/imported/Salt Wind Resolve.mp3-5354947d91847337b347d98a5b744272.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

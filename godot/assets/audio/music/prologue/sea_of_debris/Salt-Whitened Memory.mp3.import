@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cvdrwcnflhra2"
+path="res://.godot/imported/Salt-Whitened Memory.mp3-4701b044a4d188eaf8edf9ea7a1d1331.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/prologue/sea_of_debris/Salt-Whitened Memory.mp3"
+dest_files=["res://.godot/imported/Salt-Whitened Memory.mp3-4701b044a4d188eaf8edf9ea7a1d1331.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

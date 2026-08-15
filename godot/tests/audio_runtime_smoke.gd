@@ -38,6 +38,16 @@ const REQUIRED_MUSIC_CUES := {
 	&"rahn_dialogue": 7.4,
 	&"rahn_battle": 56.0,
 	&"demo_clear": 176.0,
+	&"prologue.mood.evening_blue": 0.0,
+	&"prologue.mood.salt_and_still_water": 0.0,
+	&"prologue.mood.salt_and_stone": 0.0,
+	&"prologue.mood.salt_wind_resolve": 0.0,
+	&"prologue.mood.celestial_archipelago": 0.0,
+	&"prologue.mood.last_tide": 0.0,
+	&"prologue.mood.salt_winds_warning": 0.0,
+	&"prologue.mood.tide_knows_your_name": 0.0,
+	&"prologue.sea_of_debris.bleached_coral": 0.0,
+	&"prologue.sea_of_debris.salt_whitened_memory": 0.0,
 }
 
 const MUSIC_VOLUME_DB := -5.036
