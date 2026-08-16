@@ -22,6 +22,7 @@ func configure_instance(instance: ResonatorInstance, new_sequence_id: int, new_f
 		_sprite.name = "ResonatorSprite"
 		_sprite.texture = texture
 		_sprite.scale = ResonatorVisualCatalog.world_scale(texture)
+		_sprite.position = ResonatorVisualCatalog.world_offset(texture)
 		_sprite.rotation = front_angle if String(ResonanceCatalog.color_spec(color_index)["geometry"]) == "line" else 0.0
 		add_child(_sprite)
 	queue_redraw()
@@ -34,7 +35,9 @@ func trigger() -> void:
 func _process(delta: float) -> void:
 	pulse = maxf(0.0, pulse - delta * 3.5)
 	if is_instance_valid(_sprite):
-		_sprite.scale = ResonatorVisualCatalog.world_scale(_sprite.texture) * (1.0 + pulse * 0.12)
+		var pulse_scale := 1.0 + pulse * 0.12
+		_sprite.scale = ResonatorVisualCatalog.world_scale(_sprite.texture) * pulse_scale
+		_sprite.position = ResonatorVisualCatalog.world_offset(_sprite.texture) * pulse_scale
 	queue_redraw()
 
 

@@ -59,6 +59,9 @@ func _run() -> void:
 	await capture("13_adventure_reordered_triangle.png")
 	p._show_room(13)
 	await process_frame
+	# Capture the actual Rahn-style boss loop after both FIFO placements and
+	# the first hand-animated Violet volley, not the empty spawn frame.
+	await create_timer(1.65).timeout
 	await capture("14_astarim_placeholder_arena.png")
 	p._show_room(14)
 	await process_frame

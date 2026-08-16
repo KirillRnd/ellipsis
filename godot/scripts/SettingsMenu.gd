@@ -170,6 +170,7 @@ var _document_title: Label
 var _document_sheet: TextureRect
 var _document_inventory: Control
 var _blueprint_overlay: Control
+var _blueprint_diagram: BlueprintResonanceDiagram
 var _blueprint_hint: Label
 var _blueprint_entries: Array = []
 var _blueprint_card_entries: Array[Dictionary] = []
@@ -177,7 +178,7 @@ var _blueprint_slot_controls: Array[Control] = []
 var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
 var _blueprint_drag_entry: Dictionary = {}
 var _blueprint_drag_from_vertex := -1
-var _blueprint_drag_visual: TextureRect
+var _blueprint_drag_visual: ResonatorPortrait
 var _blueprint_placement_required := false
 var _blueprint_required_instance_ids: Array[StringName] = []
 var _blueprint_required_vertex := -1
@@ -849,6 +850,11 @@ func _populate_blueprint_resonators() -> void:
 	_blueprint_card_entries.clear()
 	_blueprint_slot_controls.clear()
 
+	_blueprint_diagram = BlueprintResonanceDiagram.new()
+	_blueprint_diagram.name = "StaticWaveDiagram"
+	_blueprint_diagram.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_blueprint_overlay.add_child(_blueprint_diagram)
+
 	var backing := ColorRect.new()
 	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backing.color = Color(0.025, 0.020, 0.014, 0.72)
@@ -893,13 +899,12 @@ func _populate_blueprint_resonators() -> void:
 		_document_inventory.add_child(card)
 		_blueprint_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": entry})
 
-		var portrait := TextureRect.new()
+		var portrait := ResonatorPortrait.new()
 		portrait.name = "Sprite"
 		portrait.position = Vector2(9, 0)
 		portrait.size = Vector2(170, 126)
 		portrait.texture = ResonatorVisualCatalog.texture_for(color_index, variant)
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.keypoint_span = 108.0
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(portrait)
 
@@ -936,14 +941,22 @@ func _populate_blueprint_resonators() -> void:
 		var placed_entry := _blueprint_entry_for_id(instance_id)
 		if placed_entry.is_empty():
 			continue
-		var placed_portrait := TextureRect.new()
+		var placed_portrait := ResonatorPortrait.new()
 		placed_portrait.name = "Sprite"
 		placed_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		placed_portrait.texture = ResonatorVisualCatalog.texture_for(int(placed_entry.get("color_index", 0)), StringName(placed_entry.get("visual_variant_id", "standard")))
-		placed_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		placed_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		placed_portrait.keypoint_span = 72.0
 		placed_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_control.add_child(placed_portrait)
+
+	var diagram_entries: Array[Dictionary] = []
+	for instance_id in _blueprint_vertex_ids:
+		var entry := _blueprint_entry_for_id(instance_id)
+		var color := Color(0.34, 0.36, 0.40, 0.62)
+		if not entry.is_empty():
+			color = ResonanceCatalog.color_spec(int(entry.get("color_index", 0)))["color"]
+		diagram_entries.append({"color": color} if not entry.is_empty() else {})
+	_blueprint_diagram.set_layout(BLUEPRINT_VERTEX_POSITIONS, diagram_entries)
 
 	_blueprint_hint = _make_label(Vector2(22, 520), Vector2(386, 66), 16)
 	_blueprint_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -990,13 +1003,12 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 	_blueprint_drag_from_vertex = from_vertex
 	if from_vertex >= 0 and from_vertex < _blueprint_slot_controls.size():
 		_blueprint_slot_controls[from_vertex].visible = false
-	_blueprint_drag_visual = TextureRect.new()
+	_blueprint_drag_visual = ResonatorPortrait.new()
 	_blueprint_drag_visual.name = "DraggedResonator"
 	_blueprint_drag_visual.size = Vector2(112, 132)
 	_blueprint_drag_visual.position = pointer_position - _blueprint_drag_visual.size * 0.5
 	_blueprint_drag_visual.texture = ResonatorVisualCatalog.texture_for(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
-	_blueprint_drag_visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_blueprint_drag_visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_blueprint_drag_visual.keypoint_span = 108.0
 	_blueprint_drag_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_blueprint_drag_visual.z_index = 20
 	_document_root.add_child(_blueprint_drag_visual)

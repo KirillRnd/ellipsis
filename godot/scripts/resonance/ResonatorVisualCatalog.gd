@@ -8,7 +8,20 @@ const VIOLET_TYRIAN_TEXTURE := preload("res://assets/prologue/resonators/resonat
 const VIOLET_LISSAJOUS_TEXTURE := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 const VIOLET_THIRD_TEXTURE := preload("res://assets/actors/resonator_crystal_base.png")
 
-const WORLD_LONG_SIDE := 84.0
+const WORLD_KEYPOINT_SPAN := 84.0
+
+# Each profile is measured from the source artwork, before import scaling.
+# `anchor_px` is the crystal centre and `span_px` is the distance between the
+# upper and lower housing/support key points.  Rendering from those landmarks
+# keeps unlike silhouettes aligned without ever stretching a texture.
+const KEYPOINT_PROFILES := {
+	"res://assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png": {"anchor_px": Vector2(353.0, 420.0), "span_px": 890.0},
+	"res://assets/prologue/resonators/resonator_green_celtic_alpha_cropped.png": {"anchor_px": Vector2(371.0, 450.0), "span_px": 900.0},
+	"res://assets/prologue/resonators/resonator_cyan_babylon_alpha_cropped.png": {"anchor_px": Vector2(425.0, 480.0), "span_px": 910.0},
+	"res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png": {"anchor_px": Vector2(333.0, 440.0), "span_px": 840.0},
+	"res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png": {"anchor_px": Vector2(364.0, 525.0), "span_px": 1000.0},
+	"res://assets/actors/resonator_crystal_base.png": {"anchor_px": Vector2(350.0, 465.0), "span_px": 890.0},
+}
 
 
 static func texture_for(color_index: int, visual_variant_id: StringName = &"standard") -> Texture2D:
@@ -56,10 +69,36 @@ static func short_label(color_index: int, visual_variant_id: StringName = &"stan
 
 
 static func world_scale(texture: Texture2D) -> Vector2:
+	return Vector2.ONE * scale_for_keypoint_span(texture, WORLD_KEYPOINT_SPAN)
+
+
+static func world_offset(texture: Texture2D) -> Vector2:
 	if texture == null:
-		return Vector2.ONE
-	var texture_size := texture.get_size()
-	var long_side := maxf(texture_size.x, texture_size.y)
-	if long_side <= 0.0:
-		return Vector2.ONE
-	return Vector2.ONE * (WORLD_LONG_SIDE / long_side)
+		return Vector2.ZERO
+	var scale := scale_for_keypoint_span(texture, WORLD_KEYPOINT_SPAN)
+	return -(anchor_px(texture) - texture.get_size() * 0.5) * scale
+
+
+static func rect_for_keypoint_span(texture: Texture2D, anchor_target: Vector2, target_span: float) -> Rect2:
+	if texture == null:
+		return Rect2(anchor_target, Vector2.ZERO)
+	var scale := scale_for_keypoint_span(texture, target_span)
+	return Rect2(anchor_target - anchor_px(texture) * scale, texture.get_size() * scale)
+
+
+static func scale_for_keypoint_span(texture: Texture2D, target_span: float) -> float:
+	if texture == null:
+		return 1.0
+	var profile := _profile(texture)
+	var span := float(profile.get("span_px", maxf(texture.get_width(), texture.get_height())))
+	return target_span / maxf(span, 1.0)
+
+
+static func anchor_px(texture: Texture2D) -> Vector2:
+	if texture == null:
+		return Vector2.ZERO
+	return Vector2(_profile(texture).get("anchor_px", texture.get_size() * 0.5))
+
+
+static func _profile(texture: Texture2D) -> Dictionary:
+	return KEYPOINT_PROFILES.get(texture.resource_path, {})

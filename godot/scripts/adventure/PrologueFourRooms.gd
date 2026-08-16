@@ -401,8 +401,8 @@ func _spawn_purple_opposition(extra_count: int) -> void:
 		sprite.name = "PurpleOpponent%d" % (index + 2)
 		sprite.texture = PURPLE_LISSAJOUS if index % 2 == 0 else PURPLE_TYRIAN
 		sprite.position = positions[index % positions.size()]
-		var longest := maxf(sprite.texture.get_width(), sprite.texture.get_height())
-		sprite.scale = Vector2.ONE * (96.0 / longest)
+		sprite.scale = Vector2.ONE * ResonatorVisualCatalog.scale_for_keypoint_span(sprite.texture, 96.0)
+		sprite.offset = -(ResonatorVisualCatalog.anchor_px(sprite.texture) - sprite.texture.get_size() * 0.5)
 		arena.add_child(sprite)
 		_enemy_resonator_sprites.append(sprite)
 
@@ -608,28 +608,32 @@ func _build_arena_ui() -> void:
 	_arena_hud_layer.add_child(_target_label)
 	_boss_hp_bar = ProgressBar.new()
 	_boss_hp_label = Label.new()
-	_boss_hp_label.position = Vector2(790, 5)
-	_boss_hp_label.size = Vector2(150, 24)
-	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_hp_label.add_theme_font_size_override("font_size", 15)
-	_boss_hp_label.add_theme_color_override("font_color", Color("d7b3ff"))
-	_arena_hud_layer.add_child(_boss_hp_label)
-	_boss_hp_bar.position = Vector2(790, 31)
-	_boss_hp_bar.size = Vector2(150, 14)
+	_boss_hp_bar.position = Vector2(430, 52)
+	_boss_hp_bar.size = Vector2(420, 20)
 	_boss_hp_bar.show_percentage = false
+	_boss_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var boss_bar_background := StyleBoxFlat.new()
-	boss_bar_background.bg_color = Color(0.04, 0.025, 0.06, 0.94)
-	boss_bar_background.border_color = Color(0.55, 0.40, 0.72, 0.9)
-	boss_bar_background.set_border_width_all(1)
+	boss_bar_background.bg_color = Color(0.035, 0.018, 0.050, 0.94)
+	boss_bar_background.border_color = Color(0.62, 0.42, 0.78, 0.94)
+	boss_bar_background.set_border_width_all(2)
 	var boss_bar_fill := StyleBoxFlat.new()
 	boss_bar_fill.bg_color = Color(0.52, 0.22, 0.78, 0.96)
-	boss_bar_fill.corner_radius_top_left = 3
-	boss_bar_fill.corner_radius_top_right = 3
-	boss_bar_fill.corner_radius_bottom_left = 3
-	boss_bar_fill.corner_radius_bottom_right = 3
+	boss_bar_fill.border_color = Color(0.82, 0.58, 1.0, 0.96)
+	boss_bar_fill.set_border_width_all(1)
 	_boss_hp_bar.add_theme_stylebox_override("background", boss_bar_background)
 	_boss_hp_bar.add_theme_stylebox_override("fill", boss_bar_fill)
 	_arena_hud_layer.add_child(_boss_hp_bar)
+	_boss_hp_label.position = _boss_hp_bar.position
+	_boss_hp_label.size = _boss_hp_bar.size
+	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_boss_hp_label.add_theme_font_size_override("font_size", 14)
+	_boss_hp_label.add_theme_color_override("font_color", Color("f3e7ff"))
+	_boss_hp_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.01, 0.03, 0.95))
+	_boss_hp_label.add_theme_constant_override("shadow_offset_x", 1)
+	_boss_hp_label.add_theme_constant_override("shadow_offset_y", 1)
+	_boss_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_arena_hud_layer.add_child(_boss_hp_label)
 	var status_backdrop := ColorRect.new()
 	status_backdrop.position = Vector2(18, 666)
 	status_backdrop.size = Vector2(930, 46)

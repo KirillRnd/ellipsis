@@ -2,7 +2,7 @@ class_name ResonatorQueueStrip
 extends Control
 
 const TRIANGLE_POINTS: Array[Vector2] = [Vector2(90.0, 9.0), Vector2(158.0, 104.0), Vector2(22.0, 104.0)]
-const MINIATURE_SIZE := Vector2(52.0, 60.0)
+const MINIATURE_KEYPOINT_SPAN := 54.0
 
 var _cycle_entries: Array[Dictionary] = []
 var _queue_entries: Array[Dictionary] = []
@@ -58,8 +58,13 @@ func _draw_blueprint_edges() -> void:
 		var first_color := Color(first_entry.get("color", Color(0.34, 0.36, 0.40)))
 		var second_color := Color(second_entry.get("color", Color(0.34, 0.36, 0.40)))
 		var middle: Vector2 = first.lerp(second, 0.5)
-		draw_line(first, middle, Color(first_color, 0.82), 4.0, true)
-		draw_line(middle, second, Color(second_color, 0.82), 4.0, true)
+		_draw_static_wave(first, middle, first_color)
+		_draw_static_wave(middle, second, second_color)
+
+
+func _draw_static_wave(first: Vector2, second: Vector2, color: Color) -> void:
+	for layer in ResonanceVisualStyle.wave_layers(Color(color, 0.82), 0.75):
+		draw_line(first, second, layer["color"], layer["width"], true)
 
 
 func _draw_vertex(point: Vector2, entry: Dictionary, is_next: bool) -> void:
@@ -79,7 +84,7 @@ func _draw_vertex(point: Vector2, entry: Dictionary, is_next: bool) -> void:
 		return
 	var texture: Texture2D = entry.get("texture")
 	if texture != null:
-		draw_texture_rect(texture, Rect2(point - MINIATURE_SIZE * 0.5, MINIATURE_SIZE), false, Color.WHITE)
+		draw_texture_rect(texture, ResonatorVisualCatalog.rect_for_keypoint_span(texture, point, MINIATURE_KEYPOINT_SPAN), false, Color.WHITE)
 	else:
 		draw_string(ThemeDB.fallback_font, point + Vector2(-8.0, 6.0), String(entry.get("symbol", "?")), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 16, Color.WHITE)
 	if is_next:

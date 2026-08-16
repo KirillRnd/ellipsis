@@ -25,6 +25,11 @@ func _run() -> void:
 	p.adventure.apply_item_interaction(&"next")
 	await process_frame
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
+	check(is_instance_valid(settings._blueprint_diagram), "Blueprint renders static wave edges and vertex safe zones")
+	var ordinary_violet := ResonatorVisualCatalog.VIOLET_THIRD_TEXTURE
+	var violet_rect := ResonatorVisualCatalog.rect_for_keypoint_span(ordinary_violet, Vector2(100, 100), 72.0)
+	check(is_equal_approx(violet_rect.size.x / violet_rect.size.y, float(ordinary_violet.get_width()) / float(ordinary_violet.get_height())), "ordinary Violet and all catalog Resonators preserve aspect ratio under keypoint sizing")
+	check(violet_rect.position + ResonatorVisualCatalog.anchor_px(ordinary_violet) * ResonatorVisualCatalog.scale_for_keypoint_span(ordinary_violet, 72.0) == Vector2(100, 100), "Resonator keypoint sizing keeps the crystal anchor fixed")
 	settings.close_document()
 	check(settings._document_open, "required Blueprint cannot be skipped")
 	drag_card(settings, &"prologue-cyan-babylon", 0)
@@ -112,7 +117,16 @@ func _run() -> void:
 	p._show_room(13)
 	await process_frame
 	check(is_instance_valid(p._astarim_boss) and p._astarim_boss._body is AnimatedSprite2D, "Astarim exam uses animated placeholder")
-	check(p._astarim_boss._resonators.size() == 2, "Astarim exam uses Violet Resonators")
+	p._astarim_boss._physics_process(0.66)
+	p._astarim_boss._physics_process(0.59)
+	check(p._astarim_boss._resonators.size() == 2, "Astarim places two Violet Resonators on Rahn's cadence")
+	check(
+		p._astarim_boss._resonators[0].resonator_instance.visual_variant_id == &"tyrian"
+		and p._astarim_boss._resonators[1].resonator_instance.visual_variant_id == &"lissajous",
+		"Astarim's placement FIFO follows its Violet variant order"
+	)
+	p._astarim_boss._physics_process(0.36)
+	check(not p.resonance_field.runtime_snapshot().get("waves", []).is_empty(), "Astarim launches Violet waves from its placed FIFO Resonators")
 	p._astarim_boss.take_damage(999)
 	p._astarim_boss._physics_process(1.3)
 	await process_frame

@@ -36,6 +36,7 @@ const CYAN_ROSETTE_SOURCE_HARMONIC := 6.0
 const CYAN_ROSETTE_CURVE_SEGMENTS := 96
 const CYAN_ROSETTE_INSET := 0.92
 const CYAN_ROSETTE_MIN_RADIUS := 4.0
+const CYAN_ROSETTE_ANIMATION_PERIOD := 2.35 * 0.25
 const GY_TILE_REVEAL_TIME := 0.13
 const GY_TILE_REVEAL_STEPS := 8
 const GG_TILE_REVEAL_TIME := 0.13
@@ -898,7 +899,9 @@ static func _append_cyan_rosette_growth(model: ResonanceRenderModel, center: Vec
 
 
 static func _cyan_rosette_period_progress(age: float, growth_step: int) -> float:
-	var period := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
+	# Preserve the accepted main-branch G/G cadence independently of the
+	# gameplay metronome, whose interval was later expanded to 2.35 seconds.
+	var period := CYAN_ROSETTE_ANIMATION_PERIOD
 	return _smoothstep((age - float(growth_step) * period) / period)
 
 

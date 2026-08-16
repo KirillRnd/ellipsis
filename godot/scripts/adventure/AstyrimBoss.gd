@@ -6,91 +6,176 @@ signal defeat_started(boss)
 signal defeated(boss)
 
 ## Temporary visual stand-in: Astarim has no generated combat sheets yet.
-## Keep mechanics, name, voice, and Violet opposition Astarim-specific.
+## Mechanics deliberately mirror Rahn's fight; only identity and Violet FIFO differ.
 const ANCHOR_TEXTURE := preload("res://assets/actors/rahn/rahn_anchor.png")
 const MOVE_TEXTURE := preload("res://assets/actors/rahn/rahn_move_sheet.png")
 const ACTION_TEXTURE := preload("res://assets/actors/rahn/rahn_action_sheet.png")
 const DEFEAT_TEXTURE := preload("res://assets/actors/rahn/rahn_defeat_sheet.png")
-const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
-const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
-const ARENA_RECT := Rect2(Vector2(145, 115), Vector2(990, 430))
-const FRAME_SIZE := Vector2(288, 288)
+const ARENA_RECT := Rect2(Vector2(130.0, 110.0), Vector2(1020.0, 500.0))
+const FRAME_SIZE := Vector2(288.0, 288.0)
+const FIRST_PLACE_DELAY := 0.65
+const SECOND_PLACE_DELAY := 0.58
+const DEFEAT_TIME := 0.65
+const MOVE_START_DISTANCE := 18.0
+const MOVE_STOP_DISTANCE := 8.0
+const TURN_RESPONSE := 8.0
+const FIFO_VARIANTS: Array[StringName] = [&"tyrian", &"lissajous", &"standard"]
+
+@export var max_hit_points := 70
+@export var move_speed := 185.0
+@export var volley_interval := 2.35
+@export var reposition_interval := 6.8
+@export var resonator_forward_distance := 118.0
+@export var resonator_side_distance := 102.0
 
 var player
 var wave_manager
 var combat_running := false
-var max_hit_points := 54
-var hit_points := 54
-var move_speed := 150.0
-var volley_interval := 2.0
+var hit_points := 70
 
 var _visual_root: Node2D
 var _body: AnimatedSprite2D
-var _resonators: Array[Sprite2D] = []
-var _age := 0.0
-var _volley_left := 0.8
+var _resonators: Array[GameplayResonator] = []
+var _placement_count := 0
+var _place_timer := FIRST_PLACE_DELAY
+var _volley_timer := 0.0
+var _reposition_timer := 0.0
+var _combat_age := 0.0
+var _was_running := false
+var _moving := false
+var _action_playing := false
 var _hit_flash := 0.0
 var _defeated := false
-var _defeat_left := 0.0
-var _action_playing := false
+var _defeat_time_left := 0.0
+var _defeat_emitted := false
+@onready var _audio: AudioRuntime = get_node_or_null("/root/Audio") as AudioRuntime
 
 
 func _ready() -> void:
 	_visual_root = Node2D.new()
+	_visual_root.name = "VisualRoot"
 	_visual_root.scale = Vector2.ONE * 0.4
 	add_child(_visual_root)
 	_body = AnimatedSprite2D.new()
+	_body.name = "Body"
+	_visual_root.add_child(_body)
 	_build_sprite_frames()
 	_body.animation_finished.connect(_on_animation_finished)
-	_visual_root.add_child(_body)
-	_body.play(&"anchor")
-	for data in [[PURPLE_TYRIAN, Vector2(-92, 42)], [PURPLE_LISSAJOUS, Vector2(92, 42)]]:
-		var sprite := Sprite2D.new()
-		sprite.texture = data[0]
-		sprite.position = data[1]
-		var longest := maxf(sprite.texture.get_width(), sprite.texture.get_height())
-		sprite.scale = Vector2.ONE * (78.0 / longest)
-		add_child(sprite)
-		_resonators.append(sprite)
 	hit_points = max_hit_points
+	_body.play(&"anchor")
 	hit_points_changed.emit(hit_points, max_hit_points)
+
+
+func _exit_tree() -> void:
+	_clear_resonators()
 
 
 func _physics_process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
-	_body.modulate = Color(1.0, 0.45, 0.55) if _hit_flash > 0.0 else Color.WHITE
+	if is_instance_valid(_body):
+		_body.modulate = Color(1.0, 0.45, 0.55) if _hit_flash > 0.0 else Color.WHITE
 	if _defeated:
 		velocity = Vector2.ZERO
-		_defeat_left -= delta
-		if _defeat_left <= 0.0:
+		_moving = false
+		_defeat_time_left = maxf(0.0, _defeat_time_left - delta)
+		if _defeat_time_left <= 0.0 and not _defeat_emitted:
+			_defeat_emitted = true
 			defeated.emit(self)
-			set_physics_process(false)
 		return
 	if not combat_running:
 		velocity = Vector2.ZERO
+		_moving = false
+		_was_running = false
 		_update_animation()
 		return
-	_age += delta
-	var target := Vector2(640 + cos(_age * 0.63) * 285, 255 + sin(_age * 0.91) * 105)
-	var offset := target - global_position
-	velocity = offset.normalized() * move_speed if offset.length() > 8.0 else Vector2.ZERO
-	move_and_slide()
-	global_position = global_position.clamp(ARENA_RECT.position, ARENA_RECT.end)
-	if velocity.length_squared() > 1.0:
-		_visual_root.rotation = lerp_angle(_visual_root.rotation, velocity.angle() + PI * 0.5, clampf(delta * 6.0, 0.0, 1.0))
-	_volley_left -= delta
-	if _volley_left <= 0.0:
-		_fire_pair()
-		_volley_left += volley_interval
+	if not _was_running:
+		_was_running = true
+		_place_timer = FIRST_PLACE_DELAY
+		_volley_timer = volley_interval
+		_reposition_timer = reposition_interval
+	_combat_age += delta
+	_update_movement(delta)
+	_update_resonator_plan(delta)
 	_update_animation()
 
 
-func _fire_pair() -> void:
+func _update_movement(delta: float) -> void:
+	var target := Vector2(640.0 + cos(_combat_age * 0.72) * 270.0, 250.0 + sin(_combat_age * 0.51) * 105.0)
+	var offset := target - global_position
+	var distance := offset.length()
+	_moving = distance > (MOVE_STOP_DISTANCE if _moving else MOVE_START_DISTANCE)
+	velocity = offset.normalized() * move_speed if _moving else Vector2.ZERO
+	move_and_slide()
+	global_position = global_position.clamp(ARENA_RECT.position, ARENA_RECT.end)
+	if velocity.length_squared() > 1.0:
+		_visual_root.rotation = lerp_angle(_visual_root.rotation, velocity.angle() + PI * 0.5, clampf(delta * TURN_RESPONSE, 0.0, 1.0))
+
+
+func _update_resonator_plan(delta: float) -> void:
+	if _resonators.size() < 2:
+		_place_timer -= delta
+		if _place_timer <= 0.0:
+			var side := 1.0 if _resonators.is_empty() else -1.0
+			_place_resonator(_resonator_position(side))
+			_place_timer = SECOND_PLACE_DELAY
+			if _resonators.size() == 2:
+				_volley_timer = 0.35
+				_reposition_timer = reposition_interval
+		return
+	_volley_timer -= delta
+	_reposition_timer -= delta
+	if _volley_timer <= 0.0:
+		_fire_volley()
+		_volley_timer += volley_interval
+	if _reposition_timer <= 0.0:
+		var side := 1.0 if _placement_count % 2 == 0 else -1.0
+		_place_resonator(_resonator_position(side))
+		_reposition_timer += reposition_interval
+
+
+func _resonator_position(side: float) -> Vector2:
+	var direction := Vector2.DOWN
+	if is_instance_valid(player):
+		var to_player: Vector2 = player.global_position - global_position
+		if to_player.length_squared() > 1.0:
+			direction = to_player.normalized()
+	var tangent := Vector2(-direction.y, direction.x)
+	var target := global_position + direction * resonator_forward_distance + tangent * resonator_side_distance * side
+	return target.clamp(ARENA_RECT.position, ARENA_RECT.end)
+
+
+func _place_resonator(target: Vector2) -> void:
+	if _resonators.size() >= 2:
+		var oldest: GameplayResonator = _resonators.pop_front()
+		if is_instance_valid(oldest):
+			oldest.visible = false
+			oldest.queue_free()
+	var variant := FIFO_VARIANTS[_placement_count % FIFO_VARIANTS.size()]
+	var instance_id := StringName("astarim-violet-%d" % (_placement_count + 1))
+	var instance := ResonatorInstance.new(instance_id, 0, variant, ResonatorInstance.OwnershipState.PLACED)
+	var resonator := GameplayResonator.new()
+	resonator.name = "AstyrimResonator%d" % (_placement_count + 1)
+	resonator.global_position = target
+	resonator.configure_instance(instance, -1000 - _placement_count, 0.0)
+	get_parent().add_child(resonator)
+	_resonators.append(resonator)
+	if _audio != null:
+		_audio.play_2d(&"resonator.place.enemy", target)
+	_placement_count += 1
+	_play_action()
+
+
+func _fire_volley() -> void:
 	if not is_instance_valid(wave_manager):
 		return
-	for index in range(_resonators.size()):
-		var origin := _resonators[index].global_position
-		wave_manager.fire_external(0, origin, StringName("astarim-purple-%d" % index), 0.0, &"enemy")
+	for resonator in _resonators:
+		if not is_instance_valid(resonator):
+			continue
+		if wave_manager.has_method("fire_combat_wave"):
+			wave_manager.fire_combat_wave(resonator, &"enemy", "violet", resonator.global_position)
+		else:
+			wave_manager.fire_external(0, resonator.global_position, StringName("astarim-source-%d" % resonator.get_instance_id()), 0.0, &"enemy")
+		resonator.trigger()
 	_play_action()
 
 
@@ -107,24 +192,38 @@ func can_take_resonance_damage() -> bool:
 
 
 func get_hitbox_radius() -> float:
-	return 28.0
+	return 22.0
 
 
 func take_damage(amount: int) -> void:
 	if not can_take_damage():
 		return
 	hit_points = maxi(0, hit_points - amount)
-	_hit_flash = 0.16
+	_hit_flash = 0.15
 	hit_points_changed.emit(hit_points, max_hit_points)
 	if hit_points <= 0:
-		_defeated = true
-		combat_running = false
-		velocity = Vector2.ZERO
-		_defeat_left = 1.25
-		_action_playing = false
-		_body.modulate = Color.WHITE
-		_body.play(&"defeat")
-		defeat_started.emit(self)
+		_start_defeat()
+
+
+func _start_defeat() -> void:
+	_defeated = true
+	combat_running = false
+	velocity = Vector2.ZERO
+	_action_playing = false
+	_defeat_time_left = DEFEAT_TIME
+	_defeat_emitted = false
+	_clear_resonators()
+	_body.modulate = Color.WHITE
+	_body.play(&"defeat")
+	defeat_started.emit(self)
+
+
+func _clear_resonators() -> void:
+	for resonator in _resonators:
+		if is_instance_valid(resonator):
+			resonator.visible = false
+			resonator.queue_free()
+	_resonators.clear()
 
 
 func _play_action() -> void:
@@ -137,7 +236,7 @@ func _play_action() -> void:
 func _update_animation() -> void:
 	if _action_playing or _defeated:
 		return
-	var next := &"move" if velocity.length_squared() > 1.0 else &"anchor"
+	var next := &"move" if _moving else &"anchor"
 	if _body.animation != next:
 		_body.play(next)
 

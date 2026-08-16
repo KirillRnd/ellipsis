@@ -295,7 +295,8 @@ def verify_exact_restorations() -> None:
     require("cyan rosettes use the exact incircle of each real Delaunay triangle" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover cyan G/G incircle placement")
     require("incircles keep cyan rosettes disjoint across a shared Delaunay edge" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover non-overlapping cyan G/G placement")
     require("cyan rosettes retain only their second and fourth geometric layers" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover the selected cyan G/G layers")
-    require("cyan rosette fourth layer and new second layer complete after two cascade periods" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover two-period cyan G/G growth")
+    require("cyan G/G animation keeps the main-branch quarter-speed cascade cadence" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must lock the restored main-branch cyan G/G cadence")
+    require("cyan rosette fourth layer and new second layer complete after two main-branch animation periods" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must cover two-period cyan G/G growth")
     require("cyan rosette second-layer parameters exactly match the accepted Python source" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must lock cyan G/G source layer two")
     require("cyan rosette fourth-layer parameters exactly match the accepted Python source" in (GODOT / "tests" / "developer_room_smoke.gd").read_text(encoding="utf-8"), "Developer smoke test must lock cyan G/G source layer four")
 

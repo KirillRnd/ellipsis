@@ -644,11 +644,12 @@ func _run() -> void:
 	_expect(Vector2(rosette_incircle["center"]).is_equal_approx(Vector2(2.0, 2.0)) and is_equal_approx(float(rosette_incircle["radius"]), 2.0), "cyan rosettes use the exact incircle of each real Delaunay triangle")
 	var adjacent_rosette_incircle := DeveloperResonanceGeometry._triangle_incircle(Vector2(6.0, 0.0), Vector2(6.0, 8.0), Vector2(0.0, 8.0))
 	_expect(Vector2(rosette_incircle["center"]).distance_to(Vector2(adjacent_rosette_incircle["center"])) + 0.001 >= float(rosette_incircle["radius"]) + float(adjacent_rosette_incircle["radius"]), "incircles keep cyan rosettes disjoint across a shared Delaunay edge")
-	var cascade_period := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
+	var cascade_period := DeveloperResonanceGeometry.CYAN_ROSETTE_ANIMATION_PERIOD
+	_expect(is_equal_approx(cascade_period, 2.35 * 0.25), "cyan G/G animation keeps the main-branch quarter-speed cascade cadence")
 	_expect(DeveloperResonanceGeometry.CYAN_ROSETTE_LAYERS == [1, 3], "cyan rosettes retain only their second and fourth geometric layers")
-	_expect(is_equal_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period, 0), 1.0), "cyan rosette second layer completes during the first cascade period")
-	_expect(is_zero_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period, 1)), "cyan rosette expansion and new second layer start after the first cascade period")
-	_expect(is_equal_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period * 2.0, 1), 1.0), "cyan rosette fourth layer and new second layer complete after two cascade periods")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period, 0), 1.0), "cyan rosette second layer completes during the first main-branch animation period")
+	_expect(is_zero_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period, 1)), "cyan rosette expansion and new second layer start after the first main-branch animation period")
+	_expect(is_equal_approx(DeveloperResonanceGeometry._cyan_rosette_period_progress(cascade_period * 2.0, 1), 1.0), "cyan rosette fourth layer and new second layer complete after two main-branch animation periods")
 	var source_layer_two := DeveloperResonanceGeometry._cyan_rosette_front_params(0.86, 1)
 	_expect(source_layer_two.is_equal_approx(Vector4(1.2292, 0.14, 0.05, 0.952)), "cyan rosette second-layer parameters exactly match the accepted Python source")
 	var source_layer_four := DeveloperResonanceGeometry._cyan_rosette_front_params(0.52, 3)
