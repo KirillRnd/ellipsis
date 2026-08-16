@@ -18,6 +18,14 @@ const MOVE_STOP_DISTANCE := 8.0
 const TURN_RESPONSE := 8.0
 const FIFO_LIMIT := 3
 const FIFO_VARIANTS: Array[StringName] = [&"tyrian", &"lissajous", &"standard"]
+const ANIMATION_VISUAL_PROFILES := {
+	&"anchor": {"scale": 1.0, "offset": Vector2.ZERO},
+	&"move": {"scale": 1.0, "offset": Vector2.ZERO},
+	# The action source was drawn smaller and lower in its 256 px cells.  This
+	# profile aligns its hood keypoint with the move sheet without resampling art.
+	&"action": {"scale": 1.3, "offset": Vector2(-19.0, 44.0)},
+	&"defeat": {"scale": 1.0, "offset": Vector2.ZERO},
+}
 
 @export var max_hit_points := 70
 @export var move_speed := 185.0
@@ -56,11 +64,12 @@ func _ready() -> void:
 	add_child(_visual_root)
 	_body = AnimatedSprite2D.new()
 	_body.name = "Body"
+	_body.rotation = PI
 	_visual_root.add_child(_body)
 	_build_sprite_frames()
 	_body.animation_finished.connect(_on_animation_finished)
 	hit_points = max_hit_points
-	_body.play(&"anchor")
+	_play_body_animation(&"anchor")
 	hit_points_changed.emit(hit_points, max_hit_points)
 
 
@@ -213,7 +222,7 @@ func _start_defeat() -> void:
 	_defeat_emitted = false
 	_clear_resonators()
 	_body.modulate = Color.WHITE
-	_body.play(&"defeat")
+	_play_body_animation(&"defeat")
 	defeat_started.emit(self)
 
 
@@ -229,7 +238,7 @@ func _play_action() -> void:
 	if _defeated or _action_playing:
 		return
 	_action_playing = true
-	_body.play(&"action")
+	_play_body_animation(&"action")
 
 
 func _update_animation() -> void:
@@ -237,7 +246,14 @@ func _update_animation() -> void:
 		return
 	var next := &"move" if _moving else &"anchor"
 	if _body.animation != next:
-		_body.play(next)
+		_play_body_animation(next)
+
+
+func _play_body_animation(animation_name: StringName) -> void:
+	var profile: Dictionary = ANIMATION_VISUAL_PROFILES.get(animation_name, ANIMATION_VISUAL_PROFILES[&"anchor"])
+	_body.scale = Vector2.ONE * float(profile["scale"])
+	_body.position = Vector2(profile["offset"])
+	_body.play(animation_name)
 
 
 func _on_animation_finished() -> void:
