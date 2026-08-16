@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dk7mt88p01vc5"
-path="res://.godot/imported/ship.png-ab1c30854487c216c6e9efcddaa375ff.ctex"
+uid="uid://dko7bkonrtywj"
+path="res://.godot/imported/prologue_training_bg.png-519890811272e1f5e75350f6635fc660.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/prologue/backgrounds/ship.png"
-dest_files=["res://.godot/imported/ship.png-ab1c30854487c216c6e9efcddaa375ff.ctex"]
+source_file="res://assets/arena/prologue_training_bg.png"
+dest_files=["res://.godot/imported/prologue_training_bg.png-519890811272e1f5e75350f6635fc660.ctex"]
 
 [params]
 

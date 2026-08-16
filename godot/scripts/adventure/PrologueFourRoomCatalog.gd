@@ -2,8 +2,8 @@ class_name PrologueFourRoomCatalog
 extends RefCounted
 
 const WORKSHOP := preload("res://assets/prologue/backgrounds/astarim_workshop_16x9.png")
-const TRAINING_GROUND := preload("res://assets/prologue/backgrounds/training.png")
-const FINAL_SHIP := preload("res://assets/prologue/backgrounds/ship.png")
+const TRAINING_GROUND := preload("res://assets/prologue/backgrounds/astarim_training_ground_16x9.png")
+const FINAL_SHIP := preload("res://assets/prologue/backgrounds/astarim_final_ship_16x9.png")
 const ASTARIM := preload("res://assets/prologue/actors/astarim_3quarter_alpha_cropped.png")
 const OPEN_MAP := preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
 const TRAINING_TARGET := preload("res://assets/prologue/items/training_target_alpha_cropped.png")

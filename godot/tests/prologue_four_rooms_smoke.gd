@@ -39,6 +39,7 @@ func _run() -> void:
 	await process_frame
 	await close_dialogue(p.adventure)
 	check(p.current_room == 2 and colors(p._equipped_resonators()) == [2], "scene 3 is Cyan Adventure")
+	check(p.adventure._background.texture.resource_path.ends_with("astarim_training_ground_16x9.png"), "Adventure keeps its authored perspective training-ground background")
 	p.adventure.place_selected_resonator(Vector2(470, 360))
 	check(p.adventure.resonance_field().runtime_snapshot().get("waves", []).is_empty(), "Adventure placement does not start an automatic cascade")
 	p.adventure._advance_volley_input(true)
@@ -48,6 +49,7 @@ func _run() -> void:
 	await finish_praise(p)
 	await close_tutorial(p)
 	check(p.current_room == 3 and p.arena.visible, "first four scenes are Dialogue/Blueprint/Adventure/Arena")
+	check(p.arena._background.resource_path.ends_with("prologue_training_bg.png"), "training.png is used by the prologue Arena, not Adventure")
 	p._place_selected(Vector2(430, 320), 0.0)
 	fire_short(p)
 	p._arena_target.take_damage(999)
@@ -99,10 +101,12 @@ func _run() -> void:
 	p._show_room(10)
 	await process_frame
 	await close_dialogue(p.adventure)
+	check(p.adventure._background.texture.resource_path.ends_with("astarim_final_ship_16x9.png"), "final Adventure keeps its authored perspective ship background")
 	check(colors(p._equipped_resonators()) == [2, 4, 3], "reordered Blueprint immediately drives Adventure")
 	p.adventure.apply_resonance_to_item(&"ordered_target", &"yz")
 	await finish_praise(p)
 	check(p.current_room == 11 and is_instance_valid(p._astarim_boss) and p._astarim_boss._body is AnimatedSprite2D, "Y/Z praise advances directly to the animated Astarim fight")
+	check(p.arena._background.resource_path.ends_with("prologue_astarim_ship_bg.png"), "ship.png is used as Astarim's top-down Arena background")
 	check(p._astarim_boss._body.sprite_frames.get_frame_texture(&"move", 0).get_size() == Vector2(256, 256), "Astarim fight uses the new 256px animation sheets")
 	p._astarim_boss._physics_process(0.66)
 	p._astarim_boss._physics_process(0.59)

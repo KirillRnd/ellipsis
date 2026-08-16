@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyve4nni0yusl"
-path="res://.godot/imported/training.png-4af629e271a75883ad6d733de223a46a.ctex"
+uid="uid://bohfsdrl0gqb6"
+path="res://.godot/imported/prologue_astarim_ship_bg.png-3c37effb0fa461d7352497aa8ceb4842.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/prologue/backgrounds/training.png"
-dest_files=["res://.godot/imported/training.png-4af629e271a75883ad6d733de223a46a.ctex"]
+source_file="res://assets/arena/prologue_astarim_ship_bg.png"
+dest_files=["res://.godot/imported/prologue_astarim_ship_bg.png-3c37effb0fa461d7352497aa8ceb4842.ctex"]
 
 [params]
 

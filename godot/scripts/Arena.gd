@@ -7,6 +7,8 @@ const BACKGROUNDS := {
 	"blue_guides": preload("res://assets/arena/arena_blue_guides_bg.png"),
 	"red_fault": preload("res://assets/arena/arena_red_fault_bg.png"),
 	"gold_boss": preload("res://assets/arena/arena_gold_boss_bg.png"),
+	"prologue_training": preload("res://assets/arena/prologue_training_bg.png"),
+	"prologue_astarim_ship": preload("res://assets/arena/prologue_astarim_ship_bg.png"),
 }
 
 var _background: Texture2D = BACKGROUNDS["blue_guides"]

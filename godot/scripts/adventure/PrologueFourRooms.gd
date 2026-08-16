@@ -320,13 +320,13 @@ func _is_arena_room(room_index: int) -> bool:
 func _arena_config(room_index: int) -> Dictionary:
 	match room_index:
 		ROOM_ARENA_CYAN:
-			return {"target_hp": 8, "background": "blue_guides", "crossbar": false, "enemy_count": 1, "enemy_interval": 3.4}
+			return {"target_hp": 8, "background": "prologue_training", "crossbar": false, "enemy_count": 1, "enemy_interval": 3.4}
 		ROOM_ARENA_ZG:
-			return {"target_hp": 18, "background": "blue_guides", "crossbar": false, "enemy_count": 2, "enemy_interval": 2.6}
+			return {"target_hp": 18, "background": "prologue_training", "crossbar": false, "enemy_count": 2, "enemy_interval": 2.6}
 		ROOM_ARENA_TRIO:
-			return {"target_hp": 28, "background": "blue_guides", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.2}
+			return {"target_hp": 28, "background": "prologue_training", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.2}
 		ROOM_ASTARIM_BOSS:
-			return {"background": "red_fault", "crossbar": true}
+			return {"background": "prologue_astarim_ship", "crossbar": true}
 		_:
 			return {}
 
