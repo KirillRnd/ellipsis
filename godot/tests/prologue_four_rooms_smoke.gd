@@ -26,6 +26,8 @@ func _run() -> void:
 	await process_frame
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
 	check(is_instance_valid(settings._blueprint_diagram), "Blueprint renders static wave edges and vertex safe zones")
+	check(settings._blueprint_button.icon == SettingsMenu.BLUEPRINT_SCROLL_TEXTURE and settings._blueprint_button.text.is_empty(), "Blueprint interface button uses the rolled Blueprint asset")
+	check(settings._blueprint_diagram._required_vertex == 0, "Blueprint placement hint glows inside the required safe-zone circle")
 	var ordinary_violet := ResonatorVisualCatalog.VIOLET_THIRD_TEXTURE
 	var violet_rect := ResonatorVisualCatalog.rect_for_keypoint_span(ordinary_violet, Vector2(100, 100), 72.0)
 	check(is_equal_approx(violet_rect.size.x / violet_rect.size.y, float(ordinary_violet.get_width()) / float(ordinary_violet.get_height())), "ordinary Violet and all catalog Resonators preserve aspect ratio under keypoint sizing")
@@ -38,9 +40,12 @@ func _run() -> void:
 	await close_dialogue(p.adventure)
 	check(p.current_room == 2 and colors(p._equipped_resonators()) == [2], "scene 3 is Cyan Adventure")
 	p.adventure.place_selected_resonator(Vector2(470, 360))
+	check(p.adventure.resonance_field().runtime_snapshot().get("waves", []).is_empty(), "Adventure placement does not start an automatic cascade")
+	p.adventure._advance_volley_input(true)
+	check(not p.adventure.resonance_field().runtime_snapshot().get("waves", []).is_empty(), "Adventure LMB control launches the normal Resonator volley")
+	p.adventure._advance_volley_input(false)
 	p.adventure._on_wave_contact(p.adventure.item_by_id(&"cyan_target"), {"color_index": 2})
-	p.adventure.apply_item_interaction(&"next")
-	await process_frame
+	await finish_praise(p)
 	await close_tutorial(p)
 	check(p.current_room == 3 and p.arena.visible, "first four scenes are Dialogue/Blueprint/Adventure/Arena")
 	p._place_selected(Vector2(430, 320), 0.0)
@@ -55,75 +60,59 @@ func _run() -> void:
 	settings.close_document()
 	await process_frame
 	await close_dialogue(p.adventure)
-	check(p.current_room == 5 and colors(p._equipped_resonators()) == [2, 3], "Green is second and Blueprint sets G/Z order")
+	check(p.current_room == 5 and p.adventure.item_by_id(&"resonance_target") != null and colors(p._equipped_resonators()) == [2, 3], "Z/G lesson follows Green acquisition immediately")
 	p.adventure.place_selected_resonator(Vector2(410, 330))
 	p.adventure.place_selected_resonator(Vector2(560, 330))
-	p.adventure._on_wave_contact(p.adventure.item_by_id(&"green_target"), {"color_index": 3})
-	check(p.adventure.item_by_id(&"next").state == &"open", "Green Adventure passes")
-	p._show_room(6)
-	await process_frame
-	await close_tutorial(p)
-	place_cycle(p, 2)
-	fire_short(p)
-	fire_cascade(p)
-	p._arena_target.take_damage(999)
-	p._evaluate_arena_completion()
-	check(p._arena_exit_open, "Arena #2 passes")
-
-	p._show_room(7)
-	await process_frame
-	await close_dialogue(p.adventure)
 	p.adventure.apply_resonance_to_item(&"resonance_target", &"zg")
-	check(p.adventure.item_by_id(&"next").state == &"open", "Z/G is discovered")
-	p._show_room(8)
+	await finish_praise(p)
 	await process_frame
 	await close_tutorial(p)
+	check(p.current_room == 6 and p.arena.visible, "Astarim praise advances directly into the Z/G arena")
 	place_cycle(p, 2)
 	p._arena_resonances[&"zg"] = true
 	p._arena_target.take_damage(999)
 	p._evaluate_arena_completion()
-	check(p._arena_exit_open, "Arena #3 repeats Z/G")
+	check(p._arena_exit_open, "Arena #2 repeats Z/G")
 
-	p._show_room(9)
+	p._show_room(7)
 	await process_frame
 	drag_card(settings, &"prologue-yellow-helios", 2)
 	settings.close_document()
 	await process_frame
 	await close_dialogue(p.adventure)
-	check(p.current_room == 10 and colors(p._equipped_resonators()) == [2, 3, 4], "Yellow is third: G/Z/Y")
+	check(p.current_room == 8 and colors(p._equipped_resonators()) == [2, 3, 4], "Yellow is third: G/Z/Y")
 	for index in range(3):
 		p.adventure.place_selected_resonator(Vector2(370 + index * 170, 330), 0.0)
 	p.adventure._on_wave_contact(p.adventure.item_by_id(&"yellow_target"), {"color_index": 4})
-	check(p.adventure.item_by_id(&"next").state == &"open", "Yellow Adventure passes")
-	p._show_room(11)
-	await process_frame
+	await finish_praise(p)
 	await close_tutorial(p)
+	check(p.current_room == 9 and p.arena.visible, "Yellow praise advances directly into the full-trio arena")
 	place_cycle(p, 3)
 	fire_short(p)
 	fire_cascade(p)
 	p._arena_resonances[&"zg"] = true
 	p._arena_target.take_damage(999)
 	p._evaluate_arena_completion()
-	check(p._arena_exit_open, "Arena #4 passes")
+	check(p._arena_exit_open, "Arena #3 passes")
 
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-yellow-helios", &"prologue-green-celtic"]})
-	p._show_room(12)
+	p._show_room(10)
 	await process_frame
 	await close_dialogue(p.adventure)
 	check(colors(p._equipped_resonators()) == [2, 4, 3], "reordered Blueprint immediately drives Adventure")
 	p.adventure.apply_resonance_to_item(&"ordered_target", &"yz")
-	check(p.adventure.item_by_id(&"next").state == &"open", "Y immediately before Z authorizes Y/Z")
-
-	p._show_room(13)
-	await process_frame
-	check(is_instance_valid(p._astarim_boss) and p._astarim_boss._body is AnimatedSprite2D, "Astarim exam uses animated placeholder")
+	await finish_praise(p)
+	check(p.current_room == 11 and is_instance_valid(p._astarim_boss) and p._astarim_boss._body is AnimatedSprite2D, "Y/Z praise advances directly to the animated Astarim fight")
+	check(p._astarim_boss._body.sprite_frames.get_frame_texture(&"move", 0).get_size() == Vector2(256, 256), "Astarim fight uses the new 256px animation sheets")
 	p._astarim_boss._physics_process(0.66)
 	p._astarim_boss._physics_process(0.59)
-	check(p._astarim_boss._resonators.size() == 2, "Astarim places two Violet Resonators on Rahn's cadence")
+	p._astarim_boss._physics_process(0.59)
+	check(p._astarim_boss._resonators.size() == 3, "Astarim places all three Violet Resonators before firing")
 	check(
 		p._astarim_boss._resonators[0].resonator_instance.visual_variant_id == &"tyrian"
-		and p._astarim_boss._resonators[1].resonator_instance.visual_variant_id == &"lissajous",
-		"Astarim's placement FIFO follows its Violet variant order"
+		and p._astarim_boss._resonators[1].resonator_instance.visual_variant_id == &"lissajous"
+		and p._astarim_boss._resonators[2].resonator_instance.visual_variant_id == &"standard",
+		"Astarim's three-place FIFO follows its full Violet variant order"
 	)
 	p._astarim_boss._physics_process(0.36)
 	check(not p.resonance_field.runtime_snapshot().get("waves", []).is_empty(), "Astarim launches Violet waves from its placed FIFO Resonators")
@@ -131,7 +120,7 @@ func _run() -> void:
 	p._astarim_boss._physics_process(1.3)
 	await process_frame
 	await process_frame
-	check(p.current_room == 14 and progress.story_flag(&"prologue.astarim_dead"), "defeat enters inheritance")
+	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat enters inheritance")
 	await close_dialogue(p.adventure)
 	p.adventure.apply_item_interaction(&"astarim_legacy")
 	await process_frame
@@ -203,6 +192,13 @@ func close_dialogue(adventure: Adventure) -> void:
 func close_tutorial(p: PrologueFourRooms) -> void:
 	await process_frame
 	if p._tutorial_overlay != null and p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	await process_frame
+
+func finish_praise(p: PrologueFourRooms) -> void:
+	await process_frame
+	check(p.adventure.is_playable_dialogue_active(), "completed Adventure target starts Astarim's praise interlude")
+	await close_dialogue(p.adventure)
+	await process_frame
 	await process_frame
 
 func equipped_count(progress: ProgressState) -> int:

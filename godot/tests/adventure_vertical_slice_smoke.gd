@@ -68,26 +68,27 @@ func _run() -> void:
 	)
 	_expect(a.ownership_state == ResonatorInstance.OwnershipState.INVENTORY, "FIFO returns removed instance to inventory")
 	field._process(0.02)
-	_expect(not field.runtime_snapshot().get("waves", []).is_empty(), "Adventure launches placed Resonators autonomously")
+	_expect(field.runtime_snapshot().get("waves", []).is_empty(), "Adventure waits for ordinary player volley input")
+	field.fire_volley()
+	_expect(not field.runtime_snapshot().get("waves", []).is_empty(), "Adventure launches placed Resonators on manual volley input")
 
 	field.clear_temporary_setup()
 	var green := ResonatorInstance.new(&"green-cascade", 3, &"spiral")
 	field.place(green, Vector2(640.0, 430.0))
-	field._process(0.02)
-	field._process(ResonatorGameplayRules.METRONOME_PERIOD)
+	field.fire_volley(true)
 	var has_long_spiral := false
 	for wave in field.runtime_snapshot().get("waves", []):
 		if wave.get("spiral_mode", "") == "long":
 			has_long_spiral = true
 			break
-	_expect(has_long_spiral, "Adventure autonomous sequence promotes short spirals into cascade geometry")
-	field._process(ResonatorGameplayRules.METRONOME_PERIOD * 3.0)
+	_expect(has_long_spiral, "Adventure hold input promotes short spirals into cascade geometry")
+	field.remove_persistent_waves()
 	var keeps_active_long_spiral := false
 	for wave in field.runtime_snapshot().get("waves", []):
 		if wave.get("spiral_mode", "") == "long":
 			keeps_active_long_spiral = true
 			break
-	_expect(not keeps_active_long_spiral, "Adventure autonomous sequence releases persistent cascade geometry before resting")
+	_expect(not keeps_active_long_spiral, "Adventure release input removes persistent cascade geometry")
 	field.clear_temporary_setup()
 
 	var directional := ResonatorInstance.new(&"yellow-directional", 4, &"line")
@@ -106,6 +107,7 @@ func _run() -> void:
 	field.clear_temporary_setup()
 	field.place(a, Vector2(500.0, 305.0))
 	field.place(b, Vector2(800.0, 305.0))
+	field.fire_volley()
 	for _step in range(180):
 		field._process(1.0 / 60.0)
 		if adventure.item_by_id(&"exit_door").state == &"open":

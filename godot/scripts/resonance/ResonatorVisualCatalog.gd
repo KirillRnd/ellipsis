@@ -100,5 +100,9 @@ static func anchor_px(texture: Texture2D) -> Vector2:
 	return Vector2(_profile(texture).get("anchor_px", texture.get_size() * 0.5))
 
 
+static func has_keypoint_profile(texture: Texture2D) -> bool:
+	return texture != null and KEYPOINT_PROFILES.has(texture.resource_path)
+
+
 static func _profile(texture: Texture2D) -> Dictionary:
 	return KEYPOINT_PROFILES.get(texture.resource_path, {})

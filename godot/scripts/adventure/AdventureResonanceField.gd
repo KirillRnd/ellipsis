@@ -5,13 +5,8 @@ signal queue_changed(entries: Array[Dictionary])
 signal wave_contact(item: AdventureItem, wave: Dictionary)
 signal resonance_contact(item: AdventureItem, resonance_id: StringName)
 
-const AUTO_VOLLEY_INTERVAL := ResonatorGameplayRules.METRONOME_PERIOD
-const AUTO_CASCADE_STEPS := 3
-const AUTO_SEQUENCE_STEPS := 1 + AUTO_CASCADE_STEPS + 2
-
 var placement_rect := Rect2(Vector2(70.0, 130.0), Vector2(1140.0, 520.0))
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
-var auto_fire_enabled := true
 
 var _placement_queue := ResonatorPlacementQueue.new()
 var _sources: Array[GameplayResonator] = []
@@ -24,8 +19,6 @@ var _wave_marks: Dictionary = {}
 var _resonance_marks: Dictionary = {}
 var _modifier_commands: Array[Dictionary] = []
 var _next_source_id := 1
-var _auto_fire_left := 0.0
-var _auto_sequence_step := 0
 
 
 func _ready() -> void:
@@ -40,11 +33,6 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	if auto_fire_enabled and not _sources.is_empty():
-		_auto_fire_left -= delta
-		while _auto_fire_left <= 0.0:
-			_advance_automatic_sequence()
-			_auto_fire_left += AUTO_VOLLEY_INTERVAL
 	_runtime.advance(delta, placement_rect)
 	_consume_runtime_events()
 	_snapshot = _runtime.snapshot()
@@ -87,19 +75,21 @@ func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: 
 	_next_source_id += 1
 	add_child(source)
 	_sources.append(source)
-	_auto_fire_left = 0.0
-	_auto_sequence_step = 0
 	queue_changed.emit(queue_entries())
 	return true
 
 
-func fire_automatic_volley(initial_age: float = 0.0, cascade_mode: bool = false) -> bool:
+func fire_volley(long_spiral: bool = false, initial_age: float = 0.0) -> bool:
 	if _sources.is_empty():
 		return false
 	for source in _sources:
 		source.trigger()
-	_runtime.fire_volley(_source_specs(), cascade_mode, initial_age)
+	_runtime.fire_volley(_source_specs(), long_spiral, initial_age)
 	return true
+
+
+func remove_persistent_waves() -> void:
+	_runtime.remove_persistent_waves()
 
 
 func deploy_prying_tool(contact: Vector2) -> int:
@@ -120,8 +110,6 @@ func clear_temporary_setup() -> void:
 	_modifier_runtime.clear_transient_state()
 	_modifier_commands.clear()
 	_next_source_id = 1
-	_auto_fire_left = 0.0
-	_auto_sequence_step = 0
 	queue_changed.emit(queue_entries())
 	queue_redraw()
 
@@ -142,10 +130,6 @@ func runtime_snapshot() -> Dictionary:
 	return _snapshot.duplicate(true)
 
 
-func automatic_sequence_step() -> int:
-	return _auto_sequence_step
-
-
 func install_modifier(item_instance_id: StringName, definition_id: StringName, edge_index: int = -1) -> void:
 	_modifier_runtime.install(item_instance_id, definition_id, edge_index)
 
@@ -158,16 +142,6 @@ func drain_modifier_commands() -> Array[Dictionary]:
 
 func consume_adventure_event(event: Dictionary) -> void:
 	_modifier_commands.append_array(_modifier_runtime.consume(event))
-
-
-func _advance_automatic_sequence() -> void:
-	if _auto_sequence_step == 0:
-		fire_automatic_volley()
-	elif _auto_sequence_step <= AUTO_CASCADE_STEPS:
-		fire_automatic_volley(0.0, true)
-	elif _auto_sequence_step == AUTO_CASCADE_STEPS + 1:
-		_runtime.remove_persistent_waves()
-	_auto_sequence_step = (_auto_sequence_step + 1) % AUTO_SEQUENCE_STEPS
 
 
 func _source_specs() -> Array[Dictionary]:

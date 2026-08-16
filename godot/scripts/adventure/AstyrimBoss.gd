@@ -5,20 +5,18 @@ signal hit_points_changed(current: int, maximum: int)
 signal defeat_started(boss)
 signal defeated(boss)
 
-## Temporary visual stand-in: Astarim has no generated combat sheets yet.
-## Mechanics deliberately mirror Rahn's fight; only identity and Violet FIFO differ.
-const ANCHOR_TEXTURE := preload("res://assets/actors/rahn/rahn_anchor.png")
-const MOVE_TEXTURE := preload("res://assets/actors/rahn/rahn_move_sheet.png")
-const ACTION_TEXTURE := preload("res://assets/actors/rahn/rahn_action_sheet.png")
-const DEFEAT_TEXTURE := preload("res://assets/actors/rahn/rahn_defeat_sheet.png")
+const MOVE_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_move_sheet.png")
+const ACTION_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_resonator_action_sheet.png")
+const DEFEAT_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_defeat_sheet.png")
 const ARENA_RECT := Rect2(Vector2(130.0, 110.0), Vector2(1020.0, 500.0))
-const FRAME_SIZE := Vector2(288.0, 288.0)
+const FRAME_SIZE := Vector2(256.0, 256.0)
 const FIRST_PLACE_DELAY := 0.65
 const SECOND_PLACE_DELAY := 0.58
 const DEFEAT_TIME := 0.65
 const MOVE_START_DISTANCE := 18.0
 const MOVE_STOP_DISTANCE := 8.0
 const TURN_RESPONSE := 8.0
+const FIFO_LIMIT := 3
 const FIFO_VARIANTS: Array[StringName] = [&"tyrian", &"lissajous", &"standard"]
 
 @export var max_hit_points := 70
@@ -112,13 +110,14 @@ func _update_movement(delta: float) -> void:
 
 
 func _update_resonator_plan(delta: float) -> void:
-	if _resonators.size() < 2:
+	if _resonators.size() < FIFO_LIMIT:
 		_place_timer -= delta
 		if _place_timer <= 0.0:
-			var side := 1.0 if _resonators.is_empty() else -1.0
+			var initial_sides := [1.0, -1.0, 0.0]
+			var side: float = initial_sides[_resonators.size()]
 			_place_resonator(_resonator_position(side))
 			_place_timer = SECOND_PLACE_DELAY
-			if _resonators.size() == 2:
+			if _resonators.size() == FIFO_LIMIT:
 				_volley_timer = 0.35
 				_reposition_timer = reposition_interval
 		return
@@ -145,7 +144,7 @@ func _resonator_position(side: float) -> Vector2:
 
 
 func _place_resonator(target: Vector2) -> void:
-	if _resonators.size() >= 2:
+	if _resonators.size() >= FIFO_LIMIT:
 		var oldest: GameplayResonator = _resonators.pop_front()
 		if is_instance_valid(oldest):
 			oldest.visible = false
@@ -251,10 +250,10 @@ func _on_animation_finished() -> void:
 func _build_sprite_frames() -> void:
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
-	_add_animation(frames, &"anchor", ANCHOR_TEXTURE, 1, 1.0, true)
+	_add_animation(frames, &"anchor", MOVE_TEXTURE, 1, 1.0, true)
 	_add_animation(frames, &"move", MOVE_TEXTURE, 4, 6.5, true)
-	_add_animation(frames, &"action", ACTION_TEXTURE, 5, 8.0, false)
-	_add_animation(frames, &"defeat", DEFEAT_TEXTURE, 1, 1.0, false)
+	_add_animation(frames, &"action", ACTION_TEXTURE, 2, 5.0, false)
+	_add_animation(frames, &"defeat", DEFEAT_TEXTURE, 4, 7.0, false)
 	_body.sprite_frames = frames
 
 

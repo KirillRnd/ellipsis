@@ -31,45 +31,52 @@ func _run() -> void:
 	await process_frame
 	await close_dialogue(p.adventure)
 	p.adventure.place_selected_resonator(Vector2(470, 360))
-	await capture("03_adventure_cyan_triangle.png")
+	p.adventure._advance_volley_input(true)
+	await capture("03_adventure_cyan_manual_wave.png")
+	p.adventure._advance_volley_input(false)
+	p._show_room(3)
+	await process_frame
+	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	await capture("04_arena_cyan_normalized_violet.png")
 
 	p.green_acquired = true
 	progress.set_snapshot(&"blueprint.resonators", p._resonator_snapshot(p._available_blueprint_resonators()))
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-green-celtic", &""]})
-	p._show_room(6)
+	p._show_room(5)
 	await process_frame
-	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
-	p._place_selected(Vector2(430, 330), 0.0)
-	p._place_selected(Vector2(610, 370), 0.0)
-	await capture("07_arena_cyan_green_triangle.png")
+	await close_dialogue(p.adventure)
+	p.adventure.place_selected_resonator(Vector2(430, 330), 0.0)
+	p.adventure.place_selected_resonator(Vector2(610, 370), 0.0)
+	p.adventure._advance_volley_input(true)
+	await capture("06_adventure_zg_manual_wave.png")
+	p.adventure._advance_volley_input(false)
 
 	p.yellow_acquired = true
 	progress.set_snapshot(&"blueprint.resonators", p._resonator_snapshot(p._available_blueprint_resonators()))
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-green-celtic", &"prologue-yellow-helios"]})
-	p._show_room(11)
+	p._show_room(9)
 	await process_frame
 	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
 	for index in range(3): p._place_selected(Vector2(390 + index * 180, 280 + index * 65), 0.0)
-	await capture("12_arena_full_trio_fifo.png")
+	await capture("10_arena_full_trio_fifo.png")
 
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-yellow-helios", &"prologue-green-celtic"]})
+	p._show_room(10)
+	await process_frame
+	await close_dialogue(p.adventure)
+	await capture("11_adventure_reordered_triangle.png")
+	p._show_room(11)
+	await process_frame
+	# Capture all three FIFO placements and the first hand-animated volley.
+	await create_timer(2.25).timeout
+	await capture("12_astarim_three_fifo_arena.png")
 	p._show_room(12)
 	await process_frame
 	await close_dialogue(p.adventure)
-	await capture("13_adventure_reordered_triangle.png")
-	p._show_room(13)
-	await process_frame
-	# Capture the actual Rahn-style boss loop after both FIFO placements and
-	# the first hand-animated Violet volley, not the empty spawn frame.
-	await create_timer(1.65).timeout
-	await capture("14_astarim_placeholder_arena.png")
-	p._show_room(14)
-	await process_frame
-	await close_dialogue(p.adventure)
-	await capture("15_inheritance.png")
+	await capture("13_inheritance.png")
 	p.adventure.apply_item_interaction(&"astarim_legacy")
 	await process_frame
-	await capture("15b_violet_blueprint.png")
+	await capture("13b_violet_blueprint.png")
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()

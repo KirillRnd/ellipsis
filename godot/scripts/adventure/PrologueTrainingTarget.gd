@@ -58,7 +58,6 @@ func take_damage(amount: int) -> void:
 
 
 func _draw() -> void:
-	var visual_rect := ResonatorVisualCatalog.rect_for_keypoint_span(_texture, Vector2.ZERO, 112.0)
+	var visual_rect := ResonatorVisualCatalog.rect_for_keypoint_span(_texture, Vector2.ZERO, 84.0)
 	draw_texture_rect(_texture, visual_rect, false)
-	draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 48, Color(0.68, 0.36, 0.94, 0.9), 2.0, true)
 	draw_string(ThemeDB.fallback_font, Vector2(-50, 75), "%d/%d" % [hit_points, max_hit_points], HORIZONTAL_ALIGNMENT_CENTER, 100, 17, Color.WHITE)

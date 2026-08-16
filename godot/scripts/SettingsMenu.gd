@@ -99,6 +99,7 @@ const SUPPORTED_LANGUAGES := ["ru", "en"]
 const INPUT_LAYOUT_VERSION := 2
 const BLUEPRINT_VERTEX_POSITIONS := [Vector2(393, 141), Vector2(207, 461), Vector2(579, 461)]
 const BLUEPRINT_SNAP_RADIUS := 94.0
+const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -617,6 +618,12 @@ func _build_ui() -> void:
 	root.add_child(_menu_button)
 
 	_blueprint_button = _make_interface_button("BlueprintButton", -326.0, -158.0)
+	_blueprint_button.offset_top = 8.0
+	_blueprint_button.offset_bottom = 80.0
+	_blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
+	_blueprint_button.expand_icon = true
+	_blueprint_button.add_theme_constant_override("icon_max_width", 126)
+	_blueprint_button.flat = true
 	_blueprint_button.pressed.connect(open_blueprint)
 	root.add_child(_blueprint_button)
 	_map_button = _make_interface_button("MapButton", -458.0, -334.0)
@@ -925,17 +932,6 @@ func _populate_blueprint_resonators() -> void:
 		slot_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_blueprint_overlay.add_child(slot_control)
 		_blueprint_slot_controls.append(slot_control)
-		if _blueprint_placement_required and vertex_index == _blueprint_required_vertex:
-			var required_ring := Panel.new()
-			required_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			required_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var required_style := StyleBoxFlat.new()
-			required_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-			required_style.border_color = Color(0.96, 0.76, 0.30, 0.96)
-			required_style.set_border_width_all(3)
-			required_style.set_corner_radius_all(38)
-			required_ring.add_theme_stylebox_override("panel", required_style)
-			slot_control.add_child(required_ring)
 		if instance_id.is_empty():
 			continue
 		var placed_entry := _blueprint_entry_for_id(instance_id)
@@ -956,7 +952,11 @@ func _populate_blueprint_resonators() -> void:
 		if not entry.is_empty():
 			color = ResonanceCatalog.color_spec(int(entry.get("color_index", 0)))["color"]
 		diagram_entries.append({"color": color} if not entry.is_empty() else {})
-	_blueprint_diagram.set_layout(BLUEPRINT_VERTEX_POSITIONS, diagram_entries)
+	_blueprint_diagram.set_layout(
+		BLUEPRINT_VERTEX_POSITIONS,
+		diagram_entries,
+		_blueprint_required_vertex if _blueprint_placement_required else -1,
+	)
 
 	_blueprint_hint = _make_label(Vector2(22, 520), Vector2(386, 66), 16)
 	_blueprint_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1413,7 +1413,7 @@ func _refresh_text() -> void:
 	_title_label.text = "НАСТРОЙКИ" if is_russian else "SETTINGS"
 	_menu_button.text = "☰  МЕНЮ" if is_russian else "☰  MENU"
 	_menu_button.tooltip_text = "Меню и пауза (Esc)" if is_russian else "Menu and pause (Esc)"
-	_blueprint_button.text = "ЧЕРТЁЖ" if is_russian else "BLUEPRINT"
+	_blueprint_button.text = ""
 	_blueprint_button.tooltip_text = "Открыть Чертёж" if is_russian else "Open Blueprint"
 	_map_button.text = "КАРТА" if is_russian else "MAP"
 	_map_button.tooltip_text = "Открыть карту Астарима" if is_russian else "Open Astyrim's map"

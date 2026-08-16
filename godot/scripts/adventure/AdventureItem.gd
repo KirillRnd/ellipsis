@@ -163,7 +163,10 @@ func _draw() -> void:
 		outline = Color("fff0a6")
 	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
 	if active_texture != null:
-		draw_texture_rect(active_texture, Rect2(Vector2.ZERO, size), false)
+		var texture_rect := _contained_texture_rect(active_texture, size)
+		if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
+			texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
+		draw_texture_rect(active_texture, texture_rect, false)
 		if hovered:
 			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
 		return
@@ -183,6 +186,15 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
 	if definition.kind != &"door" or hovered:
 		_draw_label(size, outline)
+
+
+func _contained_texture_rect(texture: Texture2D, bounds_size: Vector2) -> Rect2:
+	var texture_size := texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return Rect2(Vector2.ZERO, bounds_size)
+	var scale_factor := minf(bounds_size.x / texture_size.x, bounds_size.y / texture_size.y)
+	var draw_size := texture_size * scale_factor
+	return Rect2((bounds_size - draw_size) * 0.5, draw_size)
 
 
 func _draw_door(size: Vector2, fill: Color, outline: Color) -> void:

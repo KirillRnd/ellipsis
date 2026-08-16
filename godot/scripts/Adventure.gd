@@ -34,6 +34,9 @@ var _input_suspended := false
 var _overlay_mode: StringName = &""
 var _status_label: Label
 var _ability_hud: AbilityHud
+var _volley_was_down := false
+var _volley_cooldown := 0.0
+var _volley_input_consumed := false
 
 
 func _ready() -> void:
@@ -45,6 +48,13 @@ func _ready() -> void:
 	_resonance_field.queue_changed.connect(_on_queue_changed)
 	_build_playable_hud()
 	_set_playable_hud_visible(false)
+
+
+func _process(delta: float) -> void:
+	if not _playable or _input_suspended:
+		return
+	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
+	_advance_volley_input(Input.is_action_pressed("resonator_volley") and not _volley_input_consumed)
 
 
 func set_background(texture: Texture2D) -> void:
@@ -81,6 +91,9 @@ func configure_playable_scene(
 	_world_state = world_state if world_state != null else AdventureWorldState.new()
 	_equipped_resonators = equipped_resonators.duplicate()
 	_selected_slot = 0
+	_volley_was_down = false
+	_volley_cooldown = 0.0
+	_volley_input_consumed = false
 	_playable = true
 	visible = true
 	var background_texture: Texture2D = config.get("background")
@@ -124,6 +137,8 @@ func leave_playable_scene() -> void:
 	_playable = false
 	_input_suspended = false
 	_directional_aim_active = false
+	_volley_was_down = false
+	_volley_input_consumed = false
 	_set_playable_hud_visible(false)
 	queue_redraw()
 
@@ -317,13 +332,35 @@ func _handle_playable_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton:
 		return
 	_pointer_position = event.position
-	if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		var item := _top_item_at(_pointer_position)
-		if item != null:
-			apply_item_interaction(item.definition.item_id, &"pry" if _prying_mode else &"inspect")
-			get_viewport().set_input_as_handled()
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			var item := _top_item_at(_pointer_position)
+			if item != null:
+				_volley_input_consumed = true
+				apply_item_interaction(item.definition.item_id, &"pry" if _prying_mode else &"inspect")
+				get_viewport().set_input_as_handled()
+			else:
+				_advance_volley_input(true)
+		else:
+			if not _volley_input_consumed:
+				_advance_volley_input(false)
+			_volley_input_consumed = false
 	elif event.button_index == MOUSE_BUTTON_RIGHT:
 		_handle_place_button(event)
+
+
+func _advance_volley_input(volley_down: bool) -> void:
+	if not volley_down:
+		if _volley_was_down:
+			_resonance_field.remove_persistent_waves()
+		_volley_was_down = false
+		return
+	if not _volley_was_down:
+		if _resonance_field.fire_volley(false):
+			_volley_cooldown = ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
+	elif _volley_cooldown <= 0.0 and _resonance_field.fire_volley(true):
+		_volley_cooldown += ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
+	_volley_was_down = true
 
 
 func _handle_place_button(event: InputEventMouseButton) -> void:
