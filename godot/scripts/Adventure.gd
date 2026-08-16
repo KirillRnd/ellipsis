@@ -185,8 +185,12 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 		return false
 	var placed := _resonance_field.place(_equipped_resonators[_selected_slot], position, front_angle)
 	if placed:
-		_set_status("Резонатор установлен. Волны запускаются автоматически.")
+		_selected_slot = (_selected_slot + 1) % _equipped_resonators.size()
+		var next_instance := _equipped_resonators[_selected_slot]
+		var next_label: String = String(ResonanceCatalog.color_spec(next_instance.color_index)["ru"])
+		_set_status("Резонатор установлен. Следующий по Чертежу: %s." % next_label)
 		_refresh_selection_hud()
+		queue_redraw()
 	return placed
 
 
@@ -258,6 +262,10 @@ func set_language(language: String) -> void:
 		_ability_hud.set_language(language)
 
 
+func set_input_suspended(suspended: bool) -> void:
+	_input_suspended = suspended
+
+
 func presentation_overlay() -> InterludeOverlay:
 	return _interlude_overlay
 
@@ -299,15 +307,11 @@ func _handle_playable_input(event: InputEvent) -> void:
 			_set_status("Установка отменена. FIFO не изменён.")
 			get_viewport().set_input_as_handled()
 			return
-		if event.keycode >= KEY_1 and event.keycode <= KEY_3:
-			select_resonator_slot(event.keycode - KEY_1)
-			get_viewport().set_input_as_handled()
-			return
 		if event.is_action_pressed("crossbar"):
 			if toggle_prying_tool():
 				_set_status("Ковырялка выбрана. ЛКМ — применить к предмету. E — убрать.")
 			else:
-				_set_status("Ковырялка убрана. ЛКМ — осмотреть предмет, 1–3 — выбрать Резонатор.")
+				_set_status("Ковырялка убрана. ПКМ ставит следующий прибор по Чертежу.")
 			get_viewport().set_input_as_handled()
 			return
 	if not event is InputEventMouseButton:
@@ -371,7 +375,21 @@ func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
 
 
 func _on_resonance_contact(item: AdventureItem, resonance_id: StringName) -> void:
+	if resonance_id == &"yz" and _scene_id == &"prologue_13_blueprint_cause" and not _yellow_precedes_green():
+		_set_status("Ж/З возник, но порядок Чертежа неверен: Жёлтый должен идти непосредственно перед Зелёным.")
+		return
 	_apply_item_result(item, item.apply_resonance(resonance_id))
+
+
+func _yellow_precedes_green() -> bool:
+	if _equipped_resonators.size() < 2:
+		return false
+	for index in range(_equipped_resonators.size()):
+		var current: ResonatorInstance = _equipped_resonators[index]
+		var following: ResonatorInstance = _equipped_resonators[(index + 1) % _equipped_resonators.size()]
+		if current.color_index == 4 and following.color_index == 3:
+			return true
+	return false
 
 
 func _apply_item_result(item: AdventureItem, result: Dictionary) -> void:
@@ -486,9 +504,19 @@ func _refresh_selection_hud() -> void:
 			"resonator_instance_id": instance.resonator_instance_id,
 			"color": spec["color"],
 			"symbol": spec["symbol"],
+			"texture": ResonatorVisualCatalog.texture_for(instance.color_index, instance.visual_variant_id),
 		})
 	var limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
-	var replacement_id := int(queue_entries[0]["source_id"]) if queue_entries.size() >= limit else -1
+	var replacement_id := int(queue_entries[0]["source_id"]) if not queue_entries.is_empty() else -1
+	var cycle_entries: Array[Dictionary] = []
+	for instance in _equipped_resonators:
+		var spec := ResonanceCatalog.color_spec(instance.color_index)
+		cycle_entries.append({
+			"resonator_instance_id": instance.resonator_instance_id,
+			"color": spec["color"],
+			"symbol": spec["symbol"],
+			"texture": ResonatorVisualCatalog.texture_for(instance.color_index, instance.visual_variant_id),
+		})
 	var language := "ru"
 	var settings := get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
@@ -504,7 +532,7 @@ func _refresh_selection_hud() -> void:
 		queue_entries.size(),
 		limit,
 	)
-	_ability_hud.set_resonator_queue(queue_entries, limit, replacement_id)
+	_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
 
 
 func _draw() -> void:

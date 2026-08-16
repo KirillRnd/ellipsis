@@ -6,18 +6,18 @@ signal prologue_block_completed
 signal prologue_completed
 
 const ROOM_ASTARIM := 0
-const ROOM_BLUEPRINT := 1
-const ROOM_ARENA_YELLOW := 2
-const ROOM_ADVENTURE_YELLOW := 3
-const ROOM_GREEN := 4
-const ROOM_ARENA_YELLOW_GREEN := 5
-const ROOM_ADVENTURE_YZ := 6
-const ROOM_ARENA_YZ := 7
-const ROOM_CYAN := 8
-const ROOM_ARENA_TRIO := 9
-const ROOM_ADVENTURE_ZG := 10
-const ROOM_ARENA_EXAM := 11
-const ROOM_PREFINAL := 12
+const ROOM_BLUEPRINT_CYAN := 1
+const ROOM_ADVENTURE_CYAN := 2
+const ROOM_ARENA_CYAN := 3
+const ROOM_BLUEPRINT_GREEN := 4
+const ROOM_ADVENTURE_GREEN := 5
+const ROOM_ARENA_CYAN_GREEN := 6
+const ROOM_ADVENTURE_ZG := 7
+const ROOM_ARENA_ZG := 8
+const ROOM_BLUEPRINT_YELLOW := 9
+const ROOM_ADVENTURE_YELLOW := 10
+const ROOM_ARENA_TRIO := 11
+const ROOM_ADVENTURE_YZ := 12
 const ROOM_ASTARIM_BOSS := 13
 const ROOM_EPILOGUE := 14
 const ROOM_COUNT := 15
@@ -27,6 +27,8 @@ const ARENA_EXIT_TRIGGER := Rect2(1090.0, 250.0, 105.0, 220.0)
 const CASCADE_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const TUTORIAL_OVERLAY_SCENE := preload("res://scenes/TutorialOverlay.tscn")
 const ASTARIM_BOSS_SCENE := preload("res://scenes/AstyrimBoss.tscn")
+const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
+const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 
 @onready var adventure: Adventure = $Adventure
 @onready var arena: Arena = $Arena
@@ -40,9 +42,9 @@ var current_room := ROOM_ASTARIM
 var shared_world_state := AdventureWorldState.new()
 var training_resonators: Array[ResonatorInstance] = []
 var permanent_resonators: Array[ResonatorInstance] = []
-var training_set_acquired := false
-var green_acquired := false
 var cyan_acquired := false
+var green_acquired := false
+var yellow_acquired := false
 var legacy_acquired := false
 var completed := false
 
@@ -54,8 +56,9 @@ var _arena_cascade_steps := 0
 var _arena_resonances: Dictionary = {}
 var _volley_was_down := false
 var _volley_cooldown := 0.0
-var _hazard_left := 1.5
-var _hazard_index := 0
+var _enemy_volley_left := 0.0
+var _enemy_volley_index := 0
+var _enemy_resonator_sprites: Array[Sprite2D] = []
 var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
 var _arena_hud_layer: CanvasLayer
@@ -78,6 +81,8 @@ func _ready() -> void:
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu
 	if is_instance_valid(settings):
 		settings.set_menu_button_visible(true)
+		settings.document_closed.connect(_on_interface_document_closed)
+		settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
 	_build_resonator_sets()
 	_restore_progress()
 	adventure.item_event.connect(_on_adventure_item_event)
@@ -98,27 +103,22 @@ func _process(delta: float) -> void:
 	if not _arena_active:
 		return
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
-	_hazard_left -= delta
-	if current_room != ROOM_ASTARIM_BOSS and _hazard_left <= 0.0:
-		_fire_training_hazard()
-		_hazard_left += _arena_config(current_room).get("hazard_interval", 2.5)
+	if current_room != ROOM_ASTARIM_BOSS:
+		_enemy_volley_left -= delta
+		if _enemy_volley_left <= 0.0:
+			_fire_purple_opposition()
+			_enemy_volley_left += float(_arena_config(current_room).get("enemy_interval", 3.2))
 	_advance_volley_input(Input.is_action_pressed("resonator_volley"))
 	_collect_resonances()
 	_evaluate_arena_completion()
 	if _arena_exit_open and ARENA_EXIT_TRIGGER.has_point(player.global_position):
 		_show_room(current_room + 1)
-	_update_arena_hud()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _arena_active or (_tutorial_overlay != null and _tutorial_overlay.is_active()):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode >= KEY_1 and event.keycode <= KEY_3:
-			_selected_slot = clampi(event.keycode - KEY_1, 0, _equipped_resonators().size() - 1)
-			_update_arena_hud()
-			get_viewport().set_input_as_handled()
-			return
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
 			_directional_aim_active = false
 			_set_arena_status("Установка отменена. FIFO не изменён.")
@@ -149,11 +149,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_resonator_sets() -> void:
 	training_resonators = [
-		ResonatorInstance.new(&"prologue-yellow-helios", 4, &"helios", ResonatorInstance.OwnershipState.BLUEPRINT),
-		ResonatorInstance.new(&"prologue-yellow-ring", 4, &"ring", ResonatorInstance.OwnershipState.BLUEPRINT),
-		ResonatorInstance.new(&"prologue-yellow-fork", 4, &"fork", ResonatorInstance.OwnershipState.BLUEPRINT),
-		ResonatorInstance.new(&"prologue-green-celtic", 3, &"celtic", ResonatorInstance.OwnershipState.BLUEPRINT),
 		ResonatorInstance.new(&"prologue-cyan-babylon", 2, &"babylon", ResonatorInstance.OwnershipState.BLUEPRINT),
+		ResonatorInstance.new(&"prologue-green-celtic", 3, &"celtic", ResonatorInstance.OwnershipState.BLUEPRINT),
+		ResonatorInstance.new(&"prologue-yellow-helios", 4, &"helios", ResonatorInstance.OwnershipState.BLUEPRINT),
 	]
 	permanent_resonators = [
 		ResonatorInstance.new(&"player-violet-tyrian", 0, &"tyrian", ResonatorInstance.OwnershipState.BLUEPRINT),
@@ -164,13 +162,22 @@ func _build_resonator_sets() -> void:
 
 func _show_room(room_index: int, save: bool = true) -> void:
 	current_room = clampi(room_index, ROOM_ASTARIM, ROOM_EPILOGUE)
-	if current_room >= ROOM_BLUEPRINT:
+	if current_room == ROOM_BLUEPRINT_CYAN:
+		cyan_acquired = true
+	elif current_room == ROOM_BLUEPRINT_GREEN:
+		green_acquired = true
+	elif current_room == ROOM_BLUEPRINT_YELLOW:
+		yellow_acquired = true
+	if current_room >= ROOM_BLUEPRINT_CYAN:
 		var settings := get_node_or_null("/root/Settings") as SettingsMenu
 		if is_instance_valid(settings):
 			settings.unlock_blueprint()
 	room_changed.emit(current_room)
-	if save:
+	if save or _is_blueprint_room(current_room):
 		_save_progress()
+	if _is_blueprint_room(current_room):
+		_show_blueprint_scene()
+		return
 	if _is_arena_room(current_room):
 		_start_arena(current_room)
 		return
@@ -185,13 +192,54 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	adventure.configure_playable_scene(config, _equipped_resonators(), shared_world_state)
 	_play_room_music(current_room)
 	var dialogue: Dictionary = config.get("entry_dialogue", {}).duplicate(true)
-	if current_room == ROOM_ADVENTURE_YZ and _pry_bypass_count > 0:
+	if current_room == ROOM_ADVENTURE_ZG and _pry_bypass_count > 0:
 		dialogue.get_or_add("messages", []).append({
-			"speaker": {"ru": "АСТАРИМ", "en": "ASTARIM"}, "voice": &"irvel",
+			"speaker": {"ru": "АСТАРИМ", "en": "ASTYRIM"}, "voice": &"astarim",
 			"text": {"ru": "Я учёл длину твоей Ковырялки. Эту мишень металлом не достать.", "en": "I accounted for the reach of your Prying Tool. Metal cannot reach this target."},
 		})
 	if not dialogue.is_empty():
 		_show_entry_dialogue.call_deferred(dialogue)
+
+
+func _show_blueprint_scene() -> void:
+	_clear_arena_entities()
+	_arena_active = false
+	player.controls_enabled = false
+	resonance_field.clear_field()
+	arena.visible = false
+	_arena_hud_layer.visible = false
+	adventure.leave_playable_scene()
+	adventure.visible = false
+	_play_room_music(current_room)
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	if is_instance_valid(settings):
+		var required_id := &"prologue-cyan-babylon"
+		var required_vertex := 0
+		if current_room == ROOM_BLUEPRINT_GREEN:
+			required_id = &"prologue-green-celtic"
+			required_vertex = 1
+		elif current_room == ROOM_BLUEPRINT_YELLOW:
+			required_id = &"prologue-yellow-helios"
+			required_vertex = 2
+		settings.require_blueprint_instances([required_id], required_vertex)
+		settings.open_blueprint()
+
+
+func _on_interface_document_closed(document_id: StringName) -> void:
+	if document_id == &"blueprint" and _is_blueprint_room(current_room):
+		_show_room(current_room + 1)
+	elif document_id == &"blueprint" and current_room == ROOM_ADVENTURE_YZ:
+		adventure.set_equipped_resonators(_equipped_resonators())
+		adventure._set_status("Чертёж изменён. Новый порядок применяется немедленно.")
+
+
+func _on_blueprint_layout_changed(_vertex_instance_ids: Array[StringName]) -> void:
+	if current_room in [ROOM_ADVENTURE_CYAN, ROOM_ADVENTURE_GREEN, ROOM_ADVENTURE_ZG, ROOM_ADVENTURE_YELLOW, ROOM_ADVENTURE_YZ, ROOM_EPILOGUE]:
+		adventure.set_equipped_resonators(_equipped_resonators())
+
+
+func _is_blueprint_room(room_index: int) -> bool:
+	return room_index in [ROOM_BLUEPRINT_CYAN, ROOM_BLUEPRINT_GREEN, ROOM_BLUEPRINT_YELLOW]
 
 
 func _show_entry_dialogue(dialogue: Dictionary) -> void:
@@ -202,61 +250,66 @@ func _on_adventure_item_event(event_id: StringName, _item_id: StringName, payloa
 	match event_id:
 		&"dialogue_requested":
 			adventure.show_playable_dialogue(payload.get("dialogue", {}), _language())
-		&"yellow_acquired":
-			training_set_acquired = true
-			adventure.set_equipped_resonators(_equipped_resonators())
-		&"green_acquired":
-			green_acquired = true
-			adventure.set_equipped_resonators(_equipped_resonators())
-		&"cyan_acquired":
-			cyan_acquired = true
-			adventure.set_equipped_resonators(_equipped_resonators())
 		&"pry_bypass":
 			_pry_bypass_count += 1
+		&"zg_discovered":
+			if _audio != null:
+				_audio.play_music(&"prologue.mood.celestial_archipelago")
+			adventure.show_playable_dialogue.call_deferred(PrologueFourRoomCatalog.resonance_explanation(), _language())
+		&"yz_discovered":
+			if _audio != null:
+				_audio.play_music(&"prologue.mood.salt_and_still_water")
+			adventure.show_playable_dialogue.call_deferred(PrologueFourRoomCatalog.last_conversation(), _language())
 		&"legacy_acquired":
 			legacy_acquired = true
+			if _audio != null:
+				_audio.play_music(&"prologue.mood.celestial_archipelago", 1.0)
 			adventure.set_equipped_resonators(_equipped_resonators())
 			var settings := get_node_or_null("/root/Settings") as SettingsMenu
 			if is_instance_valid(settings):
 				settings.unlock_map()
 			_progress().set_story_flag(&"prologue.legacy_acquired")
 			_progress().set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
+			_progress().set_snapshot(&"blueprint.resonators", _resonator_snapshot(permanent_resonators))
+			_progress().set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"", &"", &""]})
+			if is_instance_valid(settings):
+				settings.require_blueprint_instances([
+					&"player-violet-tyrian", &"player-violet-lissajous", &"player-violet-third",
+				])
+				settings.open_blueprint.call_deferred()
 	_save_progress()
 
 
 func _on_adventure_transition(_transition_id: StringName) -> void:
-	if current_room == ROOM_BLUEPRINT and not training_set_acquired:
-		return
-	if current_room == ROOM_GREEN and not green_acquired:
-		return
-	if current_room == ROOM_CYAN and not cyan_acquired:
-		return
 	if current_room == ROOM_EPILOGUE:
 		if not legacy_acquired:
 			return
 		_finish_prologue()
 		return
+	if current_room == ROOM_ADVENTURE_YZ and _audio != null:
+		_audio.play_music(&"prologue.mood.salt_winds_warning", 0.3)
+		adventure.set_input_suspended(true)
+		await get_tree().create_timer(0.9).timeout
+		adventure.set_input_suspended(false)
 	_show_room(current_room + 1)
 
 
 func _is_arena_room(room_index: int) -> bool:
-	return room_index in [ROOM_ARENA_YELLOW, ROOM_ARENA_YELLOW_GREEN, ROOM_ARENA_YZ, ROOM_ARENA_TRIO, ROOM_ARENA_EXAM, ROOM_ASTARIM_BOSS]
+	return room_index in [ROOM_ARENA_CYAN, ROOM_ARENA_CYAN_GREEN, ROOM_ARENA_ZG, ROOM_ARENA_TRIO, ROOM_ASTARIM_BOSS]
 
 
 func _arena_config(room_index: int) -> Dictionary:
 	match room_index:
-		ROOM_ARENA_YELLOW:
-			return {"target_hp": 8, "hazard_interval": 3.0, "background": "blue_guides", "crossbar": false}
-		ROOM_ARENA_YELLOW_GREEN:
-			return {"target_hp": 14, "hazard_interval": 2.75, "background": "blue_guides", "crossbar": false}
-		ROOM_ARENA_YZ:
-			return {"target_hp": 18, "hazard_interval": 2.4, "background": "red_fault", "crossbar": false}
+		ROOM_ARENA_CYAN:
+			return {"target_hp": 8, "background": "blue_guides", "crossbar": false, "enemy_count": 1, "enemy_interval": 3.4}
+		ROOM_ARENA_CYAN_GREEN:
+			return {"target_hp": 14, "background": "blue_guides", "crossbar": false, "enemy_count": 1, "enemy_interval": 2.9}
+		ROOM_ARENA_ZG:
+			return {"target_hp": 18, "background": "blue_guides", "crossbar": false, "enemy_count": 2, "enemy_interval": 2.6}
 		ROOM_ARENA_TRIO:
-			return {"target_hp": 18, "hazard_interval": 2.25, "background": "blue_guides", "crossbar": false}
-		ROOM_ARENA_EXAM:
-			return {"target_hp": 28, "hazard_interval": 1.85, "background": "red_fault", "crossbar": true}
+			return {"target_hp": 28, "background": "blue_guides", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.2}
 		ROOM_ASTARIM_BOSS:
-			return {"background": "gold_boss", "crossbar": true}
+			return {"background": "red_fault", "crossbar": true}
 		_:
 			return {}
 
@@ -274,8 +327,8 @@ func _start_arena(room_index: int) -> void:
 	_selected_slot = 0
 	_volley_was_down = Input.is_action_pressed("resonator_volley")
 	_volley_cooldown = 0.0
-	_hazard_left = 1.35
-	_hazard_index = 0
+	_enemy_volley_left = 1.2
+	_enemy_volley_index = 0
 	_directional_aim_active = false
 	_clear_arena_entities()
 	resonance_field.clear_field()
@@ -296,6 +349,7 @@ func _start_arena(room_index: int) -> void:
 		_set_arena_status("Экзамен. Астарим больше не подсказывает.")
 	else:
 		_create_training_target(int(_arena_config(room_index).get("target_hp", 12)))
+		_spawn_purple_opposition(maxi(0, int(_arena_config(room_index).get("enemy_count", 1)) - 1))
 		_set_arena_status(_arena_instruction(room_index))
 	_play_room_music(room_index)
 	_update_arena_hud()
@@ -306,7 +360,7 @@ func _create_training_target(hit_points: int) -> void:
 	_arena_target = PrologueTrainingTarget.new()
 	_arena_target.name = "TrainingTarget"
 	_arena_target.position = Vector2(820, 260)
-	_arena_target.configure(hit_points)
+	_arena_target.configure(hit_points, PURPLE_TYRIAN)
 	_arena_target.hit_points_changed.connect(_on_target_hp_changed)
 	arena.add_child(_arena_target)
 	resonance_field.set_targets([_arena_target])
@@ -334,6 +388,38 @@ func _clear_arena_entities() -> void:
 	if is_instance_valid(_astarim_boss):
 		_astarim_boss.queue_free()
 	_astarim_boss = null
+	for sprite in _enemy_resonator_sprites:
+		if is_instance_valid(sprite):
+			sprite.queue_free()
+	_enemy_resonator_sprites.clear()
+
+
+func _spawn_purple_opposition(extra_count: int) -> void:
+	var positions := [Vector2(930, 470), Vector2(520, 170)]
+	for index in range(extra_count):
+		var sprite := Sprite2D.new()
+		sprite.name = "PurpleOpponent%d" % (index + 2)
+		sprite.texture = PURPLE_LISSAJOUS if index % 2 == 0 else PURPLE_TYRIAN
+		sprite.position = positions[index % positions.size()]
+		var longest := maxf(sprite.texture.get_width(), sprite.texture.get_height())
+		sprite.scale = Vector2.ONE * (96.0 / longest)
+		arena.add_child(sprite)
+		_enemy_resonator_sprites.append(sprite)
+
+
+func _fire_purple_opposition() -> void:
+	var origins: Array[Vector2] = []
+	if is_instance_valid(_arena_target) and _arena_target.active:
+		origins.append(_arena_target.global_position)
+	for sprite in _enemy_resonator_sprites:
+		if is_instance_valid(sprite):
+			origins.append(sprite.global_position)
+	for index in range(origins.size()):
+		var origin := origins[index]
+		resonance_field.fire_external(0, origin, StringName("prologue-purple-%d-%d" % [current_room, index]), 0.0, &"enemy")
+		if _audio != null:
+			_audio.play_2d(&"wave.launch.purple", origin)
+	_enemy_volley_index += 1
 
 
 func _restart_current_arena() -> void:
@@ -385,28 +471,19 @@ func _evaluate_arena_completion() -> void:
 	var target_down := not is_instance_valid(_arena_target) or not _arena_target.active
 	var passed := false
 	match current_room:
-		ROOM_ARENA_YELLOW:
-			passed = queue.size() == 3 and _arena_short_launches >= 1 and _arena_cascade_steps >= 2
-		ROOM_ARENA_YELLOW_GREEN:
-			passed = colors.has(4) and colors.has(3) and _arena_short_launches >= 2 and target_down
-		ROOM_ARENA_YZ:
-			passed = _arena_resonances.has(&"yz") and target_down
+		ROOM_ARENA_CYAN:
+			passed = colors.has(2) and _arena_short_launches >= 1 and target_down
+		ROOM_ARENA_CYAN_GREEN:
+			passed = colors.has(2) and colors.has(3) and _arena_short_launches >= 1 and _arena_cascade_steps >= 1 and target_down
+		ROOM_ARENA_ZG:
+			passed = _arena_resonances.has(&"zg") and target_down
 		ROOM_ARENA_TRIO:
-			passed = colors.has(4) and colors.has(3) and colors.has(2) and _arena_short_launches >= 1 and target_down
-		ROOM_ARENA_EXAM:
-			passed = colors.has(4) and colors.has(3) and colors.has(2) and _arena_short_launches >= 1 and _arena_cascade_steps >= 1 and (_arena_resonances.has(&"yz") or _arena_resonances.has(&"zg")) and target_down
+			passed = colors.has(2) and colors.has(3) and colors.has(4) and _arena_short_launches >= 1 and _arena_cascade_steps >= 1 and _arena_resonances.has(&"zg") and target_down
 	if passed:
 		_arena_exit_open = true
 		_exit_gate.set_open(true)
 		_progress().mark_tutorial_completed(StringName("prologue.room.%d" % current_room))
 		_set_arena_status("Испытание завершено. Открыт проход справа.")
-
-
-func _fire_training_hazard() -> void:
-	var origins := [Vector2(920, 170), Vector2(940, 520), Vector2(650, 170), Vector2(430, 250)]
-	var origin: Vector2 = origins[_hazard_index % origins.size()]
-	resonance_field.fire_external(6, origin, StringName("prologue-hazard-%d-%d" % [current_room, _hazard_index]), 0.0, &"enemy")
-	_hazard_index += 1
 
 
 func _on_crossbar_impact(origin: Vector2, _direction: Vector2, is_oriented: bool) -> void:
@@ -416,7 +493,7 @@ func _on_crossbar_impact(origin: Vector2, _direction: Vector2, is_oriented: bool
 
 func _on_target_hp_changed(current: int, maximum: int) -> void:
 	if is_instance_valid(_target_label):
-		_target_label.text = "МИШЕНЬ  %d/%d" % [current, maximum]
+		_target_label.text = "ФИОЛЕТОВЫЙ УЗЕЛ  %d/%d" % [current, maximum]
 
 
 func _on_boss_hp_changed(current: int, maximum: int) -> void:
@@ -443,24 +520,35 @@ func _on_astarim_defeated(_boss) -> void:
 
 func _arena_instruction(room_index: int) -> String:
 	match room_index:
-		ROOM_ARENA_YELLOW: return "Поставьте три Жёлтых. Сделайте точный залп и не менее двух тактов каскада."
-		ROOM_ARENA_YELLOW_GREEN: return "Используйте Жёлтый и Зелёный. Поразите мишень обоими типами фронта."
-		ROOM_ARENA_YZ: return "Воспроизведите Ж/З-Резонанс у мишени под давлением опасных фронтов."
-		ROOM_ARENA_TRIO: return "Поставьте Жёлтый, Зелёный и Голубой. Победите мишень полной тройкой."
-		ROOM_ARENA_EXAM: return "Контрольный бой: три цвета, точный и каскадный запуск, Резонанс, FIFO и Ковырялка."
+		ROOM_ARENA_CYAN: return "Поставьте Голубой по Чертежу, уклонитесь от Фиолетового фронта и сделайте короткий запуск."
+		ROOM_ARENA_CYAN_GREEN: return "Следуйте циклу Г→З. Используйте короткий запуск и каскад Зелёной спирали."
+		ROOM_ARENA_ZG: return "Воспроизведите открытый З/Г под давлением Фиолетовых фронтов."
+		ROOM_ARENA_TRIO: return "Полная тройка: Г→З→Ж, short/long, З/Г, FIFO и Ковырялка."
 		_: return ""
 
 
 func _equipped_resonators() -> Array[ResonatorInstance]:
 	if current_room == ROOM_EPILOGUE and legacy_acquired:
-		return permanent_resonators
-	if not training_set_acquired and current_room <= ROOM_BLUEPRINT:
+		return _ordered_by_blueprint(permanent_resonators)
+	if not cyan_acquired and current_room <= ROOM_BLUEPRINT_CYAN:
 		return []
-	if not green_acquired or current_room <= ROOM_ADVENTURE_YELLOW:
-		return [training_resonators[0], training_resonators[1], training_resonators[2]]
-	if not cyan_acquired or current_room <= ROOM_ARENA_YZ:
-		return [training_resonators[0], training_resonators[3], training_resonators[1]]
-	return [training_resonators[0], training_resonators[3], training_resonators[4]]
+	return _ordered_by_blueprint(_available_blueprint_resonators())
+
+
+func _ordered_by_blueprint(available: Array[ResonatorInstance]) -> Array[ResonatorInstance]:
+	var by_id := {}
+	for instance in available:
+		by_id[instance.resonator_instance_id] = instance
+	var ordered: Array[ResonatorInstance] = []
+	var vertices: Array = _progress().snapshot(&"blueprint.layout").get("vertex_instance_ids", [])
+	for value in vertices:
+		var instance_id := StringName(value)
+		if by_id.has(instance_id):
+			ordered.append(by_id[instance_id])
+	for instance in available:
+		if not ordered.has(instance):
+			ordered.append(instance)
+	return ordered
 
 
 func _show_tutorial_if_needed(room_index: int) -> void:
@@ -481,10 +569,14 @@ func _play_room_music(room_index: int) -> void:
 	if _audio == null:
 		return
 	var cue := &"prologue.sea_of_debris.salt_whitened_memory"
-	if room_index in [ROOM_ARENA_YELLOW, ROOM_ARENA_YELLOW_GREEN, ROOM_ARENA_YZ, ROOM_ARENA_TRIO, ROOM_ARENA_EXAM, ROOM_ASTARIM_BOSS]:
+	if room_index == ROOM_ASTARIM:
+		cue = &"prologue.mood.evening_blue"
+	elif room_index in [ROOM_ARENA_CYAN, ROOM_ARENA_CYAN_GREEN, ROOM_ARENA_ZG, ROOM_ARENA_TRIO]:
 		cue = &"prologue.sea_of_debris.bleached_coral"
-	elif room_index == ROOM_PREFINAL:
-		cue = &"prologue.mood.salt_and_still_water"
+	elif room_index in [ROOM_ADVENTURE_ZG, ROOM_ADVENTURE_YZ]:
+		cue = &"prologue.mood.salt_and_stone"
+	elif room_index == ROOM_ASTARIM_BOSS:
+		cue = &"prologue.mood.salt_wind_resolve"
 	elif room_index == ROOM_EPILOGUE:
 		cue = &"prologue.mood.last_tide"
 	_audio.play_music(cue)
@@ -565,11 +657,27 @@ func _update_arena_hud() -> void:
 	for entry in resonance_field.queue_entries():
 		var instance: ResonatorInstance = entry["instance"]
 		var spec := ResonanceCatalog.color_spec(instance.color_index)
-		queue_entries.append({"source_id": int(entry["source_id"]), "resonator_instance_id": instance.resonator_instance_id, "color": spec["color"], "symbol": spec["symbol"]})
-	var replacement_id := int(queue_entries[0]["source_id"]) if queue_entries.size() >= 3 else -1
+		queue_entries.append({
+			"source_id": int(entry["source_id"]),
+			"resonator_instance_id": instance.resonator_instance_id,
+			"color": spec["color"],
+			"symbol": spec["symbol"],
+			"texture": ResonatorVisualCatalog.texture_for_instance(instance),
+			"show_sequence": false,
+		})
+	var cycle_entries: Array[Dictionary] = []
+	for instance in _equipped_resonators():
+		var spec := ResonanceCatalog.color_spec(instance.color_index)
+		cycle_entries.append({
+			"resonator_instance_id": instance.resonator_instance_id,
+			"color": spec["color"],
+			"symbol": spec["symbol"],
+			"texture": ResonatorVisualCatalog.texture_for_instance(instance),
+		})
+	var replacement_id := int(queue_entries[0]["source_id"]) if not queue_entries.is_empty() else -1
 	_arena_ability_hud.set_language(_language())
 	_arena_ability_hud.set_state(1.0, player.crossbar_enabled, 1.0, not queue_entries.is_empty(), 1.0, true, queue_entries.size(), 3)
-	_arena_ability_hud.set_resonator_queue(queue_entries, 3, replacement_id)
+	_arena_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
 
 
 func _language() -> String:
@@ -585,7 +693,7 @@ func _save_progress() -> void:
 	var progress := _progress()
 	progress.set_progress_value(&"prologue.room", current_room)
 	progress.set_progress_value(&"prologue.pry_bypasses", _pry_bypass_count)
-	progress.set_story_flag(&"prologue.yellow_acquired", training_set_acquired)
+	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
 	progress.set_snapshot(&"prologue.world", shared_world_state.serialize())
@@ -596,12 +704,12 @@ func _available_blueprint_resonators() -> Array[ResonatorInstance]:
 	if legacy_acquired:
 		return permanent_resonators
 	var available: Array[ResonatorInstance] = []
-	if training_set_acquired:
-		available.append_array([training_resonators[0], training_resonators[1], training_resonators[2]])
-	if green_acquired:
-		available.append(training_resonators[3])
 	if cyan_acquired:
-		available.append(training_resonators[4])
+		available.append(training_resonators[0])
+	if green_acquired:
+		available.append(training_resonators[1])
+	if yellow_acquired:
+		available.append(training_resonators[2])
 	return available
 
 
@@ -609,9 +717,9 @@ func _restore_progress() -> void:
 	var progress := _progress()
 	current_room = clampi(int(progress.progress_value(&"prologue.room", ROOM_ASTARIM)), ROOM_ASTARIM, ROOM_EPILOGUE)
 	_pry_bypass_count = int(progress.progress_value(&"prologue.pry_bypasses", 0))
-	training_set_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room > ROOM_BLUEPRINT
-	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room > ROOM_GREEN
-	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room > ROOM_CYAN
+	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
+	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
+	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
 	legacy_acquired = progress.story_flag(&"prologue.legacy_acquired")
 	var world_snapshot := progress.snapshot(&"prologue.world")
 	if not world_snapshot.is_empty():

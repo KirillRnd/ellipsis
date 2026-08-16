@@ -2,33 +2,40 @@ class_name ResonanceGraphGeometry
 extends RefCounted
 
 const DELAUNAY_COCIRCULAR_TOLERANCE := 0.08
-
-
 static func unique_points(groups: Array) -> Array[Vector2]:
 	var result: Array[Vector2] = []
+	var grid := {}
+	const CELL_SIZE := 4.0
 	for group in groups:
 		for point_value in group["points"]:
 			var point: Vector2 = point_value
 			var duplicate := false
-			for existing in result:
-				if existing.distance_squared_to(point) < 16.0:
-					duplicate = true
-					break
+			var cell := Vector2i(floori(point.x / CELL_SIZE), floori(point.y / CELL_SIZE))
+			for x in range(cell.x - 1, cell.x + 2):
+				for y in range(cell.y - 1, cell.y + 2):
+					for point_index in grid.get(Vector2i(x, y), []):
+						if result[int(point_index)].distance_squared_to(point) < 16.0:
+							duplicate = true
+							break
+					if duplicate: break
+				if duplicate: break
 			if not duplicate:
 				result.append(point)
+				if not grid.has(cell): grid[cell] = []
+				grid[cell].append(result.size() - 1)
 	return result
 
 
 static func minimum_spanning_graph_edges(points: Array[Vector2], groups: Array) -> Array[Dictionary]:
-	var point_ages := _unique_point_effect_ages(points, groups)
+	var point_metadata := _build_point_metadata(points, groups)
 	var result: Array[Dictionary] = []
 	if points.size() == 2:
-		result.append(_make_proximity_edge(points[0], points[1], point_ages, groups))
+		result.append(_make_proximity_edge(points[0], points[1], point_metadata))
 		return result
 	for cluster_value in _split_intersection_clouds(points, groups):
 		var sparse_cluster: Array[Vector2] = cluster_value
 		if sparse_cluster.size() == 2:
-			result.append(_make_proximity_edge(sparse_cluster[0], sparse_cluster[1], point_ages, groups))
+			result.append(_make_proximity_edge(sparse_cluster[0], sparse_cluster[1], point_metadata))
 	for stage in _guarded_delaunay_stages(points, groups):
 		var cluster: Array[Vector2] = stage["points"]
 		var all_points: Array[Vector2] = stage["all_points"]
@@ -60,7 +67,7 @@ static func minimum_spanning_graph_edges(points: Array[Vector2], groups: Array) 
 					if _circumcircles_are_equivalent(circles[first_triangle_index], circles[second_triangle_index], local_step):
 						continue
 			var edge: Vector2i = edge_data["edge"]
-			result.append(_make_proximity_edge(cluster[edge.x], cluster[edge.y], point_ages, groups))
+			result.append(_make_proximity_edge(cluster[edge.x], cluster[edge.y], point_metadata))
 	return _minimum_spanning_forest(result, points)
 
 
@@ -100,18 +107,66 @@ static func _disjoint_set_root(parents: Array[int], index: int) -> int:
 	return root
 
 
-static func _make_proximity_edge(first: Vector2, second: Vector2, point_ages: Dictionary, groups: Array) -> Dictionary:
-	var first_seed := _point_lissajous_seed(first, groups)
-	var second_seed := _point_lissajous_seed(second, groups)
-	var identities := [_point_resonance_identity(first, groups), _point_resonance_identity(second, groups)]
+static func _make_proximity_edge(first: Vector2, second: Vector2, point_metadata: Dictionary) -> Dictionary:
+	var first_metadata: Dictionary = point_metadata.get(first, {})
+	var second_metadata: Dictionary = point_metadata.get(second, {})
+	var first_seed := int(first_metadata.get("seed", 0))
+	var second_seed := int(second_metadata.get("seed", 0))
+	var identities := [String(first_metadata.get("identity", "")), String(second_metadata.get("identity", ""))]
 	identities.sort()
 	return {
 		"first": first,
 		"second": second,
-		"age": minf(float(point_ages.get(first, 0.0)), float(point_ages.get(second, 0.0))),
+		"age": minf(float(first_metadata.get("age", 0.0)), float(second_metadata.get("age", 0.0))),
 		"seed": mini(first_seed, second_seed) * 97 + maxi(first_seed, second_seed) * 53,
 		"key": "%s|%s" % [identities[0], identities[1]],
 	}
+
+
+static func _build_point_metadata(points: Array[Vector2], groups: Array) -> Dictionary:
+	const CELL_SIZE := 4.0
+	var metadata := {}
+	var point_grid := {}
+	for point_index in range(points.size()):
+		var point := points[point_index]
+		metadata[point] = {"age": 0.0, "seed": 0, "seed_found": false, "identity": ""}
+		var cell := Vector2i(floori(point.x / CELL_SIZE), floori(point.y / CELL_SIZE))
+		if not point_grid.has(cell): point_grid[cell] = []
+		point_grid[cell].append(point_index)
+	for group in groups:
+		var first: Dictionary = group["first"]
+		var second: Dictionary = group["second"]
+		var group_age := float(group.get("effect_age", 0.0))
+		var group_seed := _lissajous_seed(group)
+		var origin_first := Vector2(first["origin"])
+		var origin_second := Vector2(second["origin"])
+		var midpoint := (origin_first + origin_second) * 0.5
+		var axis := origin_second - origin_first
+		var resonance_key := String(group.get("resonance_key", "%d:%d" % [int(first.get("id", 0)), int(second.get("id", 0))]))
+		for point_value in group["points"]:
+			var raw_point := Vector2(point_value)
+			var cell := Vector2i(floori(raw_point.x / CELL_SIZE), floori(raw_point.y / CELL_SIZE))
+			var best_index := -1
+			var best_distance := 16.0
+			for x in range(cell.x - 1, cell.x + 2):
+				for y in range(cell.y - 1, cell.y + 2):
+					for point_index in point_grid.get(Vector2i(x, y), []):
+						var distance := points[int(point_index)].distance_squared_to(raw_point)
+						if distance < best_distance:
+							best_distance = distance
+							best_index = int(point_index)
+			if best_index < 0: continue
+			var point := points[best_index]
+			var item: Dictionary = metadata[point]
+			item["age"] = maxf(float(item["age"]), group_age)
+			if not bool(item["seed_found"]) or group_seed < int(item["seed"]):
+				item["seed"] = group_seed
+				item["seed_found"] = true
+			var side := 1 if axis.cross(raw_point - midpoint) >= 0.0 else 0
+			var identity := "%s:%d" % [resonance_key, side]
+			if String(item["identity"]).is_empty() or identity.naturalnocasecmp_to(String(item["identity"])) < 0:
+				item["identity"] = identity
+	return metadata
 
 
 static func _point_resonance_identity(point: Vector2, groups: Array) -> String:

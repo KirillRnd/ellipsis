@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_SFX_EVENT_COUNT := 17
+const EXPECTED_SFX_EVENT_COUNT := 18
 const EXPECTED_MUSIC_CUE_COUNT := 15
 const EXPECTED_MUSIC_FILES := [
 	"Crimson Steppe.mp3",

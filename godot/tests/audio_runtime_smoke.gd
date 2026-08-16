@@ -11,6 +11,7 @@ const REQUIRED_EVENTS := [
 	&"dialogue.voice.colorless",
 	&"dialogue.voice.cron",
 	&"dialogue.voice.rahn",
+	&"dialogue.voice.astarim",
 	&"dialogue.voice.violet",
 	&"dialogue.voice.irvel",
 	&"dialogue.voice.tiu",

@@ -21,7 +21,8 @@ func _ready() -> void:
 	_volley_slot = _create_slot(Vector2(98.0, 0.0), LMB_TEXTURE, null, "wave", "ВОЛНА")
 	_place_slot = _create_slot(Vector2(196.0, 0.0), RMB_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
 	_queue_strip = ResonatorQueueStrip.new()
-	_queue_strip.position = Vector2(0.0, -46.0)
+	# Keep the lower two blueprint vertices clear of the three ability slots.
+	_queue_strip.position = Vector2(56.0, -172.0)
 	_queue_strip.visible = false
 	add_child(_queue_strip)
 	var settings = get_node_or_null("/root/Settings")
@@ -72,6 +73,16 @@ func set_language(language: String) -> void:
 func set_resonator_queue(entries: Array[Dictionary], limit: int, replacement_source_id: int = -1) -> void:
 	if is_instance_valid(_queue_strip):
 		_queue_strip.set_queue(entries, limit, replacement_source_id)
+
+
+func set_resonator_cycle(
+	cycle_entries: Array[Dictionary],
+	active_index: int,
+	queue_entries: Array[Dictionary],
+	replacement_source_id: int = -1,
+) -> void:
+	if is_instance_valid(_queue_strip):
+		_queue_strip.set_cycle(cycle_entries, active_index, queue_entries, replacement_source_id)
 
 
 func _create_slot(

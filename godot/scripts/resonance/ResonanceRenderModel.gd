@@ -5,15 +5,20 @@ var _commands: Array[Dictionary] = []
 var _sealed := false
 
 
-func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null, batchable: bool = false) -> void:
+func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null, batchable: bool = false, domain_admitted: bool = false) -> void:
 	var parameters := {
-		"points": points.duplicate(),
+		# Render geometry is immutable after append. Sharing the packed buffer
+		# avoids copying long accepted curves once per figure before the three
+		# visual stroke layers are even produced.
+		"points": points,
 		"color": color,
 		"width": width,
 		"antialiased": antialiased,
 	}
 	if batchable:
 		parameters["batchable"] = true
+	if domain_admitted:
+		parameters["domain_admitted"] = true
 	_append_figure_origin(parameters, figure_origin)
 	_append(&"polyline", parameters)
 
@@ -61,6 +66,7 @@ func draw_line(
 	antialiased: bool = false,
 	figure_origin: Variant = null,
 	batchable: bool = false,
+	domain_admitted: bool = false,
 ) -> void:
 	var parameters := {
 		"from": from,
@@ -71,6 +77,8 @@ func draw_line(
 	}
 	if batchable:
 		parameters["batchable"] = true
+	if domain_admitted:
+		parameters["domain_admitted"] = true
 	_append_figure_origin(parameters, figure_origin)
 	_append(&"line", parameters)
 

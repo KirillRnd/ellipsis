@@ -933,6 +933,7 @@ func _update_ability_hud() -> void:
 			"resonator_instance_id": instance.resonator_instance_id,
 			"color": spec["color"],
 			"symbol": spec["symbol"],
+			"show_sequence": false,
 		})
 	var replacement_id := int(queue_entries[0]["source_id"]) if queue_entries.size() >= _resonator_limit else -1
 	_ability_hud.set_resonator_queue(queue_entries, _resonator_limit, replacement_id)

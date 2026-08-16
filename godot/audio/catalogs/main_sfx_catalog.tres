@@ -19,7 +19,8 @@
 [ext_resource type="Resource" path="res://audio/events/dialogue_voice_orum.tres" id="16_voice_orum"]
 [ext_resource type="Resource" path="res://audio/events/dialogue_voice_varn.tres" id="17_voice_varn"]
 [ext_resource type="Resource" path="res://audio/events/dialogue_voice_hollow_armor.tres" id="18_voice_hollow"]
+[ext_resource type="Resource" path="res://audio/events/dialogue_voice_astarim.tres" id="19_voice_astarim"]
 
 [resource]
 script = ExtResource("1_catalog")
-events = Array[ExtResource("1_d3el8")]([ExtResource("2_player_place"), ExtResource("3_enemy_place"), ExtResource("4_purple"), ExtResource("5_blue"), ExtResource("6_red"), ExtResource("7_quick"), ExtResource("8_charged"), ExtResource("9_voice_colorless"), ExtResource("10_voice_cron"), ExtResource("11_voice_rahn"), ExtResource("12_voice_violet"), ExtResource("13_voice_irvel"), ExtResource("14_voice_tiu"), ExtResource("15_voice_golden"), ExtResource("16_voice_orum"), ExtResource("17_voice_varn"), ExtResource("18_voice_hollow")])
+events = Array[ExtResource("1_d3el8")]([ExtResource("2_player_place"), ExtResource("3_enemy_place"), ExtResource("4_purple"), ExtResource("5_blue"), ExtResource("6_red"), ExtResource("7_quick"), ExtResource("8_charged"), ExtResource("9_voice_colorless"), ExtResource("10_voice_cron"), ExtResource("11_voice_rahn"), ExtResource("12_voice_violet"), ExtResource("13_voice_irvel"), ExtResource("14_voice_tiu"), ExtResource("15_voice_golden"), ExtResource("16_voice_orum"), ExtResource("17_voice_varn"), ExtResource("18_voice_hollow"), ExtResource("19_voice_astarim")])

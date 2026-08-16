@@ -1,39 +1,100 @@
 class_name ResonatorQueueStrip
 extends Control
 
-const SLOT_SIZE := Vector2(84.0, 38.0)
-const SLOT_GAP := 8.0
+const TRIANGLE_POINTS: Array[Vector2] = [Vector2(90.0, 9.0), Vector2(158.0, 104.0), Vector2(22.0, 104.0)]
+const MINIATURE_SIZE := Vector2(52.0, 60.0)
 
-var _entries: Array[Dictionary] = []
-var _limit := 0
+var _cycle_entries: Array[Dictionary] = []
+var _queue_entries: Array[Dictionary] = []
+var _active_index := 0
 var _replacement_source_id := -1
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(292.0, 42.0)
+	custom_minimum_size = Vector2(180.0, 112.0)
+	size = custom_minimum_size
 
 
-func set_queue(entries: Array[Dictionary], limit: int, replacement_source_id: int = -1) -> void:
-	_entries = entries.duplicate(true)
-	_limit = maxi(0, limit)
+func set_cycle(
+	cycle_entries: Array[Dictionary],
+	active_index: int,
+	queue_entries: Array[Dictionary],
+	replacement_source_id: int = -1,
+) -> void:
+	# Entries are render snapshots and never mutated by the strip. Shallow
+	# copies retain ownership without cloning texture-bearing dictionaries.
+	_cycle_entries = cycle_entries.duplicate(false)
+	_queue_entries = queue_entries.duplicate(false)
+	_active_index = posmod(active_index, maxi(1, _cycle_entries.size()))
 	_replacement_source_id = replacement_source_id
-	visible = _limit > 0
+	visible = not _cycle_entries.is_empty()
 	queue_redraw()
 
 
+func set_queue(entries: Array[Dictionary], limit: int, replacement_source_id: int = -1) -> void:
+	var fallback: Array[Dictionary] = entries.duplicate(false)
+	while fallback.size() < limit:
+		fallback.append({})
+	set_cycle(fallback, 0, entries, replacement_source_id)
+
+
 func _draw() -> void:
-	for index in range(_limit):
-		var rect := Rect2(Vector2(float(index) * (SLOT_SIZE.x + SLOT_GAP), 0.0), SLOT_SIZE)
-		var occupied := index < _entries.size()
-		var entry: Dictionary = _entries[index] if occupied else {}
-		var source_id := int(entry.get("source_id", -1))
-		var replacing := occupied and source_id == _replacement_source_id
-		var color := Color(entry.get("color", Color(0.30, 0.32, 0.36)))
-		draw_rect(rect, Color(0.025, 0.030, 0.040, 0.94), true)
-		draw_rect(rect, Color(0.95, 0.62, 0.28, 0.98) if replacing else Color(color, 0.82) if occupied else Color(0.28, 0.30, 0.34, 0.78), false, 2.0)
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(7.0, 25.0), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, 16.0, 13, Color(0.72, 0.75, 0.80))
-		if occupied:
-			draw_circle(rect.position + Vector2(37.0, 19.0), 10.0, Color(color, 0.92))
-			draw_string(ThemeDB.fallback_font, rect.position + Vector2(28.0, 24.0), String(entry.get("symbol", "?")), HORIZONTAL_ALIGNMENT_CENTER, 18.0, 13, Color.WHITE)
-			draw_string(ThemeDB.fallback_font, rect.position + Vector2(52.0, 25.0), "#%d" % source_id, HORIZONTAL_ALIGNMENT_LEFT, 28.0, 12, Color.WHITE)
+	if _cycle_entries.is_empty():
+		return
+	_draw_blueprint_edges()
+	for display_index in range(3):
+		var point: Vector2 = TRIANGLE_POINTS[display_index]
+		var entry: Dictionary = _display_entry(display_index)
+		_draw_vertex(point, entry, display_index == 0)
+
+
+func _draw_blueprint_edges() -> void:
+	for index in range(3):
+		var first: Vector2 = TRIANGLE_POINTS[index]
+		var second: Vector2 = TRIANGLE_POINTS[(index + 1) % 3]
+		var first_entry: Dictionary = _display_entry(index)
+		var second_entry: Dictionary = _display_entry((index + 1) % 3)
+		var first_color := Color(first_entry.get("color", Color(0.34, 0.36, 0.40)))
+		var second_color := Color(second_entry.get("color", Color(0.34, 0.36, 0.40)))
+		var middle: Vector2 = first.lerp(second, 0.5)
+		draw_line(first, middle, Color(first_color, 0.82), 4.0, true)
+		draw_line(middle, second, Color(second_color, 0.82), 4.0, true)
+
+
+func _draw_vertex(point: Vector2, entry: Dictionary, is_next: bool) -> void:
+	var instance_id := StringName(entry.get("resonator_instance_id", &""))
+	var occupied := not entry.is_empty() and not instance_id.is_empty()
+	var color := Color(entry.get("color", Color(0.34, 0.36, 0.40)))
+	var source_id := _queue_source_id(instance_id) if occupied else -1
+	var is_placed := source_id != -1
+	var is_oldest := is_placed and source_id == _replacement_source_id
+	var fill := Color(0.025, 0.030, 0.040, 0.94)
+	if is_placed:
+		fill = Color(color, 0.22)
+	draw_circle(point, 26.0, fill)
+	var outline := Color(0.96, 0.65, 0.25, 1.0) if is_oldest else Color(0.95, 0.90, 0.68, 1.0) if is_next else Color(color, 0.92) if occupied else Color(0.35, 0.37, 0.42, 0.84)
+	draw_arc(point, 26.0, 0.0, TAU, 40, outline, 3.0 if is_next or is_oldest else 2.0, true)
+	if not occupied:
+		return
+	var texture: Texture2D = entry.get("texture")
+	if texture != null:
+		draw_texture_rect(texture, Rect2(point - MINIATURE_SIZE * 0.5, MINIATURE_SIZE), false, Color.WHITE)
+	else:
+		draw_string(ThemeDB.fallback_font, point + Vector2(-8.0, 6.0), String(entry.get("symbol", "?")), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 16, Color.WHITE)
+	if is_next:
+		draw_string(ThemeDB.fallback_font, point + Vector2(-23.0, -32.0), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 46.0, 11, Color(0.98, 0.90, 0.60))
+
+
+func _display_entry(display_index: int) -> Dictionary:
+	if display_index >= _cycle_entries.size():
+		return {}
+	var entry_index := (_active_index + display_index) % _cycle_entries.size()
+	return _cycle_entries[entry_index]
+
+
+func _queue_source_id(instance_id: StringName) -> int:
+	for entry in _queue_entries:
+		if StringName(entry.get("resonator_instance_id", &"")) == instance_id:
+			return int(entry.get("source_id", -1))
+	return -1

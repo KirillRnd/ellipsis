@@ -428,7 +428,7 @@ def verify_gameplay_entity_split() -> None:
     require("adventure_vertical_slice_smoke: PASS" in vertical_smoke, "playable Adventure vertical slice needs a dedicated smoke test")
     require("adventure_visual_capture: PASS" in visual_capture, "Adventure vertical slice needs retained GPU visual captures")
     require("prologue_four_rooms_smoke: PASS" in prologue_smoke, "complete prologue needs a connected smoke test")
-    require("prologue_visual_capture: PASS" in prologue_visual, "complete prologue needs retained GPU captures")
+    require("prologue_visual_capture:" in prologue_visual and '"PASS"' in prologue_visual, "complete prologue needs retained GPU captures")
     require("AbilityHud.new()" in adventure and "AbilityHud.new()" in prologue_controller, "Adventure and prologue Arena must reuse the Dev AbilityHud")
     require("position = Vector2(968.0, 552.0)" in ability_hud, "shared FIFO HUD must remain in the accepted Dev Room location")
     require("arena_shared_resonance_smoke: PASS" in runtime_smoke, "shared Arena resonance runtime needs a dedicated smoke test")

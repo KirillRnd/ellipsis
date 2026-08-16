@@ -19,7 +19,8 @@ func _initialize() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var exhaustive := "--exhaustive" in arguments
 	var case_filter := _argument_value(arguments, "--case=")
-	var source_count := clampi(int(_argument_value(arguments, "--sources=").to_int()), 1, SOURCE_POSITIONS.size()) if not _argument_value(arguments, "--sources=").is_empty() else SOURCE_POSITIONS.size()
+	var source_count := maxi(1, int(_argument_value(arguments, "--sources=").to_int())) if not _argument_value(arguments, "--sources=").is_empty() else SOURCE_POSITIONS.size()
+	var asserted_budget_usec := maxi(0, int(_argument_value(arguments, "--assert-budget-us=").to_int()))
 	var warmup_frames := EXHAUSTIVE_WARMUP_FRAMES if exhaustive else QUICK_WARMUP_FRAMES
 	var sample_frames := EXHAUSTIVE_SAMPLE_FRAMES if exhaustive else QUICK_SAMPLE_FRAMES
 	var reports: Array[Dictionary] = []
@@ -36,8 +37,17 @@ func _initialize() -> void:
 		var report := _benchmark_pair(pair, source_count, warmup_frames, sample_frames)
 		reports.append(report)
 		print(JSON.stringify(report))
-	print(JSON.stringify({"benchmark": "resonance_stress_v1", "exhaustive": exhaustive, "reports": reports}))
-	quit(0)
+	var over_budget: Array[String] = []
+	if asserted_budget_usec > 0:
+		for report in reports:
+			if int(report["combined_p95_us"]) > asserted_budget_usec:
+				over_budget.append("%s=%dus" % [report["case"], int(report["combined_p95_us"])])
+	print(JSON.stringify({"benchmark": "resonance_stress_v1", "exhaustive": exhaustive, "sources": source_count, "budget_usec": asserted_budget_usec, "over_budget": over_budget, "reports": reports}))
+	if not over_budget.is_empty():
+		push_error("resonance performance budget exceeded: %s > %dus" % [", ".join(over_budget), asserted_budget_usec])
+		quit(1)
+	else:
+		quit(0)
 
 
 func _argument_value(arguments: PackedStringArray, prefix: String) -> String:
@@ -65,7 +75,7 @@ func _run_case(case_id: String, colors: Array[int], warmup_frames: int, sample_f
 	var runtime := ResonanceRuntime.new()
 	var sources: Array[Dictionary] = []
 	for index in range(colors.size()):
-		var normalized: Vector2 = SOURCE_POSITIONS[index]
+		var normalized: Vector2 = _source_position(index, colors.size())
 		var position := ARENA.position + normalized * ARENA.size
 		var toward_center := (ARENA.get_center() - position).angle()
 		sources.append({
@@ -113,6 +123,16 @@ func _run_case(case_id: String, colors: Array[int], warmup_frames: int, sample_f
 		"max_command_types": max_command_types,
 		"max_points": max_points,
 	}
+
+
+func _source_position(index: int, source_count: int) -> Vector2:
+	if source_count <= SOURCE_POSITIONS.size():
+		return SOURCE_POSITIONS[index]
+	# Deterministic sunflower distribution keeps arbitrary source counts
+	# separated without changing the benchmark arena or introducing a cap.
+	var golden_angle := PI * (3.0 - sqrt(5.0))
+	var ratio := sqrt((float(index) + 0.5) / float(source_count))
+	return Vector2(0.5, 0.5) + Vector2.from_angle(float(index) * golden_angle) * (0.39 * ratio)
 
 
 func _command_type_counts(commands: Array[Dictionary]) -> Dictionary:

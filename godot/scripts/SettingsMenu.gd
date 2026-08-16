@@ -3,6 +3,8 @@ extends CanvasLayer
 
 signal language_changed(language: String)
 signal bindings_changed
+signal document_closed(document_id: StringName)
+signal blueprint_layout_changed(vertex_instance_ids: Array[StringName])
 
 
 class InlineOptionSelector:
@@ -95,6 +97,8 @@ const RESUME_DURATION := 1.0
 const DEFAULT_LANGUAGE := "ru"
 const SUPPORTED_LANGUAGES := ["ru", "en"]
 const INPUT_LAYOUT_VERSION := 2
+const BLUEPRINT_VERTEX_POSITIONS := [Vector2(393, 141), Vector2(207, 461), Vector2(579, 461)]
+const BLUEPRINT_SNAP_RADIUS := 94.0
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -150,6 +154,7 @@ var _tree_was_paused := false
 var _time_scale_before_pause := 1.0
 var _is_open := false
 var _document_open := false
+var _open_document_id: StringName = &""
 var _resume_tween: Tween
 var _menu_button_enabled := true
 var _default_input_events := {}
@@ -164,6 +169,18 @@ var _document_root: Control
 var _document_title: Label
 var _document_sheet: TextureRect
 var _document_inventory: Control
+var _blueprint_overlay: Control
+var _blueprint_hint: Label
+var _blueprint_entries: Array = []
+var _blueprint_card_entries: Array[Dictionary] = []
+var _blueprint_slot_controls: Array[Control] = []
+var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
+var _blueprint_drag_entry: Dictionary = {}
+var _blueprint_drag_from_vertex := -1
+var _blueprint_drag_visual: TextureRect
+var _blueprint_placement_required := false
+var _blueprint_required_instance_ids: Array[StringName] = []
+var _blueprint_required_vertex := -1
 var _modal_root: Control
 var _panel: Panel
 var _close_button: Button
@@ -214,6 +231,9 @@ func _input(event: InputEvent) -> void:
 	if not _rebinding_action.is_empty():
 		if _try_capture_binding_event(event):
 			get_viewport().set_input_as_handled()
+		return
+	if _document_open and _open_document_id == &"blueprint" and _handle_blueprint_pointer(event):
+		get_viewport().set_input_as_handled()
 		return
 	if is_menu_button_pointer_event(event):
 		get_viewport().set_input_as_handled()
@@ -298,28 +318,65 @@ func open_blueprint() -> void:
 		_open_document(
 			"ЧЕРТЁЖ" if current_language == "ru" else "BLUEPRINT",
 			preload("res://assets/prologue/items/blueprint_sheet_alpha.png"),
-			true
+			true,
+			&"blueprint"
 		)
+
+
+func require_blueprint_placement(required: bool) -> void:
+	_blueprint_placement_required = required
+	if not required:
+		_blueprint_required_instance_ids.clear()
+		_blueprint_required_vertex = -1
+
+
+func require_blueprint_instances(instance_ids: Array[StringName], required_vertex: int = -1) -> void:
+	_blueprint_placement_required = not instance_ids.is_empty()
+	_blueprint_required_instance_ids = instance_ids.duplicate()
+	_blueprint_required_vertex = required_vertex
+
+
+func blueprint_vertex_ids() -> Array[StringName]:
+	var entries: Array[StringName] = []
+	var saved_vertices: Array = _progress().snapshot(&"blueprint.layout").get("vertex_instance_ids", [])
+	for value in saved_vertices:
+		entries.append(StringName(value))
+	while entries.size() < 3:
+		entries.append(&"")
+	return entries
 
 
 func open_map() -> void:
 	if _progress().is_map_unlocked():
 		_open_document(
 			"КАРТА АСТАРИМА" if current_language == "ru" else "ASTYRIM'S MAP",
-			preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
+			preload("res://assets/prologue/items/astarim_map_sheet_alpha.png"),
+			false,
+			&"map"
 		)
 
 
 func close_document() -> void:
 	if not _document_open:
 		return
+	if _open_document_id == &"blueprint" and _blueprint_placement_required and not _blueprint_lesson_complete():
+		_set_blueprint_hint("Сначала закрепи новый прибор в указанной вершине." if current_language == "ru" else "First secure the new instrument in the indicated vertex.")
+		return
+	_cancel_blueprint_drag()
+	var closed_document_id := _open_document_id
 	_document_open = false
+	_open_document_id = &""
 	_document_root.visible = false
 	if _tree_was_paused:
 		get_tree().paused = true
 	else:
 		_resume_gameplay()
 	_refresh_interface_buttons()
+	document_closed.emit(closed_document_id)
+	if closed_document_id == &"blueprint":
+		_blueprint_placement_required = false
+		_blueprint_required_instance_ids.clear()
+		_blueprint_required_vertex = -1
 
 
 func close_settings() -> void:
@@ -732,6 +789,13 @@ func _build_document_ui(root: Control) -> void:
 	_document_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_root.add_child(_document_sheet)
 
+	_blueprint_overlay = Control.new()
+	_blueprint_overlay.name = "BlueprintSlots"
+	_blueprint_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_blueprint_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blueprint_overlay.visible = false
+	_document_root.add_child(_blueprint_overlay)
+
 	_document_inventory = Control.new()
 	_document_inventory.name = "AvailableResonators"
 	_document_inventory.position = Vector2(770, 78)
@@ -755,18 +819,20 @@ func _build_document_ui(root: Control) -> void:
 	_document_root.add_child(close_button)
 
 
-func _open_document(title: String, texture: Texture2D, show_resonators: bool = false) -> void:
+func _open_document(title: String, texture: Texture2D, show_resonators: bool = false, document_id: StringName = &"") -> void:
 	if _document_open or _is_open:
 		return
 	_tree_was_paused = get_tree().paused
 	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
 	_document_open = true
+	_open_document_id = document_id
 	_document_title.text = title
 	_document_sheet.texture = texture
 	_document_sheet.position = Vector2(32, 76) if show_resonators else Vector2(80, 68)
 	_document_sheet.size = Vector2(720, 610) if show_resonators else Vector2(1120, 626)
 	_document_inventory.visible = show_resonators
+	_blueprint_overlay.visible = show_resonators
 	if show_resonators:
 		_populate_blueprint_resonators()
 	_document_root.visible = true
@@ -777,6 +843,11 @@ func _populate_blueprint_resonators() -> void:
 	for child in _document_inventory.get_children():
 		_document_inventory.remove_child(child)
 		child.queue_free()
+	for child in _blueprint_overlay.get_children():
+		_blueprint_overlay.remove_child(child)
+		child.queue_free()
+	_blueprint_card_entries.clear()
+	_blueprint_slot_controls.clear()
 
 	var backing := ColorRect.new()
 	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -791,10 +862,11 @@ func _populate_blueprint_resonators() -> void:
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.add_child(heading)
 
-	var entries: Array = _progress().snapshot(&"blueprint.resonators").get("equipped", [])
-	if entries.is_empty() and _progress().story_flag(&"prologue.legacy_acquired"):
-		entries = _progress().snapshot(&"player.resonators").get("equipped", [])
-	if entries.is_empty():
+	_blueprint_entries = _progress().snapshot(&"blueprint.resonators").get("equipped", [])
+	if _blueprint_entries.is_empty() and _progress().story_flag(&"prologue.legacy_acquired"):
+		_blueprint_entries = _progress().snapshot(&"player.resonators").get("equipped", [])
+	_restore_blueprint_layout()
+	if _blueprint_entries.is_empty():
 		var empty_label := _make_label(Vector2(30, 258), Vector2(370, 70), 18)
 		empty_label.text = "Пока пусто" if current_language == "ru" else "No Resonators yet"
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -804,27 +876,22 @@ func _populate_blueprint_resonators() -> void:
 		_document_inventory.add_child(empty_label)
 		return
 
-	var label_totals := {}
-	for entry in entries:
-		var base_label := ResonatorVisualCatalog.short_label(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
-		label_totals[base_label] = int(label_totals.get(base_label, 0)) + 1
-	var label_counts := {}
-	for index in range(entries.size()):
-		var entry: Dictionary = entries[index]
+	var inventory_index := 0
+	for entry_value in _blueprint_entries:
+		var entry: Dictionary = entry_value
+		if _blueprint_vertex_ids.has(StringName(entry.get("instance_id", ""))):
+			continue
 		var color_index := int(entry.get("color_index", 0))
 		var variant := StringName(entry.get("visual_variant_id", "standard"))
-		var base_label := ResonatorVisualCatalog.short_label(color_index, variant)
-		label_counts[base_label] = int(label_counts.get(base_label, 0)) + 1
-		var display_label := base_label
-		if int(label_totals.get(base_label, 0)) > 1:
-			display_label = "%s · %d" % [base_label, int(label_counts[base_label])]
+		var display_label := ResonatorVisualCatalog.short_label(color_index, variant)
 
 		var card := Control.new()
-		card.name = "Resonator%d" % index
-		card.position = Vector2(22 + (index % 2) * 198, 62 + (index / 2) * 172)
+		card.name = "Resonator%d" % inventory_index
+		card.position = Vector2(22 + (inventory_index % 2) * 198, 62 + (inventory_index / 2) * 172)
 		card.size = Vector2(188, 160)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_document_inventory.add_child(card)
+		_blueprint_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": entry})
 
 		var portrait := TextureRect.new()
 		portrait.name = "Sprite"
@@ -842,6 +909,180 @@ func _populate_blueprint_resonators() -> void:
 		label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.80))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(label)
+		inventory_index += 1
+
+	for vertex_index in range(_blueprint_vertex_ids.size()):
+		var instance_id := _blueprint_vertex_ids[vertex_index]
+		var slot_control := Control.new()
+		slot_control.name = "Vertex%d" % vertex_index
+		slot_control.position = BLUEPRINT_VERTEX_POSITIONS[vertex_index] - Vector2(38, 46)
+		slot_control.size = Vector2(76, 92)
+		slot_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_blueprint_overlay.add_child(slot_control)
+		_blueprint_slot_controls.append(slot_control)
+		if _blueprint_placement_required and vertex_index == _blueprint_required_vertex:
+			var required_ring := Panel.new()
+			required_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			required_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var required_style := StyleBoxFlat.new()
+			required_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+			required_style.border_color = Color(0.96, 0.76, 0.30, 0.96)
+			required_style.set_border_width_all(3)
+			required_style.set_corner_radius_all(38)
+			required_ring.add_theme_stylebox_override("panel", required_style)
+			slot_control.add_child(required_ring)
+		if instance_id.is_empty():
+			continue
+		var placed_entry := _blueprint_entry_for_id(instance_id)
+		if placed_entry.is_empty():
+			continue
+		var placed_portrait := TextureRect.new()
+		placed_portrait.name = "Sprite"
+		placed_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		placed_portrait.texture = ResonatorVisualCatalog.texture_for(int(placed_entry.get("color_index", 0)), StringName(placed_entry.get("visual_variant_id", "standard")))
+		placed_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		placed_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		placed_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_control.add_child(placed_portrait)
+
+	_blueprint_hint = _make_label(Vector2(22, 520), Vector2(386, 66), 16)
+	_blueprint_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_blueprint_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_blueprint_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_blueprint_hint.add_theme_color_override("font_color", Color(0.92, 0.82, 0.62))
+	_blueprint_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_inventory.add_child(_blueprint_hint)
+	if _blueprint_placement_required and not _blueprint_lesson_complete():
+		var required_name := _required_blueprint_label()
+		_set_blueprint_hint(("АСТАРИМ: Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("ASTYRIM: Take %s from the right and secure it in the marked vertex." % required_name))
+	else:
+		_set_blueprint_hint("Перетаскивай приборы между списком и тремя вершинами." if current_language == "ru" else "Drag instruments between the list and the three vertices.")
+
+
+func _handle_blueprint_pointer(event: InputEvent) -> bool:
+	if event is InputEventMouseMotion and not _blueprint_drag_entry.is_empty():
+		_blueprint_drag_visual.position = event.position - _blueprint_drag_visual.size * 0.5
+		return true
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	if event.pressed:
+		for card_data in _blueprint_card_entries:
+			var card_rect: Rect2 = card_data["rect"]
+			if card_rect.has_point(event.position):
+				_begin_blueprint_drag(card_data["entry"], -1, event.position)
+				return true
+		for vertex_index in range(BLUEPRINT_VERTEX_POSITIONS.size()):
+			if not _blueprint_vertex_ids[vertex_index].is_empty() and event.position.distance_to(BLUEPRINT_VERTEX_POSITIONS[vertex_index]) <= 68.0:
+				_begin_blueprint_drag(_blueprint_entry_for_id(_blueprint_vertex_ids[vertex_index]), vertex_index, event.position)
+				return true
+		return false
+	if _blueprint_drag_entry.is_empty():
+		return false
+	_finish_blueprint_drag(event.position)
+	return true
+
+
+func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position: Vector2) -> void:
+	if entry.is_empty():
+		return
+	_cancel_blueprint_drag()
+	_blueprint_drag_entry = entry.duplicate(true)
+	_blueprint_drag_from_vertex = from_vertex
+	if from_vertex >= 0 and from_vertex < _blueprint_slot_controls.size():
+		_blueprint_slot_controls[from_vertex].visible = false
+	_blueprint_drag_visual = TextureRect.new()
+	_blueprint_drag_visual.name = "DraggedResonator"
+	_blueprint_drag_visual.size = Vector2(112, 132)
+	_blueprint_drag_visual.position = pointer_position - _blueprint_drag_visual.size * 0.5
+	_blueprint_drag_visual.texture = ResonatorVisualCatalog.texture_for(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
+	_blueprint_drag_visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_blueprint_drag_visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_blueprint_drag_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blueprint_drag_visual.z_index = 20
+	_document_root.add_child(_blueprint_drag_visual)
+	_set_blueprint_hint("АСТАРИМ: Поднеси корпус ближе к круглой вершине — Чертёж сам притянет его." if current_language == "ru" else "ASTYRIM: Bring the body near a circular vertex—the Blueprint will snap it in.")
+
+
+func _finish_blueprint_drag(pointer_position: Vector2) -> void:
+	var target_vertex := -1
+	var target_distance := BLUEPRINT_SNAP_RADIUS
+	for vertex_index in range(BLUEPRINT_VERTEX_POSITIONS.size()):
+		var distance := pointer_position.distance_to(BLUEPRINT_VERTEX_POSITIONS[vertex_index])
+		if distance < target_distance:
+			target_distance = distance
+			target_vertex = vertex_index
+	if target_vertex < 0:
+		_cancel_blueprint_drag()
+		_populate_blueprint_resonators()
+		_set_blueprint_hint("АСТАРИМ: Мимо. Отпусти корпус рядом с одной из трёх вершин." if current_language == "ru" else "ASTYRIM: Missed. Release the body close to one of the three vertices.")
+		return
+	var dragged_id := StringName(_blueprint_drag_entry.get("instance_id", ""))
+	var displaced_id := _blueprint_vertex_ids[target_vertex]
+	_blueprint_vertex_ids[target_vertex] = dragged_id
+	if _blueprint_drag_from_vertex >= 0 and _blueprint_drag_from_vertex != target_vertex:
+		_blueprint_vertex_ids[_blueprint_drag_from_vertex] = displaced_id
+	_save_blueprint_layout()
+	_cancel_blueprint_drag()
+	_populate_blueprint_resonators()
+	_set_blueprint_hint("АСТАРИМ: Да. Корпус закреплён в вершине. Теперь можно закрыть Чертёж." if current_language == "ru" else "ASTYRIM: Yes. The body is fixed in a vertex. You may close the Blueprint now.")
+	blueprint_layout_changed.emit(_blueprint_vertex_ids.duplicate())
+
+
+func _cancel_blueprint_drag() -> void:
+	if is_instance_valid(_blueprint_drag_visual):
+		_blueprint_drag_visual.queue_free()
+	_blueprint_drag_visual = null
+	_blueprint_drag_entry.clear()
+	_blueprint_drag_from_vertex = -1
+
+
+func _restore_blueprint_layout() -> void:
+	_blueprint_vertex_ids = [&"", &"", &""]
+	var saved_vertices: Array = _progress().snapshot(&"blueprint.layout").get("vertex_instance_ids", [])
+	var accepted_ids := {}
+	for entry in _blueprint_entries:
+		accepted_ids[StringName(entry.get("instance_id", ""))] = true
+	for vertex_index in range(mini(3, saved_vertices.size())):
+		var instance_id := StringName(saved_vertices[vertex_index])
+		if not instance_id.is_empty() and accepted_ids.has(instance_id) and not _blueprint_vertex_ids.has(instance_id):
+			_blueprint_vertex_ids[vertex_index] = instance_id
+
+
+func _save_blueprint_layout() -> void:
+	_progress().set_snapshot(&"blueprint.layout", {"vertex_instance_ids": _blueprint_vertex_ids.duplicate()})
+
+
+func _blueprint_entry_for_id(instance_id: StringName) -> Dictionary:
+	for entry_value in _blueprint_entries:
+		var entry: Dictionary = entry_value
+		if StringName(entry.get("instance_id", "")) == instance_id:
+			return entry.duplicate(true)
+	return {}
+
+
+func _blueprint_lesson_complete() -> bool:
+	if _blueprint_required_instance_ids.is_empty():
+		return not _blueprint_placement_required
+	for required_id in _blueprint_required_instance_ids:
+		if not _blueprint_vertex_ids.has(required_id):
+			return false
+	if _blueprint_required_vertex >= 0:
+		return _blueprint_required_vertex < _blueprint_vertex_ids.size() and _blueprint_vertex_ids[_blueprint_required_vertex] in _blueprint_required_instance_ids
+	return true
+
+
+func _required_blueprint_label() -> String:
+	if _blueprint_required_instance_ids.is_empty():
+		return "прибор" if current_language == "ru" else "the instrument"
+	var entry := _blueprint_entry_for_id(_blueprint_required_instance_ids[0])
+	if entry.is_empty():
+		return "прибор" if current_language == "ru" else "the instrument"
+	return ResonatorVisualCatalog.short_label(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
+
+
+func _set_blueprint_hint(text: String) -> void:
+	if is_instance_valid(_blueprint_hint):
+		_blueprint_hint.text = text
 
 
 func _refresh_interface_buttons() -> void:

@@ -10,10 +10,12 @@ var max_hit_points := 12
 var hit_points := 12
 var active := true
 var _flash_left := 0.0
+var _texture: Texture2D = TEXTURE
 
 
-func configure(maximum: int) -> void:
+func configure(maximum: int, texture_override: Texture2D = null) -> void:
 	max_hit_points = maxi(1, maximum)
+	_texture = texture_override if texture_override != null else TEXTURE
 	hit_points = max_hit_points
 	active = true
 	visible = true
@@ -57,6 +59,6 @@ func take_damage(amount: int) -> void:
 
 func _draw() -> void:
 	var size := Vector2(118, 118)
-	draw_texture_rect(TEXTURE, Rect2(-size * 0.5, size), false)
-	draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 48, Color(0.95, 0.82, 0.44, 0.8), 2.0, true)
+	draw_texture_rect(_texture, Rect2(-size * 0.5, size), false)
+	draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 48, Color(0.68, 0.36, 0.94, 0.9), 2.0, true)
 	draw_string(ThemeDB.fallback_font, Vector2(-50, 75), "%d/%d" % [hit_points, max_hit_points], HORIZONTAL_ALIGNMENT_CENTER, 100, 17, Color.WHITE)

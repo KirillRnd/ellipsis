@@ -2,130 +2,104 @@ extends SceneTree
 
 const PROLOGUE_SCENE := preload("res://scenes/PrologueFourRooms.tscn")
 const OUTPUT_DIR := "user://prologue_capture"
-
-var _failed := false
-
+var failed := false
 
 func _init() -> void:
 	call_deferred("_run")
 
-
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT_DIR))
 	var progress := root.get_node("Progress") as ProgressState
-	var saved_progress := progress.serialize()
+	var saved := progress.serialize()
 	progress.persistence_enabled = false
 	progress.reset_for_new_game(false)
-	var prologue := PROLOGUE_SCENE.instantiate() as PrologueFourRooms
-	prologue.perform_scene_transition = false
-	root.add_child(prologue)
+	var p := PROLOGUE_SCENE.instantiate() as PrologueFourRooms
+	p.perform_scene_transition = false
+	root.add_child(p)
 	await process_frame
 	await process_frame
-	await _close_dialogue(prologue.adventure)
-	await _capture("01_astarim_workshop.png")
+	await close_dialogue(p.adventure)
+	await capture("01_dialogue_workshop.png")
 
-	prologue._show_room(1)
+	p.adventure.apply_item_interaction(&"next")
 	await process_frame
-	prologue.adventure.apply_item_interaction(&"yellow_training_set")
-	await _capture("02_blueprint_acquired.png")
 	var settings := root.get_node("Settings") as SettingsMenu
-	settings.open_blueprint()
-	await _capture("02b_blueprint_interface.png")
+	await capture("02_blueprint_cyan.png")
+	drag_first_card(settings, 0)
+	await capture("02b_blueprint_cyan_snapped.png")
 	settings.close_document()
-	await _close_dialogue(prologue.adventure)
-
-	prologue._show_room(2)
 	await process_frame
-	await _capture("03_arena1_tutorial.png")
-	if prologue._tutorial_overlay.is_active():
-		prologue._tutorial_overlay.close_card()
-	prologue._place_selected(Vector2(360, 235), 0.1)
-	prologue._place_selected(Vector2(550, 360), 0.0)
-	prologue._place_selected(Vector2(735, 475), -0.1)
-	prologue.resonance_field.fire_volley(false)
-	await _capture("03b_arena1_fifo.png")
+	await close_dialogue(p.adventure)
+	p.adventure.place_selected_resonator(Vector2(470, 360))
+	await capture("03_adventure_cyan_triangle.png")
 
-	prologue._show_room(3)
+	p.green_acquired = true
+	progress.set_snapshot(&"blueprint.resonators", p._resonator_snapshot(p._available_blueprint_resonators()))
+	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-green-celtic", &""]})
+	p._show_room(6)
 	await process_frame
-	await _close_dialogue(prologue.adventure)
-	prologue.adventure.select_prying_tool()
-	await _capture("04_yellow_adventure_prying.png")
-	prologue.adventure.deselect_prying_tool()
+	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	p._place_selected(Vector2(430, 330), 0.0)
+	p._place_selected(Vector2(610, 370), 0.0)
+	await capture("07_arena_cyan_green_triangle.png")
 
-	prologue.green_acquired = true
-	prologue._show_room(6)
+	p.yellow_acquired = true
+	progress.set_snapshot(&"blueprint.resonators", p._resonator_snapshot(p._available_blueprint_resonators()))
+	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-green-celtic", &"prologue-yellow-helios"]})
+	p._show_room(11)
 	await process_frame
-	await _close_dialogue(prologue.adventure)
-	await _capture("07_yellow_green_discovery.png")
+	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	for index in range(3): p._place_selected(Vector2(390 + index * 180, 280 + index * 65), 0.0)
+	await capture("12_arena_full_trio_fifo.png")
 
-	prologue.cyan_acquired = true
-	prologue._show_room(9)
+	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-yellow-helios", &"prologue-green-celtic"]})
+	p._show_room(12)
 	await process_frame
-	if prologue._tutorial_overlay.is_active():
-		prologue._tutorial_overlay.close_card()
-	prologue._place_selected(Vector2(380, 250), 0.0)
-	prologue._place_selected(Vector2(560, 360), 0.0)
-	prologue._place_selected(Vector2(740, 470), 0.0)
-	await _capture("10_full_trio_arena.png")
-
-	prologue._show_room(10)
+	await close_dialogue(p.adventure)
+	await capture("13_adventure_reordered_triangle.png")
+	p._show_room(13)
 	await process_frame
-	await _close_dialogue(prologue.adventure)
-	await _capture("11_full_trio_adventure.png")
-
-	prologue._show_room(12)
+	await capture("14_astarim_placeholder_arena.png")
+	p._show_room(14)
 	await process_frame
-	await _close_dialogue(prologue.adventure)
-	await _capture("13_prefinal_ship.png")
-
-	prologue._show_room(13)
+	await close_dialogue(p.adventure)
+	await capture("15_inheritance.png")
+	p.adventure.apply_item_interaction(&"astarim_legacy")
 	await process_frame
-	await _capture("14_astarim_boss.png")
+	await capture("15b_violet_blueprint.png")
 
-	prologue._show_room(14)
-	await process_frame
-	await _close_dialogue(prologue.adventure)
-	await _capture("15_astarim_legacy.png")
-	prologue.adventure.apply_item_interaction(&"astarim_legacy")
-	for slot_index in range(3):
-		prologue.adventure.select_resonator_slot(slot_index)
-		prologue.adventure.place_selected_resonator(Vector2(430 + slot_index * 170, 360))
-	await _capture("15b_violet_trio.png")
-	settings.open_blueprint()
-	await _capture("15c_violet_blueprint.png")
-	settings.close_document()
-
-	var audio := root.get_node("Audio") as AudioRuntime
-	audio.stop_music(0.0)
-	audio.stop_all_sfx()
-	prologue.queue_free()
-	progress.restore(saved_progress, false)
+	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
+	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
+	p.queue_free()
+	progress.restore(saved, false)
 	progress.persistence_enabled = true
 	await process_frame
-	if _failed:
-		quit(1)
-		return
-	print("prologue_visual_capture: PASS -> %s" % ProjectSettings.globalize_path(OUTPUT_DIR))
-	quit(0)
+	print("prologue_visual_capture: %s -> %s" % ["FAIL" if failed else "PASS", ProjectSettings.globalize_path(OUTPUT_DIR)])
+	quit(1 if failed else 0)
 
-
-func _close_dialogue(adventure: Adventure) -> void:
+func close_dialogue(adventure: Adventure) -> void:
 	for _step in range(12):
-		if not adventure.is_playable_dialogue_active():
-			return
+		if not adventure.is_playable_dialogue_active(): return
 		adventure.presentation_overlay().advance()
 		await process_frame
 
+func drag_first_card(settings: SettingsMenu, vertex: int) -> void:
+	var rect: Rect2 = settings._blueprint_card_entries[0]["rect"]
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = rect.get_center()
+	settings._handle_blueprint_pointer(press)
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	release.position = SettingsMenu.BLUEPRINT_VERTEX_POSITIONS[vertex]
+	settings._handle_blueprint_pointer(release)
 
-func _capture(file_name: String) -> void:
+func capture(file_name: String) -> void:
 	await process_frame
 	await process_frame
 	var image := root.get_viewport().get_texture().get_image()
-	if image == null:
-		_failed = true
-		push_error("Could not capture %s: active renderer did not expose a viewport image" % file_name)
-		return
-	var error := image.save_png(OUTPUT_DIR.path_join(file_name))
-	if error != OK:
-		_failed = true
-		push_error("Could not save %s: %s" % [file_name, error_string(error)])
+	if image == null or image.save_png(OUTPUT_DIR.path_join(file_name)) != OK:
+		failed = true
+		push_error("Could not capture %s" % file_name)

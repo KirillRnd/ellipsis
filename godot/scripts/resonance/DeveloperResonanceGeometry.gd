@@ -16,7 +16,8 @@ const YY_PARENT_HALF_LENGTH := 0.88 * (24.0 + 92.0 * YY_PLATEAU_TIME)
 const LISSAJOUS_RATIOS := [Vector2i(2, 1)]
 const LISSAJOUS_CYCLE_PERIODS := 2.0
 const LISSAJOUS_PRECESSION_PERIODS := 8.0
-const LISSAJOUS_CURVE_SEGMENTS := 128
+const LISSAJOUS_CURVE_SEGMENTS := 96
+const ACCEPTED_CURVE_MAX_SEGMENTS := 192
 const FS_EDGE_RETENTION_PERIODS := 1.0
 const GOLDEN_RATIO := 1.61803398875
 const KG_FINAL_DIAMETER_TO_CASCADE_SPACING := 0.92
@@ -32,7 +33,7 @@ const CYAN_ROSETTE_LAYERS := [1, 3]
 const CYAN_ROSETTE_SOURCE_LAUNCH_TIMES := [0.00, 0.14, 0.30, 0.48]
 const CYAN_ROSETTE_SOURCE_BASE_SPEED := 1.22
 const CYAN_ROSETTE_SOURCE_HARMONIC := 6.0
-const CYAN_ROSETTE_CURVE_SEGMENTS := 192
+const CYAN_ROSETTE_CURVE_SEGMENTS := 96
 const CYAN_ROSETTE_INSET := 0.92
 const CYAN_ROSETTE_MIN_RADIUS := 4.0
 const GY_TILE_REVEAL_TIME := 0.13
@@ -52,6 +53,13 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 		var front_points: PackedVector2Array = front_cache.get(int(wave["id"]), PackedVector2Array())
 		if front_points.is_empty():
 			front_points = DeveloperWaveGeometry.front_points(wave)
+		# The normal combat path has no safe zones. Avoid running the same large
+		# front through the clipper once per brightness layer in that case; the
+		# immutable PackedVector2Array can be shared by all three draw commands.
+		if safe_zones.is_empty():
+			for style in ResonanceVisualStyle.wave_layers(color):
+				wave_model.draw_polyline(front_points, style["color"], float(style["width"]), true)
+			continue
 		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, safe_zones, color, int(wave["id"]))
 		wave_boundaries.append_array(nominal_clip["boundaries"])
 		for style in ResonanceVisualStyle.wave_layers(color):
@@ -570,7 +578,7 @@ static func _append_radial_fourier(model: ResonanceRenderModel, groups: Array, p
 			var orientation := (point - Vector2(green_wave["origin"])).angle() - PI * 0.5
 			for stage in range(stages):
 				var curve := _placed_stage_curve(master, smooth, maturities[stage], point, scales[stage] * CURVE_UNIT, orientation, 1.0)
-				model.draw_polyline(curve, Color(color.lightened(stage * 0.07), 0.64 + stage * 0.15), 1.55 + stage * 0.28, true, point)
+				model.draw_polyline(curve, Color(color.lightened(stage * 0.07), 0.64 + stage * 0.15), 1.55 + stage * 0.28, true, point, false, true)
 
 
 static func _append_branching_bushes(model: ResonanceRenderModel, groups: Array) -> void:
@@ -597,7 +605,7 @@ static func _append_branching_bushes(model: ResonanceRenderModel, groups: Array)
 				local_b.y *= side
 				var a := point + (local_a * 43.2).rotated(rotation)
 				var b := point + (local_b * 43.2).rotated(rotation)
-				model.draw_line(a, b, Color(color, 0.86), 1.8, true, point, true)
+				model.draw_line(a, b, Color(color, 0.86), 1.8, true, point, true, true)
 
 
 static func _append_rhombic_grids(model: ResonanceRenderModel, groups: Array, _arena: Rect2) -> void:
@@ -629,7 +637,7 @@ static func _render_rhombic_grid(model: ResonanceRenderModel, state: Dictionary,
 		# let all tiles on the same animation frame share one multiline draw.
 		var alpha := snappedf(_smoothstep((simulation_age - birth) / GY_TILE_REVEAL_TIME), 1.0 / float(GY_TILE_REVEAL_STEPS))
 		var tile := PackedVector2Array([p0, p0 + u, p0 + u + v, p0 + v, p0])
-		model.draw_polyline(tile, Color(color, 0.76 * alpha), 1.65, true, center, true)
+		model.draw_polyline(tile, Color(color, 0.76 * alpha), 1.65, true, center, true, true)
 
 
 static func _global_grid_origin(state: Dictionary, simulation_age: float) -> Vector2:
@@ -814,7 +822,7 @@ static func _append_inflation_stars(model: ResonanceRenderModel, groups: Array, 
 				var outer_radius := KG_BASE_OUTER_RADIUS * pow(GOLDEN_RATIO, stage)
 				var inner_radius := outer_radius * float(KG_INNER_RADIUS_RATIOS[stage])
 				var star := _inflation_star_polygon(point, outer_radius, inner_radius, -PI * 0.5 + phase * 0.025)
-				model.draw_polyline(star, Color(color.lightened(stage * 0.10), 0.68 + stage * 0.20), 1.5, true, point)
+				model.draw_polyline(star, Color(color.lightened(stage * 0.10), 0.68 + stage * 0.20), 1.5, true, point, false, true)
 
 
 static func _inflation_star_polygon(center: Vector2, outer_radius: float, inner_radius: float, orientation: float) -> PackedVector2Array:
@@ -968,14 +976,19 @@ static func _append_gielis_leaves(model: ResonanceRenderModel, groups: Array, ph
 			for stage in range(stages):
 				var curve := _placed_stage_curve(master, smooth, maturities[stage], point, scales[stage] * CURVE_UNIT, axis_angle, side)
 				var green := ResonanceCatalog.color_spec(3)["color"] as Color
-				model.draw_polyline(curve, Color(green.lightened(0.08 * stage), 0.62 + stage * 0.11), 1.48 + stage * 0.22, true, point)
+				model.draw_polyline(curve, Color(green.lightened(0.08 * stage), 0.62 + stage * 0.11), 1.48 + stage * 0.22, true, point, false, true)
 
 
 static func _placed_stage_curve(master: PackedVector2Array, smooth: PackedVector2Array, maturity: float, center: Vector2, scale: float, rotation: float, y_sign: float) -> PackedVector2Array:
 	var curve := PackedVector2Array()
 	var blend := _smoothstep(maturity)
-	for index in range(master.size()):
+	var step := maxi(1, ceili(float(master.size() - 1) / float(ACCEPTED_CURVE_MAX_SEGMENTS)))
+	for index in range(0, master.size(), step):
 		var local := smooth[index].lerp(master[index], blend)
+		local.y *= y_sign
+		curve.append(center + (local * scale).rotated(rotation))
+	if master.size() > 1 and (master.size() - 1) % step != 0:
+		var local := smooth[-1].lerp(master[-1], blend)
 		local.y *= y_sign
 		curve.append(center + (local * scale).rotated(rotation))
 	return curve
@@ -1049,7 +1062,10 @@ static func _render_penrose_grid(model: ResonanceRenderModel, state: Dictionary,
 		return
 	var local_tiles: Dictionary = state["penrose_tiles"]
 	var gold := ResonanceCatalog.color_spec(5)["color"] as Color
-	for tile_key in state["tile_births"]:
+	var visible_keys: Array = _visible_penrose_keys(state, arena, origin, tile_edge, base_angle)
+	for tile_key in visible_keys:
+		if not state["tile_births"].has(tile_key):
+			continue
 		if not local_tiles.has(tile_key):
 			continue
 		var birth := float(state["tile_births"][tile_key])
@@ -1066,7 +1082,23 @@ static func _render_penrose_grid(model: ResonanceRenderModel, state: Dictionary,
 			continue
 		var alpha := snappedf(_smoothstep((simulation_age - birth) / GG_TILE_REVEAL_TIME), 1.0 / float(GG_TILE_REVEAL_STEPS))
 		world.append(world[0])
-		model.draw_polyline(world, Color(gold.lightened(0.14), 0.82 * alpha), 1.75, true, center, true)
+		model.draw_polyline(world, Color(gold.lightened(0.14), 0.82 * alpha), 1.75, true, center, true, true)
+
+
+static func _visible_penrose_keys(state: Dictionary, arena: Rect2, origin: Vector2, tile_edge: float, base_angle: float) -> Array:
+	if not state.has("penrose_tile_grid") or tile_edge <= 0.001:
+		return state.get("tile_births", {}).keys()
+	const INDEX_CELL_SIZE := 4.0
+	var local_center := ((arena.get_center() - origin) / tile_edge).rotated(-base_angle)
+	var local_radius := arena.size.length() * 0.5 / tile_edge + 3.0
+	var center_cell := Vector2i(floori(local_center.x / INDEX_CELL_SIZE), floori(local_center.y / INDEX_CELL_SIZE))
+	var cell_radius := ceili(local_radius / INDEX_CELL_SIZE) + 1
+	var grid: Dictionary = state["penrose_tile_grid"]
+	var result: Array = []
+	for x in range(center_cell.x - cell_radius, center_cell.x + cell_radius + 1):
+		for y in range(center_cell.y - cell_radius, center_cell.y + cell_radius + 1):
+			result.append_array(grid.get(Vector2i(x, y), []))
+	return result
 
 
 static func _append_guarded_voronoi(model: ResonanceRenderModel, points: Array[Vector2], groups: Array, color: Color) -> void:
@@ -1222,29 +1254,53 @@ static func _triangle_uses_only_real_points(triangle: Vector3i, real_point_count
 
 static func _unique_points(groups: Array) -> Array[Vector2]:
 	var result: Array[Vector2] = []
+	var grid := {}
+	const CELL_SIZE := 4.0
 	for group in groups:
 		for point_value in group["points"]:
 			var point: Vector2 = point_value
 			var duplicate := false
-			for existing in result:
-				if existing.distance_squared_to(point) < 16.0:
-					duplicate = true
+			var cell := Vector2i(floori(point.x / CELL_SIZE), floori(point.y / CELL_SIZE))
+			for x in range(cell.x - 1, cell.x + 2):
+				for y in range(cell.y - 1, cell.y + 2):
+					for point_index in grid.get(Vector2i(x, y), []):
+						if result[int(point_index)].distance_squared_to(point) < 16.0:
+							duplicate = true
+							break
+					if duplicate:
+						break
+				if duplicate:
 					break
 			if not duplicate:
 				result.append(point)
+				if not grid.has(cell):
+					grid[cell] = []
+				grid[cell].append(result.size() - 1)
 	return result
 
 
 static func _unique_point_effect_ages(points: Array[Vector2], groups: Array) -> Dictionary:
 	var ages := {}
-	for point in points:
-		var age := 0.0
-		for group in groups:
-			var group_age := float(group.get("effect_age", 0.0))
-			for point_value in group["points"]:
-				if point.distance_squared_to(Vector2(point_value)) < 16.0:
-					age = maxf(age, group_age)
-		ages[point] = age
+	var point_grid := {}
+	const CELL_SIZE := 4.0
+	for point_index in range(points.size()):
+		var point := points[point_index]
+		var cell := Vector2i(floori(point.x / CELL_SIZE), floori(point.y / CELL_SIZE))
+		if not point_grid.has(cell):
+			point_grid[cell] = []
+		point_grid[cell].append(point_index)
+		ages[point] = 0.0
+	for group in groups:
+		var group_age := float(group.get("effect_age", 0.0))
+		for point_value in group["points"]:
+			var raw_point := Vector2(point_value)
+			var cell := Vector2i(floori(raw_point.x / CELL_SIZE), floori(raw_point.y / CELL_SIZE))
+			for x in range(cell.x - 1, cell.x + 2):
+				for y in range(cell.y - 1, cell.y + 2):
+					for point_index in point_grid.get(Vector2i(x, y), []):
+						var unique_point := points[int(point_index)]
+						if unique_point.distance_squared_to(raw_point) < 16.0:
+							ages[unique_point] = maxf(float(ages[unique_point]), group_age)
 	return ages
 
 

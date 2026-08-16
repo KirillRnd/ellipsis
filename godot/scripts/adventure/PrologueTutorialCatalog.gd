@@ -4,26 +4,22 @@ extends RefCounted
 
 static func for_room(room_index: int) -> Dictionary:
 	match room_index:
-		2:
-			return _card("prologue.arena1", "ПЕРВЫЙ ФРОНТ",
-				"WASD — движение, Space — рывок. 1–3 выбирают корпус. ПКМ ставит Жёлтый и задаёт направление. ЛКМ — точный залп, удержание ЛКМ — каскад.",
-				"FIRST FRONT", "WASD moves, Space dashes. 1–3 select a body. RMB places and aims Yellow. Tap LMB for precision; hold LMB for a cascade.", "resonator")
-		5:
-			return _card("prologue.arena2", "ДВА ЦВЕТА",
-				"Переключайтесь между Жёлтым и Зелёным. FIFO справа показывает старейший из трёх установленных приборов.",
-				"TWO COLORS", "Switch between Yellow and Green. The FIFO on the right marks the oldest of the three placed instruments.", "violet_pair")
-		7:
-			return _card("prologue.arena3", "Ж/З ПОД ДАВЛЕНИЕМ",
-				"Воспроизведите найденный Ж/З-Резонанс, пока опасные фронты меняют свободное пространство.",
-				"YELLOW/GREEN UNDER PRESSURE", "Reproduce the discovered Yellow/Green Resonance while hostile fronts reshape free space.", "blue_violet")
-		9:
-			return _card("prologue.arena4", "ПОЛНАЯ ТРОЙКА",
-				"Теперь доступны прямая, спираль и круг. Поставьте все три цвета и следите за FIFO.",
-				"FULL TRIO", "Line, spiral, and circle are now available. Place all three colors and watch FIFO.", "resonator")
+		3:
+			return _card("prologue.arena.cyan", "ПЕРВЫЙ ЦИКЛ",
+				"Треугольник повторяет Чертёж: верхняя вершина — следующий прибор. ПКМ ставит его, короткое нажатие запускает фронт.",
+				"FIRST CYCLE", "The triangle mirrors the Blueprint: its top vertex is next. RMB places it; a short press launches the front.", "resonator")
+		6:
+			return _card("prologue.arena.cyan_green", "ГОЛУБОЙ → ЗЕЛЁНЫЙ",
+				"После установки верхняя вершина поворачивается автоматически. Поставьте Г, затем З; удержание запускает каскад.",
+				"CYAN → GREEN", "After placement the top vertex rotates automatically. Place C then G; holding launches a cascade.", "violet_pair")
+		8:
+			return _card("prologue.arena.zg", "ПОВТОРЕНИЕ З/Г",
+				"Воспроизведите только что найденный З/Г-Резонанс под Фиолетовыми фронтами. Выбора цифрами нет — порядок задаёт Чертёж.",
+				"GREEN/CYAN REPEAT", "Reproduce the Green/Cyan Resonance under Violet fronts. Number keys do not select instruments; the Blueprint sets the order.", "blue_violet")
 		11:
-			return _card("prologue.arena5", "КОНТРОЛЬНЫЙ БОЙ",
-				"Выберите нужную геометрию, используйте короткий и каскадный запуск, известные пары и Ковырялку. Дальше подсказок не будет.",
-				"COMBAT TEST", "Choose the geometry, use precise and cascade launches, known pairs, and the Prying Tool. There will be no more hints.", "crossbar")
+			return _card("prologue.arena.trio", "ПОЛНАЯ ТРОЙКА",
+				"Г→З→Ж: круг, спираль и направленная прямая. Треугольник показывает цикл и оранжевым отмечает старейший узел FIFO.",
+				"FULL TRIO", "C→G→Y: circle, spiral, and directional line. The triangle shows the cycle and marks the oldest FIFO node in orange.", "crossbar")
 		_:
 			return {}
 

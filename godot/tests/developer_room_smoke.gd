@@ -120,7 +120,7 @@ func _run() -> void:
 			retained_source_wave = true
 	_expect(retained_source_wave, "Gameplay FIFO preserves fronts already emitted by the replaced physical resonator")
 	room._update_gameplay_hud()
-	_expect(room._ability_hud._queue_strip.visible and room._ability_hud._queue_strip._entries.size() == 3, "real AbilityHud exposes the three-entry FIFO queue")
+	_expect(room._ability_hud._queue_strip.visible and room._ability_hud._queue_strip._cycle_entries.size() == 3, "real AbilityHud exposes the three-entry FIFO cycle")
 	_expect(room._ability_hud._queue_strip._replacement_source_id == room._resonators[0].sequence_id, "AbilityHud marks the next FIFO replacement")
 
 	room._clear_room()
@@ -448,8 +448,9 @@ func _run() -> void:
 	next_beat_spiral["age"] = one_period * 3.0
 	var one_beat_points := DeveloperWaveGeometry.front_points(one_beat_spiral)
 	var next_beat_points := DeveloperWaveGeometry.front_points(next_beat_spiral)
-	_expect(absf(one_beat_points[0].distance_to(one_beat_points[96]) - ResonanceCatalog.GAME_CASCADE_SPACING) <= 0.01, "adjacent short-spiral turns stay exactly d apart")
-	_expect(one_beat_points[120].distance_to(next_beat_points[24]) <= 0.01, "two consecutive short-spiral sections pass the same screen point exactly one T apart")
+	var turn_samples := roundi(DeveloperWaveGeometry.SPIRAL_SAMPLES_PER_TURN)
+	_expect(absf(one_beat_points[0].distance_to(one_beat_points[turn_samples]) - ResonanceCatalog.GAME_CASCADE_SPACING) <= 0.01, "adjacent short-spiral turns stay exactly d apart")
+	_expect(one_beat_points[turn_samples * 5 / 4].distance_to(next_beat_points[turn_samples / 4]) <= 0.01, "two consecutive short-spiral sections pass the same screen point exactly one T apart")
 	_expect(absf(one_beat_points[-1].distance_to(next_beat_points[-1]) - ResonanceCatalog.GAME_CASCADE_SPACING) <= 0.01, "short spiral head moves straight by exactly d during one T")
 	var long_spiral := base_spiral.duplicate()
 	long_spiral["spiral_mode"] = "long"
@@ -599,6 +600,44 @@ func _run() -> void:
 		many_delaunay_points.append(Vector2(float(point_index) * 8.0, 0.0))
 	var complete_delaunay_points := DeveloperResonanceGeometry._unique_points([{"points": many_delaunay_points}])
 	_expect(complete_delaunay_points.size() == 65, "Delaunay resonances retain every active unique intersection beyond the old display cap")
+	var close_effect_points := [Vector2(100.0, 100.0), Vector2(101.0, 100.0)]
+	var green_pair_group := {
+		"points": close_effect_points,
+		"first": {"origin": Vector2(60.0, 100.0), "color_index": 3, "age": 2.0},
+		"second": {"origin": Vector2(140.0, 100.0), "color_index": 3, "age": 2.0},
+		"effect_age": 2.0,
+	}
+	var leaf_model := ResonanceRenderModel.new()
+	DeveloperResonanceGeometry._append_gielis_leaves(leaf_model, [green_pair_group], 0.0)
+	_expect(leaf_model.seal().size() == close_effect_points.size() * 4, "dense Green intersections each retain all four Gielis leaf stages")
+	var fourier_group := green_pair_group.duplicate(true)
+	fourier_group["first"]["color_index"] = 2
+	var fourier_model := ResonanceRenderModel.new()
+	DeveloperResonanceGeometry._append_radial_fourier(fourier_model, [fourier_group], 0.0)
+	_expect(fourier_model.seal().size() >= close_effect_points.size(), "dense Cyan/Green intersections each retain a radial Fourier figure")
+	var bush_group := green_pair_group.duplicate(true)
+	bush_group["second"]["color_index"] = 4
+	bush_group["second"]["angle"] = 0.0
+	var one_bush_model := ResonanceRenderModel.new()
+	var one_bush_group := bush_group.duplicate(true)
+	one_bush_group["points"] = [close_effect_points[0]]
+	DeveloperResonanceGeometry._append_branching_bushes(one_bush_model, [one_bush_group])
+	var dense_bush_model := ResonanceRenderModel.new()
+	DeveloperResonanceGeometry._append_branching_bushes(dense_bush_model, [bush_group])
+	_expect(dense_bush_model.seal().size() == one_bush_model.seal().size() * close_effect_points.size(), "dense Green/Yellow intersections never merge branching bushes")
+	var star_group := green_pair_group.duplicate(true)
+	star_group["first"]["color_index"] = 5
+	star_group["second"]["color_index"] = 6
+	var star_model := ResonanceRenderModel.new()
+	DeveloperResonanceGeometry._append_inflation_stars(star_model, [star_group], 0.0)
+	_expect(star_model.seal().size() == close_effect_points.size() * DeveloperResonanceGeometry.KG_STAGE_COUNT, "dense Gold/Red intersections each retain every inflation-star stage")
+	var fs_dense_state := {"fs_edges": {
+		"a": {"first": Vector2(0.0, 0.0), "second": Vector2(20.0, 0.0), "seed": 1, "birth_time": 0.0, "last_seen": 1.0},
+		"b": {"first": Vector2(1.0, 0.0), "second": Vector2(21.0, 0.0), "seed": 2, "birth_time": 0.0, "last_seen": 1.0},
+	}}
+	var fs_dense_model := ResonanceRenderModel.new()
+	DeveloperResonanceGeometry._append_persistent_lissajous_projections(fs_dense_model, fs_dense_state, 1.0)
+	_expect(fs_dense_model.seal().size() == 4, "nearby Violet/Blue history edges retain two independent runners")
 	_expect(DeveloperResonanceGeometry._triangle_uses_only_real_points(Vector3i(0, 1, 2), 3), "cocircular stabilization recognizes an entirely real Delaunay triangle")
 	_expect(not DeveloperResonanceGeometry._triangle_uses_only_real_points(Vector3i(0, 1, 3), 3), "cocircular stabilization preserves triangles touching the guard ring")
 	var rosette_incircle := DeveloperResonanceGeometry._triangle_incircle(Vector2.ZERO, Vector2(6.0, 0.0), Vector2(0.0, 8.0))
