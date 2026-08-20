@@ -104,6 +104,9 @@ const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_bl
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const MAP_TARGET_NORMALIZED_RECT := Rect2(0.345, 0.695, 0.125, 0.245)
+const UPPER_INTERFACE_BOUNDARY_Y := 80.0
+const SHOW_UPPER_INTERFACE_DEBUG_GUIDE := true
+const UPPER_INTERFACE_DEBUG_GUIDE_COLOR := Color(1.0, 0.18, 0.24, 0.90)
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -170,6 +173,7 @@ var _pending_conflicts: Array[StringName] = []
 var _menu_button: Button
 var _blueprint_button: Button
 var _map_button: Button
+var _upper_interface_debug_guide: ColorRect
 var _document_root: Control
 var _document_title: Label
 var _document_sheet: TextureRect
@@ -653,6 +657,17 @@ func _build_ui() -> void:
 	_map_button.pressed.connect(open_map)
 	root.add_child(_map_button)
 
+	if SHOW_UPPER_INTERFACE_DEBUG_GUIDE:
+		_upper_interface_debug_guide = ColorRect.new()
+		_upper_interface_debug_guide.name = "UpperInterfaceDebugGuide"
+		_upper_interface_debug_guide.anchor_right = 1.0
+		_upper_interface_debug_guide.offset_top = UPPER_INTERFACE_BOUNDARY_Y
+		_upper_interface_debug_guide.offset_bottom = UPPER_INTERFACE_BOUNDARY_Y + 2.0
+		_upper_interface_debug_guide.color = UPPER_INTERFACE_DEBUG_GUIDE_COLOR
+		_upper_interface_debug_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_upper_interface_debug_guide.z_index = 2000
+		root.add_child(_upper_interface_debug_guide)
+
 	_modal_root = Control.new()
 	_modal_root.name = "SettingsModal"
 	_modal_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1069,7 +1084,7 @@ func _populate_blueprint_resonators() -> void:
 	_document_inventory.add_child(_blueprint_hint)
 	if _blueprint_placement_required and not _blueprint_lesson_complete():
 		var required_name := _required_blueprint_label()
-		_set_blueprint_hint(("АСТАРИМ: Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("ASTYRIM: Take %s from the right and secure it in the marked vertex." % required_name))
+		_set_blueprint_hint(("Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("Take %s from the right and secure it in the marked vertex." % required_name))
 	else:
 		_set_blueprint_hint("Перетаскивай приборы между списком и тремя вершинами." if current_language == "ru" else "Drag instruments between the list and the three vertices.")
 
@@ -1114,7 +1129,7 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 	_blueprint_drag_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_blueprint_drag_visual.z_index = 20
 	_document_root.add_child(_blueprint_drag_visual)
-	_set_blueprint_hint("АСТАРИМ: Поднеси корпус ближе к круглой вершине — Чертёж сам притянет его." if current_language == "ru" else "ASTYRIM: Bring the body near a circular vertex—the Blueprint will snap it in.")
+	_set_blueprint_hint("Поднеси корпус ближе к круглой вершине — Чертёж сам притянет его." if current_language == "ru" else "Bring the body near a circular vertex—the Blueprint will snap it in.")
 
 
 func _finish_blueprint_drag(pointer_position: Vector2) -> void:
@@ -1128,7 +1143,7 @@ func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 	if target_vertex < 0:
 		_cancel_blueprint_drag()
 		_populate_blueprint_resonators()
-		_set_blueprint_hint("АСТАРИМ: Мимо. Отпусти корпус рядом с одной из трёх вершин." if current_language == "ru" else "ASTYRIM: Missed. Release the body close to one of the three vertices.")
+		_set_blueprint_hint("Отпусти корпус рядом с одной из трёх вершин." if current_language == "ru" else "Release the body close to one of the three vertices.")
 		return
 	var dragged_id := StringName(_blueprint_drag_entry.get("instance_id", ""))
 	var displaced_id := _blueprint_vertex_ids[target_vertex]
@@ -1138,7 +1153,7 @@ func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 	_save_blueprint_layout()
 	_cancel_blueprint_drag()
 	_populate_blueprint_resonators()
-	_set_blueprint_hint("АСТАРИМ: Да. Корпус закреплён в вершине. Теперь можно закрыть Чертёж." if current_language == "ru" else "ASTYRIM: Yes. The body is fixed in a vertex. You may close the Blueprint now.")
+	_set_blueprint_hint("Корпус закреплён в вершине. Теперь можно закрыть Чертёж." if current_language == "ru" else "The body is fixed in the vertex. You may close the Blueprint now.")
 	blueprint_layout_changed.emit(_blueprint_vertex_ids.duplicate())
 
 

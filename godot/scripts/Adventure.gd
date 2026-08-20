@@ -413,7 +413,7 @@ func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
 
 func _on_resonance_contact(item: AdventureItem, resonance_id: StringName) -> void:
 	if resonance_id == &"yz" and _scene_id == &"prologue_13_blueprint_cause" and not _yellow_precedes_green():
-		_set_status("Ж/З возник, но порядок Чертежа неверен: Жёлтый должен идти непосредственно перед Зелёным.")
+		_set_status("Резонанс Жёлтого и Зелёного возник, но порядок Чертежа неверен: Жёлтый должен идти непосредственно перед Зелёным.")
 		return
 	_apply_item_result(item, item.apply_resonance(resonance_id))
 

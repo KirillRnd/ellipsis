@@ -25,6 +25,7 @@ const ARENA_EXIT_RECT := Rect2(1120.0, 250.0, 75.0, 220.0)
 const ARENA_EXIT_TRIGGER := Rect2(1090.0, 250.0, 105.0, 220.0)
 const CASCADE_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const TUTORIAL_OVERLAY_SCENE := preload("res://scenes/TutorialOverlay.tscn")
+const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 const ASTARIM_BOSS_SCENE := preload("res://scenes/AstyrimBoss.tscn")
 const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
 const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
@@ -71,6 +72,8 @@ var _exit_gate: ExitGate
 var _arena_target: PrologueTrainingTarget
 var _astarim_boss: AstyrimBoss
 var _tutorial_overlay: TutorialOverlay
+var _scene_dialogue_overlay: InterludeOverlay
+var _scene_dialogue_finish_action: StringName = &""
 var _pry_bypass_count := 0
 var _advance_after_praise := false
 var _audio: AudioRuntime
@@ -96,6 +99,12 @@ func _ready() -> void:
 	_tutorial_overlay = TUTORIAL_OVERLAY_SCENE.instantiate() as TutorialOverlay
 	_tutorial_overlay.finished.connect(_on_tutorial_finished)
 	add_child(_tutorial_overlay)
+	_scene_dialogue_overlay = INTERLUDE_OVERLAY_SCENE.instantiate() as InterludeOverlay
+	_scene_dialogue_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	_scene_dialogue_overlay.allow_input_over_settings = true
+	_scene_dialogue_overlay.finished.connect(_on_scene_dialogue_finished)
+	add_child(_scene_dialogue_overlay)
+	_scene_dialogue_overlay.layer = 1500
 	_exit_gate = preload("res://scenes/ExitGate.tscn").instantiate() as ExitGate
 	arena.add_child(_exit_gate)
 	_show_room(current_room, false)
@@ -103,6 +112,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if not _arena_active:
+		return
+	if _scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active():
 		return
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
 	if current_room != ROOM_ASTARIM_BOSS:
@@ -118,7 +129,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _arena_active or (_tutorial_overlay != null and _tutorial_overlay.is_active()):
+	if not _arena_active or (_tutorial_overlay != null and _tutorial_overlay.is_active()) or (_scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active()):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
@@ -163,6 +174,7 @@ func _build_resonator_sets() -> void:
 
 
 func _show_room(room_index: int, save: bool = true) -> void:
+	_dismiss_scene_dialogue()
 	_advance_after_praise = false
 	current_room = clampi(room_index, ROOM_ASTARIM, ROOM_EPILOGUE)
 	if current_room == ROOM_BLUEPRINT_CYAN:
@@ -229,6 +241,7 @@ func _show_blueprint_scene() -> void:
 			required_vertex = 2
 		settings.require_blueprint_instances([required_id], required_vertex)
 		settings.open_blueprint()
+	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room))
 
 
 func _show_astarim_map_scene() -> void:
@@ -246,6 +259,7 @@ func _show_astarim_map_scene() -> void:
 		settings.unlock_map()
 		settings.require_map_target(true)
 		settings.open_map()
+	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(ROOM_EPILOGUE))
 
 
 func _on_interface_document_closed(document_id: StringName) -> void:
@@ -265,6 +279,32 @@ func _on_debug_scene_navigation_requested(direction: int) -> void:
 	if _tutorial_overlay != null and _tutorial_overlay.is_active():
 		_tutorial_overlay.close_card()
 	_show_room(current_room + signi(direction))
+
+
+func _show_scene_dialogue(dialogue: Dictionary, finish_action: StringName = &"") -> void:
+	_scene_dialogue_finish_action = finish_action
+	if dialogue.is_empty():
+		_on_scene_dialogue_finished()
+		return
+	_scene_dialogue_overlay.show_interlude(dialogue, _language())
+
+
+func _dismiss_scene_dialogue() -> void:
+	if _scene_dialogue_overlay == null or not _scene_dialogue_overlay.is_active():
+		return
+	_scene_dialogue_finish_action = &""
+	while _scene_dialogue_overlay.is_active():
+		_scene_dialogue_overlay.advance()
+
+
+func _on_scene_dialogue_finished() -> void:
+	var action := _scene_dialogue_finish_action
+	_scene_dialogue_finish_action = &""
+	if action == &"activate_arena":
+		player.controls_enabled = true
+		if is_instance_valid(_astarim_boss):
+			_astarim_boss.combat_running = true
+		_show_tutorial_if_needed(current_room)
 
 
 func _on_blueprint_layout_changed(_vertex_instance_ids: Array[StringName]) -> void:
@@ -325,7 +365,12 @@ func _complete_adventure_lesson(event_id: StringName) -> void:
 	if _advance_after_praise:
 		return
 	_advance_after_praise = true
-	adventure.show_playable_dialogue.call_deferred(PrologueFourRoomCatalog.completion_dialogue(event_id, current_room), _language())
+	var dialogue := PrologueFourRoomCatalog.completion_dialogue(event_id, current_room)
+	if dialogue.is_empty():
+		_advance_after_praise = false
+		_show_room.call_deferred(current_room + 1)
+		return
+	adventure.show_playable_dialogue.call_deferred(dialogue, _language())
 
 
 func _on_playable_dialogue_finished() -> void:
@@ -387,7 +432,7 @@ func _start_arena(room_index: int) -> void:
 	resonance_field.clear_field()
 	resonance_field.set_placement_limit(3)
 	player.reset_for_encounter(Vector2(220, 560))
-	player.controls_enabled = true
+	player.controls_enabled = false
 	player.dash_enabled = true
 	player.crossbar_enabled = bool(_arena_config(room_index).get("crossbar", false))
 	arena.set_background(String(_arena_config(room_index).get("background", "blue_guides")))
@@ -399,14 +444,14 @@ func _start_arena(room_index: int) -> void:
 	_target_label.visible = room_index != ROOM_ASTARIM_BOSS
 	if room_index == ROOM_ASTARIM_BOSS:
 		_create_astarim_boss()
-		_set_arena_status("Экзамен. Астарим больше не подсказывает.")
+		_set_arena_status("Последний урок.")
 	else:
 		_create_training_target(int(_arena_config(room_index).get("target_hp", 12)))
 		_spawn_purple_opposition(maxi(0, int(_arena_config(room_index).get("enemy_count", 1)) - 1))
 		_set_arena_status(_arena_instruction(room_index))
 	_play_room_music(room_index)
 	_update_arena_hud()
-	_show_tutorial_if_needed(room_index)
+	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(room_index), &"activate_arena")
 
 
 func _create_training_target(hit_points: int) -> void:
@@ -429,7 +474,7 @@ func _create_astarim_boss() -> void:
 	_astarim_boss.defeat_started.connect(_on_astarim_defeat_started)
 	_astarim_boss.defeated.connect(_on_astarim_defeated)
 	arena.add_child(_astarim_boss)
-	_astarim_boss.combat_running = true
+	_astarim_boss.combat_running = false
 	resonance_field.set_targets([_astarim_boss])
 	_on_boss_hp_changed(_astarim_boss.hit_points, _astarim_boss.max_hit_points)
 
@@ -572,8 +617,8 @@ func _on_astarim_defeated(_boss) -> void:
 func _arena_instruction(room_index: int) -> String:
 	match room_index:
 		ROOM_ARENA_CYAN: return "Поставьте Голубой по Чертежу, уклонитесь от Фиолетового фронта и сделайте короткий запуск."
-		ROOM_ARENA_ZG: return "Воспроизведите открытый З/Г под давлением Фиолетовых фронтов."
-		ROOM_ARENA_TRIO: return "Полная тройка: Г→З→Ж, short/long, З/Г, FIFO и Ковырялка."
+		ROOM_ARENA_ZG: return "Воспроизведите Резонанс Зелёного и Голубого под давлением Фиолетовых фронтов."
+		ROOM_ARENA_TRIO: return "Поставьте Голубой, Зелёный и Жёлтый; используйте короткий залп, каскад, Резонанс и Ковырялку."
 		_: return ""
 
 

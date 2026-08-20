@@ -6,6 +6,8 @@ signal finished
 const DEFAULT_CHARACTERS_PER_SECOND := 34.0
 const DEFAULT_CHARACTERS_PER_SOUND := 2
 const TYPEWRITER_SPEED_MULTIPLIER := 1.7
+const PORTRAIT_TOP_Y := SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y + 2.0
+const PORTRAIT_SIZE := Vector2(580.0, 610.0)
 const SPEAKER_VOICE_IDS := {
 	"COLORLESS": &"colorless",
 	"CRON": &"cron",
@@ -50,6 +52,7 @@ var _right: TextureRect
 var _speaker: Label
 var _dialogue: Label
 var _counter: Label
+var _upper_interface_debug_guide: ColorRect
 var _messages: Array = []
 var _message_index := 0
 var _language := "ru"
@@ -64,6 +67,7 @@ var _characters_per_sound := DEFAULT_CHARACTERS_PER_SOUND
 var _characters_until_sound := 0
 var _voice_event: StringName = &"dialogue.voice.colorless"
 var _audio: AudioRuntime
+var allow_input_over_settings := false
 
 
 func _ready() -> void:
@@ -96,7 +100,7 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_background.texture = load(background_path) if not background_path.is_empty() else null
 	_set_portrait(_left, config.get("left", ""))
 	_set_portrait(_right, config.get("right", ""))
-	_right.position = Vector2(710, 12) if config.get("right_is_item", false) else Vector2(680, 8)
+	_right.position = Vector2(710, 12) if config.get("right_is_item", false) else Vector2(680, PORTRAIT_TOP_Y)
 	_right.size = Vector2(500, 560) if config.get("right_is_item", false) else Vector2(580, 610)
 	_active = not _messages.is_empty()
 	visible = _active
@@ -140,7 +144,7 @@ func _input(event: InputEvent) -> void:
 	if not _active:
 		return
 	var settings := get_node_or_null("/root/Settings")
-	if is_instance_valid(settings) and (
+	if not allow_input_over_settings and is_instance_valid(settings) and (
 		settings.is_open() or settings.is_menu_button_pointer_event(event)
 	):
 		return
@@ -270,10 +274,20 @@ func _build_ui() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
 
-	_left = _make_portrait(Vector2(20, 8), Vector2(580, 610))
+	_left = _make_portrait(Vector2(20, PORTRAIT_TOP_Y), PORTRAIT_SIZE)
 	root.add_child(_left)
-	_right = _make_portrait(Vector2(680, 8), Vector2(580, 610))
+	_right = _make_portrait(Vector2(680, PORTRAIT_TOP_Y), PORTRAIT_SIZE)
 	root.add_child(_right)
+
+	if SettingsMenu.SHOW_UPPER_INTERFACE_DEBUG_GUIDE:
+		_upper_interface_debug_guide = ColorRect.new()
+		_upper_interface_debug_guide.name = "UpperInterfaceDebugGuide"
+		_upper_interface_debug_guide.anchor_right = 1.0
+		_upper_interface_debug_guide.offset_top = SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y
+		_upper_interface_debug_guide.offset_bottom = SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y + 2.0
+		_upper_interface_debug_guide.color = SettingsMenu.UPPER_INTERFACE_DEBUG_GUIDE_COLOR
+		_upper_interface_debug_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(_upper_interface_debug_guide)
 
 	var panel := Panel.new()
 	panel.position = Vector2(42, 505)

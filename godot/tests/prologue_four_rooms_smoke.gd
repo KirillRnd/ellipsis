@@ -21,10 +21,16 @@ func _run() -> void:
 
 	check(p.current_room == 0 and p.adventure.item_by_id(&"astarim") != null, "scene 1 is Astarim dialogue")
 	check(audio._music_director.get_current_cue_id() == &"prologue.mood.evening_blue", "scene 1 music")
+	var opening_overlay := p.adventure.presentation_overlay()
+	check(settings._upper_interface_debug_guide != null and settings._upper_interface_debug_guide.visible, "upper interface boundary is visible in development on every scene")
+	check(opening_overlay._left.position.y > SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y and opening_overlay._right.position.y > SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y, "interlude characters stay strictly below the upper interface boundary")
+	check(opening_overlay._left.size == InterludeOverlay.PORTRAIT_SIZE and opening_overlay._right.size == InterludeOverlay.PORTRAIT_SIZE, "lowering interlude characters does not rescale their portrait containers")
 	await close_dialogue(p.adventure)
 	p.adventure.apply_item_interaction(&"next")
 	await process_frame
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
+	check(p._scene_dialogue_overlay.is_active(), "Cyan Blueprint opens with the 1.2 interlude dialogue")
+	await close_scene_dialogue(p)
 	check(is_instance_valid(settings._blueprint_diagram), "Blueprint renders static wave edges and vertex safe zones")
 	check(settings._blueprint_button.icon == SettingsMenu.BLUEPRINT_SCROLL_TEXTURE and settings._blueprint_button.text.is_empty(), "Blueprint interface button uses the rolled Blueprint asset")
 	check(settings._blueprint_button.size == settings._map_button.size, "Blueprint and map icons use identical button bounds")
@@ -54,7 +60,8 @@ func _run() -> void:
 	check(not p.adventure.resonance_field().runtime_snapshot().get("waves", []).is_empty(), "Adventure LMB control launches the normal Resonator volley")
 	p.adventure._advance_volley_input(false)
 	p.adventure._on_wave_contact(p.adventure.item_by_id(&"cyan_target"), {"color_index": 2})
-	await finish_praise(p)
+	await finish_lesson(p)
+	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 3 and p.arena.visible, "first four scenes are Dialogue/Blueprint/Adventure/Arena")
 	check(p.arena._background.resource_path.ends_with("prologue_training_bg.png"), "training.png is used by the prologue Arena, not Adventure")
@@ -66,6 +73,8 @@ func _run() -> void:
 
 	p._show_room(4)
 	await process_frame
+	check(p._scene_dialogue_overlay.is_active(), "Green Blueprint opens with the 2.1 interlude dialogue")
+	await close_scene_dialogue(p)
 	drag_card(settings, &"prologue-green-celtic", 1)
 	settings.close_document()
 	await process_frame
@@ -74,8 +83,9 @@ func _run() -> void:
 	p.adventure.place_selected_resonator(Vector2(410, 330))
 	p.adventure.place_selected_resonator(Vector2(560, 330))
 	p.adventure.apply_resonance_to_item(&"resonance_target", &"zg")
-	await finish_praise(p)
+	await finish_lesson(p)
 	await process_frame
+	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 6 and p.arena.visible, "Astarim praise advances directly into the Z/G arena")
 	place_cycle(p, 2)
@@ -86,6 +96,8 @@ func _run() -> void:
 
 	p._show_room(7)
 	await process_frame
+	check(p._scene_dialogue_overlay.is_active(), "Yellow Blueprint opens with the 3.1 interlude dialogue")
+	await close_scene_dialogue(p)
 	drag_card(settings, &"prologue-yellow-helios", 2)
 	settings.close_document()
 	await process_frame
@@ -94,7 +106,8 @@ func _run() -> void:
 	for index in range(3):
 		p.adventure.place_selected_resonator(Vector2(370 + index * 170, 330), 0.0)
 	p.adventure._on_wave_contact(p.adventure.item_by_id(&"yellow_target"), {"color_index": 4})
-	await finish_praise(p)
+	await finish_lesson(p)
+	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 9 and p.arena.visible, "Yellow praise advances directly into the full-trio arena")
 	place_cycle(p, 3)
@@ -112,8 +125,11 @@ func _run() -> void:
 	check(p.adventure._background.texture.resource_path.ends_with("astarim_final_ship_16x9.png"), "final Adventure keeps its authored perspective ship background")
 	check(colors(p._equipped_resonators()) == [2, 4, 3], "reordered Blueprint immediately drives Adventure")
 	p.adventure.apply_resonance_to_item(&"ordered_target", &"yz")
-	await finish_praise(p)
+	await finish_lesson(p)
 	check(p.current_room == 11 and is_instance_valid(p._astarim_boss) and p._astarim_boss._body is AnimatedSprite2D, "Y/Z praise advances directly to the animated Astarim fight")
+	check(p._scene_dialogue_overlay.is_active() and not p._astarim_boss.combat_running, "Astarim waits for the 4.2 interlude before starting combat")
+	await close_scene_dialogue(p)
+	check(p._astarim_boss.combat_running and p.player.controls_enabled, "closing the 4.2 dialogue starts the duel")
 	check(p.arena._background.resource_path.ends_with("prologue_astarim_ship_bg.png"), "ship.png is used as Astarim's top-down Arena background")
 	check(p._astarim_boss._body.sprite_frames.get_frame_texture(&"move", 0).get_size() == Vector2(256, 256), "Astarim fight uses the new 256px animation sheets")
 	p._astarim_boss._physics_process(0.66)
@@ -138,6 +154,8 @@ func _run() -> void:
 	check(settings._map_button.icon == SettingsMenu.MAP_SCROLL_TEXTURE and settings._map_button.text.is_empty(), "Astarim map button uses its rolled-map icon")
 	check(settings._document_sheet.position == Vector2(8, 8) and settings._document_sheet.size == Vector2(1264, 704), "map fills the shared wooden document surface with minimal edge gaps")
 	check(settings._map_target_highlight.visible and settings._map_target_rect().has_area(), "the destination blue disc is highlighted")
+	check(p._scene_dialogue_overlay.is_active(), "the exact 4.3 Colorless monologue appears over Astarim's map")
+	await close_scene_dialogue(p)
 	settings.close_document()
 	check(settings._document_open, "the required map cannot be closed before selecting the blue disc")
 	var map_click := InputEventMouseButton.new()
@@ -214,10 +232,15 @@ func close_tutorial(p: PrologueFourRooms) -> void:
 	if p._tutorial_overlay != null and p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
 	await process_frame
 
-func finish_praise(p: PrologueFourRooms) -> void:
+func close_scene_dialogue(p: PrologueFourRooms) -> void:
+	for _step in range(16):
+		if p._scene_dialogue_overlay == null or not p._scene_dialogue_overlay.is_active(): return
+		p._scene_dialogue_overlay.advance()
+		await process_frame
+
+func finish_lesson(p: PrologueFourRooms) -> void:
 	await process_frame
-	check(p.adventure.is_playable_dialogue_active(), "completed Adventure target starts Astarim's praise interlude")
-	await close_dialogue(p.adventure)
+	if p.adventure.is_playable_dialogue_active(): await close_dialogue(p.adventure)
 	await process_frame
 	await process_frame
 
