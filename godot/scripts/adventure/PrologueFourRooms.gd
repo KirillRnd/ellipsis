@@ -21,12 +21,13 @@ const ROOM_EPILOGUE := 12
 const ROOM_COUNT := 13
 const PROLOGUE_LAYOUT_VERSION := 2
 
-const ARENA_EXIT_RECT := Rect2(1120.0, 250.0, 75.0, 220.0)
-const ARENA_EXIT_TRIGGER := Rect2(1090.0, 250.0, 105.0, 220.0)
+const ARENA_EXIT_RECT := Rect2(1017.0, 250.0, 75.0, 220.0)
+const ARENA_EXIT_TRIGGER := Rect2(987.0, 250.0, 105.0, 220.0)
 const CASCADE_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const TUTORIAL_OVERLAY_SCENE := preload("res://scenes/TutorialOverlay.tscn")
 const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 const ASTARIM_BOSS_SCENE := preload("res://scenes/AstyrimBoss.tscn")
+const STEEL_CROSSBAR_DRIVEN_SCENE := preload("res://scenes/SteelCrossbarDriven.tscn")
 const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
 const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 
@@ -63,14 +64,10 @@ var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
 var _arena_hud_layer: CanvasLayer
 var _arena_ability_hud: AbilityHud
-var _room_label: Label
-var _status_label: Label
-var _target_label: Label
-var _boss_hp_bar: ProgressBar
-var _boss_hp_label: Label
 var _exit_gate: ExitGate
 var _arena_target: PrologueTrainingTarget
 var _astarim_boss: AstyrimBoss
+var _driven_crossbar: SteelCrossbarDriven
 var _tutorial_overlay: TutorialOverlay
 var _scene_dialogue_overlay: InterludeOverlay
 var _scene_dialogue_finish_action: StringName = &""
@@ -93,7 +90,9 @@ func _ready() -> void:
 	adventure.transition_requested.connect(_on_adventure_transition)
 	adventure.playable_dialogue_finished.connect(_on_playable_dialogue_finished)
 	resonance_field.player = player
+	player.crossbar_action_started.connect(_on_crossbar_action_started)
 	player.crossbar_drive_impact.connect(_on_crossbar_impact)
+	player.hit_points_changed.connect(_on_player_hit_points_changed)
 	player.died.connect(_restart_current_arena)
 	_build_arena_ui()
 	_tutorial_overlay = TUTORIAL_OVERLAY_SCENE.instantiate() as TutorialOverlay
@@ -134,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
 			_directional_aim_active = false
-			_set_arena_status("Установка отменена. FIFO не изменён.")
+			_set_arena_feedback("Установка отменена. FIFO не изменён.")
 			get_viewport().set_input_as_handled()
 			return
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT:
@@ -177,6 +176,7 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	_dismiss_scene_dialogue()
 	_advance_after_praise = false
 	current_room = clampi(room_index, ROOM_ASTARIM, ROOM_EPILOGUE)
+	_configure_scene_ui()
 	if current_room == ROOM_BLUEPRINT_CYAN:
 		cyan_acquired = true
 	elif current_room == ROOM_BLUEPRINT_GREEN:
@@ -190,7 +190,7 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	room_changed.emit(current_room)
 	if save or _is_blueprint_room(current_room):
 		_save_progress()
-	if current_room == ROOM_EPILOGUE and _progress().story_flag(&"prologue.astarim_dead") and not legacy_acquired:
+	if current_room == ROOM_EPILOGUE and not legacy_acquired:
 		_show_astarim_map_scene()
 		return
 	if _is_blueprint_room(current_room):
@@ -206,7 +206,8 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	arena.visible = false
 	_arena_hud_layer.visible = false
 	adventure.visible = true
-	var config := PrologueFourRoomCatalog.room(current_room)
+	var config := PrologueFourRoomCatalog.room(current_room).duplicate(true)
+	config["ui_id"] = SceneUiContract.prologue_scene_id(current_room)
 	adventure.configure_playable_scene(config, _equipped_resonators(), shared_world_state)
 	_play_room_music(current_room)
 	var dialogue: Dictionary = config.get("entry_dialogue", {}).duplicate(true)
@@ -259,6 +260,9 @@ func _show_astarim_map_scene() -> void:
 		settings.unlock_map()
 		settings.require_map_target(true)
 		settings.open_map()
+		var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+		if scene_ui != null:
+			scene_ui.set_context("Нажмите на подсвеченный синий диск.")
 	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(ROOM_EPILOGUE))
 
 
@@ -268,7 +272,8 @@ func _on_interface_document_closed(document_id: StringName) -> void:
 	elif document_id == &"blueprint" and current_room == ROOM_ADVENTURE_YZ:
 		adventure.set_equipped_resonators(_equipped_resonators())
 		adventure._set_status("Чертёж изменён. Новый порядок применяется немедленно.")
-	elif document_id == &"map" and current_room == ROOM_EPILOGUE and _progress().story_flag(&"prologue.astarim_dead") and not legacy_acquired:
+	elif document_id == &"map" and current_room == ROOM_EPILOGUE and not legacy_acquired:
+		_progress().set_story_flag(&"prologue.astarim_dead")
 		_acquire_astarim_legacy(false)
 		_finish_prologue()
 
@@ -401,9 +406,9 @@ func _is_arena_room(room_index: int) -> bool:
 func _arena_config(room_index: int) -> Dictionary:
 	match room_index:
 		ROOM_ARENA_CYAN:
-			return {"target_hp": 8, "background": "prologue_training", "crossbar": false, "enemy_count": 1, "enemy_interval": 3.4}
+			return {"target_hp": 8, "background": "prologue_training", "crossbar": true, "enemy_count": 1, "enemy_interval": 3.4}
 		ROOM_ARENA_ZG:
-			return {"target_hp": 18, "background": "prologue_training", "crossbar": false, "enemy_count": 2, "enemy_interval": 2.6}
+			return {"target_hp": 18, "background": "prologue_training", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.6}
 		ROOM_ARENA_TRIO:
 			return {"target_hp": 28, "background": "prologue_training", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.2}
 		ROOM_ASTARIM_BOSS:
@@ -438,10 +443,6 @@ func _start_arena(room_index: int) -> void:
 	arena.set_background(String(_arena_config(room_index).get("background", "blue_guides")))
 	_exit_gate.configure(ARENA_EXIT_RECT)
 	_exit_gate.set_open(false)
-	_room_label.text = "МОРЕ ОБЛОМКОВ · %s · %d/%d" % [PrologueFourRoomCatalog.room_title(room_index), room_index + 1, ROOM_COUNT]
-	_boss_hp_bar.visible = room_index == ROOM_ASTARIM_BOSS
-	_boss_hp_label.visible = room_index == ROOM_ASTARIM_BOSS
-	_target_label.visible = room_index != ROOM_ASTARIM_BOSS
 	if room_index == ROOM_ASTARIM_BOSS:
 		_create_astarim_boss()
 		_set_arena_status("Последний урок.")
@@ -459,10 +460,8 @@ func _create_training_target(hit_points: int) -> void:
 	_arena_target.name = "TrainingTarget"
 	_arena_target.position = Vector2(820, 260)
 	_arena_target.configure(hit_points, PURPLE_TYRIAN)
-	_arena_target.hit_points_changed.connect(_on_target_hp_changed)
 	arena.add_child(_arena_target)
 	resonance_field.set_targets([_arena_target])
-	_on_target_hp_changed(_arena_target.hit_points, _arena_target.max_hit_points)
 
 
 func _create_astarim_boss() -> void:
@@ -480,6 +479,7 @@ func _create_astarim_boss() -> void:
 
 
 func _clear_arena_entities() -> void:
+	_clear_driven_crossbar()
 	if is_instance_valid(_arena_target):
 		_arena_target.queue_free()
 	_arena_target = null
@@ -533,7 +533,7 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 	if not resonance_field.place(instance, position, angle):
 		return false
 	_selected_slot = (_selected_slot + 1) % equipped.size()
-	_set_arena_status("%s установлен. FIFO обновлён." % ResonanceCatalog.color_spec(instance.color_index)["ru"])
+	_set_arena_feedback("%s установлен. FIFO обновлён." % ResonanceCatalog.color_spec(instance.color_index)["ru"])
 	_update_arena_hud()
 	return true
 
@@ -582,23 +582,42 @@ func _evaluate_arena_completion() -> void:
 		_set_arena_status("Испытание завершено. Открыт проход справа.")
 
 
-func _on_crossbar_impact(origin: Vector2, _direction: Vector2, is_oriented: bool) -> void:
-	if _arena_active:
-		resonance_field.deploy_prying_tool(origin, is_oriented)
+func _on_crossbar_impact(origin: Vector2, direction: Vector2, is_oriented: bool) -> void:
+	if not _arena_active:
+		return
+	_clear_driven_crossbar()
+	_driven_crossbar = STEEL_CROSSBAR_DRIVEN_SCENE.instantiate() as SteelCrossbarDriven
+	arena.add_child(_driven_crossbar)
+	_driven_crossbar.setup(origin, direction, is_oriented)
+	resonance_field.deploy_prying_tool(origin, is_oriented)
+	if _audio != null:
+		_audio.play_2d(
+			&"crossbar.install.charged" if is_oriented else &"crossbar.install.quick",
+			origin,
+		)
 
 
-func _on_target_hp_changed(current: int, maximum: int) -> void:
-	if is_instance_valid(_target_label):
-		_target_label.text = "ФИОЛЕТОВЫЙ УЗЕЛ  %d/%d" % [current, maximum]
+func _on_crossbar_action_started(_animation_name: StringName) -> void:
+	_clear_driven_crossbar()
+
+
+func _clear_driven_crossbar() -> void:
+	if is_instance_valid(_driven_crossbar):
+		_driven_crossbar.visible = false
+		_driven_crossbar.queue_free()
+	_driven_crossbar = null
 
 
 func _on_boss_hp_changed(current: int, maximum: int) -> void:
-	if is_instance_valid(_boss_hp_bar):
-		_boss_hp_bar.max_value = maximum
-		_boss_hp_bar.value = current
-		_boss_hp_bar.tooltip_text = "АСТАРИМ %d/%d" % [current, maximum]
-	if is_instance_valid(_boss_hp_label):
-		_boss_hp_label.text = "АСТАРИМ  %d/%d" % [current, maximum]
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_boss_health("АСТАРИМ", current, maximum)
+
+
+func _on_player_hit_points_changed(current: int) -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_player_health(current, 30)
 
 
 func _on_astarim_defeat_started(_boss) -> void:
@@ -684,69 +703,19 @@ func _build_arena_ui() -> void:
 	_arena_ability_hud = AbilityHud.new()
 	_arena_ability_hud.name = "AbilityHud"
 	_arena_hud_layer.add_child(_arena_ability_hud)
-	var title_backdrop := ColorRect.new()
-	title_backdrop.position = Vector2(16, 6)
-	title_backdrop.size = Vector2(760, 42)
-	title_backdrop.color = Color(0.025, 0.035, 0.055, 0.88)
-	title_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arena_hud_layer.add_child(title_backdrop)
-	_room_label = Label.new()
-	_room_label.position = Vector2(24, 10)
-	_room_label.size = Vector2(730, 34)
-	_room_label.add_theme_font_size_override("font_size", 21)
-	_arena_hud_layer.add_child(_room_label)
-	_target_label = Label.new()
-	_target_label.position = Vector2(790, 15)
-	_target_label.size = Vector2(150, 30)
-	_target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_target_label.add_theme_font_size_override("font_size", 18)
-	_arena_hud_layer.add_child(_target_label)
-	_boss_hp_bar = ProgressBar.new()
-	_boss_hp_label = Label.new()
-	_boss_hp_bar.position = Vector2(430, 52)
-	_boss_hp_bar.size = Vector2(420, 20)
-	_boss_hp_bar.show_percentage = false
-	_boss_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var boss_bar_background := StyleBoxFlat.new()
-	boss_bar_background.bg_color = Color(0.035, 0.018, 0.050, 0.94)
-	boss_bar_background.border_color = Color(0.62, 0.42, 0.78, 0.94)
-	boss_bar_background.set_border_width_all(2)
-	var boss_bar_fill := StyleBoxFlat.new()
-	boss_bar_fill.bg_color = Color(0.52, 0.22, 0.78, 0.96)
-	boss_bar_fill.border_color = Color(0.82, 0.58, 1.0, 0.96)
-	boss_bar_fill.set_border_width_all(1)
-	_boss_hp_bar.add_theme_stylebox_override("background", boss_bar_background)
-	_boss_hp_bar.add_theme_stylebox_override("fill", boss_bar_fill)
-	_arena_hud_layer.add_child(_boss_hp_bar)
-	_boss_hp_label.position = _boss_hp_bar.position
-	_boss_hp_label.size = _boss_hp_bar.size
-	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_boss_hp_label.add_theme_font_size_override("font_size", 14)
-	_boss_hp_label.add_theme_color_override("font_color", Color("f3e7ff"))
-	_boss_hp_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.01, 0.03, 0.95))
-	_boss_hp_label.add_theme_constant_override("shadow_offset_x", 1)
-	_boss_hp_label.add_theme_constant_override("shadow_offset_y", 1)
-	_boss_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arena_hud_layer.add_child(_boss_hp_label)
-	var status_backdrop := ColorRect.new()
-	status_backdrop.position = Vector2(18, 666)
-	status_backdrop.size = Vector2(930, 46)
-	status_backdrop.color = Color(0.025, 0.035, 0.055, 0.88)
-	status_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arena_hud_layer.add_child(status_backdrop)
-	_status_label = Label.new()
-	_status_label.position = Vector2(32, 673)
-	_status_label.size = Vector2(900, 36)
-	_status_label.add_theme_font_size_override("font_size", 16)
-	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_arena_hud_layer.add_child(_status_label)
 	_arena_hud_layer.visible = false
 
 
 func _set_arena_status(text: String) -> void:
-	if is_instance_valid(_status_label):
-		_status_label.text = text
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_context(text)
+
+
+func _set_arena_feedback(text: String) -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.show_feedback(text)
 
 
 func _update_arena_hud() -> void:
@@ -777,6 +746,18 @@ func _update_arena_hud() -> void:
 	_arena_ability_hud.set_language(_language())
 	_arena_ability_hud.set_state(1.0, player.crossbar_enabled, 1.0, not queue_entries.is_empty(), 1.0, true, queue_entries.size(), 3)
 	_arena_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
+
+
+func _configure_scene_ui() -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui == null:
+		return
+	scene_ui.configure(
+		SceneUiContract.prologue_scene_type(current_room),
+		SceneUiContract.prologue_scene_id(current_room),
+		PrologueFourRoomCatalog.room_title(current_room).to_upper(),
+	)
+	scene_ui.set_player_health(player.hit_points, 30)
 
 
 func _language() -> String:

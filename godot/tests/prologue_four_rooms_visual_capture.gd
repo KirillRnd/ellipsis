@@ -103,7 +103,7 @@ func drag_first_card(settings: SettingsMenu, vertex: int) -> void:
 	var release := InputEventMouseButton.new()
 	release.button_index = MOUSE_BUTTON_LEFT
 	release.pressed = false
-	release.position = SettingsMenu.BLUEPRINT_VERTEX_POSITIONS[vertex]
+	release.position = settings._blueprint_vertex_positions()[vertex]
 	settings._handle_blueprint_pointer(release)
 
 func capture(file_name: String) -> void:

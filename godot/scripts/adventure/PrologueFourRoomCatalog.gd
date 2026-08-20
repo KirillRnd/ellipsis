@@ -193,7 +193,7 @@ static func _astarim_room() -> Dictionary:
 	return _base(&"prologue_01_astarim", "ПРИВАЛ АСТАРИМА · 1/13", WORKSHOP,
 		"Поговорите с Астаримом и пройдите к Чертежу.", [
 			_astarim(Rect2(105, 180, 205, 355), intro),
-			_door(&"next", "К ЧЕРТЕЖУ", Rect2(1080, 190, 145, 350), true),
+			_door(&"next", "К ЧЕРТЕЖУ", Rect2(947, 190, 145, 350), true),
 		], intro)
 
 
@@ -266,7 +266,7 @@ static func _epilogue_room() -> Dictionary:
 			{"id": &"astarim_remains", "label": "АСТАРИМ", "kind": &"object", "rect": Rect2(80, 190, 255, 390), "z": 3, "texture": ASTARIM, "inspect_text": "Астарим окончательно мёртв."},
 			{"id": &"astarim_legacy", "label": "КАРТА АСТАРИМА", "kind": &"mechanism", "rect": Rect2(365, 175, 430, 345), "z": 5, "texture": OPEN_MAP, "inspect_text": "Карта и последнее поручение Астарима.", "effects": {"inspect": {"event": &"legacy_acquired", "text": "Получены три Фиолетовых Резонатора и карта Астарима.", "set_states": {&"astarim_legacy": &"moved", &"next": &"open"}, "set_enabled": {&"astarim_legacy": false}, "acquire_items": [&"player_violet_tyrian", &"player_violet_lissajous", &"player_violet_third", &"astarim_map"]}}},
 			{"id": &"legacy_violet_tyrian", "label": "ФИОЛЕТОВЫЙ · ТИРСКИЙ", "kind": &"object", "rect": Rect2(820, 145, 125, 125), "z": 6, "texture": PURPLE_TYRIAN, "inspect_text": "Первый физический Фиолетовый экземпляр."},
-			{"id": &"legacy_violet_lissajous", "label": "ФИОЛЕТОВЫЙ · ЛИССАЖУ", "kind": &"object", "rect": Rect2(900, 290, 125, 125), "z": 6, "texture": PURPLE_LISSAJOUS, "inspect_text": "Второй физический Фиолетовый экземпляр."},
+			{"id": &"legacy_violet_lissajous", "label": "ФИОЛЕТОВЫЙ · ЛИССАЖУ", "kind": &"object", "rect": Rect2(875, 290, 125, 125), "z": 6, "texture": PURPLE_LISSAJOUS, "inspect_text": "Второй физический Фиолетовый экземпляр."},
 			{"id": &"legacy_violet_main", "label": "ФИОЛЕТОВЫЙ · ОСНОВНОЙ", "kind": &"object", "rect": Rect2(810, 445, 125, 125), "z": 6, "texture": PURPLE_MAIN, "inspect_text": "Третий Фиолетовый экземпляр."},
-			_door(&"next", "ПОКИНУТЬ МОРЕ", Rect2(1080, 190, 145, 350)),
+			_door(&"next", "ПОКИНУТЬ МОРЕ", Rect2(947, 190, 145, 350)),
 		], farewell)

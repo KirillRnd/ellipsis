@@ -98,15 +98,15 @@ const RESUME_DURATION := 1.0
 const DEFAULT_LANGUAGE := "ru"
 const SUPPORTED_LANGUAGES := ["ru", "en"]
 const INPUT_LAYOUT_VERSION := 2
-const BLUEPRINT_VERTEX_POSITIONS := [Vector2(393, 141), Vector2(207, 461), Vector2(579, 461)]
+# Authored centers of the three outer circles in blueprint_sheet_alpha.png (995 × 991).
+# Screen positions are derived from the TextureRect transform; they must never be hand-tuned
+# after a document resize.
+const BLUEPRINT_VERTEX_TEXTURE_POINTS := [Vector2(499, 108), Vector2(200, 625), Vector2(798, 625)]
 const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const MAP_TARGET_NORMALIZED_RECT := Rect2(0.345, 0.695, 0.125, 0.245)
-const UPPER_INTERFACE_BOUNDARY_Y := 80.0
-const SHOW_UPPER_INTERFACE_DEBUG_GUIDE := true
-const UPPER_INTERFACE_DEBUG_GUIDE_COLOR := Color(1.0, 0.18, 0.24, 0.90)
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -173,7 +173,6 @@ var _pending_conflicts: Array[StringName] = []
 var _menu_button: Button
 var _blueprint_button: Button
 var _map_button: Button
-var _upper_interface_debug_guide: ColorRect
 var _document_root: Control
 var _document_title: Label
 var _document_sheet: TextureRect
@@ -182,7 +181,6 @@ var _map_target_required := false
 var _document_inventory: Control
 var _blueprint_overlay: Control
 var _blueprint_diagram: BlueprintResonanceDiagram
-var _blueprint_hint: Label
 var _blueprint_entries: Array = []
 var _blueprint_card_entries: Array[Dictionary] = []
 var _blueprint_slot_controls: Array[Control] = []
@@ -232,6 +230,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.SETTINGS, false)
 	if is_instance_valid(_resume_tween):
 		_resume_tween.kill()
 	if (_is_open or _document_open) and not _tree_was_paused and is_instance_valid(get_tree()):
@@ -305,6 +306,7 @@ func open_settings() -> void:
 	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
 	_is_open = true
+	(get_node("/root/SceneUI") as SceneUiRuntime).set_overlay_active(SceneUiContract.OverlayType.SETTINGS, true)
 	_modal_root.visible = true
 	_panel.visible = true
 	_bindings_panel.visible = false
@@ -394,6 +396,7 @@ func close_document() -> void:
 	_document_open = false
 	_open_document_id = &""
 	_document_root.visible = false
+	(get_node("/root/SceneUI") as SceneUiRuntime).end_document()
 	if _tree_was_paused:
 		get_tree().paused = true
 	else:
@@ -410,6 +413,7 @@ func close_settings() -> void:
 	if not _is_open:
 		return
 	_is_open = false
+	(get_node("/root/SceneUI") as SceneUiRuntime).set_overlay_active(SceneUiContract.OverlayType.SETTINGS, false)
 	_cancel_pending_binding()
 	_language_option.collapse()
 	_screen_option.collapse()
@@ -628,12 +632,7 @@ func _build_ui() -> void:
 
 	_menu_button = Button.new()
 	_menu_button.name = "MenuButton"
-	_menu_button.anchor_left = 1.0
-	_menu_button.anchor_right = 1.0
-	_menu_button.offset_left = -150.0
-	_menu_button.offset_top = 16.0
-	_menu_button.offset_right = -16.0
-	_menu_button.offset_bottom = 62.0
+	_apply_global_rect(_menu_button, SceneUiContract.MENU_BUTTON_RECT)
 	_menu_button.focus_mode = Control.FOCUS_NONE
 	_menu_button.add_theme_font_size_override("font_size", 18)
 	_menu_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.025, 0.03, 0.04, 0.92)))
@@ -642,31 +641,18 @@ func _build_ui() -> void:
 	_menu_button.pressed.connect(open_settings)
 	root.add_child(_menu_button)
 
-	_blueprint_button = _make_interface_button("BlueprintButton", -326.0, -158.0)
-	_blueprint_button.offset_top = 8.0
-	_blueprint_button.offset_bottom = 80.0
+	_blueprint_button = _make_interface_button("BlueprintButton")
+	_apply_global_rect(_blueprint_button, SceneUiContract.BLUEPRINT_BUTTON_RECT)
 	_blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
 	_blueprint_button.expand_icon = true
 	_blueprint_button.add_theme_constant_override("icon_max_width", DOCUMENT_ICON_MAX_WIDTH)
 	_blueprint_button.flat = true
 	_blueprint_button.pressed.connect(open_blueprint)
 	root.add_child(_blueprint_button)
-	_map_button = _make_interface_button("MapButton", -502.0, -334.0)
-	_map_button.offset_top = 8.0
-	_map_button.offset_bottom = 80.0
+	_map_button = _make_interface_button("MapButton")
+	_apply_global_rect(_map_button, SceneUiContract.MAP_BUTTON_RECT)
 	_map_button.pressed.connect(open_map)
 	root.add_child(_map_button)
-
-	if SHOW_UPPER_INTERFACE_DEBUG_GUIDE:
-		_upper_interface_debug_guide = ColorRect.new()
-		_upper_interface_debug_guide.name = "UpperInterfaceDebugGuide"
-		_upper_interface_debug_guide.anchor_right = 1.0
-		_upper_interface_debug_guide.offset_top = UPPER_INTERFACE_BOUNDARY_Y
-		_upper_interface_debug_guide.offset_bottom = UPPER_INTERFACE_BOUNDARY_Y + 2.0
-		_upper_interface_debug_guide.color = UPPER_INTERFACE_DEBUG_GUIDE_COLOR
-		_upper_interface_debug_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_upper_interface_debug_guide.z_index = 2000
-		root.add_child(_upper_interface_debug_guide)
 
 	_modal_root = Control.new()
 	_modal_root.name = "SettingsModal"
@@ -776,21 +762,24 @@ func _build_ui() -> void:
 	_refresh_interface_buttons()
 
 
-func _make_interface_button(node_name: String, left: float, right: float) -> Button:
+func _make_interface_button(node_name: String) -> Button:
 	var button := Button.new()
 	button.name = node_name
-	button.anchor_left = 1.0
-	button.anchor_right = 1.0
-	button.offset_left = left
-	button.offset_top = 16.0
-	button.offset_right = right
-	button.offset_bottom = 62.0
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 17)
 	button.add_theme_stylebox_override("normal", _make_button_style(Color(0.055, 0.045, 0.032, 0.94)))
 	button.add_theme_stylebox_override("hover", _make_button_style(Color(0.15, 0.115, 0.065, 0.98)))
 	button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.16, 0.08, 1.0)))
 	return button
+
+
+func _apply_global_rect(control: Control, rect: Rect2) -> void:
+	control.anchor_left = 0.0
+	control.anchor_top = 0.0
+	control.anchor_right = 0.0
+	control.anchor_bottom = 0.0
+	control.position = rect.position
+	control.size = rect.size
 
 
 func _build_document_ui(root: Control) -> void:
@@ -825,11 +814,11 @@ func _build_document_ui(root: Control) -> void:
 	_document_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_document_title.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
 	_document_root.add_child(_document_title)
+	_document_title.visible = false
 
 	_document_sheet = TextureRect.new()
 	_document_sheet.name = "Sheet"
-	_document_sheet.position = Vector2(80, 68)
-	_document_sheet.size = Vector2(1120, 626)
+	_apply_global_rect(_document_sheet, SceneUiContract.PLAYFIELD_RECT)
 	_document_sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_document_sheet.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_document_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -858,8 +847,7 @@ func _build_document_ui(root: Control) -> void:
 
 	_document_inventory = Control.new()
 	_document_inventory.name = "AvailableResonators"
-	_document_inventory.position = Vector2(770, 78)
-	_document_inventory.size = Vector2(430, 600)
+	_apply_global_rect(_document_inventory, SceneUiContract.DOCUMENT_INVENTORY_RECT)
 	_document_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.visible = false
 	_document_root.add_child(_document_inventory)
@@ -889,12 +877,14 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	_open_document_id = document_id
 	_document_title.text = title
 	_document_sheet.texture = texture
+	(get_node("/root/SceneUI") as SceneUiRuntime).begin_document(title)
 	if document_id == &"map":
-		_document_sheet.position = Vector2(8, 8)
-		_document_sheet.size = Vector2(1264, 704)
+		_apply_global_rect(_document_sheet, SceneUiContract.MAP_SHEET_RECT)
 	else:
-		_document_sheet.position = Vector2(32, 76) if show_resonators else Vector2(80, 68)
-		_document_sheet.size = Vector2(720, 610) if show_resonators else Vector2(1120, 626)
+		_apply_global_rect(
+			_document_sheet,
+			SceneUiContract.BLUEPRINT_SHEET_RECT if show_resonators else SceneUiContract.PLAYFIELD_RECT,
+		)
 	_document_inventory.visible = show_resonators
 	_blueprint_overlay.visible = show_resonators
 	if show_resonators:
@@ -918,6 +908,16 @@ func _handle_map_pointer(event: InputEvent) -> bool:
 
 
 func _map_target_rect() -> Rect2:
+	var rendered_rect := _document_rendered_rect()
+	if not rendered_rect.has_area():
+		return Rect2()
+	return Rect2(
+		rendered_rect.position + MAP_TARGET_NORMALIZED_RECT.position * rendered_rect.size,
+		MAP_TARGET_NORMALIZED_RECT.size * rendered_rect.size,
+	)
+
+
+func _document_rendered_rect() -> Rect2:
 	if not is_instance_valid(_document_sheet) or _document_sheet.texture == null:
 		return Rect2()
 	var texture_size := Vector2(_document_sheet.texture.get_size())
@@ -925,11 +925,19 @@ func _map_target_rect() -> Rect2:
 		return Rect2()
 	var scale := minf(_document_sheet.size.x / texture_size.x, _document_sheet.size.y / texture_size.y)
 	var rendered_size := texture_size * scale
-	var rendered_position := _document_sheet.position + (_document_sheet.size - rendered_size) * 0.5
-	return Rect2(
-		rendered_position + MAP_TARGET_NORMALIZED_RECT.position * rendered_size,
-		MAP_TARGET_NORMALIZED_RECT.size * rendered_size,
-	)
+	return Rect2(_document_sheet.position + (_document_sheet.size - rendered_size) * 0.5, rendered_size)
+
+
+func _blueprint_vertex_positions() -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	var rendered_rect := _document_rendered_rect()
+	if not rendered_rect.has_area() or _document_sheet.texture == null:
+		return positions
+	var texture_size := Vector2(_document_sheet.texture.get_size())
+	var scale := rendered_rect.size.x / texture_size.x
+	for texture_point in BLUEPRINT_VERTEX_TEXTURE_POINTS:
+		positions.append(rendered_rect.position + texture_point * scale)
+	return positions
 
 
 func _refresh_map_target_highlight() -> void:
@@ -948,12 +956,14 @@ func _dismiss_interface_for_debug_navigation() -> void:
 		return
 	if _document_open:
 		_cancel_blueprint_drag()
+		(get_node("/root/SceneUI") as SceneUiRuntime).end_document()
 		_document_open = false
 		_open_document_id = &""
 		_document_root.visible = false
 		_map_target_highlight.visible = false
 	if _is_open:
 		_is_open = false
+		(get_node("/root/SceneUI") as SceneUiRuntime).set_overlay_active(SceneUiContract.OverlayType.SETTINGS, false)
 		_cancel_pending_binding()
 		_language_option.collapse()
 		_screen_option.collapse()
@@ -1040,11 +1050,12 @@ func _populate_blueprint_resonators() -> void:
 		card.add_child(label)
 		inventory_index += 1
 
+	var vertex_positions := _blueprint_vertex_positions()
 	for vertex_index in range(_blueprint_vertex_ids.size()):
 		var instance_id := _blueprint_vertex_ids[vertex_index]
 		var slot_control := Control.new()
 		slot_control.name = "Vertex%d" % vertex_index
-		slot_control.position = BLUEPRINT_VERTEX_POSITIONS[vertex_index] - Vector2(38, 46)
+		slot_control.position = vertex_positions[vertex_index] - Vector2(38, 46)
 		slot_control.size = Vector2(76, 92)
 		slot_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_blueprint_overlay.add_child(slot_control)
@@ -1070,18 +1081,11 @@ func _populate_blueprint_resonators() -> void:
 			color = ResonanceCatalog.color_spec(int(entry.get("color_index", 0)))["color"]
 		diagram_entries.append({"color": color} if not entry.is_empty() else {})
 	_blueprint_diagram.set_layout(
-		BLUEPRINT_VERTEX_POSITIONS,
+		_blueprint_vertex_positions(),
 		diagram_entries,
 		_blueprint_required_vertex if _blueprint_placement_required else -1,
 	)
 
-	_blueprint_hint = _make_label(Vector2(22, 520), Vector2(386, 66), 16)
-	_blueprint_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_blueprint_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_blueprint_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_blueprint_hint.add_theme_color_override("font_color", Color(0.92, 0.82, 0.62))
-	_blueprint_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_document_inventory.add_child(_blueprint_hint)
 	if _blueprint_placement_required and not _blueprint_lesson_complete():
 		var required_name := _required_blueprint_label()
 		_set_blueprint_hint(("Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("Take %s from the right and secure it in the marked vertex." % required_name))
@@ -1096,13 +1100,14 @@ func _handle_blueprint_pointer(event: InputEvent) -> bool:
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return false
 	if event.pressed:
+		var vertex_positions := _blueprint_vertex_positions()
 		for card_data in _blueprint_card_entries:
 			var card_rect: Rect2 = card_data["rect"]
 			if card_rect.has_point(event.position):
 				_begin_blueprint_drag(card_data["entry"], -1, event.position)
 				return true
-		for vertex_index in range(BLUEPRINT_VERTEX_POSITIONS.size()):
-			if not _blueprint_vertex_ids[vertex_index].is_empty() and event.position.distance_to(BLUEPRINT_VERTEX_POSITIONS[vertex_index]) <= 68.0:
+		for vertex_index in range(vertex_positions.size()):
+			if not _blueprint_vertex_ids[vertex_index].is_empty() and event.position.distance_to(vertex_positions[vertex_index]) <= 68.0:
 				_begin_blueprint_drag(_blueprint_entry_for_id(_blueprint_vertex_ids[vertex_index]), vertex_index, event.position)
 				return true
 		return false
@@ -1135,8 +1140,9 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 	var target_vertex := -1
 	var target_distance := BLUEPRINT_SNAP_RADIUS
-	for vertex_index in range(BLUEPRINT_VERTEX_POSITIONS.size()):
-		var distance := pointer_position.distance_to(BLUEPRINT_VERTEX_POSITIONS[vertex_index])
+	var vertex_positions := _blueprint_vertex_positions()
+	for vertex_index in range(vertex_positions.size()):
+		var distance := pointer_position.distance_to(vertex_positions[vertex_index])
 		if distance < target_distance:
 			target_distance = distance
 			target_vertex = vertex_index
@@ -1210,8 +1216,9 @@ func _required_blueprint_label() -> String:
 
 
 func _set_blueprint_hint(text: String) -> void:
-	if is_instance_valid(_blueprint_hint):
-		_blueprint_hint.text = text
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_context(text)
 
 
 func _refresh_interface_buttons() -> void:

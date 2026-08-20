@@ -9,7 +9,7 @@ const WAVE_AUDIO_EVENTS := {
 	"blue": &"wave.launch.blue",
 	"red": &"wave.launch.red",
 }
-const ARENA_RECT = Rect2(Vector2(80, 60), Vector2(1120, 600))
+const ARENA_RECT := SceneUiContract.ARENA_RECT
 const PLAYER_WAVE_DAMAGE = 1
 const BLUE_VIOLET_RESONANCE_DAMAGE := 6
 const VIOLET_VIOLET_RESONANCE_DAMAGE := 7

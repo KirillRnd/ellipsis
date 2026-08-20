@@ -18,7 +18,7 @@ enum CrossbarInputState {
 	CANCELLED,
 }
 
-const ARENA_RECT := Rect2(Vector2(110, 90), Vector2(1060, 560))
+const ARENA_RECT := SceneUiContract.ACTOR_MOVEMENT_RECT
 const SPEED := 318.5
 const DASH_FRAME_COUNT := 3.0
 const DASH_ANIMATION_FPS := 24.0
@@ -154,6 +154,17 @@ func _physics_process(delta: float) -> void:
 	global_position = global_position.clamp(ARENA_RECT.position, ARENA_RECT.end)
 
 	_update_visual_state(input_dir)
+
+
+func _input(event: InputEvent) -> void:
+	if _defeated or not controls_enabled or not crossbar_enabled or get_tree().paused:
+		return
+	if event.is_action_pressed(&"crossbar"):
+		if event is InputEventKey and event.echo:
+			return
+		_advance_crossbar_input(true, 0.0)
+	elif event.is_action_released(&"crossbar"):
+		_advance_crossbar_input(false, 0.0)
 
 
 func _read_move_input() -> Vector2:

@@ -216,7 +216,7 @@ func _run() -> void:
 	room._set_gameplay_mode(false)
 	_expect(not room._ability_hud.visible and room._preset_menu.visible, "Laboratory mode restores presets and hides the gameplay HUD")
 	_expect(room._resonators.is_empty() and room._runtime.waves.is_empty(), "mode changes clear incompatible gameplay state")
-	var positions := [Vector2(360, 180), Vector2(520, 210), Vector2(680, 240), Vector2(840, 270), Vector2(1000, 300), Vector2(1120, 360)]
+	var positions := [Vector2(320, 180), Vector2(450, 210), Vector2(580, 240), Vector2(710, 270), Vector2(840, 300), Vector2(970, 360)]
 	for index in range(positions.size()):
 		room._select_color(index % ResonanceCatalog.COLORS.size())
 		room._place_resonator(positions[index])

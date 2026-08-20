@@ -27,6 +27,7 @@ var _quit: Button
 
 
 func _ready() -> void:
+	(get_node("/root/SceneUI") as SceneUiRuntime).configure(SceneUiContract.SceneType.MAIN_MENU, "0.0", "ГЛАВНОЕ МЕНЮ")
 	_settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(_settings):
 		_settings.set_menu_button_visible(false)

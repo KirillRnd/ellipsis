@@ -1,7 +1,13 @@
 class_name ResonatorQueueStrip
 extends Control
 
-const TRIANGLE_POINTS: Array[Vector2] = [Vector2(90.0, 9.0), Vector2(158.0, 104.0), Vector2(22.0, 104.0)]
+const TRIANGLE_SIDE := 92.0
+const TRIANGLE_HEIGHT := 79.674337
+const TRIANGLE_POINTS: Array[Vector2] = [
+	Vector2(74.0, 28.0),
+	Vector2(120.0, 28.0 + TRIANGLE_HEIGHT),
+	Vector2(28.0, 28.0 + TRIANGLE_HEIGHT),
+]
 const MINIATURE_KEYPOINT_SPAN := 54.0
 
 var _cycle_entries: Array[Dictionary] = []
@@ -12,7 +18,7 @@ var _replacement_source_id := -1
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(180.0, 112.0)
+	custom_minimum_size = SceneUiContract.ACTION_QUEUE_RECT.size
 	size = custom_minimum_size
 
 

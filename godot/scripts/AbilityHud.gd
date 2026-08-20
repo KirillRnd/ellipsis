@@ -11,24 +11,47 @@ var _crossbar_slot: AbilitySlot
 var _volley_slot: AbilitySlot
 var _place_slot: AbilitySlot
 var _queue_strip: ResonatorQueueStrip
+var _scene_local_visible := true
 
 
 func _ready() -> void:
-	position = Vector2(968.0, 552.0)
-	size = Vector2(292.0, 116.0)
+	position = SceneUiContract.ACTION_DOCK_RECT.position
+	size = SceneUiContract.ACTION_DOCK_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crossbar_slot = _create_slot(Vector2(0.0, 0.0), E_TEXTURE, CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
-	_volley_slot = _create_slot(Vector2(98.0, 0.0), LMB_TEXTURE, null, "wave", "ВОЛНА")
-	_place_slot = _create_slot(Vector2(196.0, 0.0), RMB_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
+	_crossbar_slot = _create_slot(SceneUiContract.ACTION_CROSSBAR_RECT, E_TEXTURE, CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
+	_volley_slot = _create_slot(SceneUiContract.ACTION_VOLLEY_RECT, LMB_TEXTURE, null, "wave", "ВОЛНА")
+	_place_slot = _create_slot(SceneUiContract.ACTION_PLACE_RECT, RMB_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
 	_queue_strip = ResonatorQueueStrip.new()
-	# Keep the lower two blueprint vertices clear of the three ability slots.
-	_queue_strip.position = Vector2(56.0, -172.0)
+	_queue_strip.position = SceneUiContract.ACTION_QUEUE_RECT.position
+	_queue_strip.size = SceneUiContract.ACTION_QUEUE_RECT.size
 	_queue_strip.visible = false
 	add_child(_queue_strip)
 	var settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
 		settings.bindings_changed.connect(_refresh_prompts)
 	_refresh_prompts()
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.contract_visibility_changed.connect(_refresh_contract_visibility)
+	_refresh_contract_visibility()
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.032, 0.042, 0.88), true)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(-1.0), Color(0.42, 0.48, 0.55, 0.92), false, 2.0)
+
+
+func set_scene_local_visible(is_visible: bool) -> void:
+	_scene_local_visible = is_visible
+	_refresh_contract_visibility()
+
+
+func _refresh_contract_visibility() -> void:
+	if not is_inside_tree():
+		return
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	visible = _scene_local_visible and (scene_ui == null or scene_ui.ability_visible())
 
 
 func _refresh_prompts() -> void:
@@ -86,15 +109,15 @@ func set_resonator_cycle(
 
 
 func _create_slot(
-	slot_position: Vector2,
+	slot_rect: Rect2,
 	prompt: Texture2D,
 	item: Texture2D,
 	kind: String,
 	caption: String
 ) -> AbilitySlot:
 	var slot := AbilitySlot.new()
-	slot.position = slot_position
-	slot.size = Vector2(92.0, 108.0)
+	slot.position = slot_rect.position
+	slot.size = slot_rect.size
 	add_child(slot)
 	slot.configure(prompt, item, kind, caption)
 	return slot

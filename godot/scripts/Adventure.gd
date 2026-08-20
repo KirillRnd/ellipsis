@@ -8,8 +8,8 @@ signal transition_requested(transition_id: StringName)
 signal item_event(event_id: StringName, item_id: StringName, payload: Dictionary)
 signal playable_dialogue_finished
 
-const VIEW_RECT := Rect2(Vector2.ZERO, Vector2(1280, 720))
-const DEFAULT_PLACEMENT_RECT := Rect2(Vector2(70.0, 130.0), Vector2(1140.0, 520.0))
+const VIEW_RECT := SceneUiContract.VIEW_RECT
+const DEFAULT_PLACEMENT_RECT := SceneUiContract.ADVENTURE_PLACEMENT_RECT
 const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 
 @onready var _background: TextureRect = $Background
@@ -32,7 +32,6 @@ var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
 var _input_suspended := false
 var _overlay_mode: StringName = &""
-var _status_label: Label
 var _ability_hud: AbilityHud
 var _volley_was_down := false
 var _volley_cooldown := 0.0
@@ -88,6 +87,13 @@ func configure_playable_scene(
 ) -> void:
 	clear_scene()
 	_scene_id = StringName(config.get("id", "adventure"))
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.configure(
+			SceneUiContract.SceneType.ADVENTURE,
+			String(config.get("ui_id", _scene_id)),
+			String(config.get("title", "ADVENTURE")),
+		)
 	_world_state = world_state if world_state != null else AdventureWorldState.new()
 	_equipped_resonators = equipped_resonators.duplicate()
 	_selected_slot = 0
@@ -102,7 +108,7 @@ func configure_playable_scene(
 		String(config.get("title", "ADVENTURE PLACEHOLDER")),
 		float(config.get("horizon_y", 390.0))
 	)
-	_resonance_field.configure(config.get("placement_rect", DEFAULT_PLACEMENT_RECT))
+	_resonance_field.configure(DEFAULT_PLACEMENT_RECT)
 	for item_data in config.get("items", []):
 		var definition := AdventureItemDefinition.from_dict(item_data)
 		var item: AdventureItem
@@ -125,7 +131,7 @@ func configure_playable_scene(
 		_items_by_id[definition.item_id] = item
 	_resonance_field.set_items(_items)
 	_set_playable_hud_visible(true)
-	_set_status(String(config.get("intro_text", "Осмотрите сцену или разместите Резонаторы.")))
+	_set_objective(String(config.get("intro_text", "Осмотрите сцену или разместите Резонаторы.")))
 	_refresh_selection_hud()
 	_update_hover()
 	queue_redraw()
@@ -489,18 +495,6 @@ func _build_playable_hud() -> void:
 	_ability_hud = AbilityHud.new()
 	_ability_hud.name = "AbilityHud"
 	layer.add_child(_ability_hud)
-	var status_panel := ColorRect.new()
-	status_panel.name = "StatusPanel"
-	status_panel.position = Vector2(18.0, 654.0)
-	status_panel.size = Vector2(920.0, 50.0)
-	status_panel.color = Color(0.03, 0.04, 0.05, 0.88)
-	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(status_panel)
-	_status_label = Label.new()
-	_status_label.position = Vector2(18.0, 11.0)
-	_status_label.size = Vector2(884.0, 28.0)
-	_status_label.add_theme_font_size_override("font_size", 18)
-	status_panel.add_child(_status_label)
 
 
 func _set_playable_hud_visible(is_visible: bool) -> void:
@@ -521,8 +515,15 @@ func _set_prying_mode(active: bool) -> void:
 
 
 func _set_status(text: String) -> void:
-	if is_instance_valid(_status_label):
-		_status_label.text = text
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.show_feedback(text)
+
+
+func _set_objective(text: String) -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_objective(text)
 
 
 func _on_queue_changed(_entries: Array[Dictionary]) -> void:

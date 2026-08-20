@@ -5,12 +5,6 @@ const DEFAULT_BATTLE_LENGTH := 90.0
 const DEFAULT_GAME_SPEED := 0.333333
 const DEFAULT_KILLS_TO_WIN := 3
 const DEFAULT_NEXT_EMITTER_DELAY := 2.0
-const HUD_TOP_Y := 8.0
-const HUD_SECOND_Y := 34.0
-const HUD_BOTTOM_Y := 674.0
-const HUD_TIMER_RECT := Rect2(Vector2(24, HUD_TOP_Y), Vector2(330, 28))
-const HUD_CENTER_LABEL_RECT := Rect2(Vector2(360, HUD_TOP_Y), Vector2(560, 36))
-const HUD_CONTROLS_RECT := Rect2(Vector2(70, HUD_BOTTOM_Y), Vector2(1140, 40))
 const ENCOUNTER_CATALOG := preload("res://scripts/EncounterCatalog.gd")
 const BLUE_BEACON_SCRIPT := preload("res://scripts/BlueBeacon.gd")
 const WAVE_EMITTER_SCENE := preload("res://scenes/WaveEmitter.tscn")
@@ -108,12 +102,6 @@ var _exit_trigger_rect := Rect2()
 var _exit_door_rect := Rect2()
 var _exit_gate: ExitGate
 var _pickup_items: Array = []
-var _timer_label: Label
-var _hp_label: Label
-var _status_label: Label
-var _hint_label: Label
-var _boss_hp_bar: ProgressBar
-var _boss_hp_label: Label
 var _shown_interludes := {}
 var _tutorial_overlay: TutorialOverlay
 var _shown_tutorials := {}
@@ -151,6 +139,11 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_encounter_index = clampi(index, 0, max(0, _dungeon_sequence.size() - 1))
 	var encounter_id := _dungeon_sequence[_encounter_index]
 	_current_encounter = ENCOUNTER_CATALOG.get_encounter(encounter_id)
+	_scene_ui().configure(
+		SceneUiContract.SceneType.ARENA,
+		"5.%d" % (_encounter_index + 1),
+		_localize(_current_encounter.get("title", "АРЕНА")).to_upper(),
+	)
 	_apply_encounter_settings(_current_encounter)
 
 	_elapsed = 0.0
@@ -190,6 +183,11 @@ func _try_start_interlude(index: int) -> bool:
 		return false
 	_shown_interludes[interlude_id] = true
 	_pending_encounter_index = index
+	_scene_ui().configure(
+		SceneUiContract.SceneType.ADVENTURE,
+		"5.%d" % (clampi(index, 0, maxi(0, _dungeon_sequence.size() - 1)) + 1),
+		"ИНТЕРЛЮДИЯ" if _language == "ru" else "INTERLUDE",
+	)
 	_clear_current_encounter()
 	_state = "interlude"
 	_show_gameplay_entity(true)
@@ -410,16 +408,16 @@ func _update_pickups() -> void:
 func _apply_pickup(kind: String) -> void:
 	if kind == "resonator":
 		_resonator_available = true
-		_status_label.text = _t("resonator_pickup")
+		_show_feedback(_t("resonator_pickup"))
 	elif kind == "resonator_capacity":
 		_resonator_limit = mini(MAX_ACTIVE_RESONATORS, maxi(2, _resonator_limit + 1))
 		_ensure_equipped_resonators(_resonator_limit)
 		resonance_field.set_placement_limit(_resonator_limit)
-		_status_label.text = _t("second_resonator_pickup")
+		_show_feedback(_t("second_resonator_pickup"))
 	elif kind == "steel_crossbar":
 		_crossbar_available = true
 		player.crossbar_enabled = true
-		_status_label.text = _t("steel_crossbar_pickup")
+		_show_feedback(_t("steel_crossbar_pickup"))
 	_try_show_tutorial(TUTORIAL_CATALOG.get_pickup(kind))
 
 
@@ -520,7 +518,7 @@ func _unlock_exit() -> void:
 	resonance_field.clear_waves()
 	_set_boss_hp_visible(false)
 	_set_exit_gate_open(true)
-	_status_label.text = _t("exit_open")
+	_show_feedback(_t("exit_open"))
 	_set_controls_text()
 
 
@@ -568,7 +566,7 @@ func _create_blue_beacon(config: Dictionary) -> void:
 
 func _on_blue_beacon_fired(origin: Vector2) -> void:
 	resonance_field.fire_external(1, origin, &"arena-blue-beacon")
-	_status_label.text = _t("blue_source")
+	_show_feedback(_t("blue_source"))
 
 
 func _handle_resonator_input() -> void:
@@ -613,7 +611,7 @@ func _advance_resonator_volley_input(resonator_volley_down: bool) -> void:
 func _fire_resonator_volley() -> bool:
 	if not resonance_field.fire_volley():
 		return false
-	_status_label.text = _t("resonator_volley")
+	_show_feedback(_t("resonator_volley"))
 	return true
 
 
@@ -643,7 +641,7 @@ func _place_resonator(target: Vector2) -> bool:
 	if _audio != null:
 		_audio.play_2d(&"resonator.place.player", target)
 	player.play_action(&"place_resonator", target - player.global_position)
-	_status_label.text = _t("resonator_set")
+	_show_feedback(_t("resonator_set"))
 	return true
 
 func _ensure_equipped_resonators(required_count: int) -> void:
@@ -685,8 +683,7 @@ func _sync_resonance_targets() -> void:
 
 
 func _on_player_hit_points_changed(hit_points: int) -> void:
-	if is_instance_valid(_hp_label):
-		_hp_label.text = _t("hp") % max(hit_points, 0)
+	_scene_ui().set_player_health(maxi(hit_points, 0), 30)
 
 
 func _on_player_defeat_started() -> void:
@@ -712,16 +709,12 @@ func _on_emitter_defeated(_emitter) -> void:
 		_unlock_exit()
 		return
 	_accelerate_next_scheduled_emitter()
-	_status_label.text = _t("target_down")
+	_show_feedback(_t("target_down"))
 	_update_ui()
 
 
 func _on_boss_hit_points_changed(current: int, maximum: int) -> void:
-	if not is_instance_valid(_boss_hp_bar) or not is_instance_valid(_boss_hp_label):
-		return
-	_boss_hp_bar.max_value = maximum
-	_boss_hp_bar.value = current
-	_boss_hp_label.text = "RAHN  %d/%d" % [current, maximum]
+	_scene_ui().set_boss_health("РАХН" if _language == "ru" else "RAHN", current, maximum)
 
 
 func _on_rahn_defeat_started(boss) -> void:
@@ -755,9 +748,9 @@ func _on_danger_changed(danger_value: int) -> void:
 	if _state != "combat":
 		return
 	if danger_value < 0:
-		_status_label.text = _t("safe_lane")
+		_show_feedback(_t("safe_lane"))
 	elif danger_value > 1:
-		_status_label.text = _t("danger_node")
+		_show_feedback(_t("danger_node"))
 
 
 func _set_state(new_state: String) -> void:
@@ -766,12 +759,12 @@ func _set_state(new_state: String) -> void:
 	_state = new_state
 	_set_exit_gate_open(false)
 	if _state == "victory":
-		_status_label.text = _t("demo_clear")
+		_show_feedback(_t("demo_clear"), 5.0)
 		if _audio != null:
 			_audio.play_music(MUSIC_DEMO_CLEAR)
 		_set_controls_text()
 	elif _state == "defeat":
-		_status_label.text = _t("defeat")
+		_show_feedback(_t("defeat"), 5.0)
 		_set_controls_text()
 
 
@@ -780,65 +773,8 @@ func _create_ui() -> void:
 	ui.name = "UI"
 	add_child(ui)
 
-	_timer_label = Label.new()
-	_timer_label.position = HUD_TIMER_RECT.position
-	_timer_label.size = HUD_TIMER_RECT.size
-	_timer_label.clip_text = true
-	_timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_timer_label.add_theme_font_size_override("font_size", 20)
-	ui.add_child(_timer_label)
-
-	_hp_label = Label.new()
-	_hp_label.position = Vector2(24, HUD_SECOND_Y)
-	_hp_label.add_theme_font_size_override("font_size", 18)
-	ui.add_child(_hp_label)
-
-	_status_label = Label.new()
-	_status_label.position = HUD_CENTER_LABEL_RECT.position
-	_status_label.size = HUD_CENTER_LABEL_RECT.size
-	_status_label.clip_text = true
-	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_status_label.add_theme_font_size_override("font_size", 26)
-	ui.add_child(_status_label)
-
-	_boss_hp_bar = ProgressBar.new()
-	_boss_hp_bar.position = Vector2(430, 52)
-	_boss_hp_bar.size = Vector2(420, 20)
-	_boss_hp_bar.show_percentage = false
-	_boss_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var boss_bar_background := StyleBoxFlat.new()
-	boss_bar_background.bg_color = Color(0.025, 0.015, 0.018, 0.92)
-	boss_bar_background.border_color = Color(0.55, 0.44, 0.40, 0.92)
-	boss_bar_background.set_border_width_all(2)
-	_boss_hp_bar.add_theme_stylebox_override("background", boss_bar_background)
-	var boss_bar_fill := StyleBoxFlat.new()
-	boss_bar_fill.bg_color = Color(0.72, 0.06, 0.10, 0.96)
-	boss_bar_fill.border_color = Color(1.0, 0.30, 0.24, 0.95)
-	boss_bar_fill.set_border_width_all(1)
-	_boss_hp_bar.add_theme_stylebox_override("fill", boss_bar_fill)
-	ui.add_child(_boss_hp_bar)
-
-	_boss_hp_label = Label.new()
-	_boss_hp_label.position = _boss_hp_bar.position
-	_boss_hp_label.size = _boss_hp_bar.size
-	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_boss_hp_label.add_theme_font_size_override("font_size", 14)
-	_boss_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(_boss_hp_label)
-	_set_boss_hp_visible(false)
-
-	_hint_label = Label.new()
-	_hint_label.position = HUD_CONTROLS_RECT.position
-	_hint_label.size = HUD_CONTROLS_RECT.size
-	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_label.add_theme_font_size_override("font_size", 16)
-	ui.add_child(_hint_label)
-
 	_ability_hud = ABILITY_HUD_SCRIPT.new()
+	_ability_hud.name = "AbilityHud"
 	ui.add_child(_ability_hud)
 
 	_on_player_hit_points_changed(player.hit_points)
@@ -849,15 +785,12 @@ func _t(key: String) -> String:
 
 
 func _set_controls_text() -> void:
-	if is_instance_valid(_hint_label):
-		_hint_label.text = _t("controls")
+	pass
 
 
 func _set_boss_hp_visible(is_visible: bool) -> void:
-	if is_instance_valid(_boss_hp_bar):
-		_boss_hp_bar.visible = is_visible
-	if is_instance_valid(_boss_hp_label):
-		_boss_hp_label.visible = is_visible
+	if not is_visible:
+		_scene_ui().clear_boss_health()
 
 
 func _localize(value) -> String:
@@ -869,27 +802,29 @@ func _localize(value) -> String:
 
 func _update_ui() -> void:
 	_update_ability_hud()
+	var progress_text := ""
+	var objective_text := ""
 	if _state == "room_clear":
-		_timer_label.text = _t("room_clear_timer") % [_encounter_index + 1, _dungeon_sequence.size(), _kills, _kills_to_win]
-		_status_label.text = _t("exit_open")
-		_set_controls_text()
+		progress_text = _t("room_clear_timer") % [_encounter_index + 1, _dungeon_sequence.size(), _kills, _kills_to_win]
+		objective_text = _t("exit_open")
+		_scene_ui().set_objective("%s · %s" % [progress_text, objective_text])
 		return
 
 	var time_left := maxf(0.0, _battle_length - _elapsed)
 	if _objective == "reach_exit":
-		_timer_label.text = _t("room_route_timer") % [
+		progress_text = _t("room_route_timer") % [
 			_encounter_index + 1,
 			_dungeon_sequence.size(),
 			time_left,
 		]
 	elif _objective == "defeat_boss":
-		_timer_label.text = _t("room_boss_timer") % [
+		progress_text = _t("room_boss_timer") % [
 			_encounter_index + 1,
 			_dungeon_sequence.size(),
 			time_left,
 		]
 	else:
-		_timer_label.text = _t("room_timer") % [
+		progress_text = _t("room_timer") % [
 			_encounter_index + 1,
 			_dungeon_sequence.size(),
 			time_left,
@@ -899,12 +834,20 @@ func _update_ui() -> void:
 
 	if _state == "combat":
 		if _objective == "reach_exit":
-			_status_label.text = _t("reach_exit")
+			objective_text = _t("reach_exit")
 		elif _resonator_volley_cooldown > 0.0:
-			_status_label.text = _t("recharging")
+			objective_text = _t("recharging")
 		else:
-			_status_label.text = _localize(_current_encounter.get("title", _t("counter_ready"))).to_upper()
-		_set_controls_text()
+			objective_text = _localize(_current_encounter.get("title", _t("counter_ready"))).to_upper()
+		_scene_ui().set_objective("%s · %s" % [progress_text, objective_text])
+
+
+func _scene_ui() -> SceneUiRuntime:
+	return get_node("/root/SceneUI") as SceneUiRuntime
+
+
+func _show_feedback(text: String, duration: float = SceneUiRuntime.FEEDBACK_SECONDS) -> void:
+	_scene_ui().show_feedback(text, duration)
 
 
 func _update_ability_hud() -> void:

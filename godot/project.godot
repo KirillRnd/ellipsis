@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 Audio="*res://scenes/audio/AudioRuntime.tscn"
 Progress="*res://scripts/ProgressState.gd"
+SceneUI="*res://scripts/ui/SceneUiRuntime.gd"
 Settings="*res://scripts/SettingsMenu.gd"
 
 [display]

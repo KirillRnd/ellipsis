@@ -28,6 +28,24 @@ Sandbox не разрешает Godot записывать профиль, ло�
 `Failed to read the root certificate store`; это ограничение доступа к системному хранилищу
 сертификатов, оно не мешает локальной загрузке проекта и smoke-тестам.
 
+## Единый контракт сцен 6.3
+
+Экранные зоны и правила видимости задаются только в
+`godot/scripts/ui/SceneUiContract.gd`, а общий HUD создаёт autoload `SceneUI`
+(`godot/scripts/ui/SceneUiRuntime.gd`). Сцена выбирает один из пяти фиксированных типов:
+`MAIN_MENU`, `ADVENTURE`, `ARENA`, `DOCUMENT` или `DEVELOPER`. Интерлюдия, tutorial и настройки
+являются модальными overlay-типами, а не новыми раскладками базовой сцены. Полный действующий
+контракт описан в `docs/ellipse_scene_ui_contract_v1.md`. В игровых типах поле заканчивается
+до фиксированной правой панели: схема/FIFO находится сверху, действия `E`, `LMB`, `RMB` —
+тремя вертикальными рядами снизу.
+
+Проверка контракта:
+
+```powershell
+.\tools\godot.cmd --headless --path .\godot --script res://tests/scene_ui_contract_smoke.gd
+.\tools\godot.cmd --headless --path .\godot --script res://tests/crossbar_input_smoke.gd
+```
+
 ## Архитектура Резонансов 6.2
 
 Экспериментальный runtime Dev Room разделён на три односторонних слоя:

@@ -8,7 +8,7 @@ signal defeated(boss)
 const MOVE_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_move_sheet.png")
 const ACTION_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_resonator_action_sheet.png")
 const DEFEAT_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_defeat_sheet.png")
-const ARENA_RECT := Rect2(Vector2(130.0, 110.0), Vector2(1020.0, 500.0))
+const ARENA_RECT := SceneUiContract.BOSS_MOVEMENT_RECT
 const FRAME_SIZE := Vector2(256.0, 256.0)
 const FIRST_PLACE_DELAY := 0.65
 const SECOND_PLACE_DELAY := 0.58

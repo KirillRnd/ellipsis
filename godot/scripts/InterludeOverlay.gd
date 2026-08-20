@@ -6,8 +6,8 @@ signal finished
 const DEFAULT_CHARACTERS_PER_SECOND := 34.0
 const DEFAULT_CHARACTERS_PER_SOUND := 2
 const TYPEWRITER_SPEED_MULTIPLIER := 1.7
-const PORTRAIT_TOP_Y := SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y + 2.0
-const PORTRAIT_SIZE := Vector2(580.0, 610.0)
+const PORTRAIT_TOP_Y := SceneUiContract.INTERLUDE_PORTRAIT_TOP_Y
+const PORTRAIT_SIZE := SceneUiContract.INTERLUDE_PORTRAIT_SIZE
 const SPEAKER_VOICE_IDS := {
 	"COLORLESS": &"colorless",
 	"CRON": &"cron",
@@ -52,7 +52,6 @@ var _right: TextureRect
 var _speaker: Label
 var _dialogue: Label
 var _counter: Label
-var _upper_interface_debug_guide: ColorRect
 var _messages: Array = []
 var _message_index := 0
 var _language := "ru"
@@ -75,6 +74,12 @@ func _ready() -> void:
 	_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	_build_ui()
 	visible = false
+
+
+func _exit_tree() -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, false)
 
 
 func _process(delta: float) -> void:
@@ -104,6 +109,9 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_right.size = Vector2(500, 560) if config.get("right_is_item", false) else Vector2(580, 610)
 	_active = not _messages.is_empty()
 	visible = _active
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, _active)
 	if _active:
 		_show_message()
 	else:
@@ -121,6 +129,9 @@ func advance() -> void:
 		_finish_typing()
 		_active = false
 		visible = false
+		var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+		if scene_ui != null:
+			scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, false)
 		finished.emit()
 		return
 	_show_message()
@@ -279,19 +290,9 @@ func _build_ui() -> void:
 	_right = _make_portrait(Vector2(680, PORTRAIT_TOP_Y), PORTRAIT_SIZE)
 	root.add_child(_right)
 
-	if SettingsMenu.SHOW_UPPER_INTERFACE_DEBUG_GUIDE:
-		_upper_interface_debug_guide = ColorRect.new()
-		_upper_interface_debug_guide.name = "UpperInterfaceDebugGuide"
-		_upper_interface_debug_guide.anchor_right = 1.0
-		_upper_interface_debug_guide.offset_top = SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y
-		_upper_interface_debug_guide.offset_bottom = SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y + 2.0
-		_upper_interface_debug_guide.color = SettingsMenu.UPPER_INTERFACE_DEBUG_GUIDE_COLOR
-		_upper_interface_debug_guide.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(_upper_interface_debug_guide)
-
 	var panel := Panel.new()
-	panel.position = Vector2(42, 505)
-	panel.size = Vector2(1196, 185)
+	panel.position = SceneUiContract.INTERLUDE_PANEL_RECT.position
+	panel.size = SceneUiContract.INTERLUDE_PANEL_RECT.size
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.025, 0.028, 0.035, 0.94)
 	panel_style.border_color = Color(0.62, 0.65, 0.68, 0.96)

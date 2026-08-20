@@ -55,9 +55,9 @@ func _on_transition_requested(transition_id: StringName) -> void:
 static func showcase_config() -> Dictionary:
 	return {
 		"id": &"adventure_vertical_slice",
+		"ui_id": "DEV.A1",
 		"title": "ПЛОЩАДКА У СТАРЫХ ВОРОТ · PLACEHOLDER 16:9",
 		"horizon_y": 382.0,
-		"placement_rect": Rect2(Vector2(70.0, 130.0), Vector2(1140.0, 510.0)),
 		"intro_text": "ЛКМ — предмет · ПКМ — Резонатор · 1–3 — экземпляр · E — Ковырялка",
 		"items": [
 			{
@@ -132,7 +132,7 @@ static func showcase_config() -> Dictionary:
 				"id": &"pry_barrier",
 				"label": "РЕШЁТКА",
 				"kind": &"barrier",
-				"rect": Rect2(845.0, 300.0, 125.0, 220.0),
+				"rect": Rect2(796.0, 300.0, 125.0, 220.0),
 				"z": 6,
 				"inspect_text": "Решётка удерживает дверной привод.",
 				"pry_action": &"move",
@@ -150,10 +150,10 @@ static func showcase_config() -> Dictionary:
 				"id": &"exit_door",
 				"label": "ДВЕРЬ",
 				"kind": &"door",
-				"rect": Rect2(1040.0, 215.0, 150.0, 310.0),
+				"rect": Rect2(942.0, 215.0, 150.0, 310.0),
 				"z": 2,
 				"inspect_text": "Дверь заперта общим приводом.",
-				"state_rects": {&"open": Rect2(1060.0, 215.0, 130.0, 310.0)},
+				"state_rects": {&"open": Rect2(962.0, 215.0, 130.0, 310.0)},
 			},
 		],
 	}

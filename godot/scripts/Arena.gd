@@ -1,8 +1,8 @@
 class_name Arena
 extends Node2D
 
-const ARENA_RECT := Rect2(Vector2(80, 60), Vector2(1120, 600))
-const VIEW_RECT := Rect2(Vector2.ZERO, Vector2(1280, 720))
+const ARENA_RECT := SceneUiContract.ARENA_RECT
+const VIEW_RECT := SceneUiContract.VIEW_RECT
 const BACKGROUNDS := {
 	"blue_guides": preload("res://assets/arena/arena_blue_guides_bg.png"),
 	"red_fault": preload("res://assets/arena/arena_red_fault_bg.png"),
@@ -46,4 +46,6 @@ func _draw_floor_grid() -> void:
 
 
 func _draw_border() -> void:
-	draw_rect(ARENA_RECT, Color(0.0, 0.0, 0.0, 0.96), false, 5.0)
+	# The contract stores the outer edge. Drawing inward guarantees that the
+	# thick frame never crosses the upper-interface boundary.
+	draw_rect(ARENA_RECT.grow(-2.5), Color(0.0, 0.0, 0.0, 0.96), false, 5.0)

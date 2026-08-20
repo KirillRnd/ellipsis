@@ -41,6 +41,9 @@ func show_card(config: Dictionary, language: String) -> void:
 	_active = true
 	_input_armed = false
 	visible = true
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.TUTORIAL, true)
 	call_deferred("_arm_input")
 
 
@@ -61,8 +64,17 @@ func close_card() -> void:
 	_active = false
 	_input_armed = false
 	visible = false
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.TUTORIAL, false)
 	get_tree().paused = _tree_was_paused
 	finished.emit(completed_id)
+
+
+func _exit_tree() -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.TUTORIAL, false)
 
 
 func _arm_input() -> void:

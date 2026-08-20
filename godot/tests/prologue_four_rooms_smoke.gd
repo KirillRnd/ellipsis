@@ -9,6 +9,7 @@ func _init() -> void:
 func _run() -> void:
 	var progress := root.get_node("Progress") as ProgressState
 	var settings := root.get_node("Settings") as SettingsMenu
+	var scene_ui := root.get_node("SceneUI") as SceneUiRuntime
 	var audio := root.get_node("Audio") as AudioRuntime
 	var saved := progress.serialize()
 	progress.persistence_enabled = false
@@ -20,15 +21,17 @@ func _run() -> void:
 	await process_frame
 
 	check(p.current_room == 0 and p.adventure.item_by_id(&"astarim") != null, "scene 1 is Astarim dialogue")
+	check(scene_ui.current_scene_id == "1.1", "scene contract exposes the short 1.1 debug identifier")
 	check(audio._music_director.get_current_cue_id() == &"prologue.mood.evening_blue", "scene 1 music")
 	var opening_overlay := p.adventure.presentation_overlay()
-	check(settings._upper_interface_debug_guide != null and settings._upper_interface_debug_guide.visible, "upper interface boundary is visible in development on every scene")
-	check(opening_overlay._left.position.y > SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y and opening_overlay._right.position.y > SettingsMenu.UPPER_INTERFACE_BOUNDARY_Y, "interlude characters stay strictly below the upper interface boundary")
+	check(scene_ui._debug_root != null and scene_ui._debug_root.visible, "scene contract guides are visible in development on every scene")
+	check(opening_overlay._left.position.y > SceneUiContract.TOP_UI_RECT.end.y and opening_overlay._right.position.y > SceneUiContract.TOP_UI_RECT.end.y, "interlude characters stay strictly below the upper interface boundary")
 	check(opening_overlay._left.size == InterludeOverlay.PORTRAIT_SIZE and opening_overlay._right.size == InterludeOverlay.PORTRAIT_SIZE, "lowering interlude characters does not rescale their portrait containers")
 	await close_dialogue(p.adventure)
 	p.adventure.apply_item_interaction(&"next")
 	await process_frame
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
+	check(scene_ui.current_scene_id == "1.2" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Blueprint uses the fixed DOCUMENT type and short ID")
 	check(p._scene_dialogue_overlay.is_active(), "Cyan Blueprint opens with the 1.2 interlude dialogue")
 	await close_scene_dialogue(p)
 	check(is_instance_valid(settings._blueprint_diagram), "Blueprint renders static wave edges and vertex safe zones")
@@ -36,6 +39,13 @@ func _run() -> void:
 	check(settings._blueprint_button.size == settings._map_button.size, "Blueprint and map icons use identical button bounds")
 	check(settings._blueprint_button.get_theme_constant("icon_max_width") == settings._map_button.get_theme_constant("icon_max_width"), "Blueprint and map icons use the same visual scale limit")
 	check(settings._blueprint_diagram._required_vertex == 0, "Blueprint placement hint glows inside the required safe-zone circle")
+	var blueprint_vertices := settings._blueprint_vertex_positions()
+	var blueprint_sides := [
+		blueprint_vertices[0].distance_to(blueprint_vertices[1]),
+		blueprint_vertices[1].distance_to(blueprint_vertices[2]),
+		blueprint_vertices[2].distance_to(blueprint_vertices[0]),
+	]
+	check(maxf(blueprint_sides[0], maxf(blueprint_sides[1], blueprint_sides[2])) - minf(blueprint_sides[0], minf(blueprint_sides[1], blueprint_sides[2])) < 1.0, "Blueprint outer vertices remain an equilateral triangle after document scaling")
 	var ordinary_violet := ResonatorVisualCatalog.VIOLET_THIRD_TEXTURE
 	var violet_rect := ResonatorVisualCatalog.rect_for_keypoint_span(ordinary_violet, Vector2(100, 100), 72.0)
 	check(is_equal_approx(violet_rect.size.x / violet_rect.size.y, float(ordinary_violet.get_width()) / float(ordinary_violet.get_height())), "ordinary Violet and all catalog Resonators preserve aspect ratio under keypoint sizing")
@@ -64,7 +74,18 @@ func _run() -> void:
 	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 3 and p.arena.visible, "first four scenes are Dialogue/Blueprint/Adventure/Arena")
+	check(p.player.crossbar_enabled, "Kovyryalka is available from the first prologue Arena")
 	check(p.arena._background.resource_path.ends_with("prologue_training_bg.png"), "training.png is used by the prologue Arena, not Adventure")
+	var pry_origin := Vector2(360.0, 420.0)
+	p.player.crossbar_drive_impact.emit(pry_origin, Vector2.UP, false)
+	check(is_instance_valid(p._driven_crossbar) and p._driven_crossbar.visible and p._driven_crossbar.global_position == pry_origin, "short E places the physical Kovyryalka in the prologue Arena")
+	check(p._driven_crossbar.CONTACT_RADIUS == ResonatorGameplayRules.PRY_CONTACT_RADIUS, "placed Kovyryalka carries the shared gray Safe Zone radius")
+	check(p.resonance_field._runtime.prying_tools.size() == 1 and not bool(p.resonance_field._runtime.prying_tools[0]["long_deployment"]), "short physical Kovyryalka creates the short gray Safe Zone")
+	p.player.crossbar_drive_impact.emit(pry_origin, Vector2.RIGHT, true)
+	check(is_instance_valid(p._driven_crossbar) and p._driven_crossbar.long_deployment, "held E replaces it with the long physical Kovyryalka")
+	check(p.resonance_field._runtime.prying_tools.size() == 1 and bool(p.resonance_field._runtime.prying_tools[0]["long_deployment"]), "held E creates the long gray Safe Zone")
+	p._clear_driven_crossbar()
+	p.resonance_field._runtime.clear_prying_tools()
 	p._place_selected(Vector2(430, 320), 0.0)
 	fire_short(p)
 	p._arena_target.take_damage(999)
@@ -151,8 +172,10 @@ func _run() -> void:
 	await process_frame
 	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat advances to the map only after the animation")
 	check(settings._document_open and settings._open_document_id == &"map" and not p.adventure.visible, "Astarim is absent: the map opens directly without an Adventure epilogue")
+	check(scene_ui.current_scene_id == "4.3" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Astarim map keeps the short 4.3 ID in the DOCUMENT contract")
+	check(scene_ui._context_label.text == "Нажмите на подсвеченный синий диск.", "map target instruction uses the shared context entity")
 	check(settings._map_button.icon == SettingsMenu.MAP_SCROLL_TEXTURE and settings._map_button.text.is_empty(), "Astarim map button uses its rolled-map icon")
-	check(settings._document_sheet.position == Vector2(8, 8) and settings._document_sheet.size == Vector2(1264, 704), "map fills the shared wooden document surface with minimal edge gaps")
+	check(Rect2(settings._document_sheet.position, settings._document_sheet.size) == SceneUiContract.MAP_SHEET_RECT, "map fills the contract document surface with minimal side gaps")
 	check(settings._map_target_highlight.visible and settings._map_target_rect().has_area(), "the destination blue disc is highlighted")
 	check(p._scene_dialogue_overlay.is_active(), "the exact 4.3 Colorless monologue appears over Astarim's map")
 	await close_scene_dialogue(p)
@@ -166,6 +189,24 @@ func _run() -> void:
 	await process_frame
 	check(p.legacy_acquired and settings.is_map_unlocked(), "selecting the blue disc awards Astarim's legacy")
 	check(p.completed and progress.story_flag(&"prologue.completed"), "the prologue transitions only after the blue disc click")
+
+	# Debug navigation and migrated saves may enter 4.3 without the death flag. The authored
+	# scene is still the map; the removed Adventure inheritance tableau must never return.
+	p.legacy_acquired = false
+	p.completed = false
+	progress.set_story_flag(&"prologue.astarim_dead", false)
+	progress.set_story_flag(&"prologue.completed", false)
+	p._show_room(PrologueFourRooms.ROOM_EPILOGUE, false)
+	await process_frame
+	check(settings._document_open and settings._open_document_id == &"map" and not p.adventure.visible, "direct entry to 4.3 cannot fall back to the obsolete inheritance Adventure scene")
+	p._dismiss_scene_dialogue()
+	var debug_map_click := InputEventMouseButton.new()
+	debug_map_click.button_index = MOUSE_BUTTON_LEFT
+	debug_map_click.pressed = true
+	debug_map_click.position = settings._map_target_rect().get_center()
+	settings._handle_map_pointer(debug_map_click)
+	await process_frame
+	check(p.legacy_acquired and p.completed and progress.story_flag(&"prologue.astarim_dead"), "direct 4.3 entry still completes only through the blue-disc click")
 
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
@@ -198,7 +239,7 @@ func drag_card(settings: SettingsMenu, instance_id: StringName, vertex: int) -> 
 	var release := InputEventMouseButton.new()
 	release.button_index = MOUSE_BUTTON_LEFT
 	release.pressed = false
-	release.position = SettingsMenu.BLUEPRINT_VERTEX_POSITIONS[vertex] + Vector2(18, -12)
+	release.position = settings._blueprint_vertex_positions()[vertex] + Vector2(18, -12)
 	settings._handle_blueprint_pointer(release)
 
 func press_key(settings: SettingsMenu, keycode: Key) -> void:

@@ -5,7 +5,7 @@ signal queue_changed(entries: Array[Dictionary])
 signal wave_contact(item: AdventureItem, wave: Dictionary)
 signal resonance_contact(item: AdventureItem, resonance_id: StringName)
 
-var placement_rect := Rect2(Vector2(70.0, 130.0), Vector2(1140.0, 520.0))
+var placement_rect := SceneUiContract.ADVENTURE_PLACEMENT_RECT
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 
 var _placement_queue := ResonatorPlacementQueue.new()

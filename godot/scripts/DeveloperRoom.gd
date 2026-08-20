@@ -4,7 +4,7 @@ const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const MAX_RESONATORS := ResonatorGameplayRules.LABORATORY_RESONATOR_LIMIT
 const CASCADE_PERIOD := ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL
 const PRY_HOLD_THRESHOLD := ResonatorGameplayRules.PRY_HOLD_THRESHOLD
-const ARENA_RECT := Rect2(252.0, 72.0, 996.0, 616.0)
+const ARENA_RECT := SceneUiContract.DEVELOPER_PLAYFIELD_RECT
 const SPEEDS := [0.25, 0.5, 1.0, 2.0]
 const PRESETS := [
 	{"pair": Vector2i(0, 0), "positions": [Vector2(0.30, 0.55), Vector2(0.70, 0.55)], "angles": [0.0, PI]},
@@ -61,7 +61,6 @@ var _title_label: Label
 var _selected_label: Label
 var _count_label: Label
 var _stats_label: Label
-var _help_label: Label
 var _pause_button: Button
 var _speed_button: Button
 var _cascade_button: Button
@@ -74,6 +73,7 @@ var _color_buttons: Array[Button] = []
 
 
 func _ready() -> void:
+	_scene_ui().configure(SceneUiContract.SceneType.DEVELOPER, "DEV.1", "КОМНАТА РАЗРАБОТЧИКА")
 	_settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(_settings):
 		_settings.set_menu_button_visible(false)
@@ -87,6 +87,10 @@ func _ready() -> void:
 	_refresh_text()
 	_update_gameplay_hud()
 	queue_redraw()
+
+
+func _scene_ui() -> SceneUiRuntime:
+	return get_node("/root/SceneUI") as SceneUiRuntime
 
 
 func _exit_tree() -> void:
@@ -500,7 +504,7 @@ func _apply_mode_visibility() -> void:
 	if is_instance_valid(_cascade_button):
 		_cascade_button.visible = not _gameplay_mode
 	if is_instance_valid(_ability_hud):
-		_ability_hud.visible = _gameplay_mode
+		_ability_hud.set_scene_local_visible(_gameplay_mode)
 
 
 func _change_speed(direction: int) -> void:
@@ -511,8 +515,8 @@ func _change_speed(direction: int) -> void:
 func _build_ui() -> void:
 	var side := Panel.new()
 	side.name = "DeveloperPanel"
-	side.position = Vector2(12, 12)
-	side.size = Vector2(226, 696)
+	side.position = SceneUiContract.DEVELOPER_PANEL_RECT.position
+	side.size = SceneUiContract.DEVELOPER_PANEL_RECT.size
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.022, 0.028, 0.039, 0.98)
 	panel_style.border_color = Color(0.40, 0.47, 0.58, 0.92)
@@ -575,20 +579,17 @@ func _build_ui() -> void:
 	back.text = "←"
 	side.add_child(back)
 
-	_mode_button = _button(Vector2(260, 18), Vector2(186, 42), _toggle_mode)
+	_mode_button = _button(SceneUiContract.DEVELOPER_MODE_RECT.position, SceneUiContract.DEVELOPER_MODE_RECT.size, _toggle_mode)
 	_mode_button.name = "DeveloperModeButton"
 	add_child(_mode_button)
 	_preset_menu = MenuButton.new()
 	_preset_menu.name = "ResonancePresetMenu"
-	_preset_menu.position = Vector2(454, 18)
-	_preset_menu.size = Vector2(190, 42)
+	_preset_menu.position = SceneUiContract.DEVELOPER_PRESET_RECT.position
+	_preset_menu.size = SceneUiContract.DEVELOPER_PRESET_RECT.size
 	_preset_menu.add_theme_font_size_override("font_size", 14)
 	_preset_menu.get_popup().id_pressed.connect(_load_preset)
 	add_child(_preset_menu)
-	_help_label = _label(Vector2(652, 18), Vector2(578, 42), 13)
-	_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_help_label)
-	_gameplay_diag_label = _label(Vector2(260, 66), Vector2(600, 28), 13)
+	_gameplay_diag_label = _label(SceneUiContract.DEVELOPER_DIAGNOSTIC_RECT.position, SceneUiContract.DEVELOPER_DIAGNOSTIC_RECT.size, 13)
 	_gameplay_diag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_gameplay_diag_label)
 	_ability_hud = AbilityHud.new()
@@ -632,13 +633,13 @@ func _refresh_text() -> void:
 	_mode_button.text = ("РЕЖИМ: ИГРА" if russian else "MODE: GAMEPLAY") if _gameplay_mode else ("РЕЖИМ: ЛАБ" if russian else "MODE: LAB")
 	_refresh_preset_menu()
 	if _gameplay_mode:
-		_help_label.text = (
+		_scene_ui().set_context(
 			"ПКМ/удержание — поставить/направить · ЛКМ/удержание — залп · E — Ковырялка · Q/F — цвет"
 			if russian
 			else "RMB/hold — place/aim · LMB/hold — volley · E — Prying Tool · Q/F — color"
 		)
 	else:
-		_help_label.text = (
+		_scene_ui().set_context(
 			"ПКМ — поставить · ЛКМ/удержание — залп · E — Ковырялка · Q/F — цвет · X — удалить · C — очистить · T — пауза"
 			if russian
 			else "RMB — place · LMB/hold — volley · E — Prying Tool · Q/F — color · X — remove · C — clear · T — pause"
@@ -688,7 +689,7 @@ func _update_stats() -> void:
 func _update_gameplay_hud() -> void:
 	if not is_instance_valid(_ability_hud):
 		return
-	_ability_hud.visible = _gameplay_mode
+	_ability_hud.set_scene_local_visible(_gameplay_mode)
 	if not _gameplay_mode:
 		if is_instance_valid(_gameplay_diag_label):
 			_gameplay_diag_label.visible = false
