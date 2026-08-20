@@ -5,6 +5,7 @@ signal language_changed(language: String)
 signal bindings_changed
 signal document_closed(document_id: StringName)
 signal blueprint_layout_changed(vertex_instance_ids: Array[StringName])
+signal debug_scene_navigation_requested(direction: int)
 
 
 class InlineOptionSelector:
@@ -100,6 +101,9 @@ const INPUT_LAYOUT_VERSION := 2
 const BLUEPRINT_VERTEX_POSITIONS := [Vector2(393, 141), Vector2(207, 461), Vector2(579, 461)]
 const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
+const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
+const DOCUMENT_ICON_MAX_WIDTH := 128
+const MAP_TARGET_NORMALIZED_RECT := Rect2(0.345, 0.695, 0.125, 0.245)
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -169,6 +173,8 @@ var _map_button: Button
 var _document_root: Control
 var _document_title: Label
 var _document_sheet: TextureRect
+var _map_target_highlight: Panel
+var _map_target_required := false
 var _document_inventory: Control
 var _blueprint_overlay: Control
 var _blueprint_diagram: BlueprintResonanceDiagram
@@ -233,6 +239,14 @@ func _input(event: InputEvent) -> void:
 	if not _rebinding_action.is_empty():
 		if _try_capture_binding_event(event):
 			get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_N, KEY_P]:
+		_dismiss_interface_for_debug_navigation()
+		debug_scene_navigation_requested.emit(1 if event.keycode == KEY_N else -1)
+		get_viewport().set_input_as_handled()
+		return
+	if _document_open and _open_document_id == &"map" and _handle_map_pointer(event):
+		get_viewport().set_input_as_handled()
 		return
 	if _document_open and _open_document_id == &"blueprint" and _handle_blueprint_pointer(event):
 		get_viewport().set_input_as_handled()
@@ -358,11 +372,18 @@ func open_map() -> void:
 		)
 
 
+func require_map_target(required: bool) -> void:
+	_map_target_required = required
+	_refresh_map_target_highlight()
+
+
 func close_document() -> void:
 	if not _document_open:
 		return
 	if _open_document_id == &"blueprint" and _blueprint_placement_required and not _blueprint_lesson_complete():
 		_set_blueprint_hint("Сначала закрепи новый прибор в указанной вершине." if current_language == "ru" else "First secure the new instrument in the indicated vertex.")
+		return
+	if _open_document_id == &"map" and _map_target_required:
 		return
 	_cancel_blueprint_drag()
 	var closed_document_id := _open_document_id
@@ -622,11 +643,13 @@ func _build_ui() -> void:
 	_blueprint_button.offset_bottom = 80.0
 	_blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
 	_blueprint_button.expand_icon = true
-	_blueprint_button.add_theme_constant_override("icon_max_width", 126)
+	_blueprint_button.add_theme_constant_override("icon_max_width", DOCUMENT_ICON_MAX_WIDTH)
 	_blueprint_button.flat = true
 	_blueprint_button.pressed.connect(open_blueprint)
 	root.add_child(_blueprint_button)
-	_map_button = _make_interface_button("MapButton", -458.0, -334.0)
+	_map_button = _make_interface_button("MapButton", -502.0, -334.0)
+	_map_button.offset_top = 8.0
+	_map_button.offset_bottom = 80.0
 	_map_button.pressed.connect(open_map)
 	root.add_child(_map_button)
 
@@ -797,6 +820,20 @@ func _build_document_ui(root: Control) -> void:
 	_document_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_root.add_child(_document_sheet)
 
+	_map_target_highlight = Panel.new()
+	_map_target_highlight.name = "MapTargetHighlight"
+	_map_target_highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map_target_highlight.visible = false
+	var map_target_style := StyleBoxFlat.new()
+	map_target_style.bg_color = Color(0.18, 0.68, 1.0, 0.16)
+	map_target_style.border_color = Color(0.52, 0.88, 1.0, 0.96)
+	map_target_style.set_border_width_all(5)
+	map_target_style.set_corner_radius_all(48)
+	map_target_style.shadow_color = Color(0.18, 0.64, 1.0, 0.62)
+	map_target_style.shadow_size = 14
+	_map_target_highlight.add_theme_stylebox_override("panel", map_target_style)
+	_document_root.add_child(_map_target_highlight)
+
 	_blueprint_overlay = Control.new()
 	_blueprint_overlay.name = "BlueprintSlots"
 	_blueprint_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -837,13 +874,78 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	_open_document_id = document_id
 	_document_title.text = title
 	_document_sheet.texture = texture
-	_document_sheet.position = Vector2(32, 76) if show_resonators else Vector2(80, 68)
-	_document_sheet.size = Vector2(720, 610) if show_resonators else Vector2(1120, 626)
+	if document_id == &"map":
+		_document_sheet.position = Vector2(8, 8)
+		_document_sheet.size = Vector2(1264, 704)
+	else:
+		_document_sheet.position = Vector2(32, 76) if show_resonators else Vector2(80, 68)
+		_document_sheet.size = Vector2(720, 610) if show_resonators else Vector2(1120, 626)
 	_document_inventory.visible = show_resonators
 	_blueprint_overlay.visible = show_resonators
 	if show_resonators:
 		_populate_blueprint_resonators()
+	_refresh_map_target_highlight()
 	_document_root.visible = true
+	_refresh_interface_buttons()
+
+
+func _handle_map_pointer(event: InputEvent) -> bool:
+	if not _map_target_required or not event is InputEventMouseButton:
+		return false
+	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
+		return false
+	if not _map_target_rect().has_point(event.position):
+		return false
+	_map_target_required = false
+	_refresh_map_target_highlight()
+	close_document()
+	return true
+
+
+func _map_target_rect() -> Rect2:
+	if not is_instance_valid(_document_sheet) or _document_sheet.texture == null:
+		return Rect2()
+	var texture_size := Vector2(_document_sheet.texture.get_size())
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return Rect2()
+	var scale := minf(_document_sheet.size.x / texture_size.x, _document_sheet.size.y / texture_size.y)
+	var rendered_size := texture_size * scale
+	var rendered_position := _document_sheet.position + (_document_sheet.size - rendered_size) * 0.5
+	return Rect2(
+		rendered_position + MAP_TARGET_NORMALIZED_RECT.position * rendered_size,
+		MAP_TARGET_NORMALIZED_RECT.size * rendered_size,
+	)
+
+
+func _refresh_map_target_highlight() -> void:
+	if not is_instance_valid(_map_target_highlight):
+		return
+	_map_target_highlight.visible = _document_open and _open_document_id == &"map" and _map_target_required
+	if _map_target_highlight.visible:
+		var target_rect := _map_target_rect()
+		_map_target_highlight.position = target_rect.position
+		_map_target_highlight.size = target_rect.size
+
+
+func _dismiss_interface_for_debug_navigation() -> void:
+	var was_open := _document_open or _is_open
+	if not was_open:
+		return
+	if _document_open:
+		_cancel_blueprint_drag()
+		_document_open = false
+		_open_document_id = &""
+		_document_root.visible = false
+		_map_target_highlight.visible = false
+	if _is_open:
+		_is_open = false
+		_cancel_pending_binding()
+		_language_option.collapse()
+		_screen_option.collapse()
+		_modal_root.visible = false
+	if not _tree_was_paused:
+		get_tree().paused = false
+		Engine.time_scale = _time_scale_before_pause
 	_refresh_interface_buttons()
 
 
@@ -1415,7 +1517,11 @@ func _refresh_text() -> void:
 	_menu_button.tooltip_text = "Меню и пауза (Esc)" if is_russian else "Menu and pause (Esc)"
 	_blueprint_button.text = ""
 	_blueprint_button.tooltip_text = "Открыть Чертёж" if is_russian else "Open Blueprint"
-	_map_button.text = "КАРТА" if is_russian else "MAP"
+	_map_button.text = ""
+	_map_button.icon = MAP_SCROLL_TEXTURE
+	_map_button.expand_icon = true
+	_map_button.add_theme_constant_override("icon_max_width", DOCUMENT_ICON_MAX_WIDTH)
+	_map_button.flat = true
 	_map_button.tooltip_text = "Открыть карту Астарима" if is_russian else "Open Astyrim's map"
 	_language_label.text = "Язык" if is_russian else "Language"
 	_screen_label.text = "Режим экрана" if is_russian else "Screen mode"

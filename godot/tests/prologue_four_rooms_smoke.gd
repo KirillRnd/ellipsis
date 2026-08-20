@@ -27,6 +27,8 @@ func _run() -> void:
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
 	check(is_instance_valid(settings._blueprint_diagram), "Blueprint renders static wave edges and vertex safe zones")
 	check(settings._blueprint_button.icon == SettingsMenu.BLUEPRINT_SCROLL_TEXTURE and settings._blueprint_button.text.is_empty(), "Blueprint interface button uses the rolled Blueprint asset")
+	check(settings._blueprint_button.size == settings._map_button.size, "Blueprint and map icons use identical button bounds")
+	check(settings._blueprint_button.get_theme_constant("icon_max_width") == settings._map_button.get_theme_constant("icon_max_width"), "Blueprint and map icons use the same visual scale limit")
 	check(settings._blueprint_diagram._required_vertex == 0, "Blueprint placement hint glows inside the required safe-zone circle")
 	var ordinary_violet := ResonatorVisualCatalog.VIOLET_THIRD_TEXTURE
 	var violet_rect := ResonatorVisualCatalog.rect_for_keypoint_span(ordinary_violet, Vector2(100, 100), 72.0)
@@ -39,6 +41,12 @@ func _run() -> void:
 	await process_frame
 	await close_dialogue(p.adventure)
 	check(p.current_room == 2 and colors(p._equipped_resonators()) == [2], "scene 3 is Cyan Adventure")
+	press_key(settings, KEY_P)
+	await process_frame
+	check(p.current_room == 1 and settings._document_open, "P returns to the previous prologue scene")
+	press_key(settings, KEY_N)
+	await process_frame
+	check(p.current_room == 2 and not settings._document_open, "N advances from a paused document scene")
 	check(p.adventure._background.texture.resource_path.ends_with("astarim_training_ground_16x9.png"), "Adventure keeps its authored perspective training-ground background")
 	p.adventure.place_selected_resonator(Vector2(470, 360))
 	check(p.adventure.resonance_field().runtime_snapshot().get("waves", []).is_empty(), "Adventure placement does not start an automatic cascade")
@@ -121,23 +129,25 @@ func _run() -> void:
 	p._astarim_boss._physics_process(0.36)
 	check(not p.resonance_field.runtime_snapshot().get("waves", []).is_empty(), "Astarim launches Violet waves from its placed FIFO Resonators")
 	p._astarim_boss.take_damage(999)
+	check(p._astarim_boss._body.animation == &"defeat", "Astarim plays its defeat animation before leaving the Arena")
 	p._astarim_boss._physics_process(1.3)
 	await process_frame
 	await process_frame
-	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat enters inheritance")
-	await close_dialogue(p.adventure)
-	p.adventure.apply_item_interaction(&"astarim_legacy")
-	await process_frame
-	check(p.legacy_acquired and settings.is_map_unlocked() and settings._document_open, "inheritance awards F/F/F and map")
+	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat advances to the map only after the animation")
+	check(settings._document_open and settings._open_document_id == &"map" and not p.adventure.visible, "Astarim is absent: the map opens directly without an Adventure epilogue")
+	check(settings._map_button.icon == SettingsMenu.MAP_SCROLL_TEXTURE and settings._map_button.text.is_empty(), "Astarim map button uses its rolled-map icon")
+	check(settings._document_sheet.position == Vector2(8, 8) and settings._document_sheet.size == Vector2(1264, 704), "map fills the shared wooden document surface with minimal edge gaps")
+	check(settings._map_target_highlight.visible and settings._map_target_rect().has_area(), "the destination blue disc is highlighted")
 	settings.close_document()
-	check(settings._document_open, "F/F/F placement is mandatory")
-	drag_card(settings, &"player-violet-tyrian", 0)
-	drag_card(settings, &"player-violet-lissajous", 1)
-	drag_card(settings, &"player-violet-third", 2)
-	settings.close_document()
+	check(settings._document_open, "the required map cannot be closed before selecting the blue disc")
+	var map_click := InputEventMouseButton.new()
+	map_click.button_index = MOUSE_BUTTON_LEFT
+	map_click.pressed = true
+	map_click.position = settings._map_target_rect().get_center()
+	settings._handle_map_pointer(map_click)
 	await process_frame
-	p.adventure.apply_item_interaction(&"next")
-	check(p.completed and progress.story_flag(&"prologue.completed"), "prologue completes after F/F/F placement")
+	check(p.legacy_acquired and settings.is_map_unlocked(), "selecting the blue disc awards Astarim's legacy")
+	check(p.completed and progress.story_flag(&"prologue.completed"), "the prologue transitions only after the blue disc click")
 
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
@@ -172,6 +182,12 @@ func drag_card(settings: SettingsMenu, instance_id: StringName, vertex: int) -> 
 	release.pressed = false
 	release.position = SettingsMenu.BLUEPRINT_VERTEX_POSITIONS[vertex] + Vector2(18, -12)
 	settings._handle_blueprint_pointer(release)
+
+func press_key(settings: SettingsMenu, keycode: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.pressed = true
+	settings._input(event)
 
 func place_cycle(p: PrologueFourRooms, count: int) -> void:
 	for index in range(count): p._place_selected(Vector2(380 + index * 170, 300 + index * 55), 0.0)

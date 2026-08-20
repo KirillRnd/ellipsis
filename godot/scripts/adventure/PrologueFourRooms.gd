@@ -83,6 +83,7 @@ func _ready() -> void:
 		settings.set_menu_button_visible(true)
 		settings.document_closed.connect(_on_interface_document_closed)
 		settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
+		settings.debug_scene_navigation_requested.connect(_on_debug_scene_navigation_requested)
 	_build_resonator_sets()
 	_restore_progress()
 	adventure.item_event.connect(_on_adventure_item_event)
@@ -177,6 +178,9 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	room_changed.emit(current_room)
 	if save or _is_blueprint_room(current_room):
 		_save_progress()
+	if current_room == ROOM_EPILOGUE and _progress().story_flag(&"prologue.astarim_dead") and not legacy_acquired:
+		_show_astarim_map_scene()
+		return
 	if _is_blueprint_room(current_room):
 		_show_blueprint_scene()
 		return
@@ -227,12 +231,40 @@ func _show_blueprint_scene() -> void:
 		settings.open_blueprint()
 
 
+func _show_astarim_map_scene() -> void:
+	_clear_arena_entities()
+	_arena_active = false
+	player.controls_enabled = false
+	resonance_field.clear_field()
+	arena.visible = false
+	_arena_hud_layer.visible = false
+	adventure.leave_playable_scene()
+	adventure.visible = false
+	_play_room_music(ROOM_EPILOGUE)
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	if is_instance_valid(settings):
+		settings.unlock_map()
+		settings.require_map_target(true)
+		settings.open_map()
+
+
 func _on_interface_document_closed(document_id: StringName) -> void:
 	if document_id == &"blueprint" and _is_blueprint_room(current_room):
 		_show_room(current_room + 1)
 	elif document_id == &"blueprint" and current_room == ROOM_ADVENTURE_YZ:
 		adventure.set_equipped_resonators(_equipped_resonators())
 		adventure._set_status("Чертёж изменён. Новый порядок применяется немедленно.")
+	elif document_id == &"map" and current_room == ROOM_EPILOGUE and _progress().story_flag(&"prologue.astarim_dead") and not legacy_acquired:
+		_acquire_astarim_legacy(false)
+		_finish_prologue()
+
+
+func _on_debug_scene_navigation_requested(direction: int) -> void:
+	if direction == 0:
+		return
+	if _tutorial_overlay != null and _tutorial_overlay.is_active():
+		_tutorial_overlay.close_card()
+	_show_room(current_room + signi(direction))
 
 
 func _on_blueprint_layout_changed(_vertex_instance_ids: Array[StringName]) -> void:
@@ -266,23 +298,27 @@ func _on_adventure_item_event(event_id: StringName, _item_id: StringName, payloa
 				_audio.play_music(&"prologue.mood.salt_and_still_water")
 			_complete_adventure_lesson(event_id)
 		&"legacy_acquired":
-			legacy_acquired = true
-			if _audio != null:
-				_audio.play_music(&"prologue.mood.celestial_archipelago", 1.0)
-			adventure.set_equipped_resonators(_equipped_resonators())
-			var settings := get_node_or_null("/root/Settings") as SettingsMenu
-			if is_instance_valid(settings):
-				settings.unlock_map()
-			_progress().set_story_flag(&"prologue.legacy_acquired")
-			_progress().set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
-			_progress().set_snapshot(&"blueprint.resonators", _resonator_snapshot(permanent_resonators))
-			_progress().set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"", &"", &""]})
-			if is_instance_valid(settings):
-				settings.require_blueprint_instances([
-					&"player-violet-tyrian", &"player-violet-lissajous", &"player-violet-third",
-				])
-				settings.open_blueprint.call_deferred()
+			_acquire_astarim_legacy(true)
 	_save_progress()
+
+
+func _acquire_astarim_legacy(open_blueprint_afterward: bool) -> void:
+	legacy_acquired = true
+	if _audio != null:
+		_audio.play_music(&"prologue.mood.celestial_archipelago", 1.0)
+	adventure.set_equipped_resonators(_equipped_resonators())
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	if is_instance_valid(settings):
+		settings.unlock_map()
+	_progress().set_story_flag(&"prologue.legacy_acquired")
+	_progress().set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
+	_progress().set_snapshot(&"blueprint.resonators", _resonator_snapshot(permanent_resonators))
+	_progress().set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"", &"", &""]})
+	if open_blueprint_afterward and is_instance_valid(settings):
+		settings.require_blueprint_instances([
+			&"player-violet-tyrian", &"player-violet-lissajous", &"player-violet-third",
+		])
+		settings.open_blueprint.call_deferred()
 
 
 func _complete_adventure_lesson(event_id: StringName) -> void:
