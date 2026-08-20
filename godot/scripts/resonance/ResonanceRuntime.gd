@@ -234,7 +234,9 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 	var started_usec := Time.get_ticks_usec()
 	var front_cache := {}
 	var intersection_grid_cache := {}
+	var safe_zone_started_usec := Time.get_ticks_usec()
 	var safe_zones := _build_safe_zones(arena, front_cache, intersection_grid_cache)
+	var safe_zone_usec := Time.get_ticks_usec() - safe_zone_started_usec
 	var resonance_count := 0
 	var active_types := {}
 	var groups_by_type := {}
@@ -341,6 +343,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 		"persistent_global_states": _global_resonance_states,
 		"resonance_count": resonance_count,
 		"active_types": active_types,
+		"safe_zone_usec": safe_zone_usec,
 		"geometry_usec": Time.get_ticks_usec() - started_usec,
 	}
 

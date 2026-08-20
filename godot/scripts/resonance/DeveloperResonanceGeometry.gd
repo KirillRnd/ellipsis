@@ -42,11 +42,15 @@ const GY_TILE_REVEAL_STEPS := 8
 const GG_TILE_REVEAL_TIME := 0.13
 const GG_TILE_REVEAL_STEPS := 8
 const CURVE_DATA = preload("res://scripts/dev/ResonanceCurveData.gd")
+static var last_profile: Dictionary = {}
 
 
 static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:
+	var render_started_usec := Time.get_ticks_usec()
 	var wave_model := ResonanceRenderModel.new()
 	var safe_zones: Array = snapshot.get("safe_zones", [])
+	var prepared_safe_zones := SafeZoneGeometry.prepare_zones(safe_zones)
+	var expanded_wave_zone_cache := {}
 	var front_cache: Dictionary = snapshot.get("front_points", {})
 	var wave_boundaries: Array[Dictionary] = []
 	for wave in snapshot.get("waves", []):
@@ -61,16 +65,22 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 			for style in ResonanceVisualStyle.wave_layers(color):
 				wave_model.draw_polyline(front_points, style["color"], float(style["width"]), true)
 			continue
-		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, safe_zones, color, int(wave["id"]))
+		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, prepared_safe_zones, color, int(wave["id"]))
 		wave_boundaries.append_array(nominal_clip["boundaries"])
 		for style in ResonanceVisualStyle.wave_layers(color):
-			var expanded := SafeZoneGeometry.expanded_zones(safe_zones, float(style["width"]) * 0.5)
-			var clipped := SafeZoneGeometry.clip_polyline(front_points, expanded, color, int(wave["id"]))
+			var width_key := roundi(float(style["width"]) * 100.0)
+			if not expanded_wave_zone_cache.has(width_key):
+				var expanded := SafeZoneGeometry.expanded_zones(safe_zones, float(style["width"]) * 0.5)
+				expanded_wave_zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded)
+			var clipped := SafeZoneGeometry.clip_polyline(front_points, expanded_wave_zone_cache[width_key], color, int(wave["id"]))
 			for points in clipped["visible_segments"]:
 				wave_model.draw_polyline(points, style["color"], float(style["width"]), true)
 
 	var commands := wave_model.seal()
 	commands.append_array(SafeZoneGeometry.boundary_commands(wave_boundaries))
+	var wave_render_usec := Time.get_ticks_usec() - render_started_usec
+	var resonance_build_usec := 0
+	var resonance_clip_usec := 0
 	var groups_by_type: Dictionary = snapshot.get("groups_by_type", {})
 	var phase := float(snapshot.get("simulation_age", 0.0))
 	for resonance_id in groups_by_type:
@@ -78,6 +88,7 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 		if groups.is_empty():
 			continue
 		var resonance_model := ResonanceRenderModel.new()
+		var resonance_build_started_usec := Time.get_ticks_usec()
 		var first_group: Dictionary = groups[0]
 		var first_wave: Dictionary = first_group["first"]
 		var second_wave: Dictionary = first_group["second"]
@@ -86,7 +97,15 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 		else:
 			append_mixed(resonance_model, resonance_id, groups, arena, phase)
 		var resonance_commands := _standardize_resonance_strokes(resonance_model.seal())
+		resonance_build_usec += Time.get_ticks_usec() - resonance_build_started_usec
+		var resonance_clip_started_usec := Time.get_ticks_usec()
 		commands.append_array(_clip_resonance_commands(resonance_commands, groups, safe_zones, arena))
+		resonance_clip_usec += Time.get_ticks_usec() - resonance_clip_started_usec
+	last_profile = {
+		"wave_usec": wave_render_usec,
+		"resonance_build_usec": resonance_build_usec,
+		"resonance_clip_usec": resonance_clip_usec,
+	}
 	return commands
 
 
@@ -116,21 +135,26 @@ static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -
 static func _clip_resonance_commands(source_commands: Array[Dictionary], groups: Array, safe_zones: Array, arena: Rect2) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var domains := _unique_resonance_domains(groups)
+	var zone_cache := {
+		0: SafeZoneGeometry.prepare_zones(safe_zones),
+	}
 	for command in source_commands:
 		if not bool(command.get("domain_admitted", false)) and not _resonance_figure_allowed(_command_figure_origin(command), domains, arena):
 			continue
 		if safe_zones.is_empty():
 			result.append(command)
 			continue
+		var command_bounds := _command_bounds(command).grow(maxf(0.0, float(command.get("width", 0.0))) * 0.5)
+		if not SafeZoneGeometry.overlaps_rect(zone_cache[0], command_bounds):
+			result.append(command)
+			continue
 		match StringName(command.get("type", &"")):
 			&"multiline":
-				var segment_points: PackedVector2Array = command["points"]
-				for index in range(0, segment_points.size() - 1, 2):
-					result.append_array(_clip_polyline(PackedVector2Array([segment_points[index], segment_points[index + 1]]), command, safe_zones))
+				result.append_array(_clip_multiline(command["points"], command, safe_zones, true, zone_cache))
 			&"polyline":
-				result.append_array(_clip_polyline(command["points"], command, safe_zones))
+				result.append_array(_clip_polyline(command["points"], command, safe_zones, true, zone_cache))
 			&"line":
-				result.append_array(_clip_polyline(PackedVector2Array([command["from"], command["to"]]), command, safe_zones))
+				result.append_array(_clip_polyline(PackedVector2Array([command["from"], command["to"]]), command, safe_zones, true, zone_cache))
 			&"arc":
 				var arc_points := PackedVector2Array()
 				var point_count := maxi(2, int(command["point_count"]))
@@ -138,16 +162,37 @@ static func _clip_resonance_commands(source_commands: Array[Dictionary], groups:
 					var ratio := float(index) / float(point_count)
 					var angle := lerpf(float(command["start_angle"]), float(command["end_angle"]), ratio)
 					arc_points.append(Vector2(command["center"]) + Vector2.from_angle(angle) * float(command["radius"]))
-				result.append_array(_clip_polyline(arc_points, command, safe_zones))
+				result.append_array(_clip_polyline(arc_points, command, safe_zones, true, zone_cache))
 			&"circle":
 				if bool(command["filled"]):
-					result.append_array(_clip_filled_circle(command, safe_zones))
+					result.append_array(_clip_filled_circle(command, safe_zones, zone_cache))
 				else:
 					var circle_points := PackedVector2Array()
 					for index in range(65):
 						circle_points.append(Vector2(command["position"]) + Vector2.from_angle(TAU * float(index) / 64.0) * float(command["radius"]))
-					result.append_array(_clip_polyline(circle_points, command, safe_zones))
+					result.append_array(_clip_polyline(circle_points, command, safe_zones, true, zone_cache))
 	return _batch_multilines(_deduplicate_safe_zone_boundaries(result))
+
+
+static func _command_bounds(command: Dictionary) -> Rect2:
+	match StringName(command.get("type", &"")):
+		&"line":
+			return Rect2(Vector2(command["from"]), Vector2.ZERO).expand(Vector2(command["to"]))
+		&"arc":
+			var arc_radius := float(command["radius"])
+			return Rect2(Vector2(command["center"]) - Vector2(arc_radius, arc_radius), Vector2(arc_radius, arc_radius) * 2.0)
+		&"circle":
+			var circle_radius := float(command["radius"])
+			return Rect2(Vector2(command["position"]) - Vector2(circle_radius, circle_radius), Vector2(circle_radius, circle_radius) * 2.0)
+		&"polyline", &"multiline":
+			var points: PackedVector2Array = command["points"]
+			if points.is_empty():
+				return Rect2()
+			var bounds := Rect2(points[0], Vector2.ZERO)
+			for index in range(1, points.size()):
+				bounds = bounds.expand(points[index])
+			return bounds
+	return Rect2(_command_figure_origin(command), Vector2.ZERO)
 
 
 static func _unique_resonance_domains(groups: Array) -> Array[Dictionary]:
@@ -227,16 +272,38 @@ static func _batch_multilines(commands: Array[Dictionary]) -> Array[Dictionary]:
 	return result
 
 
-static func _clip_polyline(points: PackedVector2Array, style: Dictionary, safe_zones: Array, add_boundaries: bool = true) -> Array[Dictionary]:
+static func _clip_polyline(points: PackedVector2Array, style: Dictionary, safe_zones: Array, add_boundaries: bool = true, zone_cache: Dictionary = {}) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if points.size() < 2:
 		return result
-	var expanded_zones := SafeZoneGeometry.expanded_zones(safe_zones, maxf(0.0, float(style["width"])) * 0.5)
-	var clipped := SafeZoneGeometry.clip_polyline(points, expanded_zones, Color(style["color"]))
+	var stroke_width := maxf(0.0, float(style["width"]))
+	var width_key := roundi(stroke_width * 1000000.0)
+	if not zone_cache.has(width_key):
+		var expanded_zones := SafeZoneGeometry.expanded_zones(safe_zones, stroke_width * 0.5)
+		zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded_zones)
+	var clipped := SafeZoneGeometry.clip_polyline(points, zone_cache[width_key], Color(style["color"]))
 	for visible_points in clipped["visible_segments"]:
 		_append_clipped_polyline(result, visible_points, style)
 	if add_boundaries and float(style["width"]) <= 3.0:
-		var nominal := SafeZoneGeometry.clip_polyline(points, safe_zones, Color(style["color"]))
+		var nominal := SafeZoneGeometry.clip_polyline(points, zone_cache[0], Color(style["color"]))
+		result.append_array(SafeZoneGeometry.boundary_commands(nominal["boundaries"]))
+	return result
+
+
+static func _clip_multiline(points: PackedVector2Array, style: Dictionary, safe_zones: Array, add_boundaries: bool = true, zone_cache: Dictionary = {}) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if points.size() < 2:
+		return result
+	var stroke_width := maxf(0.0, float(style["width"]))
+	var width_key := roundi(stroke_width * 1000000.0)
+	if not zone_cache.has(width_key):
+		var expanded_zones := SafeZoneGeometry.expanded_zones(safe_zones, stroke_width * 0.5)
+		zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded_zones)
+	var clipped := SafeZoneGeometry.clip_multiline(points, zone_cache[width_key], Color(style["color"]))
+	for visible_points in clipped["visible_segments"]:
+		_append_clipped_polyline(result, visible_points, style)
+	if add_boundaries and float(style["width"]) <= 3.0:
+		var nominal := SafeZoneGeometry.clip_multiline(points, zone_cache[0], Color(style["color"]))
 		result.append_array(SafeZoneGeometry.boundary_commands(nominal["boundaries"]))
 	return result
 
@@ -260,7 +327,7 @@ static func _append_clipped_polyline(result: Array[Dictionary], points: PackedVe
 	result.append(command)
 
 
-static func _clip_filled_circle(command: Dictionary, safe_zones: Array) -> Array[Dictionary]:
+static func _clip_filled_circle(command: Dictionary, safe_zones: Array, zone_cache: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var center := Vector2(command["position"])
 	var radius := float(command["radius"])
@@ -268,9 +335,9 @@ static func _clip_filled_circle(command: Dictionary, safe_zones: Array) -> Array
 	while y <= radius + 0.01:
 		var half_width := sqrt(maxf(0.0, radius * radius - y * y))
 		var scanline := PackedVector2Array([center + Vector2(-half_width, y), center + Vector2(half_width, y)])
-		var style := command.duplicate(true)
+		var style := command.duplicate(false)
 		style["width"] = 1.25
-		result.append_array(_clip_polyline(scanline, style, safe_zones, false))
+		result.append_array(_clip_polyline(scanline, style, safe_zones, false, zone_cache))
 		y += 1.0
 	return result
 

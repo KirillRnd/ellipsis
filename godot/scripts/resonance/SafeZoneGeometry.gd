@@ -2,6 +2,7 @@ class_name SafeZoneGeometry
 extends RefCounted
 
 const EPSILON := 0.0001
+const BROADPHASE_CELL_SIZE := ResonatorGameplayRules.WAVE_STEP_DISTANCE
 const LEGACY_BOUNDARY_HALF_LENGTH := 28.0
 const BOUNDARY_HALF_LENGTH := LEGACY_BOUNDARY_HALF_LENGTH / 3.0
 const BOUNDARY_GLOW_WIDTH := ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5
@@ -30,19 +31,62 @@ static func make_zone(
 static func expanded_zones(zones: Array, amount: float) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for zone_value in zones:
-		var zone: Dictionary = zone_value.duplicate(true)
+		var zone: Dictionary = zone_value.duplicate(false)
 		zone["radius"] = maxf(0.0, float(zone["radius"]) + amount)
 		result.append(zone)
 	return result
 
 
-static func point_suppressed(point: Vector2, zones: Array) -> bool:
-	return not _zone_at(point, zones).is_empty()
+static func prepare_zones(zones: Array) -> Dictionary:
+	var grid := {}
+	for zone_index in range(zones.size()):
+		var zone: Dictionary = zones[zone_index]
+		var center := Vector2(zone["center"])
+		var radius := float(zone["radius"])
+		var first_cell := _cell(center - Vector2(radius, radius))
+		var last_cell := _cell(center + Vector2(radius, radius))
+		for x in range(first_cell.x, last_cell.x + 1):
+			for y in range(first_cell.y, last_cell.y + 1):
+				var cell := Vector2i(x, y)
+				if not grid.has(cell):
+					grid[cell] = PackedInt32Array()
+				grid[cell].append(zone_index)
+	return {"zones": zones, "grid": grid}
+
+
+static func point_suppressed(point: Vector2, zone_source) -> bool:
+	return not _zone_at(point, zone_source).is_empty()
+
+
+static func overlaps_rect(zone_source, rect: Rect2) -> bool:
+	var prepared: Dictionary = zone_source if zone_source is Dictionary else prepare_zones(zone_source)
+	var zones: Array = prepared.get("zones", [])
+	var grid: Dictionary = prepared.get("grid", {})
+	var first_cell := _cell(rect.position)
+	var last_cell := _cell(rect.end)
+	var seen := {}
+	for x in range(first_cell.x, last_cell.x + 1):
+		for y in range(first_cell.y, last_cell.y + 1):
+			for zone_index_value in grid.get(Vector2i(x, y), []):
+				var zone_index := int(zone_index_value)
+				if seen.has(zone_index):
+					continue
+				seen[zone_index] = true
+				var zone: Dictionary = zones[zone_index]
+				var center := Vector2(zone["center"])
+				var closest := Vector2(
+					clampf(center.x, rect.position.x, rect.end.x),
+					clampf(center.y, rect.position.y, rect.end.y)
+				)
+				var radius := float(zone["radius"])
+				if center.distance_squared_to(closest) <= radius * radius + EPSILON:
+					return true
+	return false
 
 
 static func clip_polyline(
 	points: PackedVector2Array,
-	zones: Array,
+	zone_source,
 	protected_color: Color,
 	protected_wave_id: int = -1,
 ) -> Dictionary:
@@ -50,21 +94,41 @@ static func clip_polyline(
 	var boundaries: Array[Dictionary] = []
 	if points.size() < 2:
 		return {"visible_segments": visible_segments, "boundaries": boundaries}
+	var prepared: Dictionary = zone_source if zone_source is Dictionary else prepare_zones(zone_source)
+	var zones: Array = prepared.get("zones", [])
+	var grid: Dictionary = prepared.get("grid", {})
 	if zones.is_empty():
 		visible_segments.append(points.duplicate())
 		return {"visible_segments": visible_segments, "boundaries": boundaries}
 
-	var parts: Array[Dictionary] = []
+	var current := PackedVector2Array()
+	var previous_visible := false
+	var initialized := false
+	var seen_zones := PackedInt32Array()
+	seen_zones.resize(zones.size())
+	var zone_stamp := 0
 	for edge_index in range(points.size() - 1):
 		var first := points[edge_index]
 		var second := points[edge_index + 1]
 		var delta := second - first
 		if delta.length_squared() <= EPSILON:
 			continue
+		var tangent := delta.normalized()
 		var parameters: Array[float] = [0.0, 1.0]
-		for zone_value in zones:
-			var zone: Dictionary = zone_value
-			parameters.append_array(_segment_circle_roots(first, second, Vector2(zone["center"]), float(zone["radius"])))
+		zone_stamp += 1
+		var minimum := Vector2(minf(first.x, second.x), minf(first.y, second.y))
+		var maximum := Vector2(maxf(first.x, second.x), maxf(first.y, second.y))
+		var first_cell := _cell(minimum)
+		var last_cell := _cell(maximum)
+		for x in range(first_cell.x, last_cell.x + 1):
+			for y in range(first_cell.y, last_cell.y + 1):
+				for zone_index_value in grid.get(Vector2i(x, y), []):
+					var zone_index := int(zone_index_value)
+					if seen_zones[zone_index] == zone_stamp:
+						continue
+					seen_zones[zone_index] = zone_stamp
+					var zone: Dictionary = zones[zone_index]
+					parameters.append_array(_segment_circle_roots(first, second, Vector2(zone["center"]), float(zone["radius"])))
 		parameters.sort()
 		var unique_parameters: Array[float] = []
 		for parameter in parameters:
@@ -76,47 +140,115 @@ static func clip_polyline(
 			var end_t := unique_parameters[interval_index + 1]
 			if end_t - start_t <= EPSILON:
 				continue
+			var from := first.lerp(second, start_t)
+			var to := first.lerp(second, end_t)
 			var midpoint := first.lerp(second, (start_t + end_t) * 0.5)
-			parts.append({
-				"from": first.lerp(second, start_t),
-				"to": first.lerp(second, end_t),
-				"tangent": delta.normalized(),
-				"visible": not point_suppressed(midpoint, zones),
-			})
-
-	var current := PackedVector2Array()
-	var previous_visible := false
-	var initialized := false
-	for part in parts:
-		var visible := bool(part["visible"])
-		if initialized and visible != previous_visible:
-			var boundary_position := Vector2(part["from"])
-			var tangent := Vector2(part["tangent"])
-			var safe_direction := tangent if previous_visible else -tangent
-			var safe_zone := _zone_at(boundary_position + safe_direction * 0.05, zones)
-			boundaries.append({
-				"position": boundary_position,
-				"safe_direction": safe_direction,
-				"safe_zone_center": Vector2(safe_zone["center"]),
-				"safe_zone_radius": float(safe_zone["radius"]),
-				"protected_color": protected_color,
-				"safe_zone_color": _zone_color_for_wave(safe_zone, protected_wave_id),
-			})
-		if visible:
-			var from := Vector2(part["from"])
-			var to := Vector2(part["to"])
-			if current.is_empty():
-				current.append(from)
-			elif not current[-1].is_equal_approx(from):
-				current.append(from)
-			current.append(to)
-		elif current.size() >= 2:
-			visible_segments.append(current)
-			current = PackedVector2Array()
-		previous_visible = visible
-		initialized = true
+			var visible := not point_suppressed(midpoint, prepared)
+			if initialized and visible != previous_visible:
+				var safe_direction := tangent if previous_visible else -tangent
+				var safe_zone := _zone_at(from + safe_direction * 0.05, prepared)
+				boundaries.append({
+					"position": from,
+					"safe_direction": safe_direction,
+					"safe_zone_center": Vector2(safe_zone["center"]),
+					"safe_zone_radius": float(safe_zone["radius"]),
+					"protected_color": protected_color,
+					"safe_zone_color": _zone_color_for_wave(safe_zone, protected_wave_id),
+				})
+			if visible:
+				if current.is_empty():
+					current.append(from)
+				elif not current[-1].is_equal_approx(from):
+					current.append(from)
+				current.append(to)
+			elif current.size() >= 2:
+				visible_segments.append(current)
+				current = PackedVector2Array()
+			previous_visible = visible
+			initialized = true
 	if current.size() >= 2:
 		visible_segments.append(current)
+	return {"visible_segments": visible_segments, "boundaries": boundaries}
+
+
+static func clip_multiline(
+	points: PackedVector2Array,
+	zone_source,
+	protected_color: Color,
+	protected_wave_id: int = -1,
+) -> Dictionary:
+	var visible_segments: Array[PackedVector2Array] = []
+	var boundaries: Array[Dictionary] = []
+	if points.size() < 2:
+		return {"visible_segments": visible_segments, "boundaries": boundaries}
+	var prepared: Dictionary = zone_source if zone_source is Dictionary else prepare_zones(zone_source)
+	var zones: Array = prepared.get("zones", [])
+	var grid: Dictionary = prepared.get("grid", {})
+	if zones.is_empty():
+		for edge_index in range(0, points.size() - 1, 2):
+			visible_segments.append(PackedVector2Array([points[edge_index], points[edge_index + 1]]))
+		return {"visible_segments": visible_segments, "boundaries": boundaries}
+
+	# Multilines contain independent two-point segments. Clip them in one pass so
+	# the zone stamp table and prepared grid are reused instead of allocating a
+	# temporary input array and result dictionary for every segment.
+	var seen_zones := PackedInt32Array()
+	seen_zones.resize(zones.size())
+	var zone_stamp := 0
+	for edge_index in range(0, points.size() - 1, 2):
+		var first := points[edge_index]
+		var second := points[edge_index + 1]
+		var delta := second - first
+		if delta.length_squared() <= EPSILON:
+			continue
+		var tangent := delta.normalized()
+		var parameters: Array[float] = [0.0, 1.0]
+		zone_stamp += 1
+		var minimum := Vector2(minf(first.x, second.x), minf(first.y, second.y))
+		var maximum := Vector2(maxf(first.x, second.x), maxf(first.y, second.y))
+		var first_cell := _cell(minimum)
+		var last_cell := _cell(maximum)
+		for x in range(first_cell.x, last_cell.x + 1):
+			for y in range(first_cell.y, last_cell.y + 1):
+				for zone_index_value in grid.get(Vector2i(x, y), []):
+					var zone_index := int(zone_index_value)
+					if seen_zones[zone_index] == zone_stamp:
+						continue
+					seen_zones[zone_index] = zone_stamp
+					var zone: Dictionary = zones[zone_index]
+					parameters.append_array(_segment_circle_roots(first, second, Vector2(zone["center"]), float(zone["radius"])))
+		parameters.sort()
+		var unique_parameters: Array[float] = []
+		for parameter in parameters:
+			var clamped := clampf(parameter, 0.0, 1.0)
+			if unique_parameters.is_empty() or absf(clamped - unique_parameters[-1]) > EPSILON:
+				unique_parameters.append(clamped)
+		var previous_visible := false
+		var initialized := false
+		for interval_index in range(unique_parameters.size() - 1):
+			var start_t := unique_parameters[interval_index]
+			var end_t := unique_parameters[interval_index + 1]
+			if end_t - start_t <= EPSILON:
+				continue
+			var from := first.lerp(second, start_t)
+			var to := first.lerp(second, end_t)
+			var midpoint := first.lerp(second, (start_t + end_t) * 0.5)
+			var visible := not point_suppressed(midpoint, prepared)
+			if initialized and visible != previous_visible:
+				var safe_direction := tangent if previous_visible else -tangent
+				var safe_zone := _zone_at(from + safe_direction * 0.05, prepared)
+				boundaries.append({
+					"position": from,
+					"safe_direction": safe_direction,
+					"safe_zone_center": Vector2(safe_zone["center"]),
+					"safe_zone_radius": float(safe_zone["radius"]),
+					"protected_color": protected_color,
+					"safe_zone_color": _zone_color_for_wave(safe_zone, protected_wave_id),
+				})
+			if visible:
+				visible_segments.append(PackedVector2Array([from, to]))
+			previous_visible = visible
+			initialized = true
 	return {"visible_segments": visible_segments, "boundaries": boundaries}
 
 
@@ -183,13 +315,20 @@ static func _segment_circle_roots(first: Vector2, second: Vector2, center: Vecto
 	return result
 
 
-static func _zone_at(point: Vector2, zones: Array) -> Dictionary:
-	for zone_value in zones:
-		var zone: Dictionary = zone_value
+static func _zone_at(point: Vector2, zone_source) -> Dictionary:
+	var prepared: Dictionary = zone_source if zone_source is Dictionary else prepare_zones(zone_source)
+	var zones: Array = prepared.get("zones", [])
+	var grid: Dictionary = prepared.get("grid", {})
+	for zone_index_value in grid.get(_cell(point), PackedInt32Array()):
+		var zone: Dictionary = zones[int(zone_index_value)]
 		var radius := float(zone["radius"])
 		if point.distance_squared_to(Vector2(zone["center"])) <= radius * radius + EPSILON:
 			return zone
 	return {}
+
+
+static func _cell(point: Vector2) -> Vector2i:
+	return Vector2i(floori(point.x / BROADPHASE_CELL_SIZE), floori(point.y / BROADPHASE_CELL_SIZE))
 
 
 static func _zone_color_for_wave(zone: Dictionary, protected_wave_id: int) -> Color:
