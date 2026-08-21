@@ -20,10 +20,17 @@ func _run() -> void:
 	await process_frame
 	await close_dialogue(p.adventure)
 	await capture("01_dialogue_workshop.png")
+	var doorway_hover := InputEventMouseMotion.new()
+	doorway_hover.position = Vector2(900, 275)
+	p.adventure._handle_playable_input(doorway_hover)
+	await capture("01a_workshop_door_frame.png")
+	var settings := root.get_node("Settings") as SettingsMenu
+	settings._blueprint_button.mouse_entered.emit()
+	await capture("01b_blueprint_icon_glow.png")
+	settings._blueprint_button.mouse_exited.emit()
 
 	p.adventure.apply_item_interaction(&"next")
 	await process_frame
-	var settings := root.get_node("Settings") as SettingsMenu
 	await capture("02_blueprint_cyan.png")
 	drag_first_card(settings, 0)
 	await capture("02b_blueprint_cyan_snapped.png")
@@ -33,6 +40,9 @@ func _run() -> void:
 	p.adventure.place_selected_resonator(Vector2(470, 360))
 	p.adventure._advance_volley_input(true)
 	await capture("03_adventure_cyan_manual_wave.png")
+	settings._blueprint_button.mouse_entered.emit()
+	await capture("03c_blueprint_icon_glow.png")
+	settings._blueprint_button.mouse_exited.emit()
 	p.adventure._advance_volley_input(false)
 	p._show_room(3)
 	await process_frame
@@ -74,6 +84,22 @@ func _run() -> void:
 	await process_frame
 	await close_dialogue(p.adventure)
 	await capture("13_inheritance.png")
+	await close_scene_dialogue(p)
+	await capture("13c_map_blue_glow.png")
+	var map_rect := settings._document_rendered_rect()
+	var map_hover := InputEventMouseMotion.new()
+	map_hover.position = settings._document_host.map.disc_center(&"red", map_rect)
+	settings._handle_map_pointer(map_hover)
+	await capture("13d_map_blue_hint_red_hover.png")
+	map_hover.position = settings._document_host.map.disc_center(&"blue", map_rect)
+	settings._handle_map_pointer(map_hover)
+	await capture("13e_map_blue_hint_and_hover.png")
+	map_hover.position = settings._document_host.map.disc_center(&"cold_gray", map_rect)
+	settings._handle_map_pointer(map_hover)
+	await capture("13f_map_blue_hint_cold_gray_hover.png")
+	map_hover.position = settings._document_host.map.disc_center(&"ultraviolet_gray", map_rect)
+	settings._handle_map_pointer(map_hover)
+	await capture("13g_map_blue_hint_ultraviolet_gray_hover.png")
 	p.adventure.apply_item_interaction(&"astarim_legacy")
 	await process_frame
 	await capture("13b_violet_blueprint.png")
@@ -91,6 +117,12 @@ func close_dialogue(adventure: Adventure) -> void:
 	for _step in range(12):
 		if not adventure.is_playable_dialogue_active(): return
 		adventure.presentation_overlay().advance()
+		await process_frame
+
+func close_scene_dialogue(p: PrologueFourRooms) -> void:
+	for _step in range(16):
+		if p._scene_dialogue_overlay == null or not p._scene_dialogue_overlay.is_active(): return
+		p._scene_dialogue_overlay.advance()
 		await process_frame
 
 func drag_first_card(settings: SettingsMenu, vertex: int) -> void:

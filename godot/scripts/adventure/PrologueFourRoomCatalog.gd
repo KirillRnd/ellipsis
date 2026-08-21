@@ -197,7 +197,7 @@ static func _astarim_room() -> Dictionary:
 	return _base(&"prologue_01_astarim", "ПРИВАЛ АСТАРИМА · 1/13", WORKSHOP,
 		"Поговорите с Астаримом и пройдите к Чертежу.", [
 			_astarim(_quad(Vector2(545, 235), Vector2(665, 225), Vector2(710, 610), Vector2(515, 610)), intro),
-			_door(&"next", "К ЧЕРТЕЖУ", _quad(Vector2(785, 110), Vector2(1070, 115), Vector2(1090, 500), Vector2(750, 500)), true),
+			_door(&"next", "К ЧЕРТЕЖУ", _quad(Vector2(735, 110), Vector2(1060, 100), Vector2(1080, 450), Vector2(720, 425)), true),
 		], intro)
 
 

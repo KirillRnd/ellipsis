@@ -37,6 +37,15 @@ func _run() -> void:
 	workshop_astarim.set_hovered(true)
 	check(workshop_astarim._sprite_outline.visible, "textured Adventure characters use an alpha-silhouette hover outline")
 	var workshop_door := p.adventure.item_by_id(&"next")
+	var workshop_door_quad := PackedVector2Array()
+	for point in workshop_door.definition.interaction_quad:
+		workshop_door_quad.append(point + workshop_door.definition.rect.position)
+	check(
+		workshop_door_quad == PackedVector2Array([
+			Vector2(735, 110), Vector2(1060, 100), Vector2(1080, 450), Vector2(720, 425),
+		]),
+		"workshop doorway follows the authored beam, posts, and floor perspective",
+	)
 	workshop_door.set_hovered(true)
 	check(not workshop_door._sprite_outline.visible, "doorways keep their authored quadrilateral hover outline")
 	workshop_astarim.set_hovered(false)
@@ -191,6 +200,16 @@ func _run() -> void:
 	check(settings._map_button.icon == SettingsMenu.MAP_SCROLL_TEXTURE and settings._map_button.text.is_empty(), "Astarim map button uses its rolled-map icon")
 	check(Rect2(settings._document_sheet.position, settings._document_sheet.size) == SceneUiContract.MAP_SHEET_RECT, "map fills the contract document surface with minimal side gaps")
 	check(settings._map_target_highlight.visible and settings._map_target_rect().has_area(), "the destination blue disc is highlighted")
+	check(settings._map_target_highlight.texture.resource_path.ends_with("11_blue.png"), "the map uses the Blue disc alpha silhouette instead of a rounded rectangle")
+	var glow_rect := Rect2(settings._map_target_highlight.position, settings._map_target_highlight.size)
+	var rendered_map_rect := settings._document_rendered_rect()
+	check(glow_rect.position.is_equal_approx(rendered_map_rect.position) and glow_rect.size.is_equal_approx(rendered_map_rect.size), "the disc glow mask stays aligned to the rendered map sheet: %s vs %s" % [glow_rect, rendered_map_rect])
+	var hover_disc_id: StringName = &"red"
+	var map_hover := InputEventMouseMotion.new()
+	map_hover.position = settings._document_host.map.disc_center(hover_disc_id, rendered_map_rect)
+	settings._handle_map_pointer(map_hover)
+	check(settings._map_hover_disc_id == hover_disc_id and settings._map_hover_highlight.visible, "hover glow is available on every map disc independently of the hint")
+	check(settings._map_hover_highlight.texture.resource_path.ends_with("03_red.png") and settings._map_target_highlight.visible, "hover uses its own disc mask while the Blue hint remains visible")
 	check(p._scene_dialogue_overlay.is_active(), "the exact 4.3 Colorless monologue appears over Astarim's map")
 	await close_scene_dialogue(p)
 	settings.close_document()

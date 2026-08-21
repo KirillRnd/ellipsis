@@ -104,6 +104,7 @@ const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scro
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const SETTINGS_RUNTIME_SCRIPT := preload("res://scripts/settings/SettingsRuntime.gd")
 const DOCUMENT_HOST_SCRIPT := preload("res://scripts/documents/DocumentHost.gd")
+const ALPHA_MASK_GLOW_SCRIPT := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const GLOBAL_NAVIGATION_HUD_SCRIPT := preload("res://scripts/ui/GlobalNavigationHud.gd")
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
@@ -192,7 +193,9 @@ var _map_button: Button
 var _document_root: Control
 var _document_title: Label
 var _document_sheet: TextureRect
-var _map_target_highlight: Panel
+var _map_target_highlight
+var _map_hover_highlight
+var _map_hover_disc_id: StringName = &""
 var _map_target_required: bool:
 	get: return _document_host.map.target_required
 	set(value): _document_host.map.target_required = value
@@ -412,6 +415,7 @@ func close_document() -> void:
 		return
 	_cancel_blueprint_drag()
 	var closed_document_id: StringName = _document_host.close()
+	_clear_map_hover()
 	_document_root.visible = false
 	(get_node("/root/SceneUI") as SceneUiRuntime).end_document()
 	if _tree_was_paused:
@@ -735,19 +739,17 @@ func _build_document_ui(root: Control) -> void:
 	_document_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_root.add_child(_document_sheet)
 
-	_map_target_highlight = Panel.new()
-	_map_target_highlight.name = "MapTargetHighlight"
-	_map_target_highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_target_highlight.visible = false
-	var map_target_style := StyleBoxFlat.new()
-	map_target_style.bg_color = Color(0.18, 0.68, 1.0, 0.16)
-	map_target_style.border_color = Color(0.52, 0.88, 1.0, 0.96)
-	map_target_style.set_border_width_all(5)
-	map_target_style.set_corner_radius_all(48)
-	map_target_style.shadow_color = Color(0.18, 0.64, 1.0, 0.62)
-	map_target_style.shadow_size = 14
-	_map_target_highlight.add_theme_stylebox_override("panel", map_target_style)
+	_map_target_highlight = ALPHA_MASK_GLOW_SCRIPT.new()
+	_map_target_highlight.name = "MapHintGlow"
+	_map_target_highlight.stretch_mode = TextureRect.STRETCH_SCALE
+	_map_target_highlight.configure(_document_host.map.target_glow_mask(), Color(0.52, 0.82, 1.0, 0.92), 4.5)
 	_document_root.add_child(_map_target_highlight)
+
+	_map_hover_highlight = ALPHA_MASK_GLOW_SCRIPT.new()
+	_map_hover_highlight.name = "MapHoverGlow"
+	_map_hover_highlight.stretch_mode = TextureRect.STRETCH_SCALE
+	_map_hover_highlight.configure(null, Color(1.0, 0.94, 0.68, 1.0), 2.5, 0.0)
+	_document_root.add_child(_map_hover_highlight)
 
 	_blueprint_overlay = Control.new()
 	_blueprint_overlay.name = "BlueprintSlots"
@@ -785,6 +787,7 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
 	_document_host.open(document_id)
+	_clear_map_hover()
 	_document_title.text = title
 	_document_sheet.texture = texture
 	(get_node("/root/SceneUI") as SceneUiRuntime).begin_document(title)
@@ -805,8 +808,12 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 
 
 func _handle_map_pointer(event: InputEvent) -> bool:
+	if event is InputEventMouseMotion:
+		_refresh_map_hover(event.position)
+		return not _map_hover_disc_id.is_empty()
 	if not _document_host.map.consume_pointer(event, _document_rendered_rect()):
 		return false
+	_clear_map_hover()
 	_refresh_map_target_highlight()
 	close_document()
 	return true
@@ -842,11 +849,40 @@ func _blueprint_vertex_positions() -> Array[Vector2]:
 func _refresh_map_target_highlight() -> void:
 	if not is_instance_valid(_map_target_highlight):
 		return
-	_map_target_highlight.visible = _document_open and _open_document_id == &"map" and _map_target_required
-	if _map_target_highlight.visible:
-		var target_rect := _map_target_rect()
-		_map_target_highlight.position = target_rect.position
-		_map_target_highlight.size = target_rect.size
+	var active := _document_open and _open_document_id == &"map" and _map_target_required
+	_map_target_highlight.set_glow_active(active)
+	if active:
+		var rendered_rect := _document_rendered_rect()
+		_map_target_highlight.position = rendered_rect.position
+		_map_target_highlight.size = rendered_rect.size
+
+
+func _refresh_map_hover(pointer: Vector2) -> void:
+	if not is_instance_valid(_map_hover_highlight):
+		return
+	var rendered_rect := _document_rendered_rect()
+	var disc_id: StringName = _document_host.map.disc_at_point(pointer, rendered_rect)
+	if disc_id == _map_hover_disc_id:
+		return
+	_map_hover_disc_id = disc_id
+	if disc_id.is_empty():
+		_map_hover_highlight.set_glow_active(false)
+		return
+	_map_hover_highlight.configure(
+		_document_host.map.disc_glow_mask(disc_id),
+		Color(1.0, 0.94, 0.68, 1.0),
+		2.5,
+		0.0,
+	)
+	_map_hover_highlight.position = rendered_rect.position
+	_map_hover_highlight.size = rendered_rect.size
+	_map_hover_highlight.set_glow_active(true)
+
+
+func _clear_map_hover() -> void:
+	_map_hover_disc_id = &""
+	if is_instance_valid(_map_hover_highlight):
+		_map_hover_highlight.set_glow_active(false)
 
 
 func _dismiss_interface_for_debug_navigation() -> void:
@@ -860,6 +896,7 @@ func _dismiss_interface_for_debug_navigation() -> void:
 		_open_document_id = &""
 		_document_root.visible = false
 		_map_target_highlight.visible = false
+		_clear_map_hover()
 	if _is_open:
 		_is_open = false
 		(get_node("/root/SceneUI") as SceneUiRuntime).set_overlay_active(SceneUiContract.OverlayType.SETTINGS, false)

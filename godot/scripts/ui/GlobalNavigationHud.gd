@@ -4,10 +4,13 @@ extends RefCounted
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
 const DOCUMENT_ICON_MAX_WIDTH := 128
+const ALPHA_MASK_GLOW_SCRIPT := preload("res://scripts/ui/AlphaMaskGlow.gd")
 
 var menu_button: Button
 var blueprint_button: Button
 var map_button: Button
+var blueprint_glow
+var map_glow
 
 
 func build(root: Control, style_factory: Callable) -> void:
@@ -24,11 +27,13 @@ func build(root: Control, style_factory: Callable) -> void:
 	blueprint_button = _document_button("BlueprintButton", style_factory)
 	_apply_rect(blueprint_button, SceneUiContract.BLUEPRINT_BUTTON_RECT)
 	blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
+	blueprint_glow = _attach_document_glow(blueprint_button, BLUEPRINT_SCROLL_TEXTURE)
 	root.add_child(blueprint_button)
 
 	map_button = _document_button("MapButton", style_factory)
 	_apply_rect(map_button, SceneUiContract.MAP_BUTTON_RECT)
 	map_button.icon = MAP_SCROLL_TEXTURE
+	map_glow = _attach_document_glow(map_button, MAP_SCROLL_TEXTURE)
 	root.add_child(map_button)
 
 
@@ -44,6 +49,16 @@ func _document_button(node_name: String, style_factory: Callable) -> Button:
 	button.add_theme_stylebox_override("hover", style_factory.call(Color(0.15, 0.115, 0.065, 0.98)))
 	button.add_theme_stylebox_override("pressed", style_factory.call(Color(0.22, 0.16, 0.08, 1.0)))
 	return button
+
+
+func _attach_document_glow(button: Button, mask: Texture2D):
+	var glow = ALPHA_MASK_GLOW_SCRIPT.new()
+	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glow.configure(mask, Color(1.0, 0.94, 0.68, 0.96), 3.0, 0.0)
+	button.add_child(glow)
+	button.mouse_entered.connect(glow.set_glow_active.bind(true))
+	button.mouse_exited.connect(glow.set_glow_active.bind(false))
+	return glow
 
 
 func _apply_rect(control: Control, rect: Rect2) -> void:

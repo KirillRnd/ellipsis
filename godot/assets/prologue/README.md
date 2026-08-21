@@ -25,3 +25,13 @@ The top-down Arena backgrounds live in `../arena/`: `prologue_training_bg.png` i
 three training Arenas, and `prologue_astarim_ship_bg.png` is used by the final Astyrim fight.
 The perspective `astarim_training_ground_16x9.png` and `astarim_final_ship_16x9.png` remain
 Adventure backgrounds.
+
+## Map disc glow masks
+
+`items/map_disc_glow_masks/` contains sixteen map-sized transparent PNG masks in the stable
+disc order used by `MapDocument`. The RGB channels do not define the effect; runtime glow color
+and width come from `AlphaMaskGlow`, while only each file's alpha silhouette is significant.
+`tools/generate_map_disc_glow_masks.py` reproduces the masks from blockout camera v4
+(`eye=[0, -7.0, 13.4]`, `f=4.95`) and aligns the projection to the actual painted map sheet.
+The generator also keeps v6-v8 as comparison presets; all variants are registered to the same
+sixteen disc centers, so switching a preset changes the silhouette angle without moving the targets.
