@@ -86,9 +86,10 @@ static func _small_red_wave(radius: float = 235.0) -> Dictionary:
 
 static func _old_sluice_room_01_red_route() -> Dictionary:
 	var room := _base_room("old_sluice_room_01_red_route", {
-		"en": "Room 1 - Red Route",
-		"ru": "Комната 1 - красный маршрут",
+		"en": "Red Route",
+		"ru": "Красный маршрут",
 	})
+	room["ui_id"] = "5.1"
 	room["objective"] = "reach_exit"
 	room["battle_length"] = 70.0
 	room["popup_hint"] = {
@@ -136,9 +137,10 @@ static func _old_sluice_room_01_red_route() -> Dictionary:
 
 static func _old_sluice_room_02_blue_safe_route() -> Dictionary:
 	var room := _base_room("old_sluice_room_02_blue_safe_route", {
-		"en": "Room 2 - Blue Safe Route",
-		"ru": "Комната 2 - синий маршрут",
+		"en": "Blue Safe Route",
+		"ru": "Синий маршрут",
 	})
+	room["ui_id"] = "5.2"
 	room["objective"] = "reach_exit"
 	room["arena_background"] = "blue_guides"
 	room["battle_length"] = 75.0
@@ -183,9 +185,10 @@ static func _old_sluice_room_02_blue_safe_route() -> Dictionary:
 
 static func _old_sluice_room_03_one_resonator() -> Dictionary:
 	var room := _base_room("old_sluice_room_03_one_resonator", {
-		"en": "Room 3 - One Resonator",
-		"ru": "Комната 3 - один резонатор",
+		"en": "One Resonator",
+		"ru": "Один резонатор",
 	})
+	room["ui_id"] = "5.3"
 	room["battle_length"] = 80.0
 	room["resonator_enabled"] = false
 	room["resonator_limit"] = 1
@@ -219,9 +222,10 @@ static func _old_sluice_room_03_one_resonator() -> Dictionary:
 
 static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 	var room := _base_room("old_sluice_room_04_blue_violet_resonance", {
-		"en": "Room 4 - Blue/Violet Resonance",
-		"ru": "Комната 4 - сине-фиолетовый Резонанс",
+		"en": "Blue/Violet Resonance",
+		"ru": "Сине-фиолетовый Резонанс",
 	})
+	room["ui_id"] = "5.4"
 	room["battle_length"] = 85.0
 	room["arena_background"] = "blue_guides"
 	room["resonator_enabled"] = true
@@ -267,9 +271,10 @@ static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 
 static func _old_sluice_room_05_two_resonators() -> Dictionary:
 	var room := _base_room("old_sluice_room_05_two_resonators", {
-		"en": "Room 5 - Two Resonators",
-		"ru": "Комната 5 - два резонатора",
+		"en": "Two Resonators",
+		"ru": "Два резонатора",
 	})
+	room["ui_id"] = "5.5"
 	room["battle_length"] = 90.0
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 1
@@ -303,9 +308,10 @@ static func _old_sluice_room_05_two_resonators() -> Dictionary:
 
 static func _old_sluice_room_06_crossbar() -> Dictionary:
 	var room := _base_room("old_sluice_room_06_crossbar", {
-		"en": "Room 6 - Steel Crossbar",
-		"ru": "Комната 6 - Стальная Поперечина",
+		"en": "Steel Crossbar",
+		"ru": "Стальная Поперечина",
 	})
+	room["ui_id"] = "5.6"
 	room["objective"] = "reach_exit"
 	room["battle_length"] = 80.0
 	room["resonator_enabled"] = true
@@ -340,9 +346,10 @@ static func _old_sluice_room_06_crossbar() -> Dictionary:
 
 static func _old_sluice_room_07_red_pair() -> Dictionary:
 	var room := _base_room("old_sluice_room_07_red_pair", {
-		"en": "Room 7 - Red Pair",
-		"ru": "Комната 7 - красная пара",
+		"en": "Red Pair",
+		"ru": "Красная пара",
 	})
+	room["ui_id"] = "5.7"
 	room["battle_length"] = 90.0
 	room["kills_to_win"] = 2
 	room["resonator_enabled"] = true
@@ -386,9 +393,10 @@ static func _old_sluice_room_07_red_pair() -> Dictionary:
 
 static func _old_sluice_room_08_rahn() -> Dictionary:
 	var room := _base_room("old_sluice_room_08_rahn", {
-		"en": "Room 8 - Red Driver Rahn",
-		"ru": "Комната 8 - Красный Погонщик Рахн",
+		"en": "Red Driver Rahn",
+		"ru": "Красный Погонщик Рахн",
 	})
+	room["ui_id"] = "5.8"
 	room["objective"] = "defeat_boss"
 	room["battle_length"] = 120.0
 	room["resonator_enabled"] = true

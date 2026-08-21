@@ -21,6 +21,7 @@ var state_textures: Dictionary
 var state_rects: Dictionary
 var initially_enabled: bool
 var initially_visible: bool
+var health_bar: bool
 var runtime_scene: PackedScene
 var runtime_script: Script
 
@@ -47,6 +48,7 @@ static func from_dict(data: Dictionary) -> AdventureItemDefinition:
 	definition.state_rects = data.get("state_rects", {}).duplicate()
 	definition.initially_enabled = bool(data.get("enabled", true))
 	definition.initially_visible = bool(data.get("visible", true))
+	definition.health_bar = bool(data.get("health_bar", false))
 	definition.runtime_scene = data.get("runtime_scene") as PackedScene
 	definition.runtime_script = data.get("runtime_script") as Script
 	assert(not definition.item_id.is_empty(), "Adventure items require stable IDs.")

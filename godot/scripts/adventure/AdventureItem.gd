@@ -169,6 +169,7 @@ func _draw() -> void:
 		draw_texture_rect(active_texture, texture_rect, false)
 		if hovered:
 			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
+		_draw_health_bar(size)
 		return
 	if definition.kind == &"door" and not hovered:
 		return
@@ -184,8 +185,17 @@ func _draw() -> void:
 		_:
 			draw_rect(Rect2(Vector2.ZERO, size), fill, true)
 			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
-	if definition.kind != &"door" or hovered:
-		_draw_label(size, outline)
+	_draw_health_bar(size)
+
+
+func _draw_health_bar(size: Vector2) -> void:
+	if not definition.health_bar:
+		return
+	var width := 54.0
+	var ratio := 0.0 if state == &"activated" else 1.0
+	var background := Rect2(Vector2((size.x - width) * 0.5, 8.0), Vector2(width, 5.0))
+	draw_rect(background, Color(0.02, 0.015, 0.025, 0.85))
+	draw_rect(Rect2(background.position, Vector2(width * ratio, 5.0)), Color(0.26, 0.78, 1.0, 0.90))
 
 
 func _contained_texture_rect(texture: Texture2D, bounds_size: Vector2) -> Rect2:
@@ -228,13 +238,6 @@ func _draw_barrier(size: Vector2, fill: Color, outline: Color) -> void:
 	for x in range(8, int(size.x), 24):
 		draw_line(Vector2(x, 0.0), Vector2(x, size.y), fill, 9.0, true)
 	draw_rect(Rect2(Vector2.ZERO, size), outline, false, 4.0)
-
-
-func _draw_label(size: Vector2, color: Color) -> void:
-	var text := "ПРОХОД" if definition.kind == &"door" and state == &"open" else definition.label.to_upper()
-	if definition.kind == &"door" and state == &"open":
-		color = Color("dce8df")
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, size.y * 0.52 + 7.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, color)
 
 
 func _sync_state_geometry() -> void:

@@ -11,6 +11,8 @@ var current_scene_title := "ГЛАВНОЕ МЕНЮ"
 
 var _profile: Dictionary = {}
 var _objective := ""
+var _focus_context := ""
+var _feedback := ""
 var _feedback_left := 0.0
 var _boss_present := false
 var _overlay_states := {}
@@ -40,7 +42,8 @@ func _process(delta: float) -> void:
 		return
 	_feedback_left = maxf(0.0, _feedback_left - delta)
 	if _feedback_left <= 0.0:
-		_context_label.text = _objective
+		_feedback = ""
+		_refresh_context_text()
 
 
 func configure(scene_type: int, scene_id: String, scene_title: String = "") -> void:
@@ -57,6 +60,8 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
 	_objective = ""
+	_focus_context = ""
+	_feedback = ""
 	_context_label.text = ""
 	_feedback_left = 0.0
 	if scene_type != SceneUiContract.SceneType.ARENA:
@@ -88,19 +93,41 @@ func clear_boss_health() -> void:
 
 func set_context(text: String) -> void:
 	_objective = text
+	_focus_context = ""
+	_feedback = ""
 	_feedback_left = 0.0
-	_context_label.text = text
+	_refresh_context_text()
 
 
 func set_objective(text: String) -> void:
 	_objective = text
 	if _feedback_left <= 0.0:
-		_context_label.text = text
+		_refresh_context_text()
+
+
+func set_focus_context(text: String) -> void:
+	_focus_context = text
+	if _feedback_left <= 0.0:
+		_refresh_context_text()
+
+
+func clear_focus_context() -> void:
+	set_focus_context("")
 
 
 func show_feedback(text: String, duration: float = FEEDBACK_SECONDS) -> void:
-	_context_label.text = text
+	_feedback = text
 	_feedback_left = maxf(0.0, duration)
+	_refresh_context_text()
+
+
+func _refresh_context_text() -> void:
+	if _feedback_left > 0.0 and not _feedback.is_empty():
+		_context_label.text = _feedback
+	elif not _focus_context.is_empty():
+		_context_label.text = _focus_context
+	else:
+		_context_label.text = _objective
 
 
 func set_overlay_active(overlay_type: int, active: bool) -> void:

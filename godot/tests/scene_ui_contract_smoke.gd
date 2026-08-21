@@ -46,11 +46,21 @@ func _run() -> void:
 	check(scene_ui._scene_id_label.text.begins_with("T.1"), "debug scene identifier is always rendered by the runtime")
 	check(scene_ui._player_health_label.text.contains("17/30"), "player HP duplicates the red bar as a number")
 	check(scene_ui._context_label.text == "Цель", "objective uses the single context entity")
+	scene_ui.set_focus_context("ДВЕРЬ")
+	check(scene_ui._context_label.text == "ДВЕРЬ", "focused Adventure object uses the shared lower context entity")
 	scene_ui.show_feedback("Событие", 1.0)
 	scene_ui.set_objective("Новая цель")
 	check(scene_ui._context_label.text == "Событие", "brief feedback temporarily replaces the objective in the same entity")
 	scene_ui._process(2.0)
-	check(scene_ui._context_label.text == "Новая цель", "objective returns after brief feedback")
+	check(scene_ui._context_label.text == "ДВЕРЬ", "focused object returns after brief feedback")
+	scene_ui.clear_focus_context()
+	check(scene_ui._context_label.text == "Новая цель", "objective returns after focus leaves the object")
+
+	var old_sluice_sequence := EncounterCatalog.get_dungeon_sequence("old_sluice_mvp")
+	check(old_sluice_sequence.size() == 8, "Old Sluice exposes all eight directed scenes")
+	for index in range(old_sluice_sequence.size()):
+		var encounter := EncounterCatalog.get_encounter(old_sluice_sequence[index])
+		check(encounter.get("ui_id", "") == "5.%d" % (index + 1), "Old Sluice scene keeps stable short ID 5.%d" % (index + 1))
 
 	scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, true)
 	check(not scene_ui._context_panel.visible, "interlude suppresses the context line instead of overlapping it")
@@ -79,5 +89,7 @@ func check_adventure_items(config: Dictionary, source: String) -> void:
 	for item_data in config.get("items", []):
 		var item_rect := Rect2(item_data.get("rect", Rect2()))
 		check(item_rect.end.x <= SceneUiContract.GAMEPLAY_RECT.end.x, "%s item %s stays left of the action dock" % [source, item_data.get("id", &"")])
+		if item_data.get("texture") == PrologueFourRoomCatalog.TRAINING_TARGET:
+			check(bool(item_data.get("health_bar", false)), "%s training target %s uses the shared Old Sluice health bar" % [source, item_data.get("id", &"")])
 		for state_rect in Dictionary(item_data.get("state_rects", {})).values():
 			check(Rect2(state_rect).end.x <= SceneUiContract.GAMEPLAY_RECT.end.x, "%s state of item %s stays left of the action dock" % [source, item_data.get("id", &"")])

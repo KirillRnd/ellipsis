@@ -64,6 +64,9 @@ func set_background(texture: Texture2D) -> void:
 
 func clear_scene() -> void:
 	_set_prying_mode(false)
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.clear_focus_context()
 	for child in _layered_sprites.get_children():
 		_layered_sprites.remove_child(child)
 		child.queue_free()
@@ -140,6 +143,9 @@ func configure_playable_scene(
 func leave_playable_scene() -> void:
 	_resonance_field.clear_temporary_setup()
 	_set_prying_mode(false)
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.clear_focus_context()
 	_playable = false
 	_input_suspended = false
 	_directional_aim_active = false
@@ -411,6 +417,13 @@ func _update_hover() -> void:
 	var top := _top_item_at(_pointer_position)
 	for item in _items:
 		item.set_hovered(item == top)
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui == null:
+		return
+	if top == null:
+		scene_ui.clear_focus_context()
+	else:
+		scene_ui.set_focus_context(top.definition.label.to_upper())
 
 
 func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
@@ -467,6 +480,7 @@ func _apply_item_result(item: AdventureItem, result: Dictionary) -> void:
 		_world_state.acquire_story_item(StringName(acquired_id))
 	for secret_id in result.get("discover_secrets", []):
 		_world_state.discover_secret(StringName(secret_id))
+	_update_hover()
 	var text := String(result.get("text", ""))
 	if not text.is_empty():
 		_set_status(text)

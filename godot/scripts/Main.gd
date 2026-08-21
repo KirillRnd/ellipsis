@@ -47,10 +47,10 @@ const UI_TEXT := {
 	"second_resonator_pickup": {"en": "SECOND RESONATOR ACQUIRED", "ru": "ВТОРОЙ РЕЗОНАТОР ПОЛУЧЕН"},
 	"resonator_set": {"en": "RESONATOR SET", "ru": "РЕЗОНАТОР ПОСТАВЛЕН"},
 	"steel_crossbar_pickup": {"en": "STEEL CROSSBAR ACQUIRED", "ru": "СТАЛЬНАЯ ПОПЕРЕЧИНА ПОЛУЧЕНА"},
-	"room_clear_timer": {"en": "ROOM %d/%d  KILLS %d/%d", "ru": "КОМ %d/%d  ЦЕЛИ %d/%d"},
-	"room_boss_timer": {"en": "ROOM %d/%d  TIME %05.1f", "ru": "КОМ %d/%d  ВРЕМЯ %05.1f"},
-	"room_route_timer": {"en": "ROOM %d/%d  TIME %05.1f  EXIT", "ru": "КОМ %d/%d  ВРЕМЯ %05.1f  ВЫХОД"},
-	"room_timer": {"en": "ROOM %d/%d  TIME %05.1f  KILLS %d/%d", "ru": "КОМ %d/%d  ВРЕМЯ %05.1f  ЦЕЛИ %d/%d"},
+	"room_clear_timer": {"en": "%s  KILLS %d/%d", "ru": "%s  ЦЕЛИ %d/%d"},
+	"room_boss_timer": {"en": "%s  TIME %05.1f", "ru": "%s  ВРЕМЯ %05.1f"},
+	"room_route_timer": {"en": "%s  TIME %05.1f  EXIT", "ru": "%s  ВРЕМЯ %05.1f  ВЫХОД"},
+	"room_timer": {"en": "%s  TIME %05.1f  KILLS %d/%d", "ru": "%s  ВРЕМЯ %05.1f  ЦЕЛИ %d/%d"},
 	"safe_lane": {"en": "SAFE LANE", "ru": "БЕЗОПАСНЫЙ ПРОХОД"},
 	"survive": {"en": "SURVIVE", "ru": "ВЫЖИВАЙ"},
 	"target_down": {"en": "TARGET DOWN", "ru": "ЦЕЛЬ УНИЧТОЖЕНА"},
@@ -141,7 +141,7 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_current_encounter = ENCOUNTER_CATALOG.get_encounter(encounter_id)
 	_scene_ui().configure(
 		SceneUiContract.SceneType.ARENA,
-		"5.%d" % (_encounter_index + 1),
+		_current_scene_id(),
 		_localize(_current_encounter.get("title", "АРЕНА")).to_upper(),
 	)
 	_apply_encounter_settings(_current_encounter)
@@ -185,7 +185,7 @@ func _try_start_interlude(index: int) -> bool:
 	_pending_encounter_index = index
 	_scene_ui().configure(
 		SceneUiContract.SceneType.ADVENTURE,
-		"5.%d" % (clampi(index, 0, maxi(0, _dungeon_sequence.size() - 1)) + 1),
+		_encounter_scene_id(index),
 		"ИНТЕРЛЮДИЯ" if _language == "ru" else "INTERLUDE",
 	)
 	_clear_current_encounter()
@@ -802,10 +802,11 @@ func _localize(value) -> String:
 
 func _update_ui() -> void:
 	_update_ability_hud()
+	var scene_id := _current_scene_id()
 	var progress_text := ""
 	var objective_text := ""
 	if _state == "room_clear":
-		progress_text = _t("room_clear_timer") % [_encounter_index + 1, _dungeon_sequence.size(), _kills, _kills_to_win]
+		progress_text = _t("room_clear_timer") % [scene_id, _kills, _kills_to_win]
 		objective_text = _t("exit_open")
 		_scene_ui().set_objective("%s · %s" % [progress_text, objective_text])
 		return
@@ -813,20 +814,17 @@ func _update_ui() -> void:
 	var time_left := maxf(0.0, _battle_length - _elapsed)
 	if _objective == "reach_exit":
 		progress_text = _t("room_route_timer") % [
-			_encounter_index + 1,
-			_dungeon_sequence.size(),
+			scene_id,
 			time_left,
 		]
 	elif _objective == "defeat_boss":
 		progress_text = _t("room_boss_timer") % [
-			_encounter_index + 1,
-			_dungeon_sequence.size(),
+			scene_id,
 			time_left,
 		]
 	else:
 		progress_text = _t("room_timer") % [
-			_encounter_index + 1,
-			_dungeon_sequence.size(),
+			scene_id,
 			time_left,
 			_kills,
 			_kills_to_win,
@@ -844,6 +842,18 @@ func _update_ui() -> void:
 
 func _scene_ui() -> SceneUiRuntime:
 	return get_node("/root/SceneUI") as SceneUiRuntime
+
+
+func _current_scene_id() -> String:
+	return String(_current_encounter.get("ui_id", "5.%d" % (_encounter_index + 1)))
+
+
+func _encounter_scene_id(index: int) -> String:
+	if _dungeon_sequence.is_empty():
+		return "5.1"
+	var safe_index := clampi(index, 0, _dungeon_sequence.size() - 1)
+	var encounter := ENCOUNTER_CATALOG.get_encounter(_dungeon_sequence[safe_index])
+	return String(encounter.get("ui_id", "5.%d" % (safe_index + 1)))
 
 
 func _show_feedback(text: String, duration: float = SceneUiRuntime.FEEDBACK_SECONDS) -> void:

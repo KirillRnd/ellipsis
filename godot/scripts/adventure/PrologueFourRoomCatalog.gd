@@ -202,7 +202,7 @@ static func _cyan_adventure_room() -> Dictionary:
 	return _base(&"prologue_03_cyan_adventure", "КРУГ · 3/13", TRAINING_GROUND,
 		"ПКМ — поставить прибор. ЛКМ — короткий залп, удержание — каскад.", [
 			_astarim(Rect2(70, 220, 175, 310), lesson),
-			{"id": &"cyan_target", "label": "КРУГОВАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(735, 245, 175, 175), "z": 5, "texture": TRAINING_TARGET, "required_wave_color": 2, "inspect_text": "Мишень ждёт кругового фронта.", "effects": {"wave": {"event": &"cyan_solved", "text": "Круг достиг мишени.", "set_states": {&"cyan_target": &"activated"}}, "pry": {"event": &"pry_bypass", "text": "Ковырялка сорвала фиксатор мишени."}}},
+			{"id": &"cyan_target", "label": "КРУГОВАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(735, 245, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_wave_color": 2, "inspect_text": "Мишень ждёт кругового фронта.", "effects": {"wave": {"event": &"cyan_solved", "text": "Круг достиг мишени.", "set_states": {&"cyan_target": &"activated"}}, "pry": {"event": &"pry_bypass", "text": "Ковырялка сорвала фиксатор мишени."}}},
 		], lesson)
 
 
@@ -211,7 +211,7 @@ static func _cyan_green_resonance_room() -> Dictionary:
 	return _base(&"prologue_06_zg", "ПЕРВЫЙ ЕСТЕСТВЕННЫЙ РЕЗОНАНС · 6/13", TRAINING_GROUND,
 		"Поставьте Голубой и Зелёный Резонаторы, затем запустите волны навстречу друг другу у цели.", [
 			_astarim(Rect2(65, 210, 175, 315), lesson),
-			{"id": &"resonance_target", "label": "УДАЛЁННАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(690, 275, 175, 175), "z": 5, "texture": TRAINING_TARGET, "required_resonance": &"zg", "resonance_text": "Круг и спираль стали самостоятельной фигурой.", "unavailable_text": "Мишень находится вне досягаемости Ковырялки.", "effects": {"resonance": {"event": &"zg_discovered", "text": "Резонанс Зелёного и Голубого возник между двумя волнами."}}},
+			{"id": &"resonance_target", "label": "УДАЛЁННАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(690, 275, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_resonance": &"zg", "resonance_text": "Круг и спираль стали самостоятельной фигурой.", "unavailable_text": "Мишень находится вне досягаемости Ковырялки.", "effects": {"resonance": {"event": &"zg_discovered", "text": "Резонанс Зелёного и Голубого возник между двумя волнами."}}},
 		], lesson)
 
 
@@ -220,7 +220,7 @@ static func _yellow_adventure_room() -> Dictionary:
 	return _base(&"prologue_09_yellow", "НАПРАВЛЕННЫЙ ФРОНТ · 9/13", TRAINING_GROUND,
 		"ПКМ задаёт точку и направление Жёлтого; ЛКМ запускает выбранную последовательность.", [
 			_astarim(Rect2(70, 220, 175, 310), lesson),
-			{"id": &"yellow_target", "label": "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(735, 245, 175, 175), "z": 5, "texture": TRAINING_TARGET, "required_wave_color": 4, "inspect_text": "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
+			{"id": &"yellow_target", "label": "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(735, 245, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_wave_color": 4, "inspect_text": "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
 		], lesson)
 
 
@@ -229,7 +229,7 @@ static func _blueprint_causality_room() -> Dictionary:
 	return _base(&"prologue_11_blueprint_cause", "ЧЕРТЁЖ КАК ПРИЧИНА · 11/13", FINAL_SHIP,
 		"Откройте Чертёж и добейтесь порядка, в котором Жёлтый следует перед Зелёным.", [
 			_astarim(Rect2(65, 185, 220, 380), lesson),
-			{"id": &"ordered_target", "label": "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "rect": Rect2(690, 275, 175, 175), "z": 5, "texture": TRAINING_TARGET, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": "Резонанс Жёлтого и Зелёного подтвердил новый порядок Чертежа."}}},
+			{"id": &"ordered_target", "label": "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "rect": Rect2(690, 275, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": "Резонанс Жёлтого и Зелёного подтвердил новый порядок Чертежа."}}},
 		], lesson)
 
 

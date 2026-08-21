@@ -72,6 +72,7 @@ func _run() -> void:
 	p.adventure._advance_volley_input(true)
 	check(not p.adventure.resonance_field().runtime_snapshot().get("waves", []).is_empty(), "Adventure LMB control launches the normal Resonator volley")
 	p.adventure._advance_volley_input(false)
+	check(p.adventure.item_by_id(&"cyan_target").definition.health_bar, "scene 1.3 introduces the same world health bar used by Old Sluice targets")
 	p.adventure._on_wave_contact(p.adventure.item_by_id(&"cyan_target"), {"color_index": 2})
 	await finish_lesson(p)
 	await close_scene_dialogue(p)

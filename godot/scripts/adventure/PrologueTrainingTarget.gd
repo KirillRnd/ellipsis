@@ -60,4 +60,12 @@ func take_damage(amount: int) -> void:
 func _draw() -> void:
 	var visual_rect := ResonatorVisualCatalog.rect_for_keypoint_span(_texture, Vector2.ZERO, 84.0)
 	draw_texture_rect(_texture, visual_rect, false)
-	draw_string(ThemeDB.fallback_font, Vector2(-50, 75), "%d/%d" % [hit_points, max_hit_points], HORIZONTAL_ALIGNMENT_CENTER, 100, 17, Color.WHITE)
+	_draw_hp_bar()
+
+
+func _draw_hp_bar() -> void:
+	var width := 54.0
+	var ratio := 0.0 if max_hit_points <= 0 else float(hit_points) / float(max_hit_points)
+	var background := Rect2(Vector2(-width * 0.5, -42.0), Vector2(width, 5.0))
+	draw_rect(background, Color(0.02, 0.015, 0.025, 0.85))
+	draw_rect(Rect2(background.position, Vector2(width * ratio, 5.0)), Color(0.26, 0.78, 1.0, 0.90))
