@@ -39,11 +39,11 @@ static func room_title(room_index: int) -> String:
 
 
 static func _dialogue(lines: Array[Dictionary]) -> Dictionary:
-	return {"left": ASTARIM_PATH, "right": COLORLESS_PATH, "messages": lines}
+	return {"left": ASTARIM_PATH, "right": COLORLESS_PATH, "actors": [&"astarim", &"colorless"], "messages": lines}
 
 
 static func _colorless_dialogue(lines: Array[Dictionary]) -> Dictionary:
-	return {"left": COLORLESS_PATH, "messages": lines}
+	return {"left": COLORLESS_PATH, "actors": [&"colorless"], "messages": lines}
 
 
 static func _line(ru: String, en: String) -> Dictionary:
@@ -161,17 +161,21 @@ static func causality_completion_dialogue() -> Dictionary:
 	])
 
 
-static func _astarim(rect: Rect2, dialogue: Dictionary, label: String = "АСТАРИМ") -> Dictionary:
+static func _quad(top_left: Vector2, top_right: Vector2, bottom_right: Vector2, bottom_left: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([top_left, top_right, bottom_right, bottom_left])
+
+
+static func _astarim(quad: PackedVector2Array, dialogue: Dictionary, label: String = "АСТАРИМ") -> Dictionary:
 	return {
-		"id": &"astarim", "label": label, "kind": &"npc", "rect": rect, "z": 8,
+		"id": &"astarim", "label": label, "kind": &"npc", "quad": quad, "z": 8, "grounded": true, "dialogue_actor_id": &"astarim",
 		"texture": ASTARIM, "inspect_text": "Астарим наблюдает за упражнением.",
 		"effects": {"inspect": {"event": &"dialogue_requested", "payload": {"dialogue": dialogue}}},
 	}
 
 
-static func _door(id: StringName, label: String, rect: Rect2, initially_open: bool = false) -> Dictionary:
+static func _door(id: StringName, label: String, quad: PackedVector2Array, initially_open: bool = false) -> Dictionary:
 	return {
-		"id": id, "label": label, "kind": &"door", "rect": rect, "z": 20,
+		"id": id, "label": label, "kind": &"door", "quad": quad, "z": 20,
 		"initial_state": &"open" if initially_open else &"closed",
 		"inspect_text": "Проход открыт." if initially_open else "Проход пока закрыт.",
 		"effects": {"inspect": {"event": &"transition_requested", "require_state": &"open"}},
@@ -192,8 +196,8 @@ static func _astarim_room() -> Dictionary:
 	var intro := scene_dialogue(0)
 	return _base(&"prologue_01_astarim", "ПРИВАЛ АСТАРИМА · 1/13", WORKSHOP,
 		"Поговорите с Астаримом и пройдите к Чертежу.", [
-			_astarim(Rect2(105, 180, 205, 355), intro),
-			_door(&"next", "К ЧЕРТЕЖУ", Rect2(947, 190, 145, 350), true),
+			_astarim(_quad(Vector2(545, 235), Vector2(665, 225), Vector2(710, 610), Vector2(515, 610)), intro),
+			_door(&"next", "К ЧЕРТЕЖУ", _quad(Vector2(785, 110), Vector2(1070, 115), Vector2(1090, 500), Vector2(750, 500)), true),
 		], intro)
 
 
@@ -201,8 +205,8 @@ static func _cyan_adventure_room() -> Dictionary:
 	var lesson := scene_dialogue(2)
 	return _base(&"prologue_03_cyan_adventure", "КРУГ · 3/13", TRAINING_GROUND,
 		"ПКМ — поставить прибор. ЛКМ — короткий залп, удержание — каскад.", [
-			_astarim(Rect2(70, 220, 175, 310), lesson),
-			{"id": &"cyan_target", "label": "КРУГОВАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(735, 245, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_wave_color": 2, "inspect_text": "Мишень ждёт кругового фронта.", "effects": {"wave": {"event": &"cyan_solved", "text": "Круг достиг мишени.", "set_states": {&"cyan_target": &"activated"}}, "pry": {"event": &"pry_bypass", "text": "Ковырялка сорвала фиксатор мишени."}}},
+			_astarim(_quad(Vector2(280, 205), Vector2(375, 195), Vector2(430, 535), Vector2(245, 535)), lesson),
+			{"id": &"cyan_target", "label": "КРУГОВАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(780, 310), Vector2(910, 310), Vector2(930, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 2, "inspect_text": "Мишень ждёт кругового фронта.", "effects": {"wave": {"event": &"cyan_solved", "text": "Круг достиг мишени.", "set_states": {&"cyan_target": &"activated"}}, "pry": {"event": &"pry_bypass", "text": "Ковырялка сорвала фиксатор мишени."}}},
 		], lesson)
 
 
@@ -210,8 +214,8 @@ static func _cyan_green_resonance_room() -> Dictionary:
 	var lesson := scene_dialogue(5)
 	return _base(&"prologue_06_zg", "ПЕРВЫЙ ЕСТЕСТВЕННЫЙ РЕЗОНАНС · 6/13", TRAINING_GROUND,
 		"Поставьте Голубой и Зелёный Резонаторы, затем запустите волны навстречу друг другу у цели.", [
-			_astarim(Rect2(65, 210, 175, 315), lesson),
-			{"id": &"resonance_target", "label": "УДАЛЁННАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(690, 275, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_resonance": &"zg", "resonance_text": "Круг и спираль стали самостоятельной фигурой.", "unavailable_text": "Мишень находится вне досягаемости Ковырялки.", "effects": {"resonance": {"event": &"zg_discovered", "text": "Резонанс Зелёного и Голубого возник между двумя волнами."}}},
+			_astarim(_quad(Vector2(275, 205), Vector2(370, 195), Vector2(425, 530), Vector2(240, 530)), lesson),
+			{"id": &"resonance_target", "label": "УДАЛЁННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(750, 275), Vector2(865, 275), Vector2(885, 430), Vector2(730, 430)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"zg", "resonance_text": "Круг и спираль стали самостоятельной фигурой.", "unavailable_text": "Мишень находится вне досягаемости Ковырялки.", "effects": {"resonance": {"event": &"zg_discovered", "text": "Резонанс Зелёного и Голубого возник между двумя волнами."}}},
 		], lesson)
 
 
@@ -219,8 +223,8 @@ static func _yellow_adventure_room() -> Dictionary:
 	var lesson := scene_dialogue(8)
 	return _base(&"prologue_09_yellow", "НАПРАВЛЕННЫЙ ФРОНТ · 9/13", TRAINING_GROUND,
 		"ПКМ задаёт точку и направление Жёлтого; ЛКМ запускает выбранную последовательность.", [
-			_astarim(Rect2(70, 220, 175, 310), lesson),
-			{"id": &"yellow_target", "label": "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "rect": Rect2(735, 245, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_wave_color": 4, "inspect_text": "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
+			_astarim(_quad(Vector2(280, 205), Vector2(375, 195), Vector2(430, 535), Vector2(245, 535)), lesson),
+			{"id": &"yellow_target", "label": "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(785, 305), Vector2(915, 305), Vector2(935, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 4, "inspect_text": "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
 		], lesson)
 
 
@@ -228,8 +232,8 @@ static func _blueprint_causality_room() -> Dictionary:
 	var lesson := causality_entry_dialogue()
 	return _base(&"prologue_11_blueprint_cause", "ЧЕРТЁЖ КАК ПРИЧИНА · 11/13", FINAL_SHIP,
 		"Откройте Чертёж и добейтесь порядка, в котором Жёлтый следует перед Зелёным.", [
-			_astarim(Rect2(65, 185, 220, 380), lesson),
-			{"id": &"ordered_target", "label": "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "rect": Rect2(690, 275, 175, 175), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": "Резонанс Жёлтого и Зелёного подтвердил новый порядок Чертежа."}}},
+			_astarim(_quad(Vector2(250, 220), Vector2(355, 210), Vector2(420, 590), Vector2(215, 590)), lesson),
+			{"id": &"ordered_target", "label": "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "quad": _quad(Vector2(745, 290), Vector2(875, 290), Vector2(900, 465), Vector2(720, 465)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": "Резонанс Жёлтого и Зелёного подтвердил новый порядок Чертежа."}}},
 		], lesson)
 
 
@@ -263,10 +267,10 @@ static func _epilogue_room() -> Dictionary:
 	var farewell: Dictionary = {}
 	return _base(&"prologue_13_legacy", "НАСЛЕДИЕ АСТАРИМА · 13/13", FINAL_SHIP,
 		"Примите три Фиолетовых и карту Астарима.", [
-			{"id": &"astarim_remains", "label": "АСТАРИМ", "kind": &"object", "rect": Rect2(80, 190, 255, 390), "z": 3, "texture": ASTARIM, "inspect_text": "Астарим окончательно мёртв."},
-			{"id": &"astarim_legacy", "label": "КАРТА АСТАРИМА", "kind": &"mechanism", "rect": Rect2(365, 175, 430, 345), "z": 5, "texture": OPEN_MAP, "inspect_text": "Карта и последнее поручение Астарима.", "effects": {"inspect": {"event": &"legacy_acquired", "text": "Получены три Фиолетовых Резонатора и карта Астарима.", "set_states": {&"astarim_legacy": &"moved", &"next": &"open"}, "set_enabled": {&"astarim_legacy": false}, "acquire_items": [&"player_violet_tyrian", &"player_violet_lissajous", &"player_violet_third", &"astarim_map"]}}},
-			{"id": &"legacy_violet_tyrian", "label": "ФИОЛЕТОВЫЙ · ТИРСКИЙ", "kind": &"object", "rect": Rect2(820, 145, 125, 125), "z": 6, "texture": PURPLE_TYRIAN, "inspect_text": "Первый физический Фиолетовый экземпляр."},
-			{"id": &"legacy_violet_lissajous", "label": "ФИОЛЕТОВЫЙ · ЛИССАЖУ", "kind": &"object", "rect": Rect2(875, 290, 125, 125), "z": 6, "texture": PURPLE_LISSAJOUS, "inspect_text": "Второй физический Фиолетовый экземпляр."},
-			{"id": &"legacy_violet_main", "label": "ФИОЛЕТОВЫЙ · ОСНОВНОЙ", "kind": &"object", "rect": Rect2(810, 445, 125, 125), "z": 6, "texture": PURPLE_MAIN, "inspect_text": "Третий Фиолетовый экземпляр."},
-			_door(&"next", "ПОКИНУТЬ МОРЕ", Rect2(947, 190, 145, 350)),
+			{"id": &"astarim_remains", "label": "АСТАРИМ", "kind": &"object", "quad": _quad(Vector2(235, 220), Vector2(355, 210), Vector2(410, 595), Vector2(205, 595)), "z": 3, "texture": ASTARIM, "grounded": true, "inspect_text": "Астарим окончательно мёртв."},
+			{"id": &"astarim_legacy", "label": "КАРТА АСТАРИМА", "kind": &"mechanism", "quad": _quad(Vector2(485, 330), Vector2(720, 315), Vector2(775, 475), Vector2(445, 500)), "z": 5, "texture": OPEN_MAP, "inspect_text": "Карта и последнее поручение Астарима.", "effects": {"inspect": {"event": &"legacy_acquired", "text": "Получены три Фиолетовых Резонатора и карта Астарима.", "set_states": {&"astarim_legacy": &"moved", &"next": &"open"}, "set_enabled": {&"astarim_legacy": false}, "acquire_items": [&"player_violet_tyrian", &"player_violet_lissajous", &"player_violet_third", &"astarim_map"]}}},
+			{"id": &"legacy_violet_tyrian", "label": "ФИОЛЕТОВЫЙ · ТИРСКИЙ", "kind": &"object", "quad": _quad(Vector2(810, 245), Vector2(895, 240), Vector2(910, 355), Vector2(795, 355)), "z": 6, "texture": PURPLE_TYRIAN, "grounded": true, "inspect_text": "Первый физический Фиолетовый экземпляр."},
+			{"id": &"legacy_violet_lissajous", "label": "ФИОЛЕТОВЫЙ · ЛИССАЖУ", "kind": &"object", "quad": _quad(Vector2(865, 365), Vector2(950, 360), Vector2(970, 480), Vector2(850, 480)), "z": 6, "texture": PURPLE_LISSAJOUS, "grounded": true, "inspect_text": "Второй физический Фиолетовый экземпляр."},
+			{"id": &"legacy_violet_main", "label": "ФИОЛЕТОВЫЙ · ОСНОВНОЙ", "kind": &"object", "quad": _quad(Vector2(780, 480), Vector2(870, 475), Vector2(890, 600), Vector2(765, 600)), "z": 6, "texture": PURPLE_MAIN, "grounded": true, "inspect_text": "Третий Фиолетовый экземпляр."},
+			_door(&"next", "ПОКИНУТЬ МОРЕ", _quad(Vector2(970, 225), Vector2(1070, 215), Vector2(1090, 585), Vector2(940, 585))),
 		], farewell)

@@ -65,7 +65,9 @@ func _draw() -> void:
 
 func _draw_hp_bar() -> void:
 	var width := 54.0
+	var height := 5.0
 	var ratio := 0.0 if max_hit_points <= 0 else float(hit_points) / float(max_hit_points)
-	var background := Rect2(Vector2(-width * 0.5, -42.0), Vector2(width, 5.0))
+	var background := Rect2(Vector2(-width * 0.5, -55.0), Vector2(width, height))
 	draw_rect(background, Color(0.02, 0.015, 0.025, 0.85))
-	draw_rect(Rect2(background.position, Vector2(width * ratio, 5.0)), Color(0.26, 0.78, 1.0, 0.90))
+	draw_rect(Rect2(background.position, Vector2(width * ratio, height)), Color(0.26, 0.78, 1.0, 0.90))
+	draw_rect(background, Color(0.82, 0.92, 1.0, 0.55), false, 1.0)

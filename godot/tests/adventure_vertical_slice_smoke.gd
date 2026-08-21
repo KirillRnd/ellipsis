@@ -38,12 +38,15 @@ func _run() -> void:
 	statue._sync_state_geometry()
 	lock._sync_state_geometry()
 
+	var teacher := adventure.item_by_id(&"npc_teacher")
 	adventure.apply_item_interaction(&"npc_teacher")
 	_expect(adventure.is_playable_dialogue_active(), "NPC launches the existing InterludeOverlay dialogue runtime")
+	_expect(not teacher.visible, "a dialogue actor is hidden from the Adventure scene while represented in the dialogue")
 	adventure.presentation_overlay().advance()
 	adventure.presentation_overlay().advance()
 	await process_frame
 	_expect(not adventure.is_playable_dialogue_active(), "finishing NPC dialogue resumes the playable Adventure")
+	_expect(teacher.visible, "the dialogue actor returns to the Adventure scene after the dialogue")
 
 	var inspect_result := adventure.apply_item_interaction(&"observation_sign")
 	_expect("Ф/Ф" in String(inspect_result.get("text", "")), "ordinary item provides a meaningful inspect response")

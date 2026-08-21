@@ -64,6 +64,7 @@ static func showcase_config() -> Dictionary:
 				"id": &"npc_teacher",
 				"label": "NPC",
 				"kind": &"npc",
+				"dialogue_actor_id": &"teacher",
 				"rect": Rect2(135.0, 260.0, 105.0, 190.0),
 				"z": 4,
 				"inspect_text": "Учитель: волны здесь запускаются сами. Найди причинность.",
@@ -72,6 +73,7 @@ static func showcase_config() -> Dictionary:
 						"event": &"dialogue_requested",
 						"payload": {
 							"dialogue": {
+								"actors": [&"teacher"],
 								"messages": [
 									{
 										"speaker": {"ru": "УЧИТЕЛЬ", "en": "TEACHER"},

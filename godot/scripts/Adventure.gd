@@ -32,6 +32,7 @@ var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
 var _input_suspended := false
 var _overlay_mode: StringName = &""
+var _dialogue_hidden_visibility: Dictionary = {}
 var _ability_hud: AbilityHud
 var _volley_was_down := false
 var _volley_cooldown := 0.0
@@ -63,6 +64,7 @@ func set_background(texture: Texture2D) -> void:
 
 
 func clear_scene() -> void:
+	_restore_dialogue_hidden_items()
 	_set_prying_mode(false)
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
@@ -271,6 +273,7 @@ func show_presentation(config: Dictionary, language: String) -> void:
 func show_playable_dialogue(config: Dictionary, language: String) -> void:
 	if not _playable or config.is_empty():
 		return
+	_hide_dialogue_scene_items(config)
 	_input_suspended = true
 	_overlay_mode = &"playable_dialogue"
 	_resonance_field.process_mode = Node.PROCESS_MODE_DISABLED
@@ -517,6 +520,33 @@ func _set_playable_hud_visible(is_visible: bool) -> void:
 		hud.visible = is_visible
 
 
+func _hide_dialogue_scene_items(dialogue: Dictionary) -> void:
+	if not _dialogue_hidden_visibility.is_empty():
+		return
+	var dialogue_actors: Dictionary = {}
+	for actor_id in dialogue.get("actors", []):
+		var stable_id := StringName(actor_id)
+		if not stable_id.is_empty():
+			dialogue_actors[stable_id] = true
+	for item in _items:
+		var actor_id := item.definition.dialogue_actor_id
+		if actor_id.is_empty() or not dialogue_actors.has(actor_id):
+			continue
+		_dialogue_hidden_visibility[item.definition.item_id] = item.visible
+		item.visible = false
+	_update_hover()
+
+
+func _restore_dialogue_hidden_items() -> void:
+	for item_id in _dialogue_hidden_visibility:
+		var item := item_by_id(StringName(item_id))
+		if is_instance_valid(item):
+			item.visible = bool(_dialogue_hidden_visibility[item_id])
+	_dialogue_hidden_visibility.clear()
+	if _playable:
+		_update_hover()
+
+
 func _set_prying_mode(active: bool) -> void:
 	_prying_mode = active
 	if active:
@@ -604,6 +634,7 @@ func _on_overlay_finished() -> void:
 	var completed_mode := _overlay_mode
 	_overlay_mode = &""
 	if completed_mode == &"playable_dialogue":
+		_restore_dialogue_hidden_items()
 		_input_suspended = false
 		_resonance_field.process_mode = Node.PROCESS_MODE_INHERIT
 		_set_playable_hud_visible(true)

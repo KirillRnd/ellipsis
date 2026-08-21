@@ -31,6 +31,16 @@ func _run() -> void:
 	for room_index in [0, 2, 5, 8, 10, 12]:
 		check_adventure_items(PrologueFourRoomCatalog.room(room_index), "prologue room %d" % room_index)
 	check_adventure_items(AdventureShowcase.showcase_config(), "Adventure showcase")
+	var quad_definition := AdventureItemDefinition.from_dict({
+		"id": &"quad_probe",
+		"quad": PackedVector2Array([Vector2(120, 90), Vector2(210, 120), Vector2(180, 210), Vector2(90, 180)]),
+	})
+	var quad_item := AdventureItem.new()
+	quad_item.configure(quad_definition, &"default")
+	root.add_child(quad_item)
+	check(quad_item.hit_test(Vector2(150, 150)), "arbitrary Adventure quadrilateral accepts points inside its authored shape")
+	check(not quad_item.hit_test(Vector2(95, 95)), "arbitrary Adventure quadrilateral rejects bounding-box corners outside its authored shape")
+	quad_item.queue_free()
 
 	scene_ui.configure(SceneUiContract.SceneType.ARENA, "T.1", "КОНТРАКТ")
 	scene_ui.set_player_health(17, 30)
@@ -87,9 +97,13 @@ func check(condition: bool, message: String) -> void:
 
 func check_adventure_items(config: Dictionary, source: String) -> void:
 	for item_data in config.get("items", []):
-		var item_rect := Rect2(item_data.get("rect", Rect2()))
+		var definition := AdventureItemDefinition.from_dict(item_data)
+		var item_rect := definition.rect
 		check(item_rect.end.x <= SceneUiContract.GAMEPLAY_RECT.end.x, "%s item %s stays left of the action dock" % [source, item_data.get("id", &"")])
+		if item_data.has("quad"):
+			check(definition.interaction_quad.size() == 4, "%s item %s keeps an authored four-point hotspot" % [source, item_data.get("id", &"")])
 		if item_data.get("texture") == PrologueFourRoomCatalog.TRAINING_TARGET:
 			check(bool(item_data.get("health_bar", false)), "%s training target %s uses the shared Old Sluice health bar" % [source, item_data.get("id", &"")])
+			check(bool(item_data.get("grounded", false)), "%s training target %s is grounded on the illustrated stage" % [source, item_data.get("id", &"")])
 		for state_rect in Dictionary(item_data.get("state_rects", {})).values():
 			check(Rect2(state_rect).end.x <= SceneUiContract.GAMEPLAY_RECT.end.x, "%s state of item %s stays left of the action dock" % [source, item_data.get("id", &"")])

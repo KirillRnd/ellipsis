@@ -3,10 +3,13 @@ extends Node2D
 
 signal state_changed(item_id: StringName, state: StringName)
 
+const ADVENTURE_SPRITE_OUTLINE_SCRIPT := preload("res://scripts/adventure/AdventureSpriteOutline.gd")
+
 var definition: AdventureItemDefinition
 var state: StringName = &"default"
 var hovered := false
 var interaction_enabled := true
+var _sprite_outline: Node2D
 
 
 func configure(
@@ -21,20 +24,35 @@ func configure(
 	state = initial_state
 	interaction_enabled = initial_enabled
 	visible = initial_visible
+	_sprite_outline = ADVENTURE_SPRITE_OUTLINE_SCRIPT.new()
+	add_child(_sprite_outline)
 	_sync_state_geometry()
 	queue_redraw()
 
 
 func hit_test(world_point: Vector2) -> bool:
-	return interaction_enabled and visible and Rect2(Vector2.ZERO, current_rect().size).has_point(to_local(world_point))
+	if not interaction_enabled or not visible:
+		return false
+	var local_point := to_local(world_point)
+	if _uses_interaction_quad():
+		return Geometry2D.is_point_in_polygon(local_point, definition.interaction_quad)
+	return Rect2(Vector2.ZERO, current_rect().size).has_point(local_point)
 
 
 func interaction_radius() -> float:
+	if _uses_interaction_quad():
+		var center := _quad_center()
+		var radius := 0.0
+		for point in definition.interaction_quad:
+			radius = maxf(radius, center.distance_to(point))
+		return radius
 	return maxf(current_rect().size.x, current_rect().size.y) * 0.5
 
 
 func center_position() -> Vector2:
-	return global_position + current_rect().size * 0.5
+	if _uses_interaction_quad():
+		return to_global(_quad_center())
+	return to_global(current_rect().size * 0.5)
 
 
 func current_rect() -> Rect2:
@@ -57,6 +75,7 @@ func set_hovered(next_hovered: bool) -> void:
 	if hovered == next_hovered:
 		return
 	hovered = next_hovered
+	_sync_hover_outline()
 	queue_redraw()
 
 
@@ -161,17 +180,21 @@ func _draw() -> void:
 		fill = Color("698b70")
 	if hovered:
 		outline = Color("fff0a6")
+	_draw_ground_shadow(size)
 	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
 	if active_texture != null:
 		var texture_rect := _contained_texture_rect(active_texture, size)
 		if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
 			texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
 		draw_texture_rect(active_texture, texture_rect, false)
-		if hovered:
-			draw_rect(Rect2(Vector2.ZERO, size), outline, false, 3.0)
+		if hovered and definition.kind == &"door":
+			_draw_hover_outline(size, outline)
 		_draw_health_bar(size)
 		return
 	if definition.kind == &"door" and not hovered:
+		return
+	if definition.kind == &"door" and _uses_interaction_quad():
+		_draw_hover_outline(size, outline)
 		return
 	match definition.kind:
 		&"door":
@@ -192,10 +215,50 @@ func _draw_health_bar(size: Vector2) -> void:
 	if not definition.health_bar:
 		return
 	var width := 54.0
+	var height := 5.0
 	var ratio := 0.0 if state == &"activated" else 1.0
-	var background := Rect2(Vector2((size.x - width) * 0.5, 8.0), Vector2(width, 5.0))
+	var background := Rect2(Vector2((size.x - width) * 0.5, -13.0), Vector2(width, height))
 	draw_rect(background, Color(0.02, 0.015, 0.025, 0.85))
-	draw_rect(Rect2(background.position, Vector2(width * ratio, 5.0)), Color(0.26, 0.78, 1.0, 0.90))
+	draw_rect(Rect2(background.position, Vector2(width * ratio, height)), Color(0.26, 0.78, 1.0, 0.90))
+	draw_rect(background, Color(0.82, 0.92, 1.0, 0.55), false, 1.0)
+
+
+func _draw_ground_shadow(size: Vector2) -> void:
+	if not definition.grounded:
+		return
+	var center := Vector2(size.x * 0.5, size.y * 0.92)
+	var radius := Vector2(size.x * 0.30, maxf(4.0, size.y * 0.035))
+	var shadow := PackedVector2Array()
+	for index in range(24):
+		var angle := TAU * float(index) / 24.0
+		shadow.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+	draw_colored_polygon(shadow, Color(0.03, 0.025, 0.035, 0.30))
+
+
+func _uses_interaction_quad() -> bool:
+	return definition.interaction_quad.size() == 4 and current_rect() == definition.rect
+
+
+func _quad_center() -> Vector2:
+	var center := Vector2.ZERO
+	for point in definition.interaction_quad:
+		center += point
+	return center / float(definition.interaction_quad.size())
+
+
+func _draw_hover_outline(size: Vector2, color: Color) -> void:
+	var outline := PackedVector2Array()
+	if _uses_interaction_quad():
+		outline = definition.interaction_quad.duplicate()
+	else:
+		outline = PackedVector2Array([
+			Vector2.ZERO,
+			Vector2(size.x, 0.0),
+			size,
+			Vector2(0.0, size.y),
+		])
+	outline.append(outline[0])
+	draw_polyline(outline, color, 3.0, true)
 
 
 func _contained_texture_rect(texture: Texture2D, bounds_size: Vector2) -> Rect2:
@@ -242,3 +305,18 @@ func _draw_barrier(size: Vector2, fill: Color, outline: Color) -> void:
 
 func _sync_state_geometry() -> void:
 	position = current_rect().position
+	_sync_hover_outline()
+
+
+func _sync_hover_outline() -> void:
+	if not is_instance_valid(_sprite_outline) or definition == null:
+		return
+	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
+	if not hovered or active_texture == null or definition.kind == &"door":
+		_sprite_outline.clear()
+		return
+	var size := current_rect().size
+	var texture_rect := _contained_texture_rect(active_texture, size)
+	if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
+		texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
+	_sprite_outline.configure(active_texture, texture_rect, Color("fff0a6", 0.95), 3.5)

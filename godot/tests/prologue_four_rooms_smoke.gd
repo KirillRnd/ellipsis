@@ -20,7 +20,9 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	check(p.current_room == 0 and p.adventure.item_by_id(&"astarim") != null, "scene 1 is Astarim dialogue")
+	var workshop_astarim := p.adventure.item_by_id(&"astarim")
+	check(p.current_room == 0 and workshop_astarim != null, "scene 1 is Astarim dialogue")
+	check(not workshop_astarim.visible, "Adventure Astarim is hidden while his dialogue portrait is visible")
 	check(scene_ui.current_scene_id == "1.1", "scene contract exposes the short 1.1 debug identifier")
 	check(audio._music_director.get_current_cue_id() == &"prologue.mood.evening_blue", "scene 1 music")
 	var opening_overlay := p.adventure.presentation_overlay()
@@ -31,6 +33,14 @@ func _run() -> void:
 	check(opening_overlay._left.position.y > SceneUiContract.TOP_UI_RECT.end.y and opening_overlay._right.position.y > SceneUiContract.TOP_UI_RECT.end.y, "interlude characters stay strictly below the upper interface boundary")
 	check(opening_overlay._left.size == InterludeOverlay.PORTRAIT_SIZE and opening_overlay._right.size == InterludeOverlay.PORTRAIT_SIZE, "lowering interlude characters does not rescale their portrait containers")
 	await close_dialogue(p.adventure)
+	check(workshop_astarim.visible, "Adventure Astarim returns after the dialogue closes")
+	workshop_astarim.set_hovered(true)
+	check(workshop_astarim._sprite_outline.visible, "textured Adventure characters use an alpha-silhouette hover outline")
+	var workshop_door := p.adventure.item_by_id(&"next")
+	workshop_door.set_hovered(true)
+	check(not workshop_door._sprite_outline.visible, "doorways keep their authored quadrilateral hover outline")
+	workshop_astarim.set_hovered(false)
+	workshop_door.set_hovered(false)
 	p.adventure.apply_item_interaction(&"next")
 	await process_frame
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
