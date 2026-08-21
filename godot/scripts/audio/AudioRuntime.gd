@@ -11,6 +11,7 @@ var _global_voices: Array[AudioStreamPlayer] = []
 var _voice_meta := {}
 var _active_plays := {}
 var _last_played_at := {}
+var _delayed_layer_timers: Dictionary[int, Array] = {}
 var _next_play_id := 1
 var _music_director: MusicDirector
 
@@ -19,6 +20,14 @@ func _ready() -> void:
 	_music_director = get_node_or_null("MusicDirector") as MusicDirector
 	rebuild_catalog()
 	_create_voice_pools()
+
+
+func _exit_tree() -> void:
+	stop_all_sfx()
+	stop_music(0.0)
+	_event_index.clear()
+	_last_played_at.clear()
+	sfx_catalog = null
 
 
 func rebuild_catalog() -> void:
@@ -87,6 +96,10 @@ func stop_all_sfx() -> void:
 		play_ids.append(play_id)
 	for play_id in play_ids:
 		_stop_play(play_id)
+	for voice in _positional_voices:
+		_release_idle_voice(voice)
+	for voice in _global_voices:
+		_release_idle_voice(voice)
 
 
 func get_active_voice_count() -> int:
@@ -168,12 +181,31 @@ func _play_event(event_id: StringName, world_position: Vector2, positional: bool
 		if delay <= 0.0:
 			_start_layer(play_id, layer, world_position, positional)
 		else:
-			var timer := get_tree().create_timer(delay)
+			var timer := Timer.new()
+			timer.one_shot = true
+			timer.wait_time = delay
+			add_child(timer)
+			if not _delayed_layer_timers.has(play_id):
+				_delayed_layer_timers[play_id] = []
+			_delayed_layer_timers[play_id].append(timer)
 			timer.timeout.connect(
-				_start_layer.bind(play_id, layer, world_position, positional),
+				_on_delayed_layer_timeout.bind(timer, play_id, layer, world_position, positional),
 				CONNECT_ONE_SHOT,
 			)
+			timer.start()
 	return true
+
+
+func _on_delayed_layer_timeout(
+	timer: Timer,
+	play_id: int,
+	layer: SoundLayer,
+	world_position: Vector2,
+	positional: bool,
+) -> void:
+	_forget_delayed_timer(play_id, timer)
+	timer.queue_free()
+	_start_layer(play_id, layer, world_position, positional)
 
 
 func _start_layer(
@@ -250,6 +282,13 @@ func _release_voice(voice: Node, stop_audio: bool) -> void:
 		_complete_layer(play_id)
 
 
+func _release_idle_voice(voice: Node) -> void:
+	if not is_instance_valid(voice):
+		return
+	voice.stop()
+	voice.stream = null
+
+
 func _complete_layer(play_id: int) -> void:
 	if not _active_plays.has(play_id):
 		return
@@ -277,6 +316,7 @@ func _stop_play(play_id: int) -> void:
 	if not _active_plays.has(play_id):
 		return
 	_active_plays.erase(play_id)
+	_cancel_delayed_layers(play_id)
 	var voices_to_stop: Array[Node] = []
 	for voice in _voice_meta:
 		var meta: Dictionary = _voice_meta[voice]
@@ -284,3 +324,22 @@ func _stop_play(play_id: int) -> void:
 			voices_to_stop.append(voice)
 	for voice in voices_to_stop:
 		_release_voice(voice, true)
+
+
+func _cancel_delayed_layers(play_id: int) -> void:
+	var timers: Array = _delayed_layer_timers.get(play_id, [])
+	_delayed_layer_timers.erase(play_id)
+	for timer_value in timers:
+		var timer := timer_value as Timer
+		if is_instance_valid(timer):
+			timer.stop()
+			timer.queue_free()
+
+
+func _forget_delayed_timer(play_id: int, timer: Timer) -> void:
+	var timers: Array = _delayed_layer_timers.get(play_id, [])
+	timers.erase(timer)
+	if timers.is_empty():
+		_delayed_layer_timers.erase(play_id)
+	else:
+		_delayed_layer_timers[play_id] = timers

@@ -404,6 +404,7 @@ def verify_gameplay_entity_split() -> None:
     crossbar_input_smoke = (GODOT / "tests" / "crossbar_input_smoke.gd").read_text(encoding="utf-8")
     prologue_controller = (GODOT / "scripts" / "adventure" / "PrologueFourRooms.gd").read_text(encoding="utf-8")
     prologue_visual = (GODOT / "tests" / "prologue_four_rooms_visual_capture.gd").read_text(encoding="utf-8")
+    acceptance_runner = (ROOT / "tools" / "run_v6_acceptance.ps1").read_text(encoding="utf-8")
     ability_hud = (GODOT / "scripts" / "AbilityHud.gd").read_text(encoding="utf-8")
     resonator_queue = (GODOT / "scripts" / "ResonatorQueueStrip.gd").read_text(encoding="utf-8")
     runtime_smoke = (GODOT / "tests" / "arena_shared_resonance_smoke.gd").read_text(encoding="utf-8")
@@ -430,10 +431,10 @@ def verify_gameplay_entity_split() -> None:
     require('[node name="SteelCrossbarDriven" type="Node2D"]\nz_index = 1' in driven_crossbar_scene, "driven Kovyryalka must render above the Arena background")
     require("adventure_arena_architecture_smoke: PASS" in architecture_smoke, "gameplay entity split needs a dedicated smoke test")
     require("adventure_vertical_slice_smoke: PASS" in vertical_smoke, "playable Adventure vertical slice needs a dedicated smoke test")
-    require("adventure_visual_capture: PASS" in visual_capture, "Adventure vertical slice needs retained GPU visual captures")
+    require("res://tests/adventure_visual_capture.gd" in acceptance_runner, "Adventure GPU capture must be executable by the acceptance runner")
     require("prologue_four_rooms_smoke: PASS" in prologue_smoke, "complete prologue needs a connected smoke test")
     require("crossbar_input_smoke: PASS" in crossbar_input_smoke, "real short and held E input needs a dedicated regression test")
-    require("prologue_visual_capture:" in prologue_visual and '"PASS"' in prologue_visual, "complete prologue needs retained GPU captures")
+    require("res://tests/prologue_four_rooms_visual_capture.gd" in acceptance_runner, "complete prologue GPU capture must be executable by the acceptance runner")
     require("AbilityHud.new()" in adventure and "AbilityHud.new()" in prologue_controller, "Adventure and prologue Arena must reuse the Dev AbilityHud")
     scene_ui_contract = (GODOT / "scripts" / "ui" / "SceneUiContract.gd").read_text(encoding="utf-8")
     require("position = SceneUiContract.ACTION_DOCK_RECT.position" in ability_hud, "shared FIFO HUD must use the right action dock contract")
@@ -487,6 +488,11 @@ def verify_refactored_architecture() -> None:
     safe_zone_geometry = (GODOT / "scripts" / "resonance" / "SafeZoneGeometry.gd").read_text(encoding="utf-8")
     visual_style = (GODOT / "scripts" / "resonance" / "ResonanceVisualStyle.gd").read_text(encoding="utf-8")
     settings = (GODOT / "scripts" / "SettingsMenu.gd").read_text(encoding="utf-8")
+    settings_runtime = (GODOT / "scripts" / "settings" / "SettingsRuntime.gd").read_text(encoding="utf-8")
+    document_host = (GODOT / "scripts" / "documents" / "DocumentHost.gd").read_text(encoding="utf-8")
+    blueprint_document = (GODOT / "scripts" / "documents" / "BlueprintDocument.gd").read_text(encoding="utf-8")
+    map_document = (GODOT / "scripts" / "documents" / "MapDocument.gd").read_text(encoding="utf-8")
+    navigation_hud = (GODOT / "scripts" / "ui" / "GlobalNavigationHud.gd").read_text(encoding="utf-8")
 
     for label, source in (
         ("DeveloperResonanceRenderer.gd", renderer),
@@ -500,6 +506,11 @@ def verify_refactored_architecture() -> None:
         ("ResonatorGameplayRules.gd", gameplay_rules),
         ("AbilityHud.gd", ability_hud),
         ("SettingsMenu.gd", settings),
+        ("SettingsRuntime.gd", settings_runtime),
+        ("DocumentHost.gd", document_host),
+        ("BlueprintDocument.gd", blueprint_document),
+        ("MapDocument.gd", map_document),
+        ("GlobalNavigationHud.gd", navigation_hud),
         ("Wave.gd", wave),
         ("SafeZoneGeometry.gd", safe_zone_geometry),
         ("ResonanceVisualStyle.gd", visual_style),
@@ -588,7 +599,10 @@ def verify_refactored_architecture() -> None:
     require('_create_slot(SceneUiContract.ACTION_CROSSBAR_RECT, E_TEXTURE' in ability_hud, "Ability HUD must show E for the Prying Tool in the first dock row")
     require('_create_slot(SceneUiContract.ACTION_VOLLEY_RECT, LMB_TEXTURE' in ability_hud, "Ability HUD must show LMB for waves in the second dock row")
     require('_create_slot(SceneUiContract.ACTION_PLACE_RECT, RMB_TEXTURE' in ability_hud, "Ability HUD must show RMB for placement in the third dock row")
-    require("const INPUT_LAYOUT_VERSION := 2" in settings and "migrate_legacy_controls" in settings, "Saved legacy default controls must migrate to the new LMB/RMB/E layout")
+    require("const INPUT_LAYOUT_VERSION := 2" in settings_runtime and "migrate_legacy_controls" in settings_runtime, "Saved legacy default controls must migrate to the new LMB/RMB/E layout")
+    require("SETTINGS_RUNTIME_SCRIPT.new()" in settings, "Settings autoload must delegate persisted runtime state")
+    require("DOCUMENT_HOST_SCRIPT.new()" in settings and "GLOBAL_NAVIGATION_HUD_SCRIPT.new()" in settings, "Settings autoload must delegate documents and global navigation")
+    require("BLUEPRINT_DOCUMENT_SCRIPT.new()" in document_host and "MAP_DOCUMENT_SCRIPT.new()" in document_host, "Document host must own specialized Blueprint and Map controllers")
     require("_update_crossbar_aim_direction" not in player, "Prying Tool must not expose pointer direction selection")
     require('"direction"' not in runtime.split("func _make_prying_tool_state", 1)[1].split("\n\nfunc ", 1)[0], "Dev Prying Tool state must be directionless")
     require("for wave in waves:" in runtime.split("func _apply_prying_tool_state", 1)[1].split("\n\nfunc ", 1)[0], "Dev Prying Tool must inspect every coincident front in its radius")

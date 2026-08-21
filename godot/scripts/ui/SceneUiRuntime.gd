@@ -164,7 +164,7 @@ func _refresh_visibility() -> void:
 	_boss_health_bar.visible = boss_visible
 	_boss_health_label.visible = boss_visible
 	_context_panel.visible = bool(_profile.get("show_context", false)) and not modal_text_active and not settings_active
-	_debug_root.visible = SceneUiContract.SHOW_DEBUG_GUIDES
+	_debug_root.visible = SceneUiContract.show_debug_guides()
 	contract_visibility_changed.emit()
 
 

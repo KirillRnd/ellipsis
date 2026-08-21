@@ -19,6 +19,12 @@ func _ready() -> void:
 	rebuild_catalog()
 
 
+func _exit_tree() -> void:
+	stop_music(0.0)
+	_cue_index.clear()
+	catalog = null
+
+
 func rebuild_catalog() -> void:
 	_cue_index = catalog.build_index() if catalog != null else {}
 

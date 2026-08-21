@@ -92,12 +92,8 @@ class InlineOptionSelector:
 		collapse()
 		item_selected.emit(index)
 
-const SETTINGS_PATH := "user://settings.cfg"
 const TOGGLE_ACTION := &"toggle_pause_menu"
 const RESUME_DURATION := 1.0
-const DEFAULT_LANGUAGE := "ru"
-const SUPPORTED_LANGUAGES := ["ru", "en"]
-const INPUT_LAYOUT_VERSION := 2
 # Authored centers of the three outer circles in blueprint_sheet_alpha.png (995 × 991).
 # Screen positions are derived from the TextureRect transform; they must never be hand-tuned
 # after a document resize.
@@ -106,7 +102,9 @@ const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
 const DOCUMENT_ICON_MAX_WIDTH := 128
-const MAP_TARGET_NORMALIZED_RECT := Rect2(0.345, 0.695, 0.125, 0.245)
+const SETTINGS_RUNTIME_SCRIPT := preload("res://scripts/settings/SettingsRuntime.gd")
+const DOCUMENT_HOST_SCRIPT := preload("res://scripts/documents/DocumentHost.gd")
+const GLOBAL_NAVIGATION_HUD_SCRIPT := preload("res://scripts/ui/GlobalNavigationHud.gd")
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -152,20 +150,38 @@ const ACTION_TEXT := {
 	"dev_faster": {"ru": "Ускорить симуляцию", "en": "Faster simulation"},
 }
 
-var current_language := DEFAULT_LANGUAGE
-var _sfx_volume := 100.0
-var _music_volume := 100.0
-var _fullscreen := false
-var _sfx_base_db := 0.0
-var _music_base_db := 0.0
+var _settings_runtime = SETTINGS_RUNTIME_SCRIPT.new()
+var _document_host = DOCUMENT_HOST_SCRIPT.new()
+var _navigation_hud = GLOBAL_NAVIGATION_HUD_SCRIPT.new()
+var current_language: String:
+	get: return _settings_runtime.current_language
+	set(value): _settings_runtime.current_language = value
+var _sfx_volume: float:
+	get: return _settings_runtime.sfx_volume
+	set(value): _settings_runtime.sfx_volume = value
+var _music_volume: float:
+	get: return _settings_runtime.music_volume
+	set(value): _settings_runtime.music_volume = value
+var _fullscreen: bool:
+	get: return _settings_runtime.fullscreen
+	set(value): _settings_runtime.fullscreen = value
+var _sfx_base_db: float:
+	get: return _settings_runtime.sfx_base_db
+var _music_base_db: float:
+	get: return _settings_runtime.music_base_db
 var _tree_was_paused := false
 var _time_scale_before_pause := 1.0
 var _is_open := false
-var _document_open := false
-var _open_document_id: StringName = &""
+var _document_open: bool:
+	get: return _document_host.is_open
+	set(value): _document_host.is_open = value
+var _open_document_id: StringName:
+	get: return _document_host.document_id
+	set(value): _document_host.document_id = value
 var _resume_tween: Tween
 var _menu_button_enabled := true
-var _default_input_events := {}
+var _default_input_events: Dictionary:
+	get: return _settings_runtime.default_input_events
 var _rebinding_action: StringName = &""
 var _pending_input_event: InputEvent
 var _pending_conflicts: Array[StringName] = []
@@ -177,20 +193,30 @@ var _document_root: Control
 var _document_title: Label
 var _document_sheet: TextureRect
 var _map_target_highlight: Panel
-var _map_target_required := false
+var _map_target_required: bool:
+	get: return _document_host.map.target_required
+	set(value): _document_host.map.target_required = value
 var _document_inventory: Control
 var _blueprint_overlay: Control
 var _blueprint_diagram: BlueprintResonanceDiagram
 var _blueprint_entries: Array = []
 var _blueprint_card_entries: Array[Dictionary] = []
 var _blueprint_slot_controls: Array[Control] = []
-var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
+var _blueprint_vertex_ids: Array[StringName]:
+	get: return _document_host.blueprint.vertex_instance_ids
+	set(value): _document_host.blueprint.vertex_instance_ids = value
 var _blueprint_drag_entry: Dictionary = {}
 var _blueprint_drag_from_vertex := -1
 var _blueprint_drag_visual: ResonatorPortrait
-var _blueprint_placement_required := false
-var _blueprint_required_instance_ids: Array[StringName] = []
-var _blueprint_required_vertex := -1
+var _blueprint_placement_required: bool:
+	get: return _document_host.blueprint.placement_required
+	set(value): _document_host.blueprint.placement_required = value
+var _blueprint_required_instance_ids: Array[StringName]:
+	get: return _document_host.blueprint.required_instance_ids
+	set(value): _document_host.blueprint.required_instance_ids = value
+var _blueprint_required_vertex: int:
+	get: return _document_host.blueprint.required_vertex
+	set(value): _document_host.blueprint.required_vertex = value
 var _modal_root: Control
 var _panel: Panel
 var _close_button: Button
@@ -220,9 +246,7 @@ var _binding_back_button: Button
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 1000
-	_capture_editor_bus_levels()
-	_capture_default_input_events()
-	_load_settings()
+	_settings_runtime.initialize(REBINDABLE_ACTIONS)
 	_build_ui()
 	_progress().interface_documents_changed.connect(_on_interface_documents_changed)
 	_apply_saved_settings()
@@ -346,16 +370,11 @@ func open_blueprint() -> void:
 
 
 func require_blueprint_placement(required: bool) -> void:
-	_blueprint_placement_required = required
-	if not required:
-		_blueprint_required_instance_ids.clear()
-		_blueprint_required_vertex = -1
+	_document_host.blueprint.require_placement(required)
 
 
 func require_blueprint_instances(instance_ids: Array[StringName], required_vertex: int = -1) -> void:
-	_blueprint_placement_required = not instance_ids.is_empty()
-	_blueprint_required_instance_ids = instance_ids.duplicate()
-	_blueprint_required_vertex = required_vertex
+	_document_host.blueprint.require_instances(instance_ids, required_vertex)
 
 
 func blueprint_vertex_ids() -> Array[StringName]:
@@ -379,7 +398,7 @@ func open_map() -> void:
 
 
 func require_map_target(required: bool) -> void:
-	_map_target_required = required
+	_document_host.map.target_required = required
 	_refresh_map_target_highlight()
 
 
@@ -392,9 +411,7 @@ func close_document() -> void:
 	if _open_document_id == &"map" and _map_target_required:
 		return
 	_cancel_blueprint_drag()
-	var closed_document_id := _open_document_id
-	_document_open = false
-	_open_document_id = &""
+	var closed_document_id: StringName = _document_host.close()
 	_document_root.visible = false
 	(get_node("/root/SceneUI") as SceneUiRuntime).end_document()
 	if _tree_was_paused:
@@ -434,10 +451,8 @@ func toggle_settings() -> void:
 
 
 func set_language(language: String) -> void:
-	var normalized := language.to_lower()
-	if normalized not in SUPPORTED_LANGUAGES:
-		normalized = DEFAULT_LANGUAGE
-	var changed := current_language != normalized
+	var normalized: String = _settings_runtime.normalize_language(language)
+	var changed: bool = current_language != normalized
 	current_language = normalized
 	TranslationServer.set_locale(current_language)
 	_select_language_option()
@@ -449,10 +464,7 @@ func set_language(language: String) -> void:
 
 func set_fullscreen(enabled: bool) -> void:
 	_fullscreen = enabled
-	if DisplayServer.get_name().to_lower() != "headless":
-		DisplayServer.window_set_mode(
-			DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
-		)
+	_settings_runtime.apply_fullscreen()
 	_select_screen_option()
 	_save_settings()
 
@@ -532,94 +544,20 @@ func _on_resume_finished() -> void:
 	_resume_tween = null
 
 
-func _capture_editor_bus_levels() -> void:
-	var sfx_index := AudioServer.get_bus_index(&"SFX")
-	if sfx_index >= 0:
-		_sfx_base_db = AudioServer.get_bus_volume_db(sfx_index)
-	var music_index := AudioServer.get_bus_index(&"Music")
-	if music_index >= 0:
-		_music_base_db = AudioServer.get_bus_volume_db(music_index)
-
-
 func _set_bus_level(bus_name: StringName, base_db: float, value: float) -> void:
-	var bus_index := AudioServer.get_bus_index(bus_name)
-	if bus_index < 0:
-		return
-	var normalized := clampf(value / 100.0, 0.0, 1.0)
-	AudioServer.set_bus_mute(bus_index, normalized <= 0.0001)
-	if normalized > 0.0001:
-		AudioServer.set_bus_volume_db(bus_index, base_db + linear_to_db(normalized))
-
-
-func _load_settings() -> void:
-	var config := ConfigFile.new()
-	if config.load(SETTINGS_PATH) != OK:
-		return
-	var loaded_language := str(config.get_value("general", "language", DEFAULT_LANGUAGE)).to_lower()
-	current_language = loaded_language if loaded_language in SUPPORTED_LANGUAGES else DEFAULT_LANGUAGE
-	_fullscreen = bool(config.get_value("display", "fullscreen", false))
-	_sfx_volume = clampf(float(config.get_value("audio", "sfx_volume", 100.0)), 0.0, 100.0)
-	_music_volume = clampf(float(config.get_value("audio", "music_volume", 100.0)), 0.0, 100.0)
-	var migrate_legacy_controls := (
-		int(config.get_value("general", "input_layout_version", 1)) < INPUT_LAYOUT_VERSION
-		and _stored_action_is_mouse_button(config, &"crossbar", MOUSE_BUTTON_LEFT)
-		and _stored_action_is_key(config, &"place_resonator", KEY_E)
-		and _stored_action_is_mouse_button(config, &"resonator_volley", MOUSE_BUTTON_RIGHT)
-	)
-	for action in REBINDABLE_ACTIONS:
-		if not InputMap.has_action(action) or not config.has_section_key("input", str(action)):
-			continue
-		if migrate_legacy_controls and action in [&"crossbar", &"place_resonator", &"resonator_volley"]:
-			continue
-		var stored_events = config.get_value("input", str(action), [])
-		if stored_events is Array:
-			InputMap.action_erase_events(action)
-			for event in stored_events:
-				if event is InputEvent:
-					InputMap.action_add_event(action, event)
-	if migrate_legacy_controls:
-		_save_settings()
-
-
-func _stored_action_is_key(config: ConfigFile, action: StringName, keycode: Key) -> bool:
-	var events = config.get_value("input", str(action), [])
-	return events is Array and events.size() == 1 and events[0] is InputEventKey and events[0].keycode == keycode
-
-
-func _stored_action_is_mouse_button(config: ConfigFile, action: StringName, button: MouseButton) -> bool:
-	var events = config.get_value("input", str(action), [])
-	return events is Array and events.size() == 1 and events[0] is InputEventMouseButton and events[0].button_index == button
+	_settings_runtime.apply_bus_volume(bus_name, base_db, value)
 
 
 func _save_settings() -> void:
-	var config := ConfigFile.new()
-	config.set_value("general", "language", current_language)
-	config.set_value("general", "input_layout_version", INPUT_LAYOUT_VERSION)
-	config.set_value("display", "fullscreen", _fullscreen)
-	config.set_value("audio", "sfx_volume", _sfx_volume)
-	config.set_value("audio", "music_volume", _music_volume)
-	for action in REBINDABLE_ACTIONS:
-		if InputMap.has_action(action):
-			config.set_value("input", str(action), InputMap.action_get_events(action))
-	config.save(SETTINGS_PATH)
-
-
-func _capture_default_input_events() -> void:
-	_default_input_events.clear()
-	for action in REBINDABLE_ACTIONS:
-		if not InputMap.has_action(action):
-			continue
-		var copies: Array[InputEvent] = []
-		for event in InputMap.action_get_events(action):
-			copies.append(event.duplicate(true))
-		_default_input_events[action] = copies
+	_settings_runtime.save()
 
 
 func _apply_saved_settings() -> void:
-	TranslationServer.set_locale(current_language)
-	set_fullscreen(_fullscreen)
-	set_sfx_volume(_sfx_volume)
-	set_music_volume(_music_volume)
+	_settings_runtime.apply()
+	_sfx_slider.set_value_no_signal(_sfx_volume)
+	_sfx_value_label.text = "%d / 100" % roundi(_sfx_volume)
+	_music_slider.set_value_no_signal(_music_volume)
+	_music_value_label.text = "%d / 100" % roundi(_music_volume)
 	_select_language_option()
 
 
@@ -630,29 +568,13 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	_menu_button = Button.new()
-	_menu_button.name = "MenuButton"
-	_apply_global_rect(_menu_button, SceneUiContract.MENU_BUTTON_RECT)
-	_menu_button.focus_mode = Control.FOCUS_NONE
-	_menu_button.add_theme_font_size_override("font_size", 18)
-	_menu_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.025, 0.03, 0.04, 0.92)))
-	_menu_button.add_theme_stylebox_override("hover", _make_button_style(Color(0.10, 0.12, 0.15, 0.98)))
-	_menu_button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.16, 0.18, 0.22, 1.0)))
+	_navigation_hud.build(root, _make_button_style)
+	_menu_button = _navigation_hud.menu_button
+	_blueprint_button = _navigation_hud.blueprint_button
+	_map_button = _navigation_hud.map_button
 	_menu_button.pressed.connect(open_settings)
-	root.add_child(_menu_button)
-
-	_blueprint_button = _make_interface_button("BlueprintButton")
-	_apply_global_rect(_blueprint_button, SceneUiContract.BLUEPRINT_BUTTON_RECT)
-	_blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
-	_blueprint_button.expand_icon = true
-	_blueprint_button.add_theme_constant_override("icon_max_width", DOCUMENT_ICON_MAX_WIDTH)
-	_blueprint_button.flat = true
 	_blueprint_button.pressed.connect(open_blueprint)
-	root.add_child(_blueprint_button)
-	_map_button = _make_interface_button("MapButton")
-	_apply_global_rect(_map_button, SceneUiContract.MAP_BUTTON_RECT)
 	_map_button.pressed.connect(open_map)
-	root.add_child(_map_button)
 
 	_modal_root = Control.new()
 	_modal_root.name = "SettingsModal"
@@ -762,17 +684,6 @@ func _build_ui() -> void:
 	_refresh_interface_buttons()
 
 
-func _make_interface_button(node_name: String) -> Button:
-	var button := Button.new()
-	button.name = node_name
-	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_font_size_override("font_size", 17)
-	button.add_theme_stylebox_override("normal", _make_button_style(Color(0.055, 0.045, 0.032, 0.94)))
-	button.add_theme_stylebox_override("hover", _make_button_style(Color(0.15, 0.115, 0.065, 0.98)))
-	button.add_theme_stylebox_override("pressed", _make_button_style(Color(0.22, 0.16, 0.08, 1.0)))
-	return button
-
-
 func _apply_global_rect(control: Control, rect: Rect2) -> void:
 	control.anchor_left = 0.0
 	control.anchor_top = 0.0
@@ -873,8 +784,7 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	_tree_was_paused = get_tree().paused
 	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
-	_document_open = true
-	_open_document_id = document_id
+	_document_host.open(document_id)
 	_document_title.text = title
 	_document_sheet.texture = texture
 	(get_node("/root/SceneUI") as SceneUiRuntime).begin_document(title)
@@ -895,26 +805,15 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 
 
 func _handle_map_pointer(event: InputEvent) -> bool:
-	if not _map_target_required or not event is InputEventMouseButton:
+	if not _document_host.map.consume_pointer(event, _document_rendered_rect()):
 		return false
-	if event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
-		return false
-	if not _map_target_rect().has_point(event.position):
-		return false
-	_map_target_required = false
 	_refresh_map_target_highlight()
 	close_document()
 	return true
 
 
 func _map_target_rect() -> Rect2:
-	var rendered_rect := _document_rendered_rect()
-	if not rendered_rect.has_area():
-		return Rect2()
-	return Rect2(
-		rendered_rect.position + MAP_TARGET_NORMALIZED_RECT.position * rendered_rect.size,
-		MAP_TARGET_NORMALIZED_RECT.size * rendered_rect.size,
-	)
+	return _document_host.map.target_rect(_document_rendered_rect())
 
 
 func _document_rendered_rect() -> Rect2:
@@ -1196,14 +1095,7 @@ func _blueprint_entry_for_id(instance_id: StringName) -> Dictionary:
 
 
 func _blueprint_lesson_complete() -> bool:
-	if _blueprint_required_instance_ids.is_empty():
-		return not _blueprint_placement_required
-	for required_id in _blueprint_required_instance_ids:
-		if not _blueprint_vertex_ids.has(required_id):
-			return false
-	if _blueprint_required_vertex >= 0:
-		return _blueprint_required_vertex < _blueprint_vertex_ids.size() and _blueprint_vertex_ids[_blueprint_required_vertex] in _blueprint_required_instance_ids
-	return true
+	return _document_host.blueprint.layout_complete()
 
 
 func _required_blueprint_label() -> String:

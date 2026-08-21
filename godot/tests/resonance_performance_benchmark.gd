@@ -14,6 +14,7 @@ const SOURCE_POSITIONS := [
 	Vector2(0.66, 0.72),
 ]
 const INCOMPATIBLE_PAIRS := [Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4)]
+const DEFAULT_ASSERTED_BUDGET_USEC := 7400
 
 
 func _initialize() -> void:
@@ -21,7 +22,12 @@ func _initialize() -> void:
 	var exhaustive := "--exhaustive" in arguments
 	var case_filter := _argument_value(arguments, "--case=")
 	var source_count := maxi(1, int(_argument_value(arguments, "--sources=").to_int())) if not _argument_value(arguments, "--sources=").is_empty() else SOURCE_POSITIONS.size()
-	var asserted_budget_usec := maxi(0, int(_argument_value(arguments, "--assert-budget-us=").to_int()))
+	var budget_argument := _argument_value(arguments, "--assert-budget-us=")
+	var asserted_budget_usec := (
+		maxi(0, int(budget_argument.to_int()))
+		if not budget_argument.is_empty()
+		else DEFAULT_ASSERTED_BUDGET_USEC
+	)
 	var warmup_frames := EXHAUSTIVE_WARMUP_FRAMES if exhaustive else QUICK_WARMUP_FRAMES
 	var sample_frames := EXHAUSTIVE_SAMPLE_FRAMES if exhaustive else QUICK_SAMPLE_FRAMES
 	var reports: Array[Dictionary] = []

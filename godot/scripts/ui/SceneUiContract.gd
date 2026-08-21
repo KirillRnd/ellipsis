@@ -48,7 +48,7 @@ const DEVELOPER_MODE_RECT := Rect2(260.0, 18.0, 186.0, 42.0)
 const DEVELOPER_PRESET_RECT := Rect2(454.0, 18.0, 190.0, 42.0)
 const DEVELOPER_DIAGNOSTIC_RECT := Rect2(260.0, 86.0, 600.0, 28.0)
 
-const SHOW_DEBUG_GUIDES := true
+const DEBUG_GUIDES_SETTING := "ellipsis/debug/show_scene_ui_guides"
 const DEBUG_TOP_COLOR := Color(1.0, 0.18, 0.24, 0.90)
 const DEBUG_CONTEXT_COLOR := Color(1.0, 0.70, 0.18, 0.85)
 const DEBUG_ACTION_COLOR := Color(0.18, 0.78, 1.0, 0.80)
@@ -81,6 +81,10 @@ const PROFILES := {
 static func profile(scene_type: int) -> Dictionary:
 	assert(PROFILES.has(scene_type), "Unknown scene UI type: %d" % scene_type)
 	return PROFILES.get(scene_type, PROFILES[SceneType.MAIN_MENU])
+
+
+static func show_debug_guides() -> bool:
+	return OS.is_debug_build() and bool(ProjectSettings.get_setting(DEBUG_GUIDES_SETTING, false))
 
 
 static func is_valid_scene_type(scene_type: int) -> bool:

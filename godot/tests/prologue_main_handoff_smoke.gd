@@ -35,11 +35,12 @@ func _run() -> void:
 	var audio := root.get_node("Audio") as AudioRuntime
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
+	audio.queue_free()
 	main.queue_free()
 	progress.restore(saved_progress, false)
 	progress.persistence_enabled = true
-	await process_frame
-	await process_frame
+	for _frame in range(12):
+		await process_frame
 	if _failures.is_empty():
 		print("prologue_main_handoff_smoke: PASS")
 		quit(0)

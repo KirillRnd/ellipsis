@@ -24,7 +24,10 @@ func _run() -> void:
 	check(scene_ui.current_scene_id == "1.1", "scene contract exposes the short 1.1 debug identifier")
 	check(audio._music_director.get_current_cue_id() == &"prologue.mood.evening_blue", "scene 1 music")
 	var opening_overlay := p.adventure.presentation_overlay()
-	check(scene_ui._debug_root != null and scene_ui._debug_root.visible, "scene contract guides are visible in development on every scene")
+	check(
+		scene_ui._debug_root != null and scene_ui._debug_root.visible == SceneUiContract.show_debug_guides(),
+		"scene contract guides follow the explicit debug project setting",
+	)
 	check(opening_overlay._left.position.y > SceneUiContract.TOP_UI_RECT.end.y and opening_overlay._right.position.y > SceneUiContract.TOP_UI_RECT.end.y, "interlude characters stay strictly below the upper interface boundary")
 	check(opening_overlay._left.size == InterludeOverlay.PORTRAIT_SIZE and opening_overlay._right.size == InterludeOverlay.PORTRAIT_SIZE, "lowering interlude characters does not rescale their portrait containers")
 	await close_dialogue(p.adventure)
@@ -210,10 +213,14 @@ func _run() -> void:
 
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
+	audio.queue_free()
 	p.queue_free()
 	progress.restore(saved, false)
 	progress.persistence_enabled = true
-	await process_frame
+	# AudioServer releases stopped playback objects asynchronously. Give the server and
+	# queued scene frees a few frames before SceneTree teardown so leak diagnostics stay real.
+	for _frame in range(12):
+		await process_frame
 	if failures.is_empty():
 		print("prologue_four_rooms_smoke: PASS")
 		quit(0)
