@@ -30,6 +30,7 @@ const ASTARIM_BOSS_SCENE := preload("res://scenes/AstyrimBoss.tscn")
 const STEEL_CROSSBAR_DRIVEN_SCENE := preload("res://scenes/SteelCrossbarDriven.tscn")
 const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
 const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
+const ARENA_CATALOG := preload("res://scripts/adventure/PrologueArenaCatalog.gd")
 
 @onready var adventure: Adventure = $Adventure
 @onready var arena: Arena = $Arena
@@ -54,12 +55,14 @@ var _arena_active := false
 var _arena_exit_open := false
 var _arena_short_launches := 0
 var _arena_cascade_steps := 0
+var _arena_placements := 0
+var _arena_directional_aim_satisfied := false
 var _arena_resonances: Dictionary = {}
 var _volley_was_down := false
 var _volley_cooldown := 0.0
-var _enemy_volley_left := 0.0
 var _enemy_volley_index := 0
-var _enemy_resonator_sprites: Array[Sprite2D] = []
+var _enemy_resonator_targets: Array[PrologueTrainingTarget] = []
+var _enemy_source_states: Array[Dictionary] = []
 var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
 var _arena_hud_layer: CanvasLayer
@@ -116,14 +119,13 @@ func _process(delta: float) -> void:
 		return
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
 	if current_room != ROOM_ASTARIM_BOSS:
-		_enemy_volley_left -= delta
-		if _enemy_volley_left <= 0.0:
-			_fire_purple_opposition()
-			_enemy_volley_left += float(_arena_config(current_room).get("enemy_interval", 3.2))
+		_advance_purple_opposition(delta)
 	_advance_volley_input(Input.is_action_pressed("resonator_volley"))
 	_collect_resonances()
 	_evaluate_arena_completion()
-	if _arena_exit_open and ARENA_EXIT_TRIGGER.has_point(player.global_position):
+	var exit_config: Dictionary = _arena_config(current_room).get("exit", {})
+	var exit_trigger: Rect2 = exit_config.get("trigger", ARENA_EXIT_TRIGGER)
+	if _arena_exit_open and exit_trigger.has_point(player.global_position):
 		_show_room(current_room + 1)
 
 
@@ -404,20 +406,11 @@ func _is_arena_room(room_index: int) -> bool:
 
 
 func _arena_config(room_index: int) -> Dictionary:
-	match room_index:
-		ROOM_ARENA_CYAN:
-			return {"target_hp": 8, "background": "prologue_training", "crossbar": true, "enemy_count": 1, "enemy_interval": 3.4}
-		ROOM_ARENA_ZG:
-			return {"target_hp": 18, "background": "prologue_training", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.6}
-		ROOM_ARENA_TRIO:
-			return {"target_hp": 28, "background": "prologue_training", "crossbar": true, "enemy_count": 2, "enemy_interval": 2.2}
-		ROOM_ASTARIM_BOSS:
-			return {"background": "prologue_astarim_ship", "crossbar": true}
-		_:
-			return {}
+	return ARENA_CATALOG.profile(room_index)
 
 
 func _start_arena(room_index: int) -> void:
+	var config := _arena_config(room_index)
 	adventure.leave_playable_scene()
 	adventure.visible = false
 	arena.visible = true
@@ -426,47 +419,53 @@ func _start_arena(room_index: int) -> void:
 	_arena_exit_open = false
 	_arena_short_launches = 0
 	_arena_cascade_steps = 0
+	_arena_placements = 0
+	_arena_directional_aim_satisfied = false
 	_arena_resonances.clear()
 	_selected_slot = 0
 	_volley_was_down = Input.is_action_pressed("resonator_volley")
 	_volley_cooldown = 0.0
-	_enemy_volley_left = 1.2
 	_enemy_volley_index = 0
 	_directional_aim_active = false
 	_clear_arena_entities()
 	resonance_field.clear_field()
 	resonance_field.set_placement_limit(3)
-	player.reset_for_encounter(Vector2(220, 560))
+	var player_spawn: Vector2 = config.get("player_spawn", ARENA_CATALOG.BASE_PLAYER_SPAWN)
+	var safe_start_rect: Rect2 = config.get("safe_start_rect", Rect2())
+	assert(safe_start_rect.has_point(player_spawn), "Arena spawn must be inside its safe start area")
+	player.reset_for_encounter(player_spawn)
 	player.controls_enabled = false
 	player.dash_enabled = true
-	player.crossbar_enabled = bool(_arena_config(room_index).get("crossbar", false))
-	arena.set_background(String(_arena_config(room_index).get("background", "blue_guides")))
-	_exit_gate.configure(ARENA_EXIT_RECT)
+	player.crossbar_enabled = bool(config.get("crossbar", false))
+	arena.set_background(String(config.get("background", "blue_guides")))
+	var exit_config: Dictionary = config.get("exit", {})
+	_exit_gate.configure(exit_config.get("rect", ARENA_EXIT_RECT))
 	_exit_gate.set_open(false)
 	if room_index == ROOM_ASTARIM_BOSS:
-		_create_astarim_boss()
-		_set_arena_status("Последний урок.")
+		_create_astarim_boss(config.get("boss", {}))
+		_set_arena_status(String(config.get("objective_text", "Последний урок.")))
 	else:
-		_create_training_target(int(_arena_config(room_index).get("target_hp", 12)))
-		_spawn_purple_opposition(maxi(0, int(_arena_config(room_index).get("enemy_count", 1)) - 1))
-		_set_arena_status(_arena_instruction(room_index))
+		_create_training_target(config.get("target", {}))
+		_spawn_purple_opposition(config.get("enemy_sources", []))
+		_set_arena_status(String(config.get("objective_text", _arena_instruction(room_index))))
 	_play_room_music(room_index)
 	_update_arena_hud()
 	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(room_index), &"activate_arena")
 
 
-func _create_training_target(hit_points: int) -> void:
+func _create_training_target(config: Dictionary) -> void:
 	_arena_target = PrologueTrainingTarget.new()
 	_arena_target.name = "TrainingTarget"
-	_arena_target.position = Vector2(820, 260)
-	_arena_target.configure(hit_points, PURPLE_TYRIAN)
+	_arena_target.position = config.get("position", Vector2(820, 260))
+	_arena_target.configure(int(config.get("hit_points", 12)), PURPLE_TYRIAN)
 	arena.add_child(_arena_target)
 	resonance_field.set_targets([_arena_target])
 
 
-func _create_astarim_boss() -> void:
+func _create_astarim_boss(config: Dictionary) -> void:
 	_astarim_boss = ASTARIM_BOSS_SCENE.instantiate() as AstyrimBoss
-	_astarim_boss.position = Vector2(640, 220)
+	_astarim_boss.position = config.get("position", Vector2(586, 300))
+	_astarim_boss.configure_encounter(config)
 	_astarim_boss.player = player
 	_astarim_boss.wave_manager = resonance_field
 	_astarim_boss.hit_points_changed.connect(_on_boss_hp_changed)
@@ -486,37 +485,59 @@ func _clear_arena_entities() -> void:
 	if is_instance_valid(_astarim_boss):
 		_astarim_boss.queue_free()
 	_astarim_boss = null
-	for sprite in _enemy_resonator_sprites:
-		if is_instance_valid(sprite):
-			sprite.queue_free()
-	_enemy_resonator_sprites.clear()
+	for target in _enemy_resonator_targets:
+		if is_instance_valid(target):
+			target.queue_free()
+	_enemy_resonator_targets.clear()
+	_enemy_source_states.clear()
 
 
-func _spawn_purple_opposition(extra_count: int) -> void:
-	var positions := [Vector2(930, 470), Vector2(520, 170)]
-	for index in range(extra_count):
-		var sprite := Sprite2D.new()
-		sprite.name = "PurpleOpponent%d" % (index + 2)
-		sprite.texture = PURPLE_LISSAJOUS if index % 2 == 0 else PURPLE_TYRIAN
-		sprite.position = positions[index % positions.size()]
-		sprite.scale = Vector2.ONE * ResonatorVisualCatalog.scale_for_keypoint_span(sprite.texture, 96.0)
-		sprite.offset = -(ResonatorVisualCatalog.anchor_px(sprite.texture) - sprite.texture.get_size() * 0.5)
-		arena.add_child(sprite)
-		_enemy_resonator_sprites.append(sprite)
+func _spawn_purple_opposition(source_configs: Array) -> void:
+	for index in range(source_configs.size()):
+		var source_config: Dictionary = source_configs[index]
+		var source_node: Node2D = _arena_target if StringName(source_config.get("anchor", &"")) == &"target" else null
+		var source_texture := PURPLE_LISSAJOUS if StringName(source_config.get("variant", &"tyrian")) == &"lissajous" else PURPLE_TYRIAN
+		if source_node == null:
+			var enemy_target := PrologueTrainingTarget.new()
+			enemy_target.name = "PurpleOpponent%d" % (index + 1)
+			enemy_target.position = source_config.get("position", Vector2.ZERO)
+			enemy_target.configure(int(source_config.get("hit_points", 8)), source_texture)
+			arena.add_child(enemy_target)
+			_enemy_resonator_targets.append(enemy_target)
+			source_node = enemy_target
+		else:
+			_arena_target.configure(int(source_config.get("hit_points", _arena_target.max_hit_points)), source_texture)
+		_enemy_source_states.append({
+			"id": StringName(source_config.get("id", "violet_%d" % index)),
+			"node": source_node,
+			"direction": Vector2(source_config.get("direction", Vector2.DOWN)),
+			"time_left": float(source_config.get("initial_phase", 1.2)),
+			"interval": float(source_config.get("interval", 3.2)),
+		})
+	var damage_targets: Array = [_arena_target]
+	damage_targets.append_array(_enemy_resonator_targets)
+	resonance_field.set_targets(damage_targets)
 
 
-func _fire_purple_opposition() -> void:
-	var origins: Array[Vector2] = []
-	if is_instance_valid(_arena_target) and _arena_target.active:
-		origins.append(_arena_target.global_position)
-	for sprite in _enemy_resonator_sprites:
-		if is_instance_valid(sprite):
-			origins.append(sprite.global_position)
-	for index in range(origins.size()):
-		var origin := origins[index]
-		resonance_field.fire_external(0, origin, StringName("prologue-purple-%d-%d" % [current_room, index]), 0.0, &"enemy")
-		if _audio != null:
-			_audio.play_2d(&"wave.launch.purple", origin)
+func _advance_purple_opposition(delta: float) -> void:
+	for index in range(_enemy_source_states.size()):
+		var state := _enemy_source_states[index]
+		state["time_left"] = float(state["time_left"]) - delta
+		if float(state["time_left"]) > 0.0:
+			continue
+		_fire_purple_source(index, state)
+		state["time_left"] = float(state["time_left"]) + float(state["interval"])
+		_enemy_source_states[index] = state
+
+
+func _fire_purple_source(index: int, state: Dictionary) -> void:
+	var source_node := state.get("node") as Node2D
+	if not is_instance_valid(source_node) or (source_node is PrologueTrainingTarget and not (source_node as PrologueTrainingTarget).active):
+		return
+	var direction: Vector2 = state.get("direction", Vector2.DOWN)
+	resonance_field.fire_external(0, source_node.global_position, StringName("prologue-%s" % state["id"]), direction.angle(), &"enemy")
+	if _audio != null:
+		_audio.play_2d(&"wave.launch.purple", source_node.global_position)
 	_enemy_volley_index += 1
 
 
@@ -532,9 +553,29 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 	var instance := equipped[_selected_slot]
 	if not resonance_field.place(instance, position, angle):
 		return false
+	_arena_placements += 1
+	if instance.color_index == int(_arena_config(current_room).get("required_directional_color", -1)):
+		_arena_directional_aim_satisfied = _directional_aim_reaches_target(position, angle)
 	_selected_slot = (_selected_slot + 1) % equipped.size()
 	_set_arena_feedback("%s установлен. FIFO обновлён." % ResonanceCatalog.color_spec(instance.color_index)["ru"])
 	_update_arena_hud()
+	return true
+
+
+func _directional_aim_reaches_target(origin: Vector2, angle: float) -> bool:
+	if not is_instance_valid(_arena_target):
+		return false
+	var to_target := _arena_target.global_position - origin
+	var direction := Vector2.RIGHT.rotated(angle)
+	var hitbox_radius := float(_arena_target.get_hitbox_radius()) + 18.0
+	return to_target.dot(direction) > 0.0 and absf(to_target.cross(direction)) <= hitbox_radius
+
+
+func _all_enemy_sources_down() -> bool:
+	for state in _enemy_source_states:
+		var source_node := state.get("node") as Node2D
+		if source_node is PrologueTrainingTarget and (source_node as PrologueTrainingTarget).active:
+			return false
 	return true
 
 
@@ -566,15 +607,15 @@ func _evaluate_arena_completion() -> void:
 	var colors := {}
 	for entry in queue:
 		colors[(entry["instance"] as ResonatorInstance).color_index] = true
-	var target_down := not is_instance_valid(_arena_target) or not _arena_target.active
+	var target_down := _all_enemy_sources_down()
 	var passed := false
-	match current_room:
-		ROOM_ARENA_CYAN:
+	match StringName(_arena_config(current_room).get("objective", &"")):
+		&"cyan_short_volley":
 			passed = colors.has(2) and _arena_short_launches >= 1 and target_down
-		ROOM_ARENA_ZG:
+		&"zg_under_pressure":
 			passed = _arena_resonances.has(&"zg") and target_down
-		ROOM_ARENA_TRIO:
-			passed = colors.has(2) and colors.has(3) and colors.has(4) and _arena_short_launches >= 1 and _arena_cascade_steps >= 1 and _arena_resonances.has(&"zg") and target_down
+		&"full_trio_fifo":
+			passed = colors.has(2) and colors.has(3) and colors.has(4) and _arena_directional_aim_satisfied and _arena_placements >= 4 and _arena_short_launches >= 1 and _arena_cascade_steps >= 1 and _arena_resonances.has(&"zg") and target_down
 	if passed:
 		_arena_exit_open = true
 		_exit_gate.set_open(true)
@@ -630,7 +671,8 @@ func _on_astarim_defeat_started(_boss) -> void:
 
 func _on_astarim_defeated(_boss) -> void:
 	_progress().set_story_flag(&"prologue.astarim_dead")
-	_show_room.call_deferred(ROOM_EPILOGUE)
+	var exit_config: Dictionary = _arena_config(ROOM_ASTARIM_BOSS).get("exit", {})
+	_show_room.call_deferred(int(exit_config.get("transition_room", ROOM_EPILOGUE)))
 
 
 func _arena_instruction(room_index: int) -> String:
@@ -669,6 +711,9 @@ func _show_tutorial_if_needed(room_index: int) -> void:
 	var config := PrologueTutorialCatalog.for_room(room_index)
 	if config.is_empty():
 		return
+	var arena_profile := _arena_config(room_index)
+	if not arena_profile.is_empty():
+		config["id"] = String(arena_profile.get("tutorial_id", config.get("id", "")))
 	var tutorial_id := StringName(config.get("id", ""))
 	if _progress().is_tutorial_completed(tutorial_id):
 		return

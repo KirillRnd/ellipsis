@@ -34,6 +34,14 @@ const ANIMATION_VISUAL_PROFILES := {
 @export var resonator_forward_distance := 118.0
 @export var resonator_side_distance := 102.0
 
+var first_place_delay := FIRST_PLACE_DELAY
+var second_place_delay := SECOND_PLACE_DELAY
+var third_place_delay := SECOND_PLACE_DELAY
+var initial_volley_delay := 0.35
+var movement_center := Vector2(640.0, 250.0)
+var movement_radius := Vector2(270.0, 105.0)
+var initial_direction := Vector2.DOWN
+
 var player
 var wave_manager
 var combat_running := false
@@ -55,6 +63,20 @@ var _defeated := false
 var _defeat_time_left := 0.0
 var _defeat_emitted := false
 @onready var _audio: AudioRuntime = get_node_or_null("/root/Audio") as AudioRuntime
+
+
+func configure_encounter(config: Dictionary) -> void:
+	var phases: Array = config.get("initial_phases", [])
+	if phases.size() >= 4:
+		first_place_delay = float(phases[0])
+		second_place_delay = float(phases[1]) - float(phases[0])
+		third_place_delay = float(phases[2]) - float(phases[1])
+		initial_volley_delay = float(phases[3]) - float(phases[2])
+	volley_interval = float(config.get("volley_interval", volley_interval))
+	reposition_interval = float(config.get("reposition_interval", reposition_interval))
+	movement_center = config.get("movement_center", movement_center)
+	movement_radius = config.get("movement_radius", movement_radius)
+	initial_direction = config.get("direction", initial_direction)
 
 
 func _ready() -> void:
@@ -97,7 +119,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _was_running:
 		_was_running = true
-		_place_timer = FIRST_PLACE_DELAY
+		_place_timer = first_place_delay
 		_volley_timer = volley_interval
 		_reposition_timer = reposition_interval
 	_combat_age += delta
@@ -107,7 +129,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_movement(delta: float) -> void:
-	var target := Vector2(640.0 + cos(_combat_age * 0.72) * 270.0, 250.0 + sin(_combat_age * 0.51) * 105.0)
+	var target := movement_center + Vector2(cos(_combat_age * 0.72) * movement_radius.x, sin(_combat_age * 0.51) * movement_radius.y)
 	var offset := target - global_position
 	var distance := offset.length()
 	_moving = distance > (MOVE_STOP_DISTANCE if _moving else MOVE_START_DISTANCE)
@@ -125,9 +147,9 @@ func _update_resonator_plan(delta: float) -> void:
 			var initial_sides := [1.0, -1.0, 0.0]
 			var side: float = initial_sides[_resonators.size()]
 			_place_resonator(_resonator_position(side))
-			_place_timer = SECOND_PLACE_DELAY
+			_place_timer = second_place_delay if _resonators.size() == 1 else third_place_delay
 			if _resonators.size() == FIFO_LIMIT:
-				_volley_timer = 0.35
+				_volley_timer = initial_volley_delay
 				_reposition_timer = reposition_interval
 		return
 	_volley_timer -= delta
@@ -142,7 +164,7 @@ func _update_resonator_plan(delta: float) -> void:
 
 
 func _resonator_position(side: float) -> Vector2:
-	var direction := Vector2.DOWN
+	var direction := initial_direction
 	if is_instance_valid(player):
 		var to_player: Vector2 = player.global_position - global_position
 		if to_player.length_squared() > 1.0:

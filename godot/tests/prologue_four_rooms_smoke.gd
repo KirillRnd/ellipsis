@@ -97,6 +97,8 @@ func _run() -> void:
 	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 3 and p.arena.visible, "first four scenes are Dialogue/Blueprint/Adventure/Arena")
+	check(p.player.global_position == Vector2(640, 560), "1.4 starts Colorless at the shared lower-center anchor")
+	check(p._arena_target.position == Vector2(640, 215) and p._enemy_source_states.size() == 1 and p._enemy_resonator_targets.is_empty(), "1.4 has one slow Violet target source and a clear lower approach")
 	check(p.player.crossbar_enabled, "Kovyryalka is available from the first prologue Arena")
 	check(p.arena._background.resource_path.ends_with("prologue_training_bg.png"), "training.png is used by the prologue Arena, not Adventure")
 	var pry_origin := Vector2(360.0, 420.0)
@@ -111,7 +113,7 @@ func _run() -> void:
 	p.resonance_field._runtime.clear_prying_tools()
 	p._place_selected(Vector2(430, 320), 0.0)
 	fire_short(p)
-	p._arena_target.take_damage(999)
+	defeat_arena_sources(p)
 	p._evaluate_arena_completion()
 	check(p._arena_exit_open, "Arena #1 passes")
 
@@ -132,9 +134,16 @@ func _run() -> void:
 	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 6 and p.arena.visible, "Astarim praise advances directly into the Z/G arena")
+	check(p.player.global_position == Vector2(640, 560), "2.3 preserves the Colorless spawn contract")
+	check(p._arena_target.position == Vector2(875, 245) and p._enemy_source_states.size() == 2 and p._enemy_resonator_targets.size() == 1, "2.3 brackets the Z/G construction area with two phased damageable sources")
+	check(p._enemy_resonator_targets[0].max_hit_points == 9, "2.3 side source exposes its own health bar and HP")
 	place_cycle(p, 2)
 	p._arena_resonances[&"zg"] = true
 	p._arena_target.take_damage(999)
+	p._evaluate_arena_completion()
+	check(not p._arena_exit_open, "Arena #2 remains locked while its side Violet source is active")
+	for target in p._enemy_resonator_targets:
+		target.take_damage(999)
 	p._evaluate_arena_completion()
 	check(p._arena_exit_open, "Arena #2 repeats Z/G")
 
@@ -154,11 +163,25 @@ func _run() -> void:
 	await close_scene_dialogue(p)
 	await close_tutorial(p)
 	check(p.current_room == 9 and p.arena.visible, "Yellow praise advances directly into the full-trio arena")
-	place_cycle(p, 3)
+	check(p.player.global_position == Vector2(640, 560), "3.3 preserves the Colorless spawn contract")
+	check(p._arena_target.position == Vector2(640, 175) and p._enemy_source_states.size() == 3 and p._enemy_resonator_targets.size() == 2, "3.3 creates three damageable center-and-flank sources")
+	check(p._enemy_resonator_targets.all(func(target): return target.max_hit_points == 8), "3.3 flank sources expose individual health bars and HP")
+	p._place_selected(Vector2(440, 390), 0.0)
+	p._place_selected(Vector2(600, 390), 0.0)
+	var yellow_origin := Vector2(780, 410)
+	p._place_selected(yellow_origin, (p._arena_target.global_position - yellow_origin).angle())
+	check(p._arena_directional_aim_satisfied, "Arena #3 requires Yellow to be aimed through the central target")
 	fire_short(p)
 	fire_cascade(p)
 	p._arena_resonances[&"zg"] = true
 	p._arena_target.take_damage(999)
+	p._evaluate_arena_completion()
+	check(not p._arena_exit_open, "Arena #3 remains locked while either flank source is active")
+	for target in p._enemy_resonator_targets:
+		target.take_damage(999)
+	p._evaluate_arena_completion()
+	check(not p._arena_exit_open, "Arena #3 remains locked until the player performs a FIFO replacement")
+	p._place_selected(Vector2(700, 420), 0.0)
 	p._evaluate_arena_completion()
 	check(p._arena_exit_open, "Arena #3 passes")
 
@@ -171,6 +194,8 @@ func _run() -> void:
 	p.adventure.apply_resonance_to_item(&"ordered_target", &"yz")
 	await finish_lesson(p)
 	check(p.current_room == 11 and is_instance_valid(p._astarim_boss) and p._astarim_boss._body is AnimatedSprite2D, "Y/Z praise advances directly to the animated Astarim fight")
+	check(p.player.global_position == Vector2(640, 560), "4.2 preserves the Colorless spawn contract")
+	check(p._astarim_boss.position == Vector2(586, 300), "4.2 opens with Astarim at the center of the composition")
 	check(p._scene_dialogue_overlay.is_active() and not p._astarim_boss.combat_running, "Astarim waits for the 4.2 interlude before starting combat")
 	await close_scene_dialogue(p)
 	check(p._astarim_boss.combat_running and p.player.controls_enabled, "closing the 4.2 dialogue starts the duel")
@@ -287,6 +312,11 @@ func press_key(settings: SettingsMenu, keycode: Key) -> void:
 
 func place_cycle(p: PrologueFourRooms, count: int) -> void:
 	for index in range(count): p._place_selected(Vector2(380 + index * 170, 300 + index * 55), 0.0)
+
+func defeat_arena_sources(p: PrologueFourRooms) -> void:
+	p._arena_target.take_damage(999)
+	for target in p._enemy_resonator_targets:
+		target.take_damage(999)
 
 func fire_short(p: PrologueFourRooms) -> void:
 	p._advance_volley_input(false)

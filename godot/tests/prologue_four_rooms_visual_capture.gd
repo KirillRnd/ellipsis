@@ -1,7 +1,7 @@
 extends SceneTree
 
 const PROLOGUE_SCENE := preload("res://scenes/PrologueFourRooms.tscn")
-const OUTPUT_DIR := "user://prologue_capture"
+const OUTPUT_DIR := "user://prologue_capture/stage5_final"
 var failed := false
 
 func _init() -> void:
@@ -46,8 +46,8 @@ func _run() -> void:
 	p.adventure._advance_volley_input(false)
 	p._show_room(3)
 	await process_frame
-	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
-	await capture("04_arena_cyan_normalized_violet.png")
+	await prepare_arena_control(p)
+	await capture("stage5_1_4_control.png")
 
 	p.green_acquired = true
 	progress.set_snapshot(&"blueprint.resonators", p._resonator_snapshot(p._available_blueprint_resonators()))
@@ -60,15 +60,23 @@ func _run() -> void:
 	p.adventure._advance_volley_input(true)
 	await capture("06_adventure_zg_manual_wave.png")
 	p.adventure._advance_volley_input(false)
+	p._show_room(6)
+	await process_frame
+	await prepare_arena_control(p)
+	await capture("stage5_2_3_control.png")
 
 	p.yellow_acquired = true
 	progress.set_snapshot(&"blueprint.resonators", p._resonator_snapshot(p._available_blueprint_resonators()))
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-green-celtic", &"prologue-yellow-helios"]})
 	p._show_room(9)
 	await process_frame
-	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
-	for index in range(3): p._place_selected(Vector2(390 + index * 180, 280 + index * 65), 0.0)
-	await capture("10_arena_full_trio_fifo.png")
+	await prepare_arena_control(p)
+	p._place_selected(Vector2(430, 360), 0.0)
+	p._place_selected(Vector2(590, 380), 0.0)
+	var yellow_origin := Vector2(780, 410)
+	p._place_selected(yellow_origin, (p._arena_target.global_position - yellow_origin).angle())
+	p._place_selected(Vector2(690, 440), 0.0)
+	await capture("stage5_3_3_fifo_replacement.png")
 
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-yellow-helios", &"prologue-green-celtic"]})
 	p._show_room(10)
@@ -77,9 +85,11 @@ func _run() -> void:
 	await capture("11_adventure_reordered_triangle.png")
 	p._show_room(11)
 	await process_frame
+	await prepare_arena_control(p)
+	await capture("stage5_4_2_control.png")
 	# Capture all three FIFO placements and the first hand-animated volley.
 	await create_timer(2.25).timeout
-	await capture("12_astarim_three_fifo_arena.png")
+	await capture("stage5_4_2_three_fifo.png")
 	p._show_room(12)
 	await process_frame
 	await close_dialogue(p.adventure)
@@ -124,6 +134,13 @@ func close_scene_dialogue(p: PrologueFourRooms) -> void:
 		if p._scene_dialogue_overlay == null or not p._scene_dialogue_overlay.is_active(): return
 		p._scene_dialogue_overlay.advance()
 		await process_frame
+
+func prepare_arena_control(p: PrologueFourRooms) -> void:
+	await close_scene_dialogue(p)
+	await process_frame
+	if p._tutorial_overlay != null and p._tutorial_overlay.is_active():
+		p._tutorial_overlay.close_card()
+	await process_frame
 
 func drag_first_card(settings: SettingsMenu, vertex: int) -> void:
 	var rect: Rect2 = settings._blueprint_card_entries[0]["rect"]
