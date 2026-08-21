@@ -19,7 +19,9 @@ func _run() -> void:
 	check(SceneUiContract.CONTEXT_RECT.position.y > SceneUiContract.ACTION_DOCK_RECT.end.y, "context line does not overlap the action dock")
 	check(SceneUiContract.PLAYER_HEALTH_RECT.end.y <= SceneUiContract.TOP_UI_RECT.end.y, "player health stays in the upper UI band")
 	check(SceneUiContract.DEVELOPER_PLAYFIELD_RECT.end.x <= SceneUiContract.GAMEPLAY_RECT.end.x, "Developer gameplay also stops before the shared action dock")
-	check(PrologueFourRooms.ARENA_EXIT_RECT.end.x <= SceneUiContract.ARENA_RECT.end.x, "prologue Arena exit remains inside the resized arena")
+	var old_sluice_exit: Dictionary = EncounterCatalog.get_encounter("old_sluice_room_01_red_route")["exit"]
+	check(PrologueFourRooms.ARENA_EXIT_RECT == old_sluice_exit["door_rect"], "prologue and Old Sluice use the same top-center gate placement")
+	check(PrologueFourRooms.ARENA_EXIT_TRIGGER == old_sluice_exit["trigger_rect"], "prologue and Old Sluice use the same top-center exit trigger")
 	check(is_equal_approx(SceneUiContract.ACTION_DOCK_RECT.size.x, 156.0), "action dock uses the compact width")
 	var fifo_points := ResonatorQueueStrip.TRIANGLE_POINTS
 	var fifo_sides := [

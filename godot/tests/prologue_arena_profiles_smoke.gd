@@ -23,6 +23,9 @@ func _init() -> void:
 		check(StringName(profile.get("objective", &"")) == contract["objective"], "%s has a stable objective" % contract["scene_id"])
 		check(StringName(profile.get("tutorial_id", &"")) == contract["tutorial"], "%s has a stable tutorial ID" % contract["scene_id"])
 		check(not (profile.get("exit", {}) as Dictionary).is_empty(), "%s defines its exit contract" % contract["scene_id"])
+		if StringName((profile.get("exit", {}) as Dictionary).get("mode", &"")) == &"gate":
+			check((profile["exit"] as Dictionary)["rect"] == SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "%s uses the Old Sluice top-center gate" % contract["scene_id"])
+			check((profile["exit"] as Dictionary)["trigger"] == SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT, "%s uses the Old Sluice top-center trigger" % contract["scene_id"])
 		var safe_start: Rect2 = profile["safe_start_rect"]
 		for source in profile.get("enemy_sources", []):
 			check(Vector2(source.get("direction", Vector2.ZERO)).length_squared() > 0.9, "%s source has a direction" % contract["scene_id"])

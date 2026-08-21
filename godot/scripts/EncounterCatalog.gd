@@ -68,8 +68,8 @@ static func _base_room(id: String, title) -> Dictionary:
 		},
 		"exit": {
 			"side": "top",
-			"door_rect": Rect2(Vector2(600, 60), Vector2(80, 26)),
-			"trigger_rect": Rect2(Vector2(600, 90), Vector2(80, 38)),
+			"door_rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT,
+			"trigger_rect": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT,
 		},
 		"blue_beacon": {},
 		"boss": {},

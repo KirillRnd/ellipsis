@@ -21,8 +21,8 @@ const ROOM_EPILOGUE := 12
 const ROOM_COUNT := 13
 const PROLOGUE_LAYOUT_VERSION := 2
 
-const ARENA_EXIT_RECT := Rect2(1017.0, 250.0, 75.0, 220.0)
-const ARENA_EXIT_TRIGGER := Rect2(987.0, 250.0, 105.0, 220.0)
+const ARENA_EXIT_RECT := SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT
+const ARENA_EXIT_TRIGGER := SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT
 const CASCADE_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const TUTORIAL_OVERLAY_SCENE := preload("res://scenes/TutorialOverlay.tscn")
 const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
