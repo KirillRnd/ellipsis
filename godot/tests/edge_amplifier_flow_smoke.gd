@@ -26,9 +26,10 @@ func _run() -> void:
 	]})
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"violet-a", &"violet-b", &"violet-c"]})
 
-	var main = MAIN_SCENE.instantiate()
-	root.add_child(main)
+	var session = MAIN_SCENE.instantiate()
+	root.add_child(session)
 	await process_frame
+	var main = session.active_content
 	main._load_encounter(0, true)
 	await process_frame
 	var physical_pickup: Array = main._pickup_items.filter(func(entry): return entry.get("kind", "") == "edge_amplifier")
@@ -106,7 +107,7 @@ func _run() -> void:
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
 	showcase.queue_free()
-	main.queue_free()
+	session.queue_free()
 	progress.restore(saved, false)
 	progress.persistence_enabled = true
 	for _frame in range(10):

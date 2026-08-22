@@ -1,5 +1,7 @@
 extends SceneTree
 
+const OLD_SLUICE_CATALOG := preload("res://scripts/dungeons/OldSluiceCatalog.gd")
+
 var failures: Array[String] = []
 
 
@@ -19,7 +21,7 @@ func _run() -> void:
 	check(SceneUiContract.CONTEXT_RECT.position.y > SceneUiContract.ACTION_DOCK_RECT.end.y, "context line does not overlap the action dock")
 	check(SceneUiContract.PLAYER_HEALTH_RECT.end.y <= SceneUiContract.TOP_UI_RECT.end.y, "player health stays in the upper UI band")
 	check(SceneUiContract.DEVELOPER_PLAYFIELD_RECT.end.x <= SceneUiContract.GAMEPLAY_RECT.end.x, "Developer gameplay also stops before the shared action dock")
-	var old_sluice_exit: Dictionary = EncounterCatalog.get_encounter("old_sluice_room_01_red_route")["exit"]
+	var old_sluice_exit: Dictionary = OLD_SLUICE_CATALOG.get_encounter("old_sluice_room_01_red_route")["exit"]
 	check(PrologueFourRooms.ARENA_EXIT_RECT == old_sluice_exit["door_rect"], "prologue and Old Sluice use the same top-center gate placement")
 	check(PrologueFourRooms.ARENA_EXIT_TRIGGER == old_sluice_exit["trigger_rect"], "prologue and Old Sluice use the same top-center exit trigger")
 	check(is_equal_approx(SceneUiContract.ACTION_DOCK_RECT.size.x, 156.0), "action dock uses the compact width")
@@ -68,10 +70,10 @@ func _run() -> void:
 	scene_ui.clear_focus_context()
 	check(scene_ui._context_label.text == "Новая цель", "objective returns after focus leaves the object")
 
-	var old_sluice_sequence := EncounterCatalog.get_dungeon_sequence("old_sluice_mvp")
+	var old_sluice_sequence := OLD_SLUICE_CATALOG.get_dungeon_sequence("old_sluice")
 	check(old_sluice_sequence.size() == 8, "Old Sluice exposes all eight directed scenes")
 	for index in range(old_sluice_sequence.size()):
-		var encounter := EncounterCatalog.get_encounter(old_sluice_sequence[index])
+		var encounter := OLD_SLUICE_CATALOG.get_encounter(old_sluice_sequence[index])
 		check(encounter.get("ui_id", "") == "5.%d" % (index + 1), "Old Sluice scene keeps stable short ID 5.%d" % (index + 1))
 
 	scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, true)

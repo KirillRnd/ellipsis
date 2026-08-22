@@ -27,9 +27,10 @@ func _run() -> void:
 	]})
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"violet-a", &"violet-b", &"violet-c"]})
 
-	var main = MAIN_SCENE.instantiate()
-	root.add_child(main)
+	var session = MAIN_SCENE.instantiate()
+	root.add_child(session)
 	await process_frame
+	var main = session.active_content
 	while main.adventure.presentation_overlay().is_active():
 		main.adventure.presentation_overlay().advance()
 		await process_frame
@@ -52,7 +53,7 @@ func _run() -> void:
 	await process_frame
 	await _capture("04_blueprint_edge_installed.png")
 	settings.close_document()
-	main.queue_free()
+	session.queue_free()
 	await process_frame
 
 	var showcase := SHOWCASE_SCENE.instantiate() as AdventureShowcase

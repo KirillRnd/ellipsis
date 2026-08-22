@@ -2,6 +2,7 @@ extends SceneTree
 
 const EXPECTED_TUTORIAL_COUNT := 1
 const PHASE_CURSOR_SCRIPT = preload("res://scripts/PhaseCursor.gd")
+const OLD_SLUICE_CATALOG := preload("res://scripts/dungeons/OldSluiceCatalog.gd")
 const EXPECTED_GAMEPLAY_ACTIONS := [
 	"move_left",
 	"move_right",
@@ -30,9 +31,10 @@ func _init() -> void:
 	var saved_progress := progress_state.serialize()
 	progress_state.persistence_enabled = false
 	progress_state.reset_for_new_game(false)
-	var main = load("res://main.tscn").instantiate()
-	root.add_child(main)
+	var session = load("res://main.tscn").instantiate()
+	root.add_child(session)
 	await process_frame
+	var main = session.active_content
 	var settings := root.get_node_or_null("Settings") as SettingsMenu
 	if not is_instance_valid(settings) or not is_instance_valid(settings._menu_button):
 		_fail("settings autoload or menu button is missing")
@@ -203,8 +205,8 @@ func _init() -> void:
 	await process_frame
 	main._place_resonator(Vector2(520.0, 430.0))
 	main._place_resonator(Vector2(750.0, 430.0))
-	main._resonator_place_cooldown = 0.55 * 0.5
-	main._resonator_volley_cooldown = (2.35 * 0.25) * 0.5
+	main._resonator_place_cooldown = ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN * 0.5
+	main._resonator_volley_cooldown = ResonatorGameplayRules.T * 0.5
 	main._update_ability_hud()
 	var hud: AbilityHud = main._ability_hud
 	if not is_instance_valid(hud):
@@ -259,8 +261,8 @@ func _init() -> void:
 			return
 	diagram.queue_free()
 
-	for encounter_id in EncounterCatalog.get_dungeon_sequence("old_sluice_mvp"):
-		if EncounterCatalog.get_encounter(encounter_id).has("popup_hint"):
+	for encounter_id in OLD_SLUICE_CATALOG.get_dungeon_sequence("old_sluice"):
+		if OLD_SLUICE_CATALOG.get_encounter(encounter_id).has("popup_hint"):
 			_fail("Old Sluice encounter retains obsolete popup_hint: %s" % encounter_id)
 			return
 
@@ -269,7 +271,7 @@ func _init() -> void:
 	progress_state.persistence_enabled = true
 	root.get_node("Audio").stop_music(0.0)
 	root.get_node("Audio").stop_all_sfx()
-	main.queue_free()
+	session.queue_free()
 	root.get_node("Settings").queue_free()
 	await process_frame
 	await create_timer(0.2).timeout

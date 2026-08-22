@@ -95,7 +95,6 @@ class InlineOptionSelector:
 		item_selected.emit(index)
 
 const TOGGLE_ACTION := &"toggle_pause_menu"
-const RESUME_DURATION := 1.0
 # Authored centers of the three outer circles in blueprint_sheet_alpha.png (995 × 991).
 # Screen positions are derived from the TextureRect transform; they must never be hand-tuned
 # after a document resize.
@@ -176,7 +175,6 @@ var _sfx_base_db: float:
 var _music_base_db: float:
 	get: return _settings_runtime.music_base_db
 var _tree_was_paused := false
-var _time_scale_before_pause := 1.0
 var _is_open := false
 var _document_open: bool:
 	get: return _document_host.is_open
@@ -184,7 +182,6 @@ var _document_open: bool:
 var _open_document_id: StringName:
 	get: return _document_host.document_id
 	set(value): _document_host.document_id = value
-var _resume_tween: Tween
 var _menu_button_enabled := true
 var _default_input_events: Dictionary:
 	get: return _settings_runtime.default_input_events
@@ -272,11 +269,8 @@ func _exit_tree() -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.set_overlay_active(SceneUiContract.OverlayType.SETTINGS, false)
-	if is_instance_valid(_resume_tween):
-		_resume_tween.kill()
 	if (_is_open or _document_open) and not _tree_was_paused and is_instance_valid(get_tree()):
 		get_tree().paused = false
-		Engine.time_scale = _time_scale_before_pause
 
 
 func _input(event: InputEvent) -> void:
@@ -337,12 +331,7 @@ func is_menu_button_pointer_event(event: InputEvent) -> bool:
 func open_settings() -> void:
 	if _is_open:
 		return
-	if is_instance_valid(_resume_tween):
-		_resume_tween.kill()
-		_resume_tween = null
-		Engine.time_scale = _time_scale_before_pause
 	_tree_was_paused = get_tree().paused
-	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
 	_is_open = true
 	(get_node("/root/SceneUI") as SceneUiRuntime).set_overlay_active(SceneUiContract.OverlayType.SETTINGS, true)
@@ -537,28 +526,7 @@ func get_action_short_text(action: StringName) -> String:
 
 
 func _resume_gameplay() -> void:
-	var target_scale := maxf(_time_scale_before_pause, 0.001)
-	Engine.time_scale = maxf(target_scale * 0.01, 0.001)
 	get_tree().paused = false
-	_resume_tween = create_tween()
-	_resume_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	_resume_tween.set_ignore_time_scale(true)
-	_resume_tween.tween_method(
-		_set_engine_time_scale,
-		Engine.time_scale,
-		target_scale,
-		RESUME_DURATION,
-	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_resume_tween.finished.connect(_on_resume_finished)
-
-
-func _set_engine_time_scale(value: float) -> void:
-	Engine.time_scale = value
-
-
-func _on_resume_finished() -> void:
-	Engine.time_scale = _time_scale_before_pause
-	_resume_tween = null
 
 
 func _set_bus_level(bus_name: StringName, base_db: float, value: float) -> void:
@@ -801,7 +769,6 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 		_document_previous_music_cue = audio.current_music_cue_id()
 		audio.play_music(DOCUMENT_MUSIC)
 	_tree_was_paused = get_tree().paused
-	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
 	_document_host.open(document_id)
 	_clear_map_hover()
@@ -972,7 +939,6 @@ func _dismiss_interface_for_debug_navigation() -> void:
 		_modal_root.visible = false
 	if not _tree_was_paused:
 		get_tree().paused = false
-		Engine.time_scale = _time_scale_before_pause
 	_refresh_interface_buttons()
 
 

@@ -29,22 +29,24 @@ func _run() -> void:
 	progress.set_story_flag(&"old_sluice.completed")
 	var completed := map.destination_state(&"old_sluice", progress)
 	check(completed["completed"] and not completed["has_unfinished_content"], "completed destination remains available without dominating as unfinished")
+	progress.set_session_location(&"old_sluice", &"old_sluice_room_05_two_resonators", &"5.5")
 
-	var main = MAIN_SCENE.instantiate()
-	root.add_child(main)
+	var session = MAIN_SCENE.instantiate()
+	root.add_child(session)
 	await process_frame
-	main._load_encounter(4, true)
-	await process_frame
+	var main = session.active_content
+	check(main._encounter_index == 4, "GameSession restores the saved Old Sluice checkpoint")
 	main.resonance_field.fire_external(0, Vector2(500, 300), &"temporary-map-wave", 0.0, &"player")
-	main._on_map_destination_selected(&"old_sluice", map.destination(&"old_sluice"))
+	session._on_map_destination_selected(&"old_sluice", map.destination(&"old_sluice"))
 	await process_frame
+	main = session.active_content
 	check(main._encounter_index == 0, "confirmed map selection enters Old Sluice room 5.1")
 	check(main.resonance_field.runtime_snapshot().get("waves", []).is_empty(), "map travel resets temporary Resonator waves")
 	check(progress.progress_value(&"map.last_destination", &"") == &"old_sluice", "last stable destination ID persists")
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
-	main.queue_free()
+	session.queue_free()
 	progress.restore(saved, false)
 	progress.persistence_enabled = true
 	for _frame in range(8):

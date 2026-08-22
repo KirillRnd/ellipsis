@@ -19,14 +19,13 @@ enum CrossbarInputState {
 }
 
 const ARENA_RECT := SceneUiContract.ACTOR_MOVEMENT_RECT
-const SPEED := 318.5
-const DASH_FRAME_COUNT := 3.0
-const DASH_ANIMATION_FPS := 24.0
-const DASH_TIME := DASH_FRAME_COUNT / DASH_ANIMATION_FPS
-const DASH_DISTANCE := 84.0
+const MOVE_STEPS_PER_BEAT := 2.7
+const SPEED := MOVE_STEPS_PER_BEAT * ResonatorGameplayRules.D / ResonatorGameplayRules.T
+const DASH_TIME := 0.25 * ResonatorGameplayRules.T
+const DASH_DISTANCE := 1.25 * ResonatorGameplayRules.D
 const DASH_SPEED := DASH_DISTANCE / DASH_TIME
-const DASH_COOLDOWN := 0.55
-const INVULNERABLE_TIME := 1.05
+const DASH_COOLDOWN := ResonatorGameplayRules.T
+const INVULNERABLE_TIME := 2.0 * ResonatorGameplayRules.T
 const DASH_FRAME_OFFSETS := [
 	Vector2(4.0, -43.0),
 	Vector2(0.0, -18.0),
@@ -36,7 +35,17 @@ const CROSSBAR_HOLD_THRESHOLD := ResonatorGameplayRules.PRY_HOLD_THRESHOLD
 const CROSSBAR_AIM_SPEED_FACTOR := 0.55
 const CROSSBAR_HOLD_FRAME := 2
 const CROSSBAR_IMPACT_FRAME := 3
-const DEFEAT_TIME := 0.45
+const DEFEAT_TIME := ResonatorGameplayRules.T
+const ANIMATION_BEATS := {
+	&"idle": 2.0,
+	&"move": 1.0,
+	&"hit": 0.5,
+	&"dash": 0.25,
+	&"place_resonator": 0.75,
+	&"crossbar_aim": 0.75,
+	&"crossbar_drive": 0.75,
+	&"defeat": 1.0,
+}
 
 @onready var _visual_root: Node2D = $VisualRoot
 @onready var _crossbar_pivot: Node2D = $VisualRoot/CrossbarPivot
@@ -68,11 +77,21 @@ var _death_emitted := false
 
 
 func _ready() -> void:
+	_configure_metronome_animations()
 	_body.animation_finished.connect(_on_body_animation_finished)
 	_body.frame_changed.connect(_on_body_frame_changed)
 	_crossbar_pivot.visible = false
 	_body.play(&"idle")
 	hit_points_changed.emit(hit_points)
+
+
+func _configure_metronome_animations() -> void:
+	for animation_name in ANIMATION_BEATS:
+		if not _body.sprite_frames.has_animation(animation_name):
+			continue
+		var frames := maxi(1, _body.sprite_frames.get_frame_count(animation_name))
+		var duration := float(ANIMATION_BEATS[animation_name]) * ResonatorGameplayRules.T
+		_body.sprite_frames.set_animation_speed(animation_name, float(frames) / duration)
 
 
 func reset_for_encounter(start_position: Vector2, restore_hit_points: bool = true) -> void:

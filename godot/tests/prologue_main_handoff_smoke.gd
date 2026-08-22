@@ -20,9 +20,10 @@ func _run() -> void:
 		{"instance_id": &"player-violet-lissajous", "color_index": 0, "visual_variant_id": &"lissajous"},
 		{"instance_id": &"player-violet-third", "color_index": 0, "visual_variant_id": &"violet-sibling-3"},
 	]})
-	var main = MAIN_SCENE.instantiate()
-	root.add_child(main)
+	var session = MAIN_SCENE.instantiate()
+	root.add_child(session)
 	await process_frame
+	var main = session.active_content
 	main._load_encounter(0, true)
 	await process_frame
 
@@ -36,7 +37,7 @@ func _run() -> void:
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
 	audio.queue_free()
-	main.queue_free()
+	session.queue_free()
 	progress.restore(saved_progress, false)
 	progress.persistence_enabled = true
 	for _frame in range(12):

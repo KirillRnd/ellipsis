@@ -29,7 +29,7 @@ func _init() -> void:
 		var safe_start: Rect2 = profile["safe_start_rect"]
 		for source in profile.get("enemy_sources", []):
 			check(Vector2(source.get("direction", Vector2.ZERO)).length_squared() > 0.9, "%s source has a direction" % contract["scene_id"])
-			check(float(source.get("initial_phase", 0.0)) > 0.0 and float(source.get("interval", 0.0)) > 0.0, "%s source has phase and interval" % contract["scene_id"])
+			check(float(source.get("first_beat", 0.0)) > 0.0 and float(source.get("period_beats", 0.0)) > 0.0, "%s source has metronome phase and period" % contract["scene_id"])
 			check(int(source.get("hit_points", 0)) > 0, "%s source is a damageable target with a health bar" % contract["scene_id"])
 			check(not safe_start.has_point(Vector2(source.get("position", Vector2.ZERO))), "%s keeps every Violet source outside the safe initial area" % contract["scene_id"])
 		signatures["%s|%s|%s" % [profile.get("target", profile.get("boss", {})), profile.get("enemy_sources", []), profile.get("objective", &"")]] = true
@@ -39,7 +39,7 @@ func _init() -> void:
 	check(int(ARENA_CATALOG.profile(9).get("required_directional_color", -1)) == 4, "3.3 requires a correctly aimed Yellow front")
 	var boss: Dictionary = duel["boss"]
 	check(Vector2(boss["position"]).distance_to(SceneUiContract.ARENA_RECT.get_center()) < 90.0, "4.2 composes Astarim near the playfield center")
-	check((boss.get("initial_phases", []) as Array).size() == 4, "4.2 defines the initial FIFO and volley phases")
+	check((boss.get("initial_phase_beats", []) as Array).size() == 4, "4.2 defines the initial FIFO and volley phases in beats")
 	check(StringName((duel["exit"] as Dictionary)["mode"]) == &"boss_defeat", "4.2 exits through Astarim's defeat")
 
 	if failures.is_empty():

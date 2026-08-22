@@ -12,7 +12,7 @@ const PROFILES := {
 		"target": {"position": Vector2(640.0, 215.0), "hit_points": 8},
 		"enemy_sources": [{
 			"id": &"violet_north", "anchor": &"target", "position": Vector2(640.0, 215.0),
-			"direction": Vector2.DOWN, "initial_phase": 2.40, "interval": 4.20, "variant": &"tyrian", "hit_points": 8,
+			"direction": Vector2.DOWN, "first_beat": 4.0, "period_beats": 8.0, "variant": &"tyrian", "hit_points": 8,
 		}],
 		"exit": {"mode": &"gate", "rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "trigger": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT},
 		"objective": &"cyan_short_volley",
@@ -29,11 +29,11 @@ const PROFILES := {
 		"enemy_sources": [
 			{
 				"id": &"violet_east", "anchor": &"target", "position": Vector2(875.0, 245.0),
-				"direction": Vector2(-0.911922, 0.410365), "initial_phase": 1.25, "interval": 3.60, "variant": &"tyrian", "hit_points": 9,
+				"direction": Vector2(-0.911922, 0.410365), "first_beat": 2.0, "period_beats": 6.0, "variant": &"tyrian", "hit_points": 9,
 			},
 			{
 				"id": &"violet_west", "position": Vector2(345.0, 255.0),
-				"direction": Vector2(0.911922, 0.410365), "initial_phase": 3.05, "interval": 3.60, "variant": &"lissajous", "hit_points": 9,
+				"direction": Vector2(0.911922, 0.410365), "first_beat": 5.0, "period_beats": 6.0, "variant": &"lissajous", "hit_points": 9,
 			},
 		],
 		"exit": {"mode": &"gate", "rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "trigger": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT},
@@ -51,15 +51,15 @@ const PROFILES := {
 		"enemy_sources": [
 			{
 				"id": &"violet_center", "anchor": &"target", "position": Vector2(640.0, 175.0),
-				"direction": Vector2.DOWN, "initial_phase": 1.10, "interval": 3.15, "variant": &"tyrian", "hit_points": 12,
+				"direction": Vector2.DOWN, "first_beat": 2.0, "period_beats": 5.5, "variant": &"tyrian", "hit_points": 12,
 			},
 			{
 				"id": &"violet_west", "position": Vector2(280.0, 310.0),
-				"direction": Vector2(0.970143, 0.242536), "initial_phase": 2.15, "interval": 3.15, "variant": &"lissajous", "hit_points": 8,
+				"direction": Vector2(0.970143, 0.242536), "first_beat": 3.5, "period_beats": 5.5, "variant": &"lissajous", "hit_points": 8,
 			},
 			{
 				"id": &"violet_east", "position": Vector2(995.0, 310.0),
-				"direction": Vector2(-0.970143, 0.242536), "initial_phase": 3.20, "interval": 3.15, "variant": &"tyrian", "hit_points": 8,
+				"direction": Vector2(-0.970143, 0.242536), "first_beat": 5.0, "period_beats": 5.5, "variant": &"tyrian", "hit_points": 8,
 			},
 		],
 		"exit": {"mode": &"gate", "rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "trigger": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT},
@@ -76,8 +76,9 @@ const PROFILES := {
 		"safe_start_rect": Rect2(510.0, 500.0, 260.0, 120.0),
 		"boss": {
 			"position": Vector2(586.0, 300.0), "direction": Vector2.DOWN,
-			"initial_phases": [0.65, 1.23, 1.81, 2.16],
-			"volley_interval": 2.35, "reposition_interval": 6.80,
+			"initial_phase_beats": [1.0, 2.0, 3.0, 3.5],
+			"volley_period_beats": 4.0, "reposition_period_beats": 12.0,
+			"move_steps_per_beat": 1.5,
 			"movement_center": Vector2(586.0, 300.0), "movement_radius": Vector2(250.0, 100.0),
 		},
 		"enemy_sources": [],

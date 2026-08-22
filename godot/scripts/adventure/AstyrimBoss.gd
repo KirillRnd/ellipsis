@@ -8,14 +8,17 @@ signal defeated(boss)
 const MOVE_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_move_sheet.png")
 const ACTION_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_resonator_action_sheet.png")
 const DEFEAT_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astarim_defeat_sheet.png")
+const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
 const ARENA_RECT := SceneUiContract.BOSS_MOVEMENT_RECT
 const FRAME_SIZE := Vector2(256.0, 256.0)
-const FIRST_PLACE_DELAY := 0.65
-const SECOND_PLACE_DELAY := 0.58
-const DEFEAT_TIME := 0.65
+const FIRST_PLACE_DELAY := ResonatorGameplayRules.T
+const SECOND_PLACE_DELAY := ResonatorGameplayRules.T
+const DEFEAT_TIME := ResonatorGameplayRules.T
 const MOVE_START_DISTANCE := 18.0
 const MOVE_STOP_DISTANCE := 8.0
-const TURN_RESPONSE := 8.0
+const TURN_RESPONSE := 4.0 / ResonatorGameplayRules.T
+const MOVEMENT_X_PERIOD := 12.0 * ResonatorGameplayRules.T
+const MOVEMENT_Y_PERIOD := 16.0 * ResonatorGameplayRules.T
 const FIFO_LIMIT := 3
 const FIFO_VARIANTS: Array[StringName] = [&"tyrian", &"lissajous", &"standard"]
 const ANIMATION_VISUAL_PROFILES := {
@@ -28,16 +31,16 @@ const ANIMATION_VISUAL_PROFILES := {
 }
 
 @export var max_hit_points := 70
-@export var move_speed := 185.0
-@export var volley_interval := 2.35
-@export var reposition_interval := 6.8
-@export var resonator_forward_distance := 118.0
-@export var resonator_side_distance := 102.0
+@export var move_steps_per_beat := 1.5
+@export var volley_period_beats := 4.0
+@export var reposition_period_beats := 12.0
+@export var resonator_forward_steps := 1.7
+@export var resonator_side_steps := 1.5
 
 var first_place_delay := FIRST_PLACE_DELAY
 var second_place_delay := SECOND_PLACE_DELAY
 var third_place_delay := SECOND_PLACE_DELAY
-var initial_volley_delay := 0.35
+var initial_volley_delay := 0.5 * ResonatorGameplayRules.T
 var movement_center := Vector2(640.0, 250.0)
 var movement_radius := Vector2(270.0, 105.0)
 var initial_direction := Vector2.DOWN
@@ -66,14 +69,15 @@ var _defeat_emitted := false
 
 
 func configure_encounter(config: Dictionary) -> void:
-	var phases: Array = config.get("initial_phases", [])
+	var phases: Array = config.get("initial_phase_beats", [])
 	if phases.size() >= 4:
-		first_place_delay = float(phases[0])
-		second_place_delay = float(phases[1]) - float(phases[0])
-		third_place_delay = float(phases[2]) - float(phases[1])
-		initial_volley_delay = float(phases[3]) - float(phases[2])
-	volley_interval = float(config.get("volley_interval", volley_interval))
-	reposition_interval = float(config.get("reposition_interval", reposition_interval))
+		first_place_delay = METRONOME.seconds(float(phases[0]))
+		second_place_delay = METRONOME.seconds(float(phases[1]) - float(phases[0]))
+		third_place_delay = METRONOME.seconds(float(phases[2]) - float(phases[1]))
+		initial_volley_delay = METRONOME.seconds(float(phases[3]) - float(phases[2]))
+	volley_period_beats = float(config.get("volley_period_beats", volley_period_beats))
+	reposition_period_beats = float(config.get("reposition_period_beats", reposition_period_beats))
+	move_steps_per_beat = float(config.get("move_steps_per_beat", move_steps_per_beat))
 	movement_center = config.get("movement_center", movement_center)
 	movement_radius = config.get("movement_radius", movement_radius)
 	initial_direction = config.get("direction", initial_direction)
@@ -120,8 +124,8 @@ func _physics_process(delta: float) -> void:
 	if not _was_running:
 		_was_running = true
 		_place_timer = first_place_delay
-		_volley_timer = volley_interval
-		_reposition_timer = reposition_interval
+		_volley_timer = _volley_period()
+		_reposition_timer = _reposition_period()
 	_combat_age += delta
 	_update_movement(delta)
 	_update_resonator_plan(delta)
@@ -129,11 +133,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_movement(delta: float) -> void:
-	var target := movement_center + Vector2(cos(_combat_age * 0.72) * movement_radius.x, sin(_combat_age * 0.51) * movement_radius.y)
+	var target := movement_center + Vector2(
+		cos(_combat_age * TAU / MOVEMENT_X_PERIOD) * movement_radius.x,
+		sin(_combat_age * TAU / MOVEMENT_Y_PERIOD) * movement_radius.y
+	)
 	var offset := target - global_position
 	var distance := offset.length()
 	_moving = distance > (MOVE_STOP_DISTANCE if _moving else MOVE_START_DISTANCE)
-	velocity = offset.normalized() * move_speed if _moving else Vector2.ZERO
+	velocity = offset.normalized() * METRONOME.speed(move_steps_per_beat) if _moving else Vector2.ZERO
 	move_and_slide()
 	global_position = global_position.clamp(ARENA_RECT.position, ARENA_RECT.end)
 	if velocity.length_squared() > 1.0:
@@ -150,17 +157,17 @@ func _update_resonator_plan(delta: float) -> void:
 			_place_timer = second_place_delay if _resonators.size() == 1 else third_place_delay
 			if _resonators.size() == FIFO_LIMIT:
 				_volley_timer = initial_volley_delay
-				_reposition_timer = reposition_interval
+				_reposition_timer = _reposition_period()
 		return
 	_volley_timer -= delta
 	_reposition_timer -= delta
 	if _volley_timer <= 0.0:
 		_fire_volley()
-		_volley_timer += volley_interval
+		_volley_timer += _volley_period()
 	if _reposition_timer <= 0.0:
 		var side := 1.0 if _placement_count % 2 == 0 else -1.0
 		_place_resonator(_resonator_position(side))
-		_reposition_timer += reposition_interval
+		_reposition_timer += _reposition_period()
 
 
 func _resonator_position(side: float) -> Vector2:
@@ -170,7 +177,7 @@ func _resonator_position(side: float) -> Vector2:
 		if to_player.length_squared() > 1.0:
 			direction = to_player.normalized()
 	var tangent := Vector2(-direction.y, direction.x)
-	var target := global_position + direction * resonator_forward_distance + tangent * resonator_side_distance * side
+	var target := global_position + direction * (resonator_forward_steps * ResonatorGameplayRules.D) + tangent * (resonator_side_steps * ResonatorGameplayRules.D) * side
 	return target.clamp(ARENA_RECT.position, ARENA_RECT.end)
 
 
@@ -289,18 +296,26 @@ func _build_sprite_frames() -> void:
 	var frames := SpriteFrames.new()
 	frames.remove_animation(&"default")
 	_add_animation(frames, &"anchor", MOVE_TEXTURE, 1, 1.0, true)
-	_add_animation(frames, &"move", MOVE_TEXTURE, 4, 6.5, true)
-	_add_animation(frames, &"action", ACTION_TEXTURE, 2, 5.0, false)
-	_add_animation(frames, &"defeat", DEFEAT_TEXTURE, 4, 7.0, false)
+	_add_animation(frames, &"move", MOVE_TEXTURE, 4, 1.0, true)
+	_add_animation(frames, &"action", ACTION_TEXTURE, 2, 0.5, false)
+	_add_animation(frames, &"defeat", DEFEAT_TEXTURE, 4, 1.0, false)
 	_body.sprite_frames = frames
 
 
-func _add_animation(frames: SpriteFrames, animation_name: StringName, texture: Texture2D, frame_count: int, speed: float, looped: bool) -> void:
+func _add_animation(frames: SpriteFrames, animation_name: StringName, texture: Texture2D, frame_count: int, duration_beats: float, looped: bool) -> void:
 	frames.add_animation(animation_name)
-	frames.set_animation_speed(animation_name, speed)
+	frames.set_animation_speed(animation_name, float(frame_count) / METRONOME.seconds(duration_beats))
 	frames.set_animation_loop(animation_name, looped)
 	for index in range(frame_count):
 		var atlas := AtlasTexture.new()
 		atlas.atlas = texture
 		atlas.region = Rect2(Vector2(index * FRAME_SIZE.x, 0.0), FRAME_SIZE)
 		frames.add_frame(animation_name, atlas)
+
+
+func _volley_period() -> float:
+	return METRONOME.seconds(volley_period_beats)
+
+
+func _reposition_period() -> float:
+	return METRONOME.seconds(reposition_period_beats)

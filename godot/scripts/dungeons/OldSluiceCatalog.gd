@@ -1,10 +1,10 @@
-class_name EncounterCatalog
+class_name OldSluiceCatalog
 extends RefCounted
 
 
 static func get_dungeon_sequence(dungeon_id: String) -> Array[String]:
 	match dungeon_id:
-		"old_sluice_mvp":
+		"old_sluice":
 			return [
 				"old_sluice_room_01_red_route",
 				"old_sluice_room_02_blue_safe_route",
@@ -50,11 +50,10 @@ static func _base_room(id: String, title) -> Dictionary:
 		"id": id,
 		"title": title,
 		"objective": "defeat_emitters",
-		"battle_length": 70.0,
-		"game_speed": 0.333333,
+		"duration_beats": 120.0,
 		"arena_background": "red_fault",
 		"kills_to_win": 1,
-		"next_emitter_delay": 2.0,
+		"next_source_delay_beats": 3.0,
 		"player_position": Vector2(640, 570),
 		"dash_enabled": true,
 		"crossbar_enabled": false,
@@ -72,13 +71,6 @@ static func _base_room(id: String, title) -> Dictionary:
 	}
 
 
-static func _small_red_wave(radius: float = 235.0) -> Dictionary:
-	return {
-		"lifetime": 4.2,
-		"max_radius": radius,
-	}
-
-
 static func _old_sluice_room_01_red_route() -> Dictionary:
 	var room := _base_room("old_sluice_room_01_red_route", {
 		"en": "Red Route",
@@ -86,7 +78,7 @@ static func _old_sluice_room_01_red_route() -> Dictionary:
 	})
 	room["ui_id"] = "5.1"
 	room["objective"] = "reach_exit"
-	room["battle_length"] = 70.0
+	room["duration_beats"] = 120.0
 	room["pickups"] = [{
 		"name": "CronEdgeAmplifier",
 		"kind": "edge_amplifier",
@@ -99,31 +91,28 @@ static func _old_sluice_room_01_red_route() -> Dictionary:
 			"name": "RedRouteLeft",
 			"position": Vector2(360, 205),
 			"wave_kind": "red",
-			"interval": 3.45,
-			"initial_delay": 0.30,
-			"active_at": 0.0,
+			"period_beats": 6.0,
+			"first_beat": 0.5,
+			"active_beat": 0.0,
 			"damage_mode": "none",
-			"wave": _small_red_wave(190.0),
 		},
 		{
 			"name": "RedRouteMid",
 			"position": Vector2(640, 370),
 			"wave_kind": "red",
-			"interval": 3.45,
-			"initial_delay": 1.45,
-			"active_at": 0.0,
+			"period_beats": 6.0,
+			"first_beat": 2.5,
+			"active_beat": 0.0,
 			"damage_mode": "none",
-			"wave": _small_red_wave(185.0),
 		},
 		{
 			"name": "RedRouteRight",
 			"position": Vector2(920, 205),
 			"wave_kind": "red",
-			"interval": 3.45,
-			"initial_delay": 2.60,
-			"active_at": 0.0,
+			"period_beats": 6.0,
+			"first_beat": 4.5,
+			"active_beat": 0.0,
 			"damage_mode": "none",
-			"wave": _small_red_wave(190.0),
 		},
 	]
 	return room
@@ -137,33 +126,23 @@ static func _old_sluice_room_02_blue_safe_route() -> Dictionary:
 	room["ui_id"] = "5.2"
 	room["objective"] = "reach_exit"
 	room["arena_background"] = "blue_guides"
-	room["battle_length"] = 75.0
+	room["duration_beats"] = 128.0
 	room["blue_beacon"] = {
 		"name": "BlueBeacon",
 		"position": Vector2(480, 330),
-		"interval": 3.0,
-		"initial_delay": 0.0,
-		"wave": {
-			"lifetime": 7.2,
-			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
-			"can_damage_emitters": false,
-			"can_create_resonance": false,
-		},
+		"period_beats": 5.0,
+		"first_beat": 0.0,
 	}
 	room["emitters"] = [
 		{
 			"name": "RedEmitterA",
 			"position": Vector2(800, 330),
 			"wave_kind": "red",
-			"interval": 3.0,
-			"initial_delay": 0.0,
-			"active_at": 0.0,
+			"period_beats": 5.0,
+			"first_beat": 0.0,
+			"active_beat": 0.0,
 			"damage_mode": "none",
 			"max_hit_points": 5,
-			"wave": {
-				"lifetime": 7.2,
-				"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
-			},
 		},
 	]
 	return room
@@ -175,7 +154,7 @@ static func _old_sluice_room_03_one_resonator() -> Dictionary:
 		"ru": "Один резонатор",
 	})
 	room["ui_id"] = "5.3"
-	room["battle_length"] = 80.0
+	room["duration_beats"] = 136.0
 	room["resonator_enabled"] = false
 	room["resonator_limit"] = 1
 	room["resonator_place_range"] = 260.0
@@ -189,9 +168,9 @@ static func _old_sluice_room_03_one_resonator() -> Dictionary:
 		"position": Vector2(640, 185),
 		"wave_kind": "red",
 		"visual_kind": "resonator_red",
-		"interval": 2.35,
-		"initial_delay": 0.45,
-		"active_at": 0.0,
+		"period_beats": 4.0,
+		"first_beat": 1.0,
+		"active_beat": 0.0,
 		"damage_mode": "direct",
 		"max_hit_points": 4,
 	}]
@@ -204,7 +183,7 @@ static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 		"ru": "Сине-фиолетовый Резонанс",
 	})
 	room["ui_id"] = "5.4"
-	room["battle_length"] = 85.0
+	room["duration_beats"] = 145.0
 	room["arena_background"] = "blue_guides"
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 1
@@ -212,29 +191,19 @@ static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 	room["blue_beacon"] = {
 		"name": "BlueBeacon",
 		"position": Vector2(420, 340),
-		"interval": 3.0,
-		"initial_delay": 0.0,
-		"wave": {
-			"lifetime": 7.2,
-			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
-			"can_damage_emitters": false,
-			"can_create_resonance": true,
-		},
+		"period_beats": 5.0,
+		"first_beat": 0.0,
 	}
 	room["emitters"] = [{
 		"name": "RedResonatorTarget",
 		"position": Vector2(820, 340),
 		"wave_kind": "red",
 		"visual_kind": "resonator_red",
-		"interval": 3.0,
-		"initial_delay": 0.0,
-		"active_at": 0.0,
+		"period_beats": 5.0,
+		"first_beat": 0.0,
+		"active_beat": 0.0,
 		"damage_mode": "direct",
 		"max_hit_points": 12,
-		"wave": {
-			"lifetime": 7.2,
-			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
-		},
 	}]
 	return room
 
@@ -245,7 +214,7 @@ static func _old_sluice_room_05_two_resonators() -> Dictionary:
 		"ru": "Два резонатора",
 	})
 	room["ui_id"] = "5.5"
-	room["battle_length"] = 90.0
+	room["duration_beats"] = 153.0
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 1
 	room["resonator_place_range"] = 280.0
@@ -259,9 +228,9 @@ static func _old_sluice_room_05_two_resonators() -> Dictionary:
 		"position": Vector2(640, 185),
 		"wave_kind": "red",
 		"visual_kind": "resonator_red",
-		"interval": 2.6,
-		"initial_delay": 0.4,
-		"active_at": 0.0,
+		"period_beats": 4.5,
+		"first_beat": 1.0,
+		"active_beat": 0.0,
 		"damage_mode": "direct",
 		"max_hit_points": 14,
 	}]
@@ -275,7 +244,7 @@ static func _old_sluice_room_06_crossbar() -> Dictionary:
 	})
 	room["ui_id"] = "5.6"
 	room["objective"] = "reach_exit"
-	room["battle_length"] = 80.0
+	room["duration_beats"] = 136.0
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 2
 	room["crossbar_enabled"] = false
@@ -289,11 +258,10 @@ static func _old_sluice_room_06_crossbar() -> Dictionary:
 		"position": Vector2(640, 185),
 		"wave_kind": "red",
 		"visual_kind": "resonator_red",
-		"interval": 1.85,
-		"initial_delay": 0.55,
-		"active_at": 0.0,
+		"period_beats": 3.0,
+		"first_beat": 1.0,
+		"active_beat": 0.0,
 		"damage_mode": "none",
-		"wave": _small_red_wave(430.0),
 	}]
 	return room
 
@@ -304,7 +272,7 @@ static func _old_sluice_room_07_red_pair() -> Dictionary:
 		"ru": "Красная пара",
 	})
 	room["ui_id"] = "5.7"
-	room["battle_length"] = 90.0
+	room["duration_beats"] = 153.0
 	room["kills_to_win"] = 2
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 2
@@ -316,9 +284,9 @@ static func _old_sluice_room_07_red_pair() -> Dictionary:
 			"position": Vector2(480, 185),
 			"wave_kind": "red",
 			"visual_kind": "resonator_red",
-			"interval": 2.35,
-			"initial_delay": 0.35,
-			"active_at": 0.0,
+			"period_beats": 4.0,
+			"first_beat": 0.5,
+			"active_beat": 0.0,
 			"damage_mode": "direct",
 			"max_hit_points": 10,
 		},
@@ -327,9 +295,9 @@ static func _old_sluice_room_07_red_pair() -> Dictionary:
 			"position": Vector2(800, 185),
 			"wave_kind": "red",
 			"visual_kind": "resonator_red",
-			"interval": 2.35,
-			"initial_delay": 1.50,
-			"active_at": 0.0,
+			"period_beats": 4.0,
+			"first_beat": 2.5,
+			"active_beat": 0.0,
 			"damage_mode": "direct",
 			"max_hit_points": 10,
 		},
@@ -344,7 +312,7 @@ static func _old_sluice_room_08_rahn() -> Dictionary:
 	})
 	room["ui_id"] = "5.8"
 	room["objective"] = "defeat_boss"
-	room["battle_length"] = 120.0
+	room["duration_beats"] = 204.0
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 2
 	room["crossbar_enabled"] = true
@@ -353,9 +321,9 @@ static func _old_sluice_room_08_rahn() -> Dictionary:
 		"name": "RahnBoss",
 		"position": Vector2(640, 190),
 		"max_hit_points": 70,
-		"move_speed": 185.0,
-		"volley_interval": 2.35,
-		"reposition_interval": 6.8,
+		"move_steps_per_beat": 1.5,
+		"volley_period_beats": 4.0,
+		"reposition_period_beats": 12.0,
 	}
 	return room
 
@@ -365,7 +333,7 @@ static func _mvp_combat_test() -> Dictionary:
 		"en": "MVP Combat Test",
 		"ru": "MVP боевой тест",
 	})
-	room["battle_length"] = 90.0
+	room["duration_beats"] = 153.0
 	room["arena_background"] = "gold_boss"
 	room["kills_to_win"] = 3
 	room["resonator_enabled"] = true
@@ -374,37 +342,33 @@ static func _mvp_combat_test() -> Dictionary:
 	room["blue_beacon"] = {
 		"name": "BlueBeacon",
 		"position": Vector2(305, 515),
-		"wave": {
-			"lifetime": 2.6,
-			"max_radius": ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS,
-			"can_damage_emitters": false,
-			"can_create_resonance": false,
-		},
+		"period_beats": 5.0,
+		"first_beat": 0.0,
 	}
 	room["emitters"] = [
 		{
 			"name": "RedEmitterA",
 			"position": Vector2(355, 170),
 			"wave_kind": "red",
-			"interval": 2.25,
-			"initial_delay": 0.35,
-			"active_at": 0.0,
+			"period_beats": 4.0,
+			"first_beat": 0.5,
+			"active_beat": 0.0,
 		},
 		{
 			"name": "RedEmitterB",
 			"position": Vector2(925, 170),
 			"wave_kind": "red",
-			"interval": 2.6,
-			"initial_delay": 0.75,
-			"active_at": 30.0,
+			"period_beats": 4.5,
+			"first_beat": 1.0,
+			"active_beat": 51.0,
 		},
 		{
 			"name": "GoldEmitter",
 			"position": Vector2(640, 150),
 			"wave_kind": "gold",
-			"interval": 3.0,
-			"initial_delay": 0.5,
-			"active_at": 60.0,
+			"period_beats": 5.0,
+			"first_beat": 1.0,
+			"active_beat": 102.0,
 		},
 	]
 	return room

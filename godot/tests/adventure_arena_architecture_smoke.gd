@@ -16,13 +16,15 @@ func _run() -> void:
 	var detached_audio := root.get_node_or_null("Audio")
 	if detached_audio != null:
 		root.remove_child(detached_audio)
-	var main := MAIN_SCENE.instantiate()
-	root.add_child(main)
+	var session = MAIN_SCENE.instantiate()
+	root.add_child(session)
 	await process_frame
+	var main = session.active_content
 	var adventure := main.get_node_or_null("Adventure") as Adventure
 	var arena := main.get_node_or_null("Arena") as Arena
-	_expect(adventure != null and arena != null, "game root exposes Adventure and Arena as its two gameplay entities")
-	_expect(main.get_node_or_null("WaveManager") == null and main.get_node_or_null("Player") == null, "combat runtime is not owned directly by the game root")
+	_expect(session.get_node_or_null("Adventure") == null and session.get_node_or_null("Arena") == null, "game session owns no concrete gameplay entity")
+	_expect(main != null and adventure != null and arena != null, "Old Sluice content owns its Adventure and Arena entities")
+	_expect(main.get_node_or_null("WaveManager") == null and main.get_node_or_null("Player") == null, "combat runtime is not owned directly by the dungeon root")
 	_expect(arena.get_node_or_null("ResonanceField") is ArenaResonanceField and arena.get_node_or_null("Player") != null, "Arena owns shared resonance runtime and player")
 	_expect(arena.get_node_or_null("WaveManager") == null, "Arena no longer mounts the legacy parallel wave runtime")
 	_expect(arena.get_node("ResonanceField").get_index() < arena.get_node("Player").get_index(), "wave and Resonance layer renders behind physical Arena sprites")
@@ -70,7 +72,7 @@ func _run() -> void:
 	_expect(root.get_node_or_null("Settings") != null, "ordinary Settings menu is a global overlay outside Adventure and Arena")
 	main_menu.free()
 	adventure.clear_scene()
-	main.free()
+	session.free()
 	if detached_audio != null:
 		root.add_child(detached_audio)
 	test_texture = null

@@ -32,6 +32,7 @@ const STEEL_CROSSBAR_DRIVEN_SCENE := preload("res://scenes/SteelCrossbarDriven.t
 const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
 const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 const ARENA_CATALOG := preload("res://scripts/adventure/PrologueArenaCatalog.gd")
+const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
 
 @onready var adventure: Adventure = $Adventure
 @onready var arena: Arena = $Arena
@@ -65,6 +66,7 @@ var _volley_cooldown := 0.0
 var _enemy_volley_index := 0
 var _enemy_resonator_targets: Array[PrologueTrainingTarget] = []
 var _enemy_source_states: Array[Dictionary] = []
+var _arena_metronome = METRONOME.new()
 var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
 var _arena_hud_layer: CanvasLayer
@@ -451,6 +453,7 @@ func _start_arena(room_index: int) -> void:
 	_volley_was_down = Input.is_action_pressed("resonator_volley")
 	_volley_cooldown = 0.0
 	_enemy_volley_index = 0
+	_arena_metronome.reset()
 	_directional_aim_active = false
 	_clear_arena_entities()
 	resonance_field.clear_field()
@@ -536,8 +539,8 @@ func _spawn_purple_opposition(source_configs: Array) -> void:
 			"id": StringName(source_config.get("id", "violet_%d" % index)),
 			"node": source_node,
 			"direction": Vector2(source_config.get("direction", Vector2.DOWN)),
-			"time_left": float(source_config.get("initial_phase", 1.2)),
-			"interval": float(source_config.get("interval", 3.2)),
+			"next_beat": float(source_config.get("first_beat", 2.0)),
+			"period_beats": float(source_config.get("period_beats", 4.0)),
 		})
 	var damage_targets: Array = [_arena_target]
 	damage_targets.append_array(_enemy_resonator_targets)
@@ -545,13 +548,14 @@ func _spawn_purple_opposition(source_configs: Array) -> void:
 
 
 func _advance_purple_opposition(delta: float) -> void:
+	_arena_metronome.advance(delta)
+	var combat_beat := _arena_metronome.beat()
 	for index in range(_enemy_source_states.size()):
 		var state := _enemy_source_states[index]
-		state["time_left"] = float(state["time_left"]) - delta
-		if float(state["time_left"]) > 0.0:
+		if combat_beat + 0.00001 < float(state["next_beat"]):
 			continue
 		_fire_purple_source(index, state)
-		state["time_left"] = float(state["time_left"]) + float(state["interval"])
+		state["next_beat"] = float(state["next_beat"]) + float(state["period_beats"])
 		_enemy_source_states[index] = state
 
 

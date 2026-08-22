@@ -1,5 +1,7 @@
 extends SceneTree
 
+const SETTINGS_RUNTIME := preload("res://scripts/settings/SettingsRuntime.gd")
+
 var _failures: Array[String] = []
 
 
@@ -44,9 +46,9 @@ func _run() -> void:
 	_expect(_action_has_event(&"place_resonator", right_mouse), "default placement and aiming binding is RMB")
 
 	var config := ConfigFile.new()
-	_expect(config.load(SettingsMenu.SETTINGS_PATH) == OK, "bindings are persisted in settings.cfg")
+	_expect(config.load(SETTINGS_RUNTIME.SETTINGS_PATH) == OK, "bindings are persisted in settings.cfg")
 	_expect(config.has_section_key("input", "dash"), "persisted config contains gameplay actions")
-	_expect(int(config.get_value("general", "input_layout_version", 0)) == SettingsMenu.INPUT_LAYOUT_VERSION, "persisted controls carry the current input-layout version")
+	_expect(int(config.get_value("general", "input_layout_version", 0)) == SETTINGS_RUNTIME.INPUT_LAYOUT_VERSION, "persisted controls carry the current input-layout version")
 	_finish()
 
 

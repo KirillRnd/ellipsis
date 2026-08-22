@@ -1,13 +1,15 @@
+class_name OldSluiceDungeon
 extends Node2D
 
-const DUNGEON_ID := "old_sluice_mvp"
-const DEFAULT_BATTLE_LENGTH := 90.0
-const DEFAULT_GAME_SPEED := 0.333333
+signal checkpoint_reached(destination_id: StringName, entry_point: StringName, scene_id: StringName)
+
+const DUNGEON_ID := &"old_sluice"
+const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
+const DEFAULT_DURATION_BEATS := 153.0
 const DEFAULT_KILLS_TO_WIN := 3
-const DEFAULT_NEXT_EMITTER_DELAY := 2.0
-const ENCOUNTER_CATALOG := preload("res://scripts/EncounterCatalog.gd")
-const BLUE_BEACON_SCRIPT := preload("res://scripts/BlueBeacon.gd")
-const WAVE_EMITTER_SCENE := preload("res://scenes/WaveEmitter.tscn")
+const DEFAULT_NEXT_SOURCE_DELAY_BEATS := 3.0
+const ENCOUNTER_CATALOG := preload("res://scripts/dungeons/OldSluiceCatalog.gd")
+const ARENA_WAVE_SOURCE_SCENE := preload("res://scenes/ArenaWaveSource.tscn")
 const EXIT_GATE_SCENE := preload("res://scenes/ExitGate.tscn")
 const STEEL_CROSSBAR_DRIVEN_SCENE := preload("res://scenes/SteelCrossbarDriven.tscn")
 const RAHN_BOSS_SCENE := preload("res://scenes/RahnBoss.tscn")
@@ -66,6 +68,7 @@ const UI_TEXT := {
 
 var _state := "combat"
 var _elapsed := 0.0
+var _metronome = METRONOME.new()
 var _kills := 0
 var _next_emitter_index := 1
 var _encounter_index := 0
@@ -81,12 +84,11 @@ var _resonator_volley_active := false
 var _resonator_volley_cooldown := 0.0
 var _dungeon_sequence: Array[String] = []
 var _current_encounter := {}
-var _scheduled_active_times: Array = []
+var _scheduled_active_beats: Array = []
 var _blue_beacon
-var _blue_beacon_wave_config := {}
-var _battle_length := DEFAULT_BATTLE_LENGTH
+var _duration_beats := DEFAULT_DURATION_BEATS
 var _kills_to_win := DEFAULT_KILLS_TO_WIN
-var _next_emitter_delay := DEFAULT_NEXT_EMITTER_DELAY
+var _next_source_delay_beats := DEFAULT_NEXT_SOURCE_DELAY_BEATS
 var _resonator_place_range := DEFAULT_RESONATOR_PLACE_RANGE
 var _resonator_limit := MAX_ACTIVE_RESONATORS
 var _objective := "defeat_emitters"
@@ -108,6 +110,11 @@ var _tutorial_overlay: TutorialOverlay
 var _shown_tutorials := {}
 var _ability_hud: AbilityHud
 var _pending_encounter_index := -1
+var _initial_entry_point: StringName = &"old_sluice_room_01_red_route"
+
+
+func configure_route(entry_point: StringName) -> void:
+	_initial_entry_point = entry_point
 
 
 func _ready() -> void:
@@ -115,7 +122,6 @@ func _ready() -> void:
 		_settings.set_menu_button_visible(true)
 		_language = _settings.current_language
 		_settings.language_changed.connect(_on_settings_language_changed)
-		_settings.map_destination_selected.connect(_on_map_destination_selected)
 		_settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
 		_settings.blueprint_modifiers_changed.connect(_on_blueprint_modifiers_changed)
 	resonance_field.player = player
@@ -134,7 +140,8 @@ func _ready() -> void:
 	_restore_progress_equipment()
 
 	_dungeon_sequence = ENCOUNTER_CATALOG.get_dungeon_sequence(DUNGEON_ID)
-	_load_encounter(0)
+	var initial_index := _dungeon_sequence.find(String(_initial_entry_point))
+	_load_encounter(maxi(0, initial_index))
 
 
 func _load_encounter(index: int, skip_interlude: bool = false) -> void:
@@ -151,6 +158,7 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	)
 	_apply_encounter_settings(_current_encounter)
 
+	_metronome.reset()
 	_elapsed = 0.0
 	_kills = 0
 	_next_emitter_index = 1
@@ -162,11 +170,11 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_set_exit_gate_open(_exit_unlocked)
 
 	_create_emitters(_current_encounter.get("emitters", []))
-	_scheduled_active_times.clear()
+	_scheduled_active_beats.clear()
 	for i in range(_emitters.size()):
 		var emitter = _emitters[i]
-		emitter.wave_manager = resonance_field
-		_scheduled_active_times.append(emitter.active_at)
+		emitter.resonance_field = resonance_field
+		_scheduled_active_beats.append(emitter.active_beat)
 		emitter.defeated.connect(_on_emitter_defeated)
 
 	_create_boss(_current_encounter.get("boss", {}))
@@ -177,6 +185,7 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_create_pickups(_current_encounter.get("pickups", []))
 	_update_ui()
 	_try_show_tutorial(TUTORIAL_CATALOG.get_room_entry(_encounter_index))
+	checkpoint_reached.emit(DUNGEON_ID, StringName(encounter_id), StringName(_current_scene_id()))
 
 
 func _try_start_interlude(index: int) -> bool:
@@ -238,21 +247,6 @@ func _on_tutorial_finished(tutorial_id: String) -> void:
 		progress.mark_tutorial_completed(StringName(tutorial_id))
 
 
-func _on_map_destination_selected(destination_id: StringName, destination: Dictionary) -> void:
-	var target_scene := String(destination.get("target_scene", ""))
-	var entry_point := String(destination.get("entry_point", ""))
-	var progress := get_node_or_null("/root/Progress") as ProgressState
-	if is_instance_valid(progress):
-		progress.set_progress_value(&"map.last_destination", destination_id)
-	if target_scene == "res://main.tscn":
-		var target_index := _dungeon_sequence.find(entry_point)
-		if target_index >= 0:
-			_load_encounter(target_index, true)
-		return
-	if not target_scene.is_empty():
-		get_tree().change_scene_to_file(target_scene)
-
-
 func _on_blueprint_layout_changed(_vertex_instance_ids: Array[StringName]) -> void:
 	_restore_arena_blueprint_modifiers()
 
@@ -296,7 +290,6 @@ func _clear_current_encounter() -> void:
 	if is_instance_valid(_blue_beacon):
 		_blue_beacon.queue_free()
 	_blue_beacon = null
-	_blue_beacon_wave_config = {}
 
 	resonance_field.clear_field()
 	_next_resonator_selection = 0
@@ -313,10 +306,9 @@ func _clear_current_encounter() -> void:
 
 
 func _apply_encounter_settings(encounter: Dictionary) -> void:
-	Engine.time_scale = encounter.get("game_speed", DEFAULT_GAME_SPEED)
-	_battle_length = encounter.get("battle_length", DEFAULT_BATTLE_LENGTH)
+	_duration_beats = float(encounter.get("duration_beats", DEFAULT_DURATION_BEATS))
 	_kills_to_win = encounter.get("kills_to_win", DEFAULT_KILLS_TO_WIN)
-	_next_emitter_delay = encounter.get("next_emitter_delay", DEFAULT_NEXT_EMITTER_DELAY)
+	_next_source_delay_beats = float(encounter.get("next_source_delay_beats", DEFAULT_NEXT_SOURCE_DELAY_BEATS))
 	_resonator_place_range = encounter.get("resonator_place_range", DEFAULT_RESONATOR_PLACE_RANGE)
 	_resonator_limit = clampi(
 		encounter.get("resonator_limit", MAX_ACTIVE_RESONATORS),
@@ -354,16 +346,16 @@ func _apply_encounter_settings(encounter: Dictionary) -> void:
 
 func _create_emitters(emitter_configs: Array) -> void:
 	for emitter_config in emitter_configs:
-		var emitter = WAVE_EMITTER_SCENE.instantiate()
-		emitter.name = emitter_config.get("name", "WaveEmitter")
+		var emitter = ARENA_WAVE_SOURCE_SCENE.instantiate()
+		emitter.name = emitter_config.get("name", "ArenaWaveSource")
 		emitter.global_position = emitter_config.get("position", Vector2.ZERO)
 		emitter.wave_kind = emitter_config.get("wave_kind", emitter.wave_kind)
 		emitter.visual_kind = emitter_config.get("visual_kind", emitter.visual_kind)
-		emitter.interval = emitter_config.get("interval", emitter.interval)
-		emitter.initial_delay = emitter_config.get("initial_delay", emitter.initial_delay)
-		emitter.active_at = emitter_config.get("active_at", emitter.active_at)
+		emitter.wave_owner = StringName(emitter_config.get("owner", &"enemy"))
+		emitter.period_beats = float(emitter_config.get("period_beats", emitter.period_beats))
+		emitter.first_beat = float(emitter_config.get("first_beat", emitter.first_beat))
+		emitter.active_beat = float(emitter_config.get("active_beat", emitter.active_beat))
 		emitter.max_hit_points = emitter_config.get("max_hit_points", emitter.max_hit_points)
-		emitter.wave_config = emitter_config.get("wave", {})
 		emitter.damage_mode = emitter_config.get("damage_mode", emitter.damage_mode)
 		arena.add_child(emitter)
 		_emitters.append(emitter)
@@ -377,12 +369,9 @@ func _create_boss(config: Dictionary) -> void:
 	_rahn_boss.name = config.get("name", "RahnBoss")
 	_rahn_boss.global_position = config.get("position", Vector2(640.0, 190.0))
 	_rahn_boss.max_hit_points = config.get("max_hit_points", _rahn_boss.max_hit_points)
-	_rahn_boss.move_speed = config.get("move_speed", _rahn_boss.move_speed)
-	_rahn_boss.volley_interval = config.get("volley_interval", _rahn_boss.volley_interval)
-	_rahn_boss.reposition_interval = config.get(
-		"reposition_interval",
-		_rahn_boss.reposition_interval
-	)
+	_rahn_boss.move_steps_per_beat = float(config.get("move_steps_per_beat", _rahn_boss.move_steps_per_beat))
+	_rahn_boss.volley_period_beats = float(config.get("volley_period_beats", _rahn_boss.volley_period_beats))
+	_rahn_boss.reposition_period_beats = float(config.get("reposition_period_beats", _rahn_boss.reposition_period_beats))
 	_rahn_boss.player = player
 	_rahn_boss.wave_manager = resonance_field
 	_rahn_boss.hit_points_changed.connect(_on_boss_hit_points_changed)
@@ -523,7 +512,8 @@ func _process(delta: float) -> void:
 		_update_blue_beacon(false)
 		return
 
-	_elapsed += delta
+	_metronome.advance(delta)
+	_elapsed = _metronome.elapsed_seconds
 	_resonator_place_cooldown = maxf(0.0, _resonator_place_cooldown - delta)
 	_resonator_volley_cooldown = maxf(0.0, _resonator_volley_cooldown - delta)
 	player.dash_enabled = _dash_available
@@ -624,8 +614,7 @@ func _set_exit_gate_open(is_open: bool) -> void:
 
 func _update_emitters(running: bool) -> void:
 	for emitter in _emitters:
-		emitter.combat_time = _elapsed
-		emitter.combat_running = running
+		emitter.advance_to(_metronome.beat(), running)
 	if is_instance_valid(_rahn_boss):
 		_rahn_boss.combat_running = running
 
@@ -633,27 +622,24 @@ func _update_emitters(running: bool) -> void:
 func _update_blue_beacon(running: bool) -> void:
 	if not is_instance_valid(_blue_beacon):
 		return
-	_blue_beacon.combat_time = _elapsed
-	_blue_beacon.combat_running = running
+	_blue_beacon.advance_to(_metronome.beat(), running)
 
 
 func _create_blue_beacon(config: Dictionary) -> void:
 	if config.is_empty():
 		return
-	_blue_beacon = BLUE_BEACON_SCRIPT.new()
+	_blue_beacon = ARENA_WAVE_SOURCE_SCENE.instantiate()
 	_blue_beacon.name = config.get("name", "BlueBeacon")
 	_blue_beacon.global_position = config.get("position", Vector2.ZERO)
-	_blue_beacon.interval = config.get("interval", _blue_beacon.interval)
-	_blue_beacon.initial_delay = config.get("initial_delay", _blue_beacon.initial_delay)
-	_blue_beacon.active_at = config.get("active_at", _blue_beacon.active_at)
-	_blue_beacon_wave_config = config.get("wave", {})
-	_blue_beacon.fired_friendly_wave.connect(_on_blue_beacon_fired)
+	_blue_beacon.wave_kind = "blue"
+	_blue_beacon.visual_kind = "beacon_blue"
+	_blue_beacon.wave_owner = &"environment"
+	_blue_beacon.damage_mode = "none"
+	_blue_beacon.period_beats = float(config.get("period_beats", 5.0))
+	_blue_beacon.first_beat = float(config.get("first_beat", 0.0))
+	_blue_beacon.active_beat = float(config.get("active_beat", 0.0))
+	_blue_beacon.resonance_field = resonance_field
 	arena.add_child(_blue_beacon)
-
-
-func _on_blue_beacon_fired(origin: Vector2) -> void:
-	resonance_field.fire_external(1, origin, &"arena-blue-beacon")
-	_show_feedback(_t("blue_source"))
 
 
 func _handle_resonator_input() -> void:
@@ -823,10 +809,10 @@ func _accelerate_next_scheduled_emitter() -> void:
 		if not is_instance_valid(next_emitter) or next_emitter.is_destroyed():
 			_next_emitter_index += 1
 			continue
-		if _elapsed >= next_emitter.active_at:
+		if _metronome.beat() >= next_emitter.active_beat:
 			_next_emitter_index += 1
 			continue
-		next_emitter.active_at = minf(next_emitter.active_at, _elapsed + _next_emitter_delay)
+		next_emitter.active_beat = minf(next_emitter.active_beat, _metronome.beat() + _next_source_delay_beats)
 		_next_emitter_index += 1
 		return
 
@@ -901,7 +887,7 @@ func _update_ui() -> void:
 		_scene_ui().set_objective("%s · %s" % [progress_text, objective_text])
 		return
 
-	var time_left := maxf(0.0, _battle_length - _elapsed)
+	var time_left: float = METRONOME.seconds(maxf(0.0, _duration_beats - _metronome.beat()))
 	if _objective == "reach_exit":
 		progress_text = _t("room_route_timer") % [
 			scene_id,

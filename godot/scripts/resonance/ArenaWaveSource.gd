@@ -1,16 +1,17 @@
-class_name WaveEmitter
+class_name ArenaWaveSource
 extends Node2D
 
 signal defeated(emitter)
 
 @export var wave_kind := "red"
 @export var visual_kind := "emitter"
-@export var interval := 2.4
-@export var initial_delay := 0.5
-@export var active_at := 0.0
+@export var wave_owner: StringName = &"enemy"
+@export var period_beats := 4.0
+@export var first_beat := 1.0
+@export var active_beat := 0.0
 @export var max_hit_points := 8
 
-const TELEGRAPH_TIME := 0.55
+const TELEGRAPH_BEATS := 1.0
 const RED_REACH_RADIUS := ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
 const GOLD_REACH_LENGTH := ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH
 const HITBOX_RADIUS := 7.0
@@ -19,43 +20,46 @@ const TIMER_BAR_HEIGHT := 7.0
 const RED_EMITTER_TEXTURE := preload("res://assets/actors/emitter_red_base.png")
 const RED_RESONATOR_TEXTURE := preload("res://assets/actors/resonator_red_base.png")
 const GOLD_BOSS_TEXTURE := preload("res://assets/actors/boss_golden_knight_topdown.png")
+const BLUE_BEACON_TEXTURE := preload("res://assets/actors/beacon_blue_base.png")
 
-var wave_manager
-var wave_config := {}
+var resonance_field: ArenaResonanceField
 var damage_mode := "direct"
-var combat_time := 0.0
+var combat_beat := 0.0
 var combat_running := false
 var hit_points := 8
-var _cooldown := 0.0
+var _next_beat := 0.0
 var _was_active := false
 var _hit_flash := 0.0
 
 
 func _ready() -> void:
 	hit_points = max_hit_points
-	_cooldown = initial_delay
+	_next_beat = active_beat + first_beat
 
 
 func _process(delta: float) -> void:
 	_hit_flash = maxf(0.0, _hit_flash - delta)
+	queue_redraw()
+
+
+func advance_to(next_combat_beat: float, running: bool) -> void:
+	combat_beat = next_combat_beat
+	combat_running = running
 	var active := _is_active()
 	if active and not _was_active:
-		_cooldown = initial_delay
+		_next_beat = maxf(active_beat + first_beat, combat_beat if first_beat <= 0.0 else active_beat + first_beat)
 	_was_active = active
-
 	if not active:
 		queue_redraw()
 		return
-
-	_cooldown -= delta
-	if _cooldown <= 0.0:
+	while combat_beat + 0.00001 >= _next_beat:
 		_fire_wave()
-		_cooldown += interval
+		_next_beat += maxf(period_beats, 0.001)
 	queue_redraw()
 
 
 func _is_active() -> bool:
-	return combat_running and combat_time >= active_at and not is_destroyed()
+	return combat_running and combat_beat >= active_beat and not is_destroyed()
 
 
 func is_destroyed() -> bool:
@@ -80,30 +84,32 @@ func take_damage(amount: int) -> void:
 	hit_points = maxi(0, hit_points - amount)
 	_hit_flash = 0.16
 	if hit_points <= 0:
-		_cooldown = initial_delay
+		_next_beat = active_beat + first_beat
 		_was_active = false
 		defeated.emit(self)
 	queue_redraw()
 
 
 func _fire_wave() -> void:
-	if not is_instance_valid(wave_manager):
+	if not is_instance_valid(resonance_field):
 		return
-	if wave_manager.has_method("fire_combat_wave"):
-		wave_manager.fire_combat_wave(self, &"enemy", wave_kind, global_position, wave_config)
-	else:
-		wave_manager.spawn_wave("enemy", wave_kind, global_position, wave_config)
+	resonance_field.fire_combat_wave(self, wave_owner, wave_kind, global_position)
 
 
 func _draw() -> void:
 	var active := _is_active()
-	var base_color := Color(1.0, 0.08, 0.14) if wave_kind == "red" else Color(1.0, 0.78, 0.36)
+	var base_color := Color(1.0, 0.08, 0.14)
+	if wave_kind == "blue":
+		base_color = Color(0.20, 0.70, 1.0)
+	elif wave_kind == "gold":
+		base_color = Color(1.0, 0.78, 0.36)
 	var alpha := 1.0 if active else 0.16
 	if is_destroyed():
 		alpha = 0.06
 	var charge := 0.0
-	if active and _cooldown <= TELEGRAPH_TIME:
-		charge = 1.0 - clampf(_cooldown / TELEGRAPH_TIME, 0.0, 1.0)
+	var beats_left := maxf(0.0, _next_beat - combat_beat)
+	if active and beats_left <= TELEGRAPH_BEATS:
+		charge = 1.0 - clampf(beats_left / TELEGRAPH_BEATS, 0.0, 1.0)
 
 	_draw_damage_reach(base_color, active)
 	_draw_sprite_body(alpha)
@@ -125,9 +131,8 @@ func _draw_damage_reach(base_color: Color, active: bool) -> void:
 	if wave_kind == "gold":
 		_draw_line_damage_reach(fill, edge)
 	else:
-		var reach_radius: float = wave_config.get("max_radius", RED_REACH_RADIUS)
-		draw_circle(Vector2.ZERO, reach_radius, fill)
-		draw_arc(Vector2.ZERO, reach_radius, 0.0, TAU, 192, edge, 2.0, true)
+		draw_circle(Vector2.ZERO, RED_REACH_RADIUS, fill)
+		draw_arc(Vector2.ZERO, RED_REACH_RADIUS, 0.0, TAU, 192, edge, 2.0, true)
 
 
 func _draw_line_damage_reach(fill: Color, edge: Color) -> void:
@@ -143,6 +148,9 @@ func _draw_sprite_body(alpha: float) -> void:
 	if visual_kind == "resonator_red":
 		texture = RED_RESONATOR_TEXTURE
 		size = Vector2(64, 64)
+	elif visual_kind == "beacon_blue":
+		texture = BLUE_BEACON_TEXTURE
+		size = Vector2(72, 72)
 	draw_texture_rect(texture, Rect2(-size * 0.5, size), false, Color(1.0, 1.0, 1.0, alpha))
 
 
@@ -162,8 +170,8 @@ func _draw_wave_timer(base_color: Color, active: bool, charge: float) -> void:
 	var bg := Rect2(pos, Vector2(width, TIMER_BAR_HEIGHT))
 	draw_rect(bg, Color(0.02, 0.015, 0.025, 0.88))
 
-	if active and interval > 0.0:
-		var ready := 1.0 - clampf(_cooldown / interval, 0.0, 1.0)
+	if active and period_beats > 0.0:
+		var ready := 1.0 - clampf((_next_beat - combat_beat) / period_beats, 0.0, 1.0)
 		var fill := base_color.lerp(Color.WHITE, 0.45 * charge)
 		fill.a = 0.88
 		draw_rect(Rect2(pos + Vector2(1.0, 1.0), Vector2((width - 2.0) * ready, TIMER_BAR_HEIGHT - 2.0)), fill)
