@@ -100,6 +100,7 @@ const RESUME_DURATION := 1.0
 # Screen positions are derived from the TextureRect transform; they must never be hand-tuned
 # after a document resize.
 const BLUEPRINT_VERTEX_TEXTURE_POINTS := [Vector2(499, 108), Vector2(200, 625), Vector2(798, 625)]
+const BLUEPRINT_SLOT_TEXTURE_RADIUS := 49.0
 const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
@@ -217,7 +218,9 @@ var _blueprint_vertex_ids: Array[StringName]:
 var _blueprint_drag_entry: Dictionary = {}
 var _blueprint_drag_from_vertex := -1
 var _blueprint_drag_visual: Control
+var _blueprint_drag_source_control: Control
 var _blueprint_drag_kind: StringName = &"resonator"
+var _blueprint_slot_glow_texture: Texture2D
 var _blueprint_placement_required: bool:
 	get: return _document_host.blueprint.placement_required
 	set(value): _document_host.blueprint.placement_required = value
@@ -876,6 +879,13 @@ func _blueprint_edge_positions() -> Array[Vector2]:
 	]
 
 
+func _blueprint_slot_radius() -> float:
+	var rendered_rect := _document_rendered_rect()
+	if not rendered_rect.has_area() or _document_sheet.texture == null:
+		return BlueprintResonanceDiagram.DEFAULT_SAFE_ZONE_RADIUS
+	return BLUEPRINT_SLOT_TEXTURE_RADIUS * rendered_rect.size.x / float(_document_sheet.texture.get_width())
+
+
 func _refresh_map_target_highlight() -> void:
 	if not is_instance_valid(_map_target_highlight):
 		return
@@ -982,7 +992,7 @@ func _populate_blueprint_resonators() -> void:
 	_document_inventory.add_child(backing)
 
 	var heading := _make_label(Vector2(18, 14), Vector2(394, 38), 19)
-	heading.text = "ФИЗИЧЕСКИЙ ИНВЕНТАРЬ" if current_language == "ru" else "PHYSICAL INVENTORY"
+	heading.text = "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if current_language == "ru" else "AVAILABLE RESONATORS"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1018,7 +1028,7 @@ func _populate_blueprint_resonators() -> void:
 		card.size = Vector2(188, 160)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_document_inventory.add_child(card)
-		_blueprint_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": entry})
+		_blueprint_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": entry, "control": card})
 
 		var portrait := ResonatorPortrait.new()
 		portrait.name = "Sprite"
@@ -1026,6 +1036,7 @@ func _populate_blueprint_resonators() -> void:
 		portrait.size = Vector2(170, 126)
 		portrait.texture = ResonatorVisualCatalog.texture_for(color_index, variant)
 		portrait.keypoint_span = 108.0
+		portrait.hover_glow_color = Color(ResonanceCatalog.color_spec(color_index)["color"], 0.96)
 		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(portrait)
 
@@ -1057,7 +1068,7 @@ func _populate_blueprint_resonators() -> void:
 		_document_inventory.add_child(card)
 		var drag_entry := item.duplicate(true)
 		drag_entry["item_type"] = &"modifier"
-		_blueprint_modifier_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": drag_entry})
+		_blueprint_modifier_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": drag_entry, "control": card})
 		var portrait := _make_edge_amplifier_visual()
 		portrait.name = "Amplifier"
 		portrait.position = Vector2(18, 0)
@@ -1090,15 +1101,17 @@ func _populate_blueprint_resonators() -> void:
 		placed_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		placed_portrait.texture = ResonatorVisualCatalog.texture_for(int(placed_entry.get("color_index", 0)), StringName(placed_entry.get("visual_variant_id", "standard")))
 		placed_portrait.keypoint_span = 72.0
+		placed_portrait.hover_glow_color = Color(ResonanceCatalog.color_spec(int(placed_entry.get("color_index", 0)))["color"], 0.96)
 		placed_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_control.add_child(placed_portrait)
 
 	var edge_positions := _blueprint_edge_positions()
+	var edge_slot_radius := _blueprint_slot_radius()
 	for edge_index in range(_blueprint_edge_ids.size()):
 		var edge_control := Control.new()
 		edge_control.name = "Edge%d" % edge_index
-		edge_control.position = edge_positions[edge_index] - Vector2(31, 31)
-		edge_control.size = Vector2(62, 62)
+		edge_control.position = edge_positions[edge_index] - Vector2.ONE * edge_slot_radius
+		edge_control.size = Vector2.ONE * edge_slot_radius * 2.0
 		edge_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_blueprint_overlay.add_child(edge_control)
 		_blueprint_edge_controls.append(edge_control)
@@ -1120,7 +1133,9 @@ func _populate_blueprint_resonators() -> void:
 		_blueprint_vertex_positions(),
 		diagram_entries,
 		_blueprint_required_vertex if _blueprint_placement_required else -1,
+		_blueprint_slot_radius(),
 	)
+	_add_required_blueprint_slot_glow()
 
 	if _blueprint_placement_required and not _blueprint_lesson_complete():
 		var required_name := _required_blueprint_label()
@@ -1132,6 +1147,9 @@ func _populate_blueprint_resonators() -> void:
 func _handle_blueprint_pointer(event: InputEvent) -> bool:
 	if event is InputEventMouseMotion and not _blueprint_drag_entry.is_empty():
 		_blueprint_drag_visual.position = event.position - _blueprint_drag_visual.size * 0.5
+		return true
+	if event is InputEventMouseMotion:
+		_update_blueprint_hover(event.position)
 		return true
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT:
 		return false
@@ -1148,12 +1166,12 @@ func _handle_blueprint_pointer(event: InputEvent) -> bool:
 				_begin_blueprint_drag(card_data["entry"], -1, event.position)
 				return true
 		for vertex_index in range(vertex_positions.size()):
-			if not _blueprint_vertex_ids[vertex_index].is_empty() and event.position.distance_to(vertex_positions[vertex_index]) <= 68.0:
+			if not _blueprint_vertex_ids[vertex_index].is_empty() and event.position.distance_to(vertex_positions[vertex_index]) <= _blueprint_slot_radius():
 				_begin_blueprint_drag(_blueprint_entry_for_id(_blueprint_vertex_ids[vertex_index]), vertex_index, event.position)
 				return true
 		var edge_positions := _blueprint_edge_positions()
 		for edge_index in range(edge_positions.size()):
-			if not _blueprint_edge_ids[edge_index].is_empty() and event.position.distance_to(edge_positions[edge_index]) <= 48.0:
+			if not _blueprint_edge_ids[edge_index].is_empty() and event.position.distance_to(edge_positions[edge_index]) <= _blueprint_slot_radius():
 				var modifier_entry := _modifier_entry_for_id(_blueprint_edge_ids[edge_index])
 				modifier_entry["item_type"] = &"modifier"
 				_begin_blueprint_drag(modifier_entry, edge_index, event.position)
@@ -1172,16 +1190,27 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 	_blueprint_drag_entry = entry.duplicate(true)
 	_blueprint_drag_from_vertex = from_vertex
 	_blueprint_drag_kind = StringName(entry.get("item_type", &"resonator"))
+	_blueprint_drag_source_control = null
 	if from_vertex >= 0:
 		var controls := _blueprint_edge_controls if _blueprint_drag_kind == &"modifier" else _blueprint_slot_controls
 		if from_vertex < controls.size():
-			controls[from_vertex].visible = false
+			_blueprint_drag_source_control = controls[from_vertex]
+	else:
+		var card_entries := _blueprint_modifier_card_entries if _blueprint_drag_kind == &"modifier" else _blueprint_card_entries
+		var dragged_id := StringName(entry.get("instance_id", ""))
+		for card_data in card_entries:
+			if StringName((card_data["entry"] as Dictionary).get("instance_id", "")) == dragged_id:
+				_blueprint_drag_source_control = card_data.get("control") as Control
+				break
+	if is_instance_valid(_blueprint_drag_source_control):
+		_blueprint_drag_source_control.visible = false
 	if _blueprint_drag_kind == &"modifier":
 		_blueprint_drag_visual = _make_edge_amplifier_visual()
 	else:
 		var portrait := ResonatorPortrait.new()
 		portrait.texture = ResonatorVisualCatalog.texture_for(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
 		portrait.keypoint_span = 108.0
+		portrait.hover_glow_color = Color(ResonanceCatalog.color_spec(int(entry.get("color_index", 0)))["color"], 0.96)
 		_blueprint_drag_visual = portrait
 	_blueprint_drag_visual.name = "DraggedBlueprintItem"
 	_blueprint_drag_visual.size = Vector2(112, 132)
@@ -1250,6 +1279,9 @@ func _cancel_blueprint_drag() -> void:
 	if is_instance_valid(_blueprint_drag_visual):
 		_blueprint_drag_visual.queue_free()
 	_blueprint_drag_visual = null
+	if is_instance_valid(_blueprint_drag_source_control):
+		_blueprint_drag_source_control.visible = true
+	_blueprint_drag_source_control = null
 	_blueprint_drag_entry.clear()
 	_blueprint_drag_from_vertex = -1
 	_blueprint_drag_kind = &"resonator"
@@ -1315,7 +1347,73 @@ func _make_edge_amplifier_visual() -> TextureRect:
 	visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glow = ALPHA_MASK_GLOW_SCRIPT.new()
+	glow.name = "HoverGlow"
+	glow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glow.configure(EDGE_AMPLIFIER_TEXTURE, Color(0.72, 0.48, 1.0, 0.96), 4.0, 0.0)
+	visual.add_child(glow)
 	return visual
+
+
+func _update_blueprint_hover(pointer_position: Vector2) -> void:
+	for card_data in _blueprint_card_entries:
+		var control := card_data.get("control") as Control
+		var portrait := control.get_node_or_null("Sprite") as ResonatorPortrait if is_instance_valid(control) else null
+		if portrait != null:
+			portrait.set_hovered((card_data["rect"] as Rect2).has_point(pointer_position))
+	for card_data in _blueprint_modifier_card_entries:
+		var control := card_data.get("control") as Control
+		var amplifier := control.get_node_or_null("Amplifier") as TextureRect if is_instance_valid(control) else null
+		_set_amplifier_hover(amplifier, (card_data["rect"] as Rect2).has_point(pointer_position))
+	var vertex_positions := _blueprint_vertex_positions()
+	for index in range(_blueprint_slot_controls.size()):
+		var portrait := _blueprint_slot_controls[index].get_node_or_null("Sprite") as ResonatorPortrait
+		if portrait != null:
+			portrait.set_hovered(pointer_position.distance_to(vertex_positions[index]) <= _blueprint_slot_radius())
+	var edge_positions := _blueprint_edge_positions()
+	for index in range(_blueprint_edge_controls.size()):
+		var amplifier := _blueprint_edge_controls[index].get_node_or_null("Amplifier") as TextureRect
+		_set_amplifier_hover(amplifier, pointer_position.distance_to(edge_positions[index]) <= _blueprint_slot_radius())
+
+
+func _set_amplifier_hover(amplifier: TextureRect, active: bool) -> void:
+	if amplifier == null:
+		return
+	var glow := amplifier.get_node_or_null("HoverGlow")
+	if glow != null:
+		glow.set_glow_active(active)
+
+
+func _add_required_blueprint_slot_glow() -> void:
+	if not _blueprint_placement_required or _blueprint_lesson_complete() or _blueprint_required_vertex < 0:
+		return
+	var positions := _blueprint_vertex_positions()
+	if _blueprint_required_vertex >= positions.size():
+		return
+	var radius := _blueprint_slot_radius()
+	var glow = ALPHA_MASK_GLOW_SCRIPT.new()
+	glow.name = "RequiredSlotGlow"
+	glow.position = positions[_blueprint_required_vertex] - Vector2.ONE * radius
+	glow.size = Vector2.ONE * radius * 2.0
+	glow.configure(_blueprint_circle_glow_mask(), Color(1.0, 0.72, 0.20, 0.98), 5.0, 0.10)
+	glow.set_glow_active(true)
+	_blueprint_overlay.add_child(glow)
+
+
+func _blueprint_circle_glow_mask() -> Texture2D:
+	if _blueprint_slot_glow_texture != null:
+		return _blueprint_slot_glow_texture
+	var mask_size := 96
+	var image := Image.create(mask_size, mask_size, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	var center := Vector2(mask_size, mask_size) * 0.5
+	var mask_radius := float(mask_size) * 0.36
+	for y in range(mask_size):
+		for x in range(mask_size):
+			if Vector2(x + 0.5, y + 0.5).distance_to(center) <= mask_radius:
+				image.set_pixel(x, y, Color.WHITE)
+	_blueprint_slot_glow_texture = ImageTexture.create_from_image(image)
+	return _blueprint_slot_glow_texture
 
 
 func _blueprint_lesson_complete() -> bool:

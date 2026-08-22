@@ -17,9 +17,10 @@ const ROOM_ADVENTURE_YELLOW := 8
 const ROOM_ARENA_TRIO := 9
 const ROOM_ADVENTURE_YZ := 10
 const ROOM_ASTARIM_BOSS := 11
-const ROOM_EPILOGUE := 12
-const ROOM_COUNT := 13
-const PROLOGUE_LAYOUT_VERSION := 2
+const ROOM_LEGACY_BLUEPRINT := 12
+const ROOM_EPILOGUE := 13
+const ROOM_COUNT := 14
+const PROLOGUE_LAYOUT_VERSION := 3
 
 const ARENA_EXIT_RECT := SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT
 const ARENA_EXIT_TRIGGER := SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT
@@ -47,6 +48,7 @@ var permanent_resonators: Array[ResonatorInstance] = []
 var cyan_acquired := false
 var green_acquired := false
 var yellow_acquired := false
+var violet_legacy_acquired := false
 var legacy_acquired := false
 var completed := false
 
@@ -189,6 +191,8 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		var settings := get_node_or_null("/root/Settings") as SettingsMenu
 		if is_instance_valid(settings):
 			settings.unlock_blueprint()
+	if current_room == ROOM_LEGACY_BLUEPRINT:
+		_receive_violet_legacy()
 	room_changed.emit(current_room)
 	if save or _is_blueprint_room(current_room):
 		_save_progress()
@@ -242,12 +246,17 @@ func _show_blueprint_scene() -> void:
 		elif current_room == ROOM_BLUEPRINT_YELLOW:
 			required_id = &"prologue-yellow-helios"
 			required_vertex = 2
-		settings.require_blueprint_instances([required_id], required_vertex)
+		if current_room == ROOM_LEGACY_BLUEPRINT:
+			settings.require_blueprint_placement(false)
+		else:
+			settings.require_blueprint_instances([required_id], required_vertex)
 		settings.open_blueprint()
 	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room))
 
 
 func _show_astarim_map_scene() -> void:
+	if not violet_legacy_acquired:
+		_receive_violet_legacy()
 	_clear_arena_entities()
 	_arena_active = false
 	player.controls_enabled = false
@@ -315,12 +324,12 @@ func _on_scene_dialogue_finished() -> void:
 
 
 func _on_blueprint_layout_changed(_vertex_instance_ids: Array[StringName]) -> void:
-	if current_room in [ROOM_ADVENTURE_CYAN, ROOM_ADVENTURE_ZG, ROOM_ADVENTURE_YELLOW, ROOM_ADVENTURE_YZ, ROOM_EPILOGUE]:
+	if current_room in [ROOM_ADVENTURE_CYAN, ROOM_ADVENTURE_ZG, ROOM_ADVENTURE_YELLOW, ROOM_ADVENTURE_YZ, ROOM_LEGACY_BLUEPRINT, ROOM_EPILOGUE]:
 		adventure.set_equipped_resonators(_equipped_resonators())
 
 
 func _is_blueprint_room(room_index: int) -> bool:
-	return room_index in [ROOM_BLUEPRINT_CYAN, ROOM_BLUEPRINT_GREEN, ROOM_BLUEPRINT_YELLOW]
+	return room_index in [ROOM_BLUEPRINT_CYAN, ROOM_BLUEPRINT_GREEN, ROOM_BLUEPRINT_YELLOW, ROOM_LEGACY_BLUEPRINT]
 
 
 func _show_entry_dialogue(dialogue: Dictionary) -> void:
@@ -350,6 +359,8 @@ func _on_adventure_item_event(event_id: StringName, _item_id: StringName, payloa
 
 
 func _acquire_astarim_legacy(open_blueprint_afterward: bool) -> void:
+	if not violet_legacy_acquired:
+		_receive_violet_legacy()
 	legacy_acquired = true
 	if _audio != null:
 		_audio.play_music(&"prologue.mood.celestial_archipelago", 1.0)
@@ -360,12 +371,26 @@ func _acquire_astarim_legacy(open_blueprint_afterward: bool) -> void:
 	_progress().set_story_flag(&"prologue.legacy_acquired")
 	_progress().set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	_progress().set_snapshot(&"blueprint.resonators", _resonator_snapshot(permanent_resonators))
-	_progress().set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"", &"", &""]})
 	if open_blueprint_afterward and is_instance_valid(settings):
 		settings.require_blueprint_instances([
 			&"player-violet-tyrian", &"player-violet-lissajous", &"player-violet-third",
 		])
 		settings.open_blueprint.call_deferred()
+
+
+func _receive_violet_legacy() -> void:
+	if violet_legacy_acquired:
+		return
+	violet_legacy_acquired = true
+	var progress := _progress()
+	progress.set_story_flag(&"prologue.violet_legacy_acquired")
+	progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
+	progress.set_snapshot(&"blueprint.resonators", _resonator_snapshot(permanent_resonators))
+	var previous_layout := progress.snapshot(&"blueprint.layout")
+	progress.set_snapshot(&"blueprint.layout", {
+		"vertex_instance_ids": [&"", &"", &""],
+		"edge_item_ids": previous_layout.get("edge_item_ids", [&"", &"", &""]),
+	})
 
 
 func _complete_adventure_lesson(event_id: StringName) -> void:
@@ -684,7 +709,7 @@ func _arena_instruction(room_index: int) -> String:
 
 
 func _equipped_resonators() -> Array[ResonatorInstance]:
-	if current_room == ROOM_EPILOGUE and legacy_acquired:
+	if current_room >= ROOM_LEGACY_BLUEPRINT and violet_legacy_acquired:
 		return _ordered_by_blueprint(permanent_resonators)
 	if not cyan_acquired and current_room <= ROOM_BLUEPRINT_CYAN:
 		return []
@@ -736,7 +761,7 @@ func _play_room_music(room_index: int) -> void:
 		cue = &"prologue.mood.salt_and_stone"
 	elif room_index == ROOM_ASTARIM_BOSS:
 		cue = &"prologue.mood.salt_wind_resolve"
-	elif room_index == ROOM_EPILOGUE:
+	elif room_index in [ROOM_LEGACY_BLUEPRINT, ROOM_EPILOGUE]:
 		cue = &"prologue.mood.last_tide"
 	_audio.play_music(cue)
 
@@ -822,12 +847,13 @@ func _save_progress() -> void:
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
+	progress.set_story_flag(&"prologue.violet_legacy_acquired", violet_legacy_acquired)
 	progress.set_snapshot(&"prologue.world", shared_world_state.serialize())
 	progress.set_snapshot(&"blueprint.resonators", _resonator_snapshot(_available_blueprint_resonators()))
 
 
 func _available_blueprint_resonators() -> Array[ResonatorInstance]:
-	if legacy_acquired:
+	if violet_legacy_acquired:
 		return permanent_resonators
 	var available: Array[ResonatorInstance] = []
 	if cyan_acquired:
@@ -842,13 +868,15 @@ func _available_blueprint_resonators() -> Array[ResonatorInstance]:
 func _restore_progress() -> void:
 	var progress := _progress()
 	var stored_room := int(progress.progress_value(&"prologue.room", ROOM_ASTARIM))
-	if int(progress.progress_value(&"prologue.layout_version", 1)) < PROLOGUE_LAYOUT_VERSION:
-		stored_room = _migrate_legacy_room(stored_room)
+	var stored_layout_version := int(progress.progress_value(&"prologue.layout_version", 1))
+	if stored_layout_version < PROLOGUE_LAYOUT_VERSION:
+		stored_room = _migrate_legacy_room(stored_room, stored_layout_version)
 	current_room = clampi(stored_room, ROOM_ASTARIM, ROOM_EPILOGUE)
 	_pry_bypass_count = int(progress.progress_value(&"prologue.pry_bypasses", 0))
 	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
+	violet_legacy_acquired = progress.story_flag(&"prologue.violet_legacy_acquired") or current_room >= ROOM_LEGACY_BLUEPRINT
 	legacy_acquired = progress.story_flag(&"prologue.legacy_acquired")
 	var world_snapshot := progress.snapshot(&"prologue.world")
 	if not world_snapshot.is_empty():
@@ -856,7 +884,9 @@ func _restore_progress() -> void:
 	progress.set_snapshot(&"blueprint.resonators", _resonator_snapshot(_available_blueprint_resonators()))
 
 
-func _migrate_legacy_room(legacy_room: int) -> int:
+func _migrate_legacy_room(legacy_room: int, layout_version: int) -> int:
+	if layout_version == 2:
+		return legacy_room + 1 if legacy_room >= 12 else legacy_room
 	if legacy_room <= 4:
 		return legacy_room
 	if legacy_room <= 7:

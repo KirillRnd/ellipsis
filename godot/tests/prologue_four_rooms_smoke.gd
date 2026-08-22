@@ -57,10 +57,15 @@ func _run() -> void:
 	check(p._scene_dialogue_overlay.is_active(), "Cyan Blueprint opens with the 1.2 interlude dialogue")
 	await close_scene_dialogue(p)
 	check(is_instance_valid(settings._blueprint_diagram), "Blueprint renders static wave edges and vertex safe zones")
+	var expected_inventory_heading := "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if settings.current_language == "ru" else "AVAILABLE RESONATORS"
+	check(settings._document_inventory.get_children().any(func(child): return child is Label and (child as Label).text == expected_inventory_heading), "Blueprint inventory uses the player-facing Available Resonators heading")
 	check(settings._blueprint_button.icon == SettingsMenu.BLUEPRINT_SCROLL_TEXTURE and settings._blueprint_button.text.is_empty(), "Blueprint interface button uses the rolled Blueprint asset")
 	check(settings._blueprint_button.size == settings._map_button.size, "Blueprint and map icons use identical button bounds")
 	check(settings._blueprint_button.get_theme_constant("icon_max_width") == settings._map_button.get_theme_constant("icon_max_width"), "Blueprint and map icons use the same visual scale limit")
 	check(settings._blueprint_diagram._required_vertex == 0, "Blueprint placement hint glows inside the required safe-zone circle")
+	check(is_equal_approx(settings._blueprint_diagram._safe_zone_radius, settings._blueprint_slot_radius()), "dark Blueprint slots use the authored circle radius after document scaling")
+	var required_slot_glow := settings._blueprint_overlay.get_node_or_null("RequiredSlotGlow") as Control
+	check(required_slot_glow != null and required_slot_glow.size.is_equal_approx(Vector2.ONE * settings._blueprint_slot_radius() * 2.0), "required-slot shader glow stays inside the authored circle bounds")
 	var blueprint_vertices := settings._blueprint_vertex_positions()
 	var blueprint_sides := [
 		blueprint_vertices[0].distance_to(blueprint_vertices[1]),
@@ -72,6 +77,13 @@ func _run() -> void:
 	var violet_rect := ResonatorVisualCatalog.rect_for_keypoint_span(ordinary_violet, Vector2(100, 100), 72.0)
 	check(is_equal_approx(violet_rect.size.x / violet_rect.size.y, float(ordinary_violet.get_width()) / float(ordinary_violet.get_height())), "ordinary Violet and all catalog Resonators preserve aspect ratio under keypoint sizing")
 	check(violet_rect.position + ResonatorVisualCatalog.anchor_px(ordinary_violet) * ResonatorVisualCatalog.scale_for_keypoint_span(ordinary_violet, 72.0) == Vector2(100, 100), "Resonator keypoint sizing keeps the crystal anchor fixed")
+	var cyan_card: Dictionary = settings._blueprint_card_entries[0]
+	var cyan_hover := InputEventMouseMotion.new()
+	cyan_hover.position = (cyan_card["rect"] as Rect2).get_center()
+	settings._handle_blueprint_pointer(cyan_hover)
+	var cyan_portrait := (cyan_card["control"] as Control).get_node("Sprite") as ResonatorPortrait
+	check(cyan_portrait.hovered and cyan_portrait._hover_glow.visible, "Blueprint Resonators receive shader silhouette glow on hover")
+	check(Color((cyan_portrait._hover_glow.material as ShaderMaterial).get_shader_parameter("outline_color")).is_equal_approx(Color(ResonanceCatalog.color_spec(2)["color"], 0.96)), "Resonator hover glow matches its wave color")
 	settings.close_document()
 	check(settings._document_open, "required Blueprint cannot be skipped")
 	drag_card(settings, &"prologue-cyan-babylon", 0)
@@ -218,9 +230,25 @@ func _run() -> void:
 	p._astarim_boss._physics_process(1.3)
 	await process_frame
 	await process_frame
-	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat advances to the map only after the animation")
-	check(settings._document_open and settings._open_document_id == &"map" and not p.adventure.visible, "Astarim is absent: the map opens directly without an Adventure epilogue")
-	check(scene_ui.current_scene_id == "4.3" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Astarim map keeps the short 4.3 ID in the DOCUMENT contract")
+	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat advances to the F/F/F Blueprint only after the animation")
+	check(settings._document_open and settings._open_document_id == &"blueprint" and not p.adventure.visible, "the F/F/F Blueprint opens before Astarim's map")
+	check(scene_ui.current_scene_id == "4.3" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "the inherited F/F/F Blueprint owns short ID 4.3")
+	check(p.violet_legacy_acquired and not p.legacy_acquired, "three physical Violet Resonators are received before the map")
+	check(progress.snapshot(&"blueprint.layout").get("vertex_instance_ids", []) == [&"", &"", &""], "F/F/F is not installed automatically")
+	check(settings._blueprint_card_entries.size() == 3, "all three inherited Violet Resonators appear under Available Resonators")
+	var inheritance_line := String(PrologueFourRoomCatalog.scene_dialogue(12)["messages"][0]["text"]["ru"])
+	check(p._scene_dialogue_overlay.is_active() and "полный комплект" in inheritance_line and not "ФФФ" in inheritance_line, "Colorless plainly comments on receiving Astarim's complete Violet set")
+	var inherited_card: Dictionary = settings._blueprint_card_entries[0]
+	var inherited_hover := InputEventMouseMotion.new()
+	inherited_hover.position = (inherited_card["rect"] as Rect2).get_center()
+	settings._handle_blueprint_pointer(inherited_hover)
+	var inherited_violet := (inherited_card["control"] as Control).get_node("Sprite") as ResonatorPortrait
+	check(inherited_violet.hovered and inherited_violet._hover_glow.visible, "inherited Resonators glow while still available in inventory")
+	await close_scene_dialogue(p)
+	settings.close_document()
+	await process_frame
+	check(p.current_room == 13 and settings._open_document_id == &"map", "closing the empty F/F/F Blueprint advances to Astarim's map without mandatory placement")
+	check(scene_ui.current_scene_id == "4.4" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Astarim map follows as DOCUMENT scene 4.4")
 	check(scene_ui._context_label.text == "Нажмите на подсвеченный синий диск.", "map target instruction uses the shared context entity")
 	check(settings._map_button.icon == SettingsMenu.MAP_SCROLL_TEXTURE and settings._map_button.text.is_empty(), "Astarim map button uses its rolled-map icon")
 	check(Rect2(settings._document_sheet.position, settings._document_sheet.size) == SceneUiContract.MAP_SHEET_RECT, "map fills the contract document surface with minimal side gaps")
@@ -238,7 +266,7 @@ func _run() -> void:
 	settings._handle_map_pointer(map_hover)
 	check(settings._map_hover_disc_id == &"blue" and settings._map_hover_highlight.visible, "the available Blue destination has an independent hover glow")
 	check(settings._map_hover_highlight.texture.resource_path.ends_with("11_blue.png") and settings._map_target_highlight.visible, "hover and unfinished-content hint share the authored Blue alpha silhouette")
-	check(p._scene_dialogue_overlay.is_active(), "the exact 4.3 Colorless monologue appears over Astarim's map")
+	check(p._scene_dialogue_overlay.is_active(), "the exact 4.4 Colorless monologue appears over Astarim's map")
 	await close_scene_dialogue(p)
 	settings.close_document()
 	check(settings._document_open, "the required map cannot be closed before selecting the blue disc")
@@ -251,7 +279,7 @@ func _run() -> void:
 	check(p.legacy_acquired and settings.is_map_unlocked(), "selecting the blue disc awards Astarim's legacy")
 	check(p.completed and progress.story_flag(&"prologue.completed"), "the prologue transitions only after the blue disc click")
 
-	# Debug navigation and migrated saves may enter 4.3 without the death flag. The authored
+	# Debug navigation and migrated saves may enter 4.4 without the death flag. The authored
 	# scene is still the map; the removed Adventure inheritance tableau must never return.
 	p.legacy_acquired = false
 	p.completed = false
@@ -259,7 +287,7 @@ func _run() -> void:
 	progress.set_story_flag(&"prologue.completed", false)
 	p._show_room(PrologueFourRooms.ROOM_EPILOGUE, false)
 	await process_frame
-	check(settings._document_open and settings._open_document_id == &"map" and not p.adventure.visible, "direct entry to 4.3 cannot fall back to the obsolete inheritance Adventure scene")
+	check(settings._document_open and settings._open_document_id == &"map" and not p.adventure.visible, "direct entry to 4.4 cannot fall back to an obsolete Adventure scene")
 	p._dismiss_scene_dialogue()
 	var debug_map_click := InputEventMouseButton.new()
 	debug_map_click.button_index = MOUSE_BUTTON_LEFT
@@ -267,7 +295,7 @@ func _run() -> void:
 	debug_map_click.position = settings._map_target_rect().get_center()
 	settings._handle_map_pointer(debug_map_click)
 	await process_frame
-	check(p.legacy_acquired and p.completed and progress.story_flag(&"prologue.astarim_dead"), "direct 4.3 entry still completes only through the blue-disc click")
+	check(p.legacy_acquired and p.completed and progress.story_flag(&"prologue.astarim_dead"), "direct 4.4 entry still completes only through the blue-disc click")
 
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
@@ -289,10 +317,12 @@ func _run() -> void:
 
 func drag_card(settings: SettingsMenu, instance_id: StringName, vertex: int) -> void:
 	var card_rect := Rect2()
+	var card_control: Control
 	for entry in settings._blueprint_card_entries:
 		var card_entry: Dictionary = entry.get("entry", {})
 		if StringName(card_entry.get("instance_id", &"")) == instance_id:
 			card_rect = entry["rect"]
+			card_control = entry.get("control") as Control
 			break
 	check(card_rect.has_area(), "card exists: %s" % instance_id)
 	if not card_rect.has_area(): return
@@ -301,6 +331,7 @@ func drag_card(settings: SettingsMenu, instance_id: StringName, vertex: int) -> 
 	press.pressed = true
 	press.position = card_rect.get_center()
 	settings._handle_blueprint_pointer(press)
+	check(card_control != null and not card_control.visible, "dragging a Resonator hides its inventory source instead of leaving a visible copy")
 	var release := InputEventMouseButton.new()
 	release.button_index = MOUSE_BUTTON_LEFT
 	release.pressed = false

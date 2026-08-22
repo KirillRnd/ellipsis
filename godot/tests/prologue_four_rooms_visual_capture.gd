@@ -104,9 +104,14 @@ func _run() -> void:
 	await capture("stage5_4_2_three_fifo.png")
 	p._show_room(12)
 	await process_frame
-	await close_dialogue(p.adventure)
-	await capture("13_inheritance.png")
+	await capture("12_fff_blueprint_dialogue.png")
 	await close_scene_dialogue(p)
+	var violet_hover := InputEventMouseMotion.new()
+	violet_hover.position = (settings._blueprint_card_entries[0]["rect"] as Rect2).get_center()
+	settings._handle_blueprint_pointer(violet_hover)
+	await capture("12b_fff_blueprint_hover.png")
+	settings.close_document()
+	await process_frame
 	await capture("13c_map_blue_glow.png")
 	var map_rect := settings._document_rendered_rect()
 	var map_hover := InputEventMouseMotion.new()
@@ -122,16 +127,14 @@ func _run() -> void:
 	map_hover.position = settings._document_host.map.disc_center(&"ultraviolet_gray", map_rect)
 	settings._handle_map_pointer(map_hover)
 	await capture("13g_map_blue_hint_ultraviolet_gray_hover.png")
-	p.adventure.apply_item_interaction(&"astarim_legacy")
-	await process_frame
-	await capture("13b_violet_blueprint.png")
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
 	p.queue_free()
 	progress.restore(saved, false)
 	progress.persistence_enabled = true
-	await process_frame
+	for _frame in range(12):
+		await process_frame
 	print("prologue_visual_capture: %s -> %s" % ["FAIL" if failed else "PASS", ProjectSettings.globalize_path(OUTPUT_DIR)])
 	quit(1 if failed else 0)
 

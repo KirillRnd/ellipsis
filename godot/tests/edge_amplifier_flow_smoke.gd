@@ -42,8 +42,15 @@ func _run() -> void:
 	settings.open_blueprint()
 	await process_frame
 	check(settings._blueprint_modifier_card_entries.size() == 1, "Blueprint shows the amplifier in its physical inventory")
+	var amplifier_hover := InputEventMouseMotion.new()
+	amplifier_hover.position = (settings._blueprint_modifier_card_entries[0]["rect"] as Rect2).get_center()
+	settings._handle_blueprint_pointer(amplifier_hover)
+	var amplifier_visual := (settings._blueprint_modifier_card_entries[0]["control"] as Control).get_node("Amplifier") as TextureRect
+	check(amplifier_visual.get_node("HoverGlow").visible, "Blueprint amplifier uses shader glow on hover")
 	var modifier_entry: Dictionary = settings._blueprint_modifier_card_entries[0]["entry"]
+	var modifier_card := settings._blueprint_modifier_card_entries[0]["control"] as Control
 	settings._begin_blueprint_drag(modifier_entry, -1, settings._document_inventory.position + Vector2(80, 470))
+	check(not modifier_card.visible, "dragging an amplifier hides its inventory source instead of leaving a visible copy")
 	settings._finish_blueprint_drag(settings._blueprint_edge_positions()[0])
 	var installed_layout := progress.snapshot(&"blueprint.layout")
 	check(installed_layout.get("edge_item_ids", [])[0] == &"cron-edge-power-001", "dragging installs the item on physical edge zero")

@@ -107,13 +107,13 @@ static func prologue_scene_id(room_index: int) -> String:
 		"1.1", "1.2", "1.3", "1.4",
 		"2.1", "2.2", "2.3",
 		"3.1", "3.2", "3.3",
-		"4.1", "4.2", "4.3",
+		"4.1", "4.2", "4.3", "4.4",
 	]
 	return ids[clampi(room_index, 0, ids.size() - 1)]
 
 
 static func prologue_scene_type(room_index: int) -> int:
-	if room_index in [1, 4, 7, 12]:
+	if room_index in [1, 4, 7, 12, 13]:
 		return SceneType.DOCUMENT
 	if room_index in [3, 6, 9, 11]:
 		return SceneType.ARENA
