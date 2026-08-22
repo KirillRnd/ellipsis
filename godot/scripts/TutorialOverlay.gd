@@ -4,11 +4,13 @@ extends CanvasLayer
 signal finished(tutorial_id: String)
 
 const PANEL_SIZE := Vector2(1080, 620)
+const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 
 var _panel: Panel
 var _title: Label
 var _body: Label
 var _footer: Label
+var _footer_prompt: TextureRect
 var _diagram: TutorialDiagram
 var _tutorial_id := ""
 var _language := "ru"
@@ -118,8 +120,8 @@ func _refresh_text() -> void:
 	_title.text = _localize(_config.get("title", ""))
 	_body.text = _localize(_config.get("body", ""))
 	_footer.text = _localize({
-		"en": "LMB / ENTER — CONTINUE",
-		"ru": "ЛКМ / ENTER — ПРОДОЛЖИТЬ",
+		"en": "/ ENTER — CONTINUE",
+		"ru": "/ ENTER — ПРОДОЛЖИТЬ",
 	})
 
 
@@ -174,9 +176,17 @@ func _build_ui() -> void:
 	_panel.add_child(_body)
 
 	_footer = Label.new()
-	_footer.position = Vector2(72, 560)
-	_footer.size = Vector2(PANEL_SIZE.x - 144, 28)
-	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_footer.position = Vector2(436, 560)
+	_footer.size = Vector2(300, 28)
 	_footer.add_theme_font_size_override("font_size", 15)
 	_footer.add_theme_color_override("font_color", Color(0.67, 0.70, 0.74))
 	_panel.add_child(_footer)
+
+	_footer_prompt = TextureRect.new()
+	_footer_prompt.position = Vector2(400, 555)
+	_footer_prompt.size = Vector2(32, 32)
+	_footer_prompt.texture = INPUT_PROMPTS.MOUSE_LEFT
+	_footer_prompt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_footer_prompt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_footer_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_footer_prompt)

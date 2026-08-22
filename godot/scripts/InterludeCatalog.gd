@@ -69,36 +69,6 @@ static func get_for_room(room_index: int) -> Dictionary:
 					},
 				],
 			}
-		5:
-			return {
-				"id": "steel_crossbar",
-				"background": "res://assets/interlude/backgrounds/steel_crossbar.png",
-				"left": COLORLESS,
-				"right": CRON,
-				"messages": [
-					{
-						"speaker": {"en": "CRON", "ru": "КРОН"},
-						"text": {
-							"en": "The Blues pulled this steel crossbar from the Old Sluice gates after the Fall.",
-							"ru": "Эту стальную поперечину Синие вынули из ворот Старого Шлюза после Падения.",
-						},
-					},
-					{
-						"speaker": {"en": "COLORLESS", "ru": "БЕСЦВЕТНЫЙ"},
-						"text": {
-							"en": "A grand past for a piece of iron. I will call it the Prying Stick.",
-							"ru": "Слишком громкое прошлое для куска железа. Будет Ковырялкой.",
-						},
-					},
-					{
-						"speaker": {"en": "CRON", "ru": "КРОН"},
-						"text": {
-							"en": "Call it what you like. Just do not lose it before you meet Rahn.",
-							"ru": "Назови как хочешь. Только не потеряй её до встречи с Рахном.",
-						},
-					},
-				],
-			}
 		7:
 			return {
 				"id": "rahn_meeting",

@@ -48,7 +48,6 @@ const UI_TEXT := {
 	"resonator_pickup": {"en": "RESONATOR ACQUIRED", "ru": "РЕЗОНАТОР ПОЛУЧЕН"},
 	"second_resonator_pickup": {"en": "SECOND RESONATOR ACQUIRED", "ru": "ВТОРОЙ РЕЗОНАТОР ПОЛУЧЕН"},
 	"resonator_set": {"en": "RESONATOR SET", "ru": "РЕЗОНАТОР ПОСТАВЛЕН"},
-	"steel_crossbar_pickup": {"en": "STEEL CROSSBAR ACQUIRED", "ru": "СТАЛЬНАЯ ПОПЕРЕЧИНА ПОЛУЧЕНА"},
 	"edge_amplifier_pickup": {"en": "CRON'S EDGE AMPLIFIER ACQUIRED", "ru": "РЁБЕРНЫЙ УСИЛИТЕЛЬ КРОНА ПОЛУЧЕН"},
 	"room_clear_timer": {"en": "%s  KILLS %d/%d", "ru": "%s  ЦЕЛИ %d/%d"},
 	"room_boss_timer": {"en": "%s  TIME %05.1f", "ru": "%s  ВРЕМЯ %05.1f"},
@@ -459,10 +458,6 @@ func _apply_pickup(pickup) -> void:
 		_ensure_equipped_resonators(_resonator_limit)
 		resonance_field.set_placement_limit(_resonator_limit)
 		_show_feedback(_t("second_resonator_pickup"))
-	elif kind == "steel_crossbar":
-		_crossbar_available = true
-		player.crossbar_enabled = true
-		_show_feedback(_t("steel_crossbar_pickup"))
 	elif kind == "edge_amplifier":
 		_store_modifier_item(
 			StringName(data.get("instance_id", &"cron-edge-power-001")),
@@ -962,6 +957,7 @@ func _update_ability_hud() -> void:
 			"resonator_instance_id": instance.resonator_instance_id,
 			"color": spec["color"],
 			"symbol": spec["symbol"],
+			"texture": ResonatorVisualCatalog.texture_for_instance(instance),
 			"show_sequence": false,
 		})
 	var replacement_id := int(queue_entries[0]["source_id"]) if queue_entries.size() >= _resonator_limit else -1

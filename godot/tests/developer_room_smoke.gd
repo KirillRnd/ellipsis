@@ -121,6 +121,7 @@ func _run() -> void:
 	_expect(retained_source_wave, "Gameplay FIFO preserves fronts already emitted by the replaced physical resonator")
 	room._update_gameplay_hud()
 	_expect(room._ability_hud._queue_strip.visible and room._ability_hud._queue_strip._cycle_entries.size() == 3, "real AbilityHud exposes the three-entry FIFO cycle")
+	_expect(room._ability_hud._queue_strip._cycle_entries.all(func(entry): return entry.get("texture") != null), "Developer FIFO uses physical Resonator miniatures")
 	_expect(room._ability_hud._queue_strip._replacement_source_id == room._resonators[0].sequence_id, "AbilityHud marks the next FIFO replacement")
 
 	room._clear_room()

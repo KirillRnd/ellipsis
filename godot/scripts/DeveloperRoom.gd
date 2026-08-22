@@ -715,8 +715,10 @@ func _update_gameplay_hud() -> void:
 		var spec := ResonanceCatalog.color_spec(source.color_index)
 		queue_entries.append({
 			"source_id": source.sequence_id,
+			"resonator_instance_id": source.resonator_instance.resonator_instance_id,
 			"color": spec["color"],
 			"symbol": spec["symbol"],
+			"texture": ResonatorVisualCatalog.texture_for_instance(source.resonator_instance),
 		})
 	var replacement_id := _resonators[0].sequence_id if ResonatorGameplayRules.replacement_required(_resonators.size(), _resonator_limit()) else -1
 	_ability_hud.set_resonator_queue(queue_entries, _resonator_limit(), replacement_id)

@@ -6,6 +6,7 @@ signal finished
 const DEFAULT_CHARACTERS_PER_SECOND := 34.0
 const DEFAULT_CHARACTERS_PER_SOUND := 2
 const TYPEWRITER_SPEED_MULTIPLIER := 1.7
+const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 const PORTRAIT_TOP_Y := SceneUiContract.INTERLUDE_PORTRAIT_TOP_Y
 const PORTRAIT_SIZE := SceneUiContract.INTERLUDE_PORTRAIT_SIZE
 const SPEAKER_VOICE_IDS := {
@@ -52,6 +53,8 @@ var _right: TextureRect
 var _speaker: Label
 var _dialogue: Label
 var _counter: Label
+var _advance_prompt: TextureRect
+var _advance_label: Label
 var _messages: Array = []
 var _message_index := 0
 var _language := "ru"
@@ -186,7 +189,7 @@ func _show_message() -> void:
 	_punctuation_pause_remaining = 0.0
 	_typing_active = not _full_dialogue_text.is_empty()
 	_configure_voice(message)
-	_counter.text = "%d / %d    [LMB / ENTER]" % [_message_index + 1, _messages.size()]
+	_counter.text = "%d / %d" % [_message_index + 1, _messages.size()]
 
 
 func _configure_voice(message: Dictionary) -> void:
@@ -319,12 +322,29 @@ func _build_ui() -> void:
 	panel.add_child(_dialogue)
 
 	_counter = Label.new()
-	_counter.position = Vector2(820, 145)
-	_counter.size = Vector2(350, 26)
+	_counter.position = Vector2(900, 145)
+	_counter.size = Vector2(120, 26)
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_counter.add_theme_font_size_override("font_size", 14)
 	_counter.add_theme_color_override("font_color", Color(0.68, 0.70, 0.74))
 	panel.add_child(_counter)
+
+	_advance_prompt = TextureRect.new()
+	_advance_prompt.position = Vector2(1034, 140)
+	_advance_prompt.size = Vector2(30, 30)
+	_advance_prompt.texture = INPUT_PROMPTS.MOUSE_LEFT
+	_advance_prompt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_advance_prompt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_advance_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(_advance_prompt)
+
+	_advance_label = Label.new()
+	_advance_label.position = Vector2(1066, 145)
+	_advance_label.size = Vector2(104, 26)
+	_advance_label.text = "/ ENTER"
+	_advance_label.add_theme_font_size_override("font_size", 14)
+	_advance_label.add_theme_color_override("font_color", Color(0.68, 0.70, 0.74))
+	panel.add_child(_advance_label)
 
 
 func _make_portrait(position: Vector2, size: Vector2) -> TextureRect:

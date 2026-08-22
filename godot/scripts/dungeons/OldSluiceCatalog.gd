@@ -56,7 +56,7 @@ static func _base_room(id: String, title) -> Dictionary:
 		"next_source_delay_beats": 3.0,
 		"player_position": Vector2(640, 570),
 		"dash_enabled": true,
-		"crossbar_enabled": false,
+		"crossbar_enabled": true,
 		"resonator_enabled": false,
 		"resonator_limit": 1,
 		"resonator_place_range": 190.0,
@@ -239,20 +239,14 @@ static func _old_sluice_room_05_two_resonators() -> Dictionary:
 
 static func _old_sluice_room_06_crossbar() -> Dictionary:
 	var room := _base_room("old_sluice_room_06_crossbar", {
-		"en": "Steel Crossbar",
-		"ru": "Стальная Поперечина",
+		"en": "Crossbar Pressure",
+		"ru": "Давление фронта",
 	})
 	room["ui_id"] = "5.6"
 	room["objective"] = "reach_exit"
 	room["duration_beats"] = 136.0
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 2
-	room["crossbar_enabled"] = false
-	room["pickups"] = [{
-		"name": "SteelCrossbarPickup",
-		"kind": "steel_crossbar",
-		"position": Vector2(640, 500),
-	}]
 	room["emitters"] = [{
 		"name": "CrossbarPressure",
 		"position": Vector2(640, 185),

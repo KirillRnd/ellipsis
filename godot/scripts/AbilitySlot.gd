@@ -2,6 +2,8 @@ class_name AbilitySlot
 extends Control
 
 const FILL_RECT := Rect2(8.0, 8.0, 76.0, 76.0)
+const CAPTION_RECT := Rect2(2.0, 88.0, 88.0, 18.0)
+const CAPTION_FONT_SIZE := 11
 
 var _prompt: Texture2D
 var _item: Texture2D
@@ -45,6 +47,12 @@ func set_prompt_text(prompt_text: String) -> void:
 	queue_redraw()
 
 
+func set_prompt(prompt: Texture2D, fallback_text: String = "") -> void:
+	_prompt = prompt
+	_prompt_text = "" if prompt != null else fallback_text
+	queue_redraw()
+
+
 func _draw() -> void:
 	draw_rect(FILL_RECT, Color(0.025, 0.030, 0.040, 0.94), true)
 	if _readiness > 0.001:
@@ -76,11 +84,11 @@ func _draw() -> void:
 		)
 	draw_string(
 		ThemeDB.fallback_font,
-		Vector2(6.0, 103.0),
+		Vector2(CAPTION_RECT.position.x, 103.0),
 		_caption,
 		HORIZONTAL_ALIGNMENT_CENTER,
-		80.0,
-		13,
+		CAPTION_RECT.size.x,
+		CAPTION_FONT_SIZE,
 		Color(0.90, 0.92, 0.94) if _enabled else Color(0.45, 0.46, 0.49)
 	)
 

@@ -3,6 +3,7 @@ extends SceneTree
 const EXPECTED_TUTORIAL_COUNT := 1
 const PHASE_CURSOR_SCRIPT = preload("res://scripts/PhaseCursor.gd")
 const OLD_SLUICE_CATALOG := preload("res://scripts/dungeons/OldSluiceCatalog.gd")
+const INPUT_PROMPT_CATALOG := preload("res://scripts/ui/InputPromptCatalog.gd")
 const EXPECTED_GAMEPLAY_ACTIONS := [
 	"move_left",
 	"move_right",
@@ -114,6 +115,9 @@ func _init() -> void:
 		_fail("ordinary Blue Disc interludes must use Shadows of Stained Glass")
 		return
 	var presentation: InterludeOverlay = main.adventure.presentation_overlay()
+	if presentation._advance_prompt.texture != INPUT_PROMPT_CATALOG.MOUSE_LEFT or presentation._counter.text.contains("LMB"):
+		_fail("interlude hints must use the mouse icon instead of handmade LMB text")
+		return
 	if not presentation.is_typing():
 		_fail("interlude dialogue must begin with typewriter reveal")
 		return
@@ -151,6 +155,16 @@ func _init() -> void:
 	if main._tutorial_overlay.is_active() or paused:
 		_fail("Old Sluice must not repeat old tutorial cards after the prologue")
 		return
+	if not main._crossbar_available or not main.player.crossbar_enabled:
+		_fail("Kovyryalka must be available from the first Old Sluice room")
+		return
+	var crossbar_room := OLD_SLUICE_CATALOG.get_encounter("old_sluice_room_06_crossbar")
+	if crossbar_room.get("pickups", []).any(func(entry): return entry.get("kind", "") == "steel_crossbar"):
+		_fail("Old Sluice must not contain a Kovyryalka acquisition pickup")
+		return
+	if not InterludeCatalog.get_for_room(5).is_empty():
+		_fail("Old Sluice must not replay the removed Kovyryalka acquisition interlude")
+		return
 
 	for room_index in range(1, 8):
 		if not await _expect_room_entry_tutorial(main, room_index, false):
@@ -162,10 +176,6 @@ func _init() -> void:
 	main._apply_pickup("resonator_capacity")
 	if main._tutorial_overlay.is_active():
 		_fail("old capacity pickup tutorial must be removed")
-		return
-	main._apply_pickup("steel_crossbar")
-	if main._tutorial_overlay.is_active():
-		_fail("old Crossbar pickup tutorial must be removed")
 		return
 	if not _expect_pickup_tutorial(main, "edge_amplifier"):
 		return
@@ -215,6 +225,32 @@ func _init() -> void:
 	if hud._volley_slot._counter != "2/2":
 		_fail("ability HUD must expose the two-resonator state")
 		return
+	if hud._queue_strip._cycle_entries.any(func(entry): return entry.get("texture") == null):
+		_fail("Old Sluice FIFO must render Resonator miniatures instead of symbol placeholders")
+		return
+	if (
+		not hud._crossbar_slot._prompt_text.is_empty()
+		or not hud._volley_slot._prompt_text.is_empty()
+		or not hud._place_slot._prompt_text.is_empty()
+	):
+		_fail("default ability prompts must use the repository icon set instead of handmade text keys")
+		return
+	if (
+		hud._crossbar_slot._prompt != INPUT_PROMPT_CATALOG.KEY_E_TEXTURE
+		or hud._volley_slot._prompt != INPUT_PROMPT_CATALOG.MOUSE_LEFT
+		or hud._place_slot._prompt != INPUT_PROMPT_CATALOG.MOUSE_RIGHT
+	):
+		_fail("ability prompts must resolve the E/LMB/RMB assets from the shared input prompt catalog")
+		return
+	var caption_width := ThemeDB.fallback_font.get_string_size(
+		"КОВЫРЯЛКА",
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		AbilitySlot.CAPTION_FONT_SIZE
+	).x
+	if caption_width > AbilitySlot.CAPTION_RECT.size.x:
+		_fail("the complete Kovyryalka caption must fit its ability slot")
+		return
 	if not is_equal_approx(hud._place_slot._readiness, 0.5):
 		_fail("placement indicator must use the live cooldown")
 		return
@@ -260,6 +296,9 @@ func _init() -> void:
 			_fail("tutorial resonance nodes must lie on both wave crests")
 			return
 	diagram.queue_free()
+	if main._tutorial_overlay._footer_prompt.texture != INPUT_PROMPT_CATALOG.MOUSE_LEFT or main._tutorial_overlay._footer.text.contains("LMB"):
+		_fail("tutorial hints must use the mouse icon instead of handmade LMB text")
+		return
 
 	for encounter_id in OLD_SLUICE_CATALOG.get_dungeon_sequence("old_sluice"):
 		if OLD_SLUICE_CATALOG.get_encounter(encounter_id).has("popup_hint"):

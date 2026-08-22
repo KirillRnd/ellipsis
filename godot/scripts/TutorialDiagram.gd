@@ -13,6 +13,7 @@ const KEY_SPACE := preload("res://assets/ui/input_prompts/keyboard_space.png")
 const KEY_E := preload("res://assets/ui/input_prompts/keyboard_e.png")
 const MOUSE_LEFT := preload("res://assets/ui/input_prompts/mouse_left.png")
 const MOUSE_RIGHT := preload("res://assets/ui/input_prompts/mouse_right.png")
+const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 
 const RED := Color(1.0, 0.06, 0.13)
 const BLUE := Color(0.24, 0.72, 1.0)
@@ -244,6 +245,10 @@ func _draw_prompt(texture: Texture2D, rect: Rect2) -> void:
 
 
 func _draw_action_prompt(action: StringName, fallback: Texture2D, rect: Rect2) -> void:
+	var texture := INPUT_PROMPTS.texture_for_action(action)
+	if texture != null:
+		_draw_prompt(texture, rect)
+		return
 	var settings = get_node_or_null("/root/Settings")
 	if not is_instance_valid(settings):
 		_draw_prompt(fallback, rect)

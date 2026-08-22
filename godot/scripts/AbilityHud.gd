@@ -6,6 +6,7 @@ const RESONATOR_TEXTURE := preload("res://assets/actors/resonator_crystal_base.p
 const LMB_TEXTURE := preload("res://assets/ui/input_prompts/mouse_left.png")
 const RMB_TEXTURE := preload("res://assets/ui/input_prompts/mouse_right.png")
 const E_TEXTURE := preload("res://assets/ui/input_prompts/keyboard_e.png")
+const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 
 var _crossbar_slot: AbilitySlot
 var _volley_slot: AbilitySlot
@@ -56,11 +57,19 @@ func _refresh_contract_visibility() -> void:
 
 func _refresh_prompts() -> void:
 	var settings = get_node_or_null("/root/Settings")
-	if not is_instance_valid(settings) or not is_instance_valid(_crossbar_slot):
+	if not is_instance_valid(_crossbar_slot):
 		return
-	_crossbar_slot.set_prompt_text(settings.get_action_short_text(&"crossbar"))
-	_volley_slot.set_prompt_text(settings.get_action_short_text(&"resonator_volley"))
-	_place_slot.set_prompt_text(settings.get_action_short_text(&"place_resonator"))
+	_refresh_slot_prompt(_crossbar_slot, &"crossbar", E_TEXTURE, settings)
+	_refresh_slot_prompt(_volley_slot, &"resonator_volley", LMB_TEXTURE, settings)
+	_refresh_slot_prompt(_place_slot, &"place_resonator", RMB_TEXTURE, settings)
+
+
+func _refresh_slot_prompt(slot: AbilitySlot, action: StringName, fallback: Texture2D, settings) -> void:
+	var texture := INPUT_PROMPTS.texture_for_action(action)
+	if texture == null and not is_instance_valid(settings):
+		texture = fallback
+	var fallback_text: String = settings.get_action_short_text(action) if is_instance_valid(settings) else ""
+	slot.set_prompt(texture, fallback_text)
 
 
 func set_state(
