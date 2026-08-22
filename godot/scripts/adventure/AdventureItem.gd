@@ -9,6 +9,7 @@ var definition: AdventureItemDefinition
 var state: StringName = &"default"
 var hovered := false
 var interaction_enabled := true
+var last_resonance_impact := 1.0
 var _sprite_outline: Node2D
 
 
@@ -132,14 +133,18 @@ func apply_wave(wave: Dictionary) -> Dictionary:
 	return _effect_result("wave", "Предмет отвечает на волну.")
 
 
-func apply_resonance(resonance_id: StringName) -> Dictionary:
+func apply_resonance(resonance_id: StringName, impact_multiplier: float = 1.0) -> Dictionary:
 	if definition.required_resonance.is_empty() or resonance_id != definition.required_resonance:
 		return {}
 	if state == &"activated":
 		return {}
 	set_state(&"activated")
+	last_resonance_impact = maxf(1.0, impact_multiplier)
 	var result := _effect_result("resonance", definition.resonance_text)
 	result["modifier_event"] = &"resonance_hit"
+	result["payload"]["impact_multiplier"] = last_resonance_impact
+	if last_resonance_impact > 1.0:
+		result["text"] = "%s  Усилитель: %.2f×." % [result["text"], last_resonance_impact]
 	return result
 
 

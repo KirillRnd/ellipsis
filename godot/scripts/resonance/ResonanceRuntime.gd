@@ -73,6 +73,7 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			"id": _next_wave_id,
 			"volley_index": volley_index,
 			"source_id": int(source["source_id"]),
+			"resonator_instance_id": StringName(source.get("resonator_instance_id", &"")),
 			"color_index": int(source["color_index"]),
 			"geometry": spec["geometry"],
 			"origin": Vector2(source["origin"]),

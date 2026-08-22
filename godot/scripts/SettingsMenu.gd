@@ -5,6 +5,8 @@ signal language_changed(language: String)
 signal bindings_changed
 signal document_closed(document_id: StringName)
 signal blueprint_layout_changed(vertex_instance_ids: Array[StringName])
+signal blueprint_modifiers_changed(edge_item_ids: Array[StringName])
+signal map_destination_selected(destination_id: StringName, destination: Dictionary)
 signal debug_scene_navigation_requested(direction: int)
 
 
@@ -106,6 +108,7 @@ const SETTINGS_RUNTIME_SCRIPT := preload("res://scripts/settings/SettingsRuntime
 const DOCUMENT_HOST_SCRIPT := preload("res://scripts/documents/DocumentHost.gd")
 const ALPHA_MASK_GLOW_SCRIPT := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const GLOBAL_NAVIGATION_HUD_SCRIPT := preload("res://scripts/ui/GlobalNavigationHud.gd")
+const EDGE_AMPLIFIER_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
 const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
@@ -204,13 +207,17 @@ var _blueprint_overlay: Control
 var _blueprint_diagram: BlueprintResonanceDiagram
 var _blueprint_entries: Array = []
 var _blueprint_card_entries: Array[Dictionary] = []
+var _blueprint_modifier_card_entries: Array[Dictionary] = []
 var _blueprint_slot_controls: Array[Control] = []
+var _blueprint_edge_controls: Array[Control] = []
+var _blueprint_edge_ids: Array[StringName] = [&"", &"", &""]
 var _blueprint_vertex_ids: Array[StringName]:
 	get: return _document_host.blueprint.vertex_instance_ids
 	set(value): _document_host.blueprint.vertex_instance_ids = value
 var _blueprint_drag_entry: Dictionary = {}
 var _blueprint_drag_from_vertex := -1
-var _blueprint_drag_visual: ResonatorPortrait
+var _blueprint_drag_visual: Control
+var _blueprint_drag_kind: StringName = &"resonator"
 var _blueprint_placement_required: bool:
 	get: return _document_host.blueprint.placement_required
 	set(value): _document_host.blueprint.placement_required = value
@@ -811,11 +818,23 @@ func _handle_map_pointer(event: InputEvent) -> bool:
 	if event is InputEventMouseMotion:
 		_refresh_map_hover(event.position)
 		return not _map_hover_disc_id.is_empty()
-	if not _document_host.map.consume_pointer(event, _document_rendered_rect()):
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
 		return false
+	var destination_id: StringName = _document_host.map.destination_at_point(
+		event.position,
+		_document_rendered_rect(),
+		_progress(),
+		_map_target_required,
+	)
+	if destination_id.is_empty():
+		return false
+	var destination: Dictionary = _document_host.map.destination_state(destination_id, _progress())
+	if _map_target_required:
+		_map_target_required = false
 	_clear_map_hover()
 	_refresh_map_target_highlight()
 	close_document()
+	map_destination_selected.emit(destination_id, destination)
 	return true
 
 
@@ -846,10 +865,29 @@ func _blueprint_vertex_positions() -> Array[Vector2]:
 	return positions
 
 
+func _blueprint_edge_positions() -> Array[Vector2]:
+	var vertices := _blueprint_vertex_positions()
+	if vertices.size() != 3:
+		return []
+	return [
+		vertices[0].lerp(vertices[1], 0.5),
+		vertices[1].lerp(vertices[2], 0.5),
+		vertices[2].lerp(vertices[0], 0.5),
+	]
+
+
 func _refresh_map_target_highlight() -> void:
 	if not is_instance_valid(_map_target_highlight):
 		return
-	var active := _document_open and _open_document_id == &"map" and _map_target_required
+	var state: Dictionary = _document_host.map.destination_state(&"old_sluice", _progress())
+	var navigable := bool(state.get("unlocked", false))
+	var active := _document_open and _open_document_id == &"map" and (_map_target_required or navigable)
+	var completed := bool(state.get("completed", false)) and not _map_target_required
+	_map_target_highlight.configure(
+		_document_host.map.target_glow_mask(),
+		Color(0.58, 0.64, 0.70, 0.52) if completed else Color(0.52, 0.82, 1.0, 0.92),
+		1.4 if completed else 4.5,
+	)
 	_map_target_highlight.set_glow_active(active)
 	if active:
 		var rendered_rect := _document_rendered_rect()
@@ -862,6 +900,10 @@ func _refresh_map_hover(pointer: Vector2) -> void:
 		return
 	var rendered_rect := _document_rendered_rect()
 	var disc_id: StringName = _document_host.map.disc_at_point(pointer, rendered_rect)
+	var destination_id: StringName = _document_host.map.destination_for_disc(disc_id)
+	if not (_map_target_required and disc_id == MapDocument.TARGET_DISC_ID):
+		if destination_id.is_empty() or not bool(_document_host.map.destination_state(destination_id, _progress()).get("unlocked", false)):
+			disc_id = &""
 	if disc_id == _map_hover_disc_id:
 		return
 	_map_hover_disc_id = disc_id
@@ -877,6 +919,12 @@ func _refresh_map_hover(pointer: Vector2) -> void:
 	_map_hover_highlight.position = rendered_rect.position
 	_map_hover_highlight.size = rendered_rect.size
 	_map_hover_highlight.set_glow_active(true)
+	if not destination_id.is_empty():
+		var state: Dictionary = _document_host.map.destination_state(destination_id, _progress())
+		var suffix := " · завершено" if bool(state.get("completed", false)) else " · есть незавершённое"
+		if current_language != "ru":
+			suffix = " · completed" if bool(state.get("completed", false)) else " · unfinished"
+		_set_blueprint_hint(_document_host.map.localized_name(destination_id, current_language, _progress()) + suffix)
 
 
 func _clear_map_hover() -> void:
@@ -918,7 +966,9 @@ func _populate_blueprint_resonators() -> void:
 		_blueprint_overlay.remove_child(child)
 		child.queue_free()
 	_blueprint_card_entries.clear()
+	_blueprint_modifier_card_entries.clear()
 	_blueprint_slot_controls.clear()
+	_blueprint_edge_controls.clear()
 
 	_blueprint_diagram = BlueprintResonanceDiagram.new()
 	_blueprint_diagram.name = "StaticWaveDiagram"
@@ -932,7 +982,7 @@ func _populate_blueprint_resonators() -> void:
 	_document_inventory.add_child(backing)
 
 	var heading := _make_label(Vector2(18, 14), Vector2(394, 38), 19)
-	heading.text = "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if current_language == "ru" else "AVAILABLE RESONATORS"
+	heading.text = "ФИЗИЧЕСКИЙ ИНВЕНТАРЬ" if current_language == "ru" else "PHYSICAL INVENTORY"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -942,7 +992,8 @@ func _populate_blueprint_resonators() -> void:
 	if _blueprint_entries.is_empty() and _progress().story_flag(&"prologue.legacy_acquired"):
 		_blueprint_entries = _progress().snapshot(&"player.resonators").get("equipped", [])
 	_restore_blueprint_layout()
-	if _blueprint_entries.is_empty():
+	var modifier_items: Array = _progress().snapshot(&"modifier.inventory").get("items", [])
+	if _blueprint_entries.is_empty() and modifier_items.is_empty():
 		var empty_label := _make_label(Vector2(30, 258), Vector2(370, 70), 18)
 		empty_label.text = "Пока пусто" if current_language == "ru" else "No Resonators yet"
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -986,6 +1037,39 @@ func _populate_blueprint_resonators() -> void:
 		card.add_child(label)
 		inventory_index += 1
 
+	var modifier_heading := _make_label(Vector2(18, 390), Vector2(394, 30), 16)
+	modifier_heading.text = "УСИЛИТЕЛИ РЁБЕР" if current_language == "ru" else "EDGE AMPLIFIERS"
+	modifier_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	modifier_heading.add_theme_color_override("font_color", Color(0.82, 0.70, 1.0))
+	modifier_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_inventory.add_child(modifier_heading)
+	var modifier_index := 0
+	for item_value in modifier_items:
+		var item: Dictionary = item_value
+		var item_id := StringName(item.get("instance_id", ""))
+		if _blueprint_edge_ids.has(item_id):
+			continue
+		var card := Control.new()
+		card.name = "EdgeModifier%d" % modifier_index
+		card.position = Vector2(28 + (modifier_index % 3) * 126, 425 + (modifier_index / 3) * 116)
+		card.size = Vector2(116, 106)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_document_inventory.add_child(card)
+		var drag_entry := item.duplicate(true)
+		drag_entry["item_type"] = &"modifier"
+		_blueprint_modifier_card_entries.append({"rect": Rect2(_document_inventory.position + card.position, card.size), "entry": drag_entry})
+		var portrait := _make_edge_amplifier_visual()
+		portrait.name = "Amplifier"
+		portrait.position = Vector2(18, 0)
+		portrait.size = Vector2(80, 72)
+		card.add_child(portrait)
+		var item_label := _make_label(Vector2(0, 73), Vector2(116, 30), 14)
+		item_label.text = "Усилитель" if current_language == "ru" else "Amplifier"
+		item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		item_label.add_theme_color_override("font_color", Color(0.93, 0.86, 1.0))
+		card.add_child(item_label)
+		modifier_index += 1
+
 	var vertex_positions := _blueprint_vertex_positions()
 	for vertex_index in range(_blueprint_vertex_ids.size()):
 		var instance_id := _blueprint_vertex_ids[vertex_index]
@@ -1009,6 +1093,22 @@ func _populate_blueprint_resonators() -> void:
 		placed_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot_control.add_child(placed_portrait)
 
+	var edge_positions := _blueprint_edge_positions()
+	for edge_index in range(_blueprint_edge_ids.size()):
+		var edge_control := Control.new()
+		edge_control.name = "Edge%d" % edge_index
+		edge_control.position = edge_positions[edge_index] - Vector2(31, 31)
+		edge_control.size = Vector2(62, 62)
+		edge_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_blueprint_overlay.add_child(edge_control)
+		_blueprint_edge_controls.append(edge_control)
+		if _blueprint_edge_ids[edge_index].is_empty():
+			continue
+		var edge_portrait := _make_edge_amplifier_visual()
+		edge_portrait.name = "Amplifier"
+		edge_portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		edge_control.add_child(edge_portrait)
+
 	var diagram_entries: Array[Dictionary] = []
 	for instance_id in _blueprint_vertex_ids:
 		var entry := _blueprint_entry_for_id(instance_id)
@@ -1026,7 +1126,7 @@ func _populate_blueprint_resonators() -> void:
 		var required_name := _required_blueprint_label()
 		_set_blueprint_hint(("Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("Take %s from the right and secure it in the marked vertex." % required_name))
 	else:
-		_set_blueprint_hint("Перетаскивай приборы между списком и тремя вершинами." if current_language == "ru" else "Drag instruments between the list and the three vertices.")
+		_set_blueprint_hint("Резонаторы ставятся в вершины, усилители — на три физические грани." if current_language == "ru" else "Resonators occupy vertices; amplifiers occupy the three physical edges.")
 
 
 func _handle_blueprint_pointer(event: InputEvent) -> bool:
@@ -1042,9 +1142,21 @@ func _handle_blueprint_pointer(event: InputEvent) -> bool:
 			if card_rect.has_point(event.position):
 				_begin_blueprint_drag(card_data["entry"], -1, event.position)
 				return true
+		for card_data in _blueprint_modifier_card_entries:
+			var card_rect: Rect2 = card_data["rect"]
+			if card_rect.has_point(event.position):
+				_begin_blueprint_drag(card_data["entry"], -1, event.position)
+				return true
 		for vertex_index in range(vertex_positions.size()):
 			if not _blueprint_vertex_ids[vertex_index].is_empty() and event.position.distance_to(vertex_positions[vertex_index]) <= 68.0:
 				_begin_blueprint_drag(_blueprint_entry_for_id(_blueprint_vertex_ids[vertex_index]), vertex_index, event.position)
+				return true
+		var edge_positions := _blueprint_edge_positions()
+		for edge_index in range(edge_positions.size()):
+			if not _blueprint_edge_ids[edge_index].is_empty() and event.position.distance_to(edge_positions[edge_index]) <= 48.0:
+				var modifier_entry := _modifier_entry_for_id(_blueprint_edge_ids[edge_index])
+				modifier_entry["item_type"] = &"modifier"
+				_begin_blueprint_drag(modifier_entry, edge_index, event.position)
 				return true
 		return false
 	if _blueprint_drag_entry.is_empty():
@@ -1059,21 +1171,31 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 	_cancel_blueprint_drag()
 	_blueprint_drag_entry = entry.duplicate(true)
 	_blueprint_drag_from_vertex = from_vertex
-	if from_vertex >= 0 and from_vertex < _blueprint_slot_controls.size():
-		_blueprint_slot_controls[from_vertex].visible = false
-	_blueprint_drag_visual = ResonatorPortrait.new()
-	_blueprint_drag_visual.name = "DraggedResonator"
+	_blueprint_drag_kind = StringName(entry.get("item_type", &"resonator"))
+	if from_vertex >= 0:
+		var controls := _blueprint_edge_controls if _blueprint_drag_kind == &"modifier" else _blueprint_slot_controls
+		if from_vertex < controls.size():
+			controls[from_vertex].visible = false
+	if _blueprint_drag_kind == &"modifier":
+		_blueprint_drag_visual = _make_edge_amplifier_visual()
+	else:
+		var portrait := ResonatorPortrait.new()
+		portrait.texture = ResonatorVisualCatalog.texture_for(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
+		portrait.keypoint_span = 108.0
+		_blueprint_drag_visual = portrait
+	_blueprint_drag_visual.name = "DraggedBlueprintItem"
 	_blueprint_drag_visual.size = Vector2(112, 132)
 	_blueprint_drag_visual.position = pointer_position - _blueprint_drag_visual.size * 0.5
-	_blueprint_drag_visual.texture = ResonatorVisualCatalog.texture_for(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
-	_blueprint_drag_visual.keypoint_span = 108.0
 	_blueprint_drag_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_blueprint_drag_visual.z_index = 20
 	_document_root.add_child(_blueprint_drag_visual)
-	_set_blueprint_hint("Поднеси корпус ближе к круглой вершине — Чертёж сам притянет его." if current_language == "ru" else "Bring the body near a circular vertex—the Blueprint will snap it in.")
+	_set_blueprint_hint(("Поднеси усилитель к середине физической грани." if current_language == "ru" else "Bring the amplifier to the middle of a physical edge.") if _blueprint_drag_kind == &"modifier" else ("Поднеси корпус ближе к круглой вершине — Чертёж сам притянет его." if current_language == "ru" else "Bring the body near a circular vertex—the Blueprint will snap it in."))
 
 
 func _finish_blueprint_drag(pointer_position: Vector2) -> void:
+	if _blueprint_drag_kind == &"modifier":
+		_finish_modifier_drag(pointer_position)
+		return
 	var target_vertex := -1
 	var target_distance := BLUEPRINT_SNAP_RADIUS
 	var vertex_positions := _blueprint_vertex_positions()
@@ -1099,17 +1221,45 @@ func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 	blueprint_layout_changed.emit(_blueprint_vertex_ids.duplicate())
 
 
+func _finish_modifier_drag(pointer_position: Vector2) -> void:
+	var target_edge := -1
+	var target_distance := BLUEPRINT_SNAP_RADIUS
+	for edge_index in range(_blueprint_edge_positions().size()):
+		var distance := pointer_position.distance_to(_blueprint_edge_positions()[edge_index])
+		if distance < target_distance:
+			target_distance = distance
+			target_edge = edge_index
+	if target_edge < 0:
+		_cancel_blueprint_drag()
+		_populate_blueprint_resonators()
+		_set_blueprint_hint("Отпусти усилитель ближе к линии между двумя вершинами." if current_language == "ru" else "Release the amplifier near a line between two vertices.")
+		return
+	var dragged_id := StringName(_blueprint_drag_entry.get("instance_id", ""))
+	var displaced_id := _blueprint_edge_ids[target_edge]
+	_blueprint_edge_ids[target_edge] = dragged_id
+	if _blueprint_drag_from_vertex >= 0 and _blueprint_drag_from_vertex != target_edge:
+		_blueprint_edge_ids[_blueprint_drag_from_vertex] = displaced_id
+	_save_blueprint_layout()
+	_cancel_blueprint_drag()
+	_populate_blueprint_resonators()
+	_set_blueprint_hint("Усилитель закреплён на физической грани и не зависит от цветов в вершинах." if current_language == "ru" else "The amplifier is fixed to the physical edge, independently of vertex colors.")
+	blueprint_modifiers_changed.emit(_blueprint_edge_ids.duplicate())
+
+
 func _cancel_blueprint_drag() -> void:
 	if is_instance_valid(_blueprint_drag_visual):
 		_blueprint_drag_visual.queue_free()
 	_blueprint_drag_visual = null
 	_blueprint_drag_entry.clear()
 	_blueprint_drag_from_vertex = -1
+	_blueprint_drag_kind = &"resonator"
 
 
 func _restore_blueprint_layout() -> void:
 	_blueprint_vertex_ids = [&"", &"", &""]
-	var saved_vertices: Array = _progress().snapshot(&"blueprint.layout").get("vertex_instance_ids", [])
+	_blueprint_edge_ids = [&"", &"", &""]
+	var layout := _progress().snapshot(&"blueprint.layout")
+	var saved_vertices: Array = layout.get("vertex_instance_ids", [])
 	var accepted_ids := {}
 	for entry in _blueprint_entries:
 		accepted_ids[StringName(entry.get("instance_id", ""))] = true
@@ -1117,10 +1267,30 @@ func _restore_blueprint_layout() -> void:
 		var instance_id := StringName(saved_vertices[vertex_index])
 		if not instance_id.is_empty() and accepted_ids.has(instance_id) and not _blueprint_vertex_ids.has(instance_id):
 			_blueprint_vertex_ids[vertex_index] = instance_id
+	var accepted_modifiers := {}
+	for item_value in _progress().snapshot(&"modifier.inventory").get("items", []):
+		var item: Dictionary = item_value
+		accepted_modifiers[StringName(item.get("instance_id", ""))] = true
+	var saved_edges: Array = layout.get("edge_item_ids", [])
+	for edge_index in range(mini(3, saved_edges.size())):
+		var item_id := StringName(saved_edges[edge_index])
+		if not item_id.is_empty() and accepted_modifiers.has(item_id) and not _blueprint_edge_ids.has(item_id):
+			_blueprint_edge_ids[edge_index] = item_id
 
 
 func _save_blueprint_layout() -> void:
-	_progress().set_snapshot(&"blueprint.layout", {"vertex_instance_ids": _blueprint_vertex_ids.duplicate()})
+	_progress().set_snapshot(&"blueprint.layout", {
+		"vertex_instance_ids": _blueprint_vertex_ids.duplicate(),
+		"edge_item_ids": _blueprint_edge_ids.duplicate(),
+	})
+	var modifier_inventory := _progress().snapshot(&"modifier.inventory")
+	var items: Array = modifier_inventory.get("items", [])
+	for item_value in items:
+		var item: Dictionary = item_value
+		var edge_index := _blueprint_edge_ids.find(StringName(item.get("instance_id", "")))
+		item["ownership"] = &"blueprint_edge" if edge_index >= 0 else &"inventory"
+		item["edge_index"] = edge_index
+	_progress().set_snapshot(&"modifier.inventory", {"items": items})
 
 
 func _blueprint_entry_for_id(instance_id: StringName) -> Dictionary:
@@ -1129,6 +1299,23 @@ func _blueprint_entry_for_id(instance_id: StringName) -> Dictionary:
 		if StringName(entry.get("instance_id", "")) == instance_id:
 			return entry.duplicate(true)
 	return {}
+
+
+func _modifier_entry_for_id(instance_id: StringName) -> Dictionary:
+	for item_value in _progress().snapshot(&"modifier.inventory").get("items", []):
+		var item: Dictionary = item_value
+		if StringName(item.get("instance_id", "")) == instance_id:
+			return item.duplicate(true)
+	return {}
+
+
+func _make_edge_amplifier_visual() -> TextureRect:
+	var visual := TextureRect.new()
+	visual.texture = EDGE_AMPLIFIER_TEXTURE
+	visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return visual
 
 
 func _blueprint_lesson_complete() -> bool:

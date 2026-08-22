@@ -3,7 +3,7 @@ extends Node2D
 
 signal queue_changed(entries: Array[Dictionary])
 signal wave_contact(item: AdventureItem, wave: Dictionary)
-signal resonance_contact(item: AdventureItem, resonance_id: StringName)
+signal resonance_contact(item: AdventureItem, resonance_id: StringName, group: Dictionary)
 
 var placement_rect := SceneUiContract.ADVENTURE_PLACEMENT_RECT
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
@@ -18,6 +18,8 @@ var _items: Array[AdventureItem] = []
 var _wave_marks: Dictionary = {}
 var _resonance_marks: Dictionary = {}
 var _modifier_commands: Array[Dictionary] = []
+var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
+var _modifier_flashes: Array[Dictionary] = []
 var _next_source_id := 1
 
 
@@ -39,11 +41,19 @@ func _process(delta: float) -> void:
 	_rebuild_render_model()
 	_apply_item_reactions()
 	_prune_reaction_marks()
+	_update_modifier_flashes(delta)
 	queue_redraw()
 
 
 func _draw() -> void:
 	DeveloperResonanceRenderer.draw(self, _render_commands)
+	for flash in _modifier_flashes:
+		var age := float(flash.get("age", 0.0))
+		var strength := float(flash.get("multiplier", 1.0))
+		var alpha := clampf(1.0 - age / 0.55, 0.0, 1.0)
+		var radius := 18.0 + age * 88.0 * strength
+		draw_circle(Vector2(flash.get("position", Vector2.ZERO)), radius * 0.42, Color(0.58, 0.30, 1.0, alpha * 0.18))
+		draw_arc(Vector2(flash.get("position", Vector2.ZERO)), radius, 0.0, TAU, 40, Color(0.92, 0.79, 1.0, alpha), 4.0, true)
 
 
 func configure(next_rect: Rect2, next_limit: int = ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT) -> void:
@@ -109,6 +119,7 @@ func clear_temporary_setup() -> void:
 	_resonance_marks.clear()
 	_modifier_runtime.clear_transient_state()
 	_modifier_commands.clear()
+	_modifier_flashes.clear()
 	_next_source_id = 1
 	queue_changed.emit(queue_entries())
 	queue_redraw()
@@ -134,14 +145,57 @@ func install_modifier(item_instance_id: StringName, definition_id: StringName, e
 	_modifier_runtime.install(item_instance_id, definition_id, edge_index)
 
 
+func configure_blueprint_modifiers(vertex_instance_ids: Array, inventory_items: Array, edge_item_ids: Array) -> void:
+	_blueprint_vertex_ids = [&"", &"", &""]
+	for index in range(mini(3, vertex_instance_ids.size())):
+		_blueprint_vertex_ids[index] = StringName(vertex_instance_ids[index])
+	_modifier_runtime = ModifierRuntime.new()
+	for edge_index in range(mini(3, edge_item_ids.size())):
+		var item_id := StringName(edge_item_ids[edge_index])
+		if item_id.is_empty():
+			continue
+		for item_value in inventory_items:
+			var item: Dictionary = item_value
+			if StringName(item.get("instance_id", "")) != item_id:
+				continue
+			install_modifier(item_id, StringName(item.get("definition_id", "")), edge_index)
+			break
+
+
 func drain_modifier_commands() -> Array[Dictionary]:
 	var result := _modifier_commands
 	_modifier_commands = []
 	return result
 
 
-func consume_adventure_event(event: Dictionary) -> void:
-	_modifier_commands.append_array(_modifier_runtime.consume(event))
+func consume_adventure_event(event: Dictionary) -> Array[Dictionary]:
+	var commands := _modifier_runtime.consume(event)
+	_modifier_commands.append_array(commands)
+	for command in commands:
+		if StringName(command.get("type", &"")) == &"impact_multiplier":
+			_modifier_flashes.append({
+				"position": event.get("position", Vector2.ZERO),
+				"multiplier": command.get("multiplier", 1.0),
+				"age": 0.0,
+			})
+	return commands
+
+
+func edge_index_for_group(group: Dictionary) -> int:
+	var first_id := StringName((group.get("first", {}) as Dictionary).get("resonator_instance_id", ""))
+	var second_id := StringName((group.get("second", {}) as Dictionary).get("resonator_instance_id", ""))
+	if first_id.is_empty() or second_id.is_empty():
+		return -1
+	for edge_index in range(ResonatorBlueprint.EDGES.size()):
+		var vertices: Vector2i = ResonatorBlueprint.EDGES[edge_index]
+		var edge_ids := [_blueprint_vertex_ids[vertices.x], _blueprint_vertex_ids[vertices.y]]
+		if edge_ids.has(first_id) and edge_ids.has(second_id):
+			return edge_index
+	return -1
+
+
+func modifier_flash_count() -> int:
+	return _modifier_flashes.size()
 
 
 func _source_specs() -> Array[Dictionary]:
@@ -193,8 +247,15 @@ func _apply_item_reactions() -> void:
 					if Vector2(point).distance_to(item.center_position()) > item.interaction_radius() + 28.0:
 						continue
 					_resonance_marks[resonance_mark] = true
-					resonance_contact.emit(item, StringName(resonance_id))
+					resonance_contact.emit(item, StringName(resonance_id), group)
 					break
+
+
+func _update_modifier_flashes(delta: float) -> void:
+	for index in range(_modifier_flashes.size() - 1, -1, -1):
+		_modifier_flashes[index]["age"] = float(_modifier_flashes[index].get("age", 0.0)) + delta
+		if float(_modifier_flashes[index]["age"]) >= 0.55:
+			_modifier_flashes.remove_at(index)
 
 
 func _prune_reaction_marks() -> void:

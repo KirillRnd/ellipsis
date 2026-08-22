@@ -61,11 +61,6 @@ static func _base_room(id: String, title) -> Dictionary:
 		"resonator_enabled": false,
 		"resonator_limit": 1,
 		"resonator_place_range": 190.0,
-		"popup_hint": {
-			"title": title,
-			"body": "",
-			"duration": 5.0,
-		},
 		"exit": {
 			"side": "top",
 			"door_rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT,
@@ -92,14 +87,13 @@ static func _old_sluice_room_01_red_route() -> Dictionary:
 	room["ui_id"] = "5.1"
 	room["objective"] = "reach_exit"
 	room["battle_length"] = 70.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "No attack yet. Read the local red fronts and reach the open door.",
-			"ru": "Атаки пока нет. Читай локальные красные фронты и дойди до открытой двери.",
-		},
-		"duration": 6.0,
-	}
+	room["pickups"] = [{
+		"name": "CronEdgeAmplifier",
+		"kind": "edge_amplifier",
+		"instance_id": &"cron-edge-power-001",
+		"definition_id": &"edge_power_boost",
+		"position": Vector2(735, 515),
+	}]
 	room["emitters"] = [
 		{
 			"name": "RedRouteLeft",
@@ -144,14 +138,6 @@ static func _old_sluice_room_02_blue_safe_route() -> Dictionary:
 	room["objective"] = "reach_exit"
 	room["arena_background"] = "blue_guides"
 	room["battle_length"] = 75.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "You still have no wave. Let the friendly blue source open safe space inside red.",
-			"ru": "Своей волны всё ещё нет. Дай синему источнику открыть безопасное место внутри красного.",
-		},
-		"duration": 6.5,
-	}
 	room["blue_beacon"] = {
 		"name": "BlueBeacon",
 		"position": Vector2(480, 330),
@@ -193,14 +179,6 @@ static func _old_sluice_room_03_one_resonator() -> Dictionary:
 	room["resonator_enabled"] = false
 	room["resonator_limit"] = 1
 	room["resonator_place_range"] = 260.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "Take the resonator. E places it; RMB fires one wave and held RMB repeats.",
-			"ru": "Возьми резонатор. E ставит его, ПКМ даёт одну волну, удержание ПКМ повторяет залпы.",
-		},
-		"duration": 7.0,
-	}
 	room["pickups"] = [{
 		"name": "FirstResonatorPickup",
 		"kind": "resonator",
@@ -231,14 +209,6 @@ static func _old_sluice_room_04_blue_violet_resonance() -> Dictionary:
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 1
 	room["resonator_place_range"] = 280.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "Cross your violet front with blue. The S/F Resonance deals much more damage.",
-			"ru": "Пересеки свой фиолетовый фронт с синим. С/Ф Резонанс наносит намного больше урона.",
-		},
-		"duration": 7.0,
-	}
 	room["blue_beacon"] = {
 		"name": "BlueBeacon",
 		"position": Vector2(420, 340),
@@ -279,14 +249,6 @@ static func _old_sluice_room_05_two_resonators() -> Dictionary:
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 1
 	room["resonator_place_range"] = 280.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "Take the second resonator. One RMB command fires both and creates F/F Resonance.",
-			"ru": "Возьми второй резонатор. Одна команда ПКМ стреляет из обоих и создаёт Ф/Ф Резонанс.",
-		},
-		"duration": 7.0,
-	}
 	room["pickups"] = [{
 		"name": "SecondResonatorPickup",
 		"kind": "resonator_capacity",
@@ -317,14 +279,6 @@ static func _old_sluice_room_06_crossbar() -> Dictionary:
 	room["resonator_enabled"] = true
 	room["resonator_limit"] = 2
 	room["crossbar_enabled"] = false
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "Take the Crossbar. Short LMB cuts one front; hold and release LMB for a wider lasting gap.",
-			"ru": "Возьми Поперечину. Короткий ЛКМ режет один фронт; удержи и отпусти ЛКМ для широкого долгого прохода.",
-		},
-		"duration": 7.5,
-	}
 	room["pickups"] = [{
 		"name": "SteelCrossbarPickup",
 		"kind": "steel_crossbar",
@@ -356,14 +310,6 @@ static func _old_sluice_room_07_red_pair() -> Dictionary:
 	room["resonator_limit"] = 2
 	room["crossbar_enabled"] = true
 	room["resonator_place_range"] = 280.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "Two red resonators. Use your full scheme; no new rule is introduced here.",
-			"ru": "Два красных резонатора. Используй всю свою схему — новых правил здесь нет.",
-		},
-		"duration": 6.0,
-	}
 	room["emitters"] = [
 		{
 			"name": "RedResonatorLeft",
@@ -403,14 +349,6 @@ static func _old_sluice_room_08_rahn() -> Dictionary:
 	room["resonator_limit"] = 2
 	room["crossbar_enabled"] = true
 	room["resonator_place_range"] = 280.0
-	room["popup_hint"] = {
-		"title": room["title"],
-		"body": {
-			"en": "Rahn drives his own resonator pair. Read their FIFO replacement and answer with your full scheme.",
-			"ru": "Рахн ведёт собственную пару резонаторов. Читай их FIFO-замену и отвечай всей своей схемой.",
-		},
-		"duration": 7.0,
-	}
 	room["boss"] = {
 		"name": "RahnBoss",
 		"position": Vector2(640, 190),

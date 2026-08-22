@@ -1,6 +1,6 @@
 extends SceneTree
 
-const EXPECTED_TUTORIAL_COUNT := 6
+const EXPECTED_TUTORIAL_COUNT := 1
 const PHASE_CURSOR_SCRIPT = preload("res://scripts/PhaseCursor.gd")
 const EXPECTED_GAMEPLAY_ACTIONS := [
 	"move_left",
@@ -26,6 +26,10 @@ func _init() -> void:
 			return
 
 	await process_frame
+	var progress_state := root.get_node("Progress") as ProgressState
+	var saved_progress := progress_state.serialize()
+	progress_state.persistence_enabled = false
+	progress_state.reset_for_new_game(false)
 	var main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -142,38 +146,31 @@ func _init() -> void:
 		_fail("ordinary rooms must use the rooms music cue")
 		return
 
-	if not main._tutorial_overlay.is_active() or not paused:
-		_fail("room 1 tutorial must pause gameplay")
-		return
-	await process_frame
-	main._tutorial_overlay._input(click)
 	if main._tutorial_overlay.is_active() or paused:
-		_fail("LMB must close a tutorial and restore gameplay")
+		_fail("Old Sluice must not repeat old tutorial cards after the prologue")
 		return
 
-	if not await _expect_room_entry_tutorial(main, 1, true):
-		return
-	if not await _expect_room_entry_tutorial(main, 2, false):
-		return
-	if not _expect_pickup_tutorial(main, "resonator"):
-		return
-	if not await _expect_room_entry_tutorial(main, 3, true):
-		return
-	if not await _expect_room_entry_tutorial(main, 4, true):
+	for room_index in range(1, 8):
+		if not await _expect_room_entry_tutorial(main, room_index, false):
+			return
+	main._apply_pickup("resonator")
+	if main._tutorial_overlay.is_active():
+		_fail("old Resonator pickup tutorial must be removed")
 		return
 	main._apply_pickup("resonator_capacity")
 	if main._tutorial_overlay.is_active():
-		_fail("room 5 pickup must not repeat its entry tutorial")
-		return
-	if not await _expect_room_entry_tutorial(main, 5, true):
+		_fail("old capacity pickup tutorial must be removed")
 		return
 	main._apply_pickup("steel_crossbar")
 	if main._tutorial_overlay.is_active():
-		_fail("room 6 pickup must not repeat its entry tutorial")
+		_fail("old Crossbar pickup tutorial must be removed")
 		return
-	for room_index in [6, 7]:
-		if not await _expect_room_entry_tutorial(main, room_index, false):
-			return
+	if not _expect_pickup_tutorial(main, "edge_amplifier"):
+		return
+	main._apply_pickup("edge_amplifier")
+	if main._tutorial_overlay.is_active():
+		_fail("completed amplifier tutorial must not repeat")
+		return
 	if music_director.get_current_cue_id() != &"rahn_battle":
 		_fail("Rahn's room must use the Rahn battle music cue")
 		return
@@ -240,6 +237,13 @@ func _init() -> void:
 			return
 
 	var diagram := TutorialDiagram.new()
+	root.add_child(diagram)
+	diagram.set_diagram_kind("zg_resonance")
+	diagram.size = Vector2(700, 330)
+	await process_frame
+	if not diagram.uses_runtime_geometry or not diagram.uses_resonator_visual_catalog:
+		_fail("prologue tutorial diagrams must reuse runtime wave geometry and Resonator visuals")
+		return
 	var first_center := Vector2(235.0, 180.0)
 	var second_center := Vector2(465.0, 180.0)
 	var intersections := diagram._circle_intersections(first_center, 155.0, second_center, 155.0)
@@ -253,9 +257,16 @@ func _init() -> void:
 		):
 			_fail("tutorial resonance nodes must lie on both wave crests")
 			return
-	diagram.free()
+	diagram.queue_free()
+
+	for encounter_id in EncounterCatalog.get_dungeon_sequence("old_sluice_mvp"):
+		if EncounterCatalog.get_encounter(encounter_id).has("popup_hint"):
+			_fail("Old Sluice encounter retains obsolete popup_hint: %s" % encounter_id)
+			return
 
 	print("ONBOARDING_HUD_SMOKE_OK")
+	progress_state.restore(saved_progress, false)
+	progress_state.persistence_enabled = true
 	root.get_node("Audio").stop_music(0.0)
 	root.get_node("Audio").stop_all_sfx()
 	main.queue_free()

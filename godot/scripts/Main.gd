@@ -47,6 +47,7 @@ const UI_TEXT := {
 	"second_resonator_pickup": {"en": "SECOND RESONATOR ACQUIRED", "ru": "ВТОРОЙ РЕЗОНАТОР ПОЛУЧЕН"},
 	"resonator_set": {"en": "RESONATOR SET", "ru": "РЕЗОНАТОР ПОСТАВЛЕН"},
 	"steel_crossbar_pickup": {"en": "STEEL CROSSBAR ACQUIRED", "ru": "СТАЛЬНАЯ ПОПЕРЕЧИНА ПОЛУЧЕНА"},
+	"edge_amplifier_pickup": {"en": "CRON'S EDGE AMPLIFIER ACQUIRED", "ru": "РЁБЕРНЫЙ УСИЛИТЕЛЬ КРОНА ПОЛУЧЕН"},
 	"room_clear_timer": {"en": "%s  KILLS %d/%d", "ru": "%s  ЦЕЛИ %d/%d"},
 	"room_boss_timer": {"en": "%s  TIME %05.1f", "ru": "%s  ВРЕМЯ %05.1f"},
 	"room_route_timer": {"en": "%s  TIME %05.1f  EXIT", "ru": "%s  ВРЕМЯ %05.1f  ВЫХОД"},
@@ -114,6 +115,9 @@ func _ready() -> void:
 		_settings.set_menu_button_visible(true)
 		_language = _settings.current_language
 		_settings.language_changed.connect(_on_settings_language_changed)
+		_settings.map_destination_selected.connect(_on_map_destination_selected)
+		_settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
+		_settings.blueprint_modifiers_changed.connect(_on_blueprint_modifiers_changed)
 	resonance_field.player = player
 	player.crossbar_action_started.connect(_on_player_crossbar_action_started)
 	player.crossbar_drive_impact.connect(_on_player_crossbar_drive_impact)
@@ -126,6 +130,7 @@ func _ready() -> void:
 	_create_ui()
 	adventure.presentation_finished.connect(_on_interlude_finished)
 	_create_tutorial_overlay()
+	_tutorial_overlay.finished.connect(_on_tutorial_finished)
 	_restore_progress_equipment()
 
 	_dungeon_sequence = ENCOUNTER_CATALOG.get_dungeon_sequence(DUNGEON_ID)
@@ -215,16 +220,58 @@ func _create_tutorial_overlay() -> void:
 
 func _try_show_tutorial(config: Dictionary) -> bool:
 	var progress := get_node_or_null("/root/Progress") as ProgressState
-	if is_instance_valid(progress) and progress.story_flag(&"prologue.completed"):
-		return false
 	if config.is_empty():
 		return false
-	var tutorial_id: String = config.get("id", "")
+	var tutorial_id := StringName(config.get("id", ""))
 	if tutorial_id.is_empty() or _shown_tutorials.has(tutorial_id):
+		return false
+	if is_instance_valid(progress) and progress.is_tutorial_completed(tutorial_id):
 		return false
 	_shown_tutorials[tutorial_id] = true
 	_tutorial_overlay.show_card(config, _language)
 	return true
+
+
+func _on_tutorial_finished(tutorial_id: String) -> void:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress):
+		progress.mark_tutorial_completed(StringName(tutorial_id))
+
+
+func _on_map_destination_selected(destination_id: StringName, destination: Dictionary) -> void:
+	var target_scene := String(destination.get("target_scene", ""))
+	var entry_point := String(destination.get("entry_point", ""))
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress):
+		progress.set_progress_value(&"map.last_destination", destination_id)
+	if target_scene == "res://main.tscn":
+		var target_index := _dungeon_sequence.find(entry_point)
+		if target_index >= 0:
+			_load_encounter(target_index, true)
+		return
+	if not target_scene.is_empty():
+		get_tree().change_scene_to_file(target_scene)
+
+
+func _on_blueprint_layout_changed(_vertex_instance_ids: Array[StringName]) -> void:
+	_restore_arena_blueprint_modifiers()
+
+
+func _on_blueprint_modifiers_changed(_edge_item_ids: Array[StringName]) -> void:
+	_restore_arena_blueprint_modifiers()
+
+
+func _restore_arena_blueprint_modifiers() -> void:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if progress == null:
+		resonance_field.configure_blueprint_modifiers([], [], [])
+		return
+	var layout := progress.snapshot(&"blueprint.layout")
+	resonance_field.configure_blueprint_modifiers(
+		layout.get("vertex_instance_ids", []),
+		progress.snapshot(&"modifier.inventory").get("items", []),
+		layout.get("edge_item_ids", []),
+	)
 
 
 func _on_interlude_finished() -> void:
@@ -282,6 +329,7 @@ func _apply_encounter_settings(encounter: Dictionary) -> void:
 		_resonator_limit = ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 	_ensure_equipped_resonators(_resonator_limit)
 	resonance_field.set_placement_limit(_resonator_limit)
+	_restore_arena_blueprint_modifiers()
 	_resonator_place_was_down = Input.is_action_pressed("place_resonator")
 	_resonator_place_cooldown = 0.0
 	_resonator_volley_was_down = Input.is_action_pressed("resonator_volley")
@@ -375,18 +423,24 @@ func _clear_driven_crossbar() -> void:
 
 func _create_pickups(pickup_configs: Array) -> void:
 	for pickup_config in pickup_configs:
+		var instance_id := StringName(pickup_config.get("instance_id", ""))
+		if not instance_id.is_empty() and _modifier_inventory_has(instance_id):
+			continue
 		var position: Vector2 = pickup_config.get("position", Vector2.ZERO)
 		var size := Vector2(36, 36)
-		var visual := Sprite2D.new()
-		visual.name = pickup_config.get("name", "Pickup")
-		visual.texture = PICKUP_TEXTURE
-		visual.global_position = position
+		var sprite := Sprite2D.new()
+		sprite.texture = PICKUP_TEXTURE
+		sprite.global_position = position
 		var visual_scale := PICKUP_VISUAL_HEIGHT / float(PICKUP_TEXTURE.get_height())
-		visual.scale = Vector2.ONE * visual_scale
+		sprite.scale = Vector2.ONE * visual_scale
+		var visual: CanvasItem = sprite
+		visual.name = pickup_config.get("name", "Pickup")
 		visual.z_index = 5
 		arena.add_child(visual)
 		_pickup_items.append({
 			"kind": pickup_config.get("kind", ""),
+			"instance_id": instance_id,
+			"definition_id": StringName(pickup_config.get("definition_id", "")),
 			"rect": Rect2(position - size * 0.75, size * 1.5),
 			"visual": visual,
 		})
@@ -398,14 +452,16 @@ func _update_pickups() -> void:
 		var rect: Rect2 = pickup.get("rect", Rect2())
 		if not rect.has_point(player.global_position):
 			continue
-		_apply_pickup(pickup.get("kind", ""))
+		_apply_pickup(pickup)
 		var visual = pickup.get("visual")
 		if is_instance_valid(visual):
 			visual.queue_free()
 		_pickup_items.remove_at(i)
 
 
-func _apply_pickup(kind: String) -> void:
+func _apply_pickup(pickup) -> void:
+	var data: Dictionary = pickup if pickup is Dictionary else {"kind": String(pickup)}
+	var kind := String(data.get("kind", ""))
 	if kind == "resonator":
 		_resonator_available = true
 		_show_feedback(_t("resonator_pickup"))
@@ -418,7 +474,38 @@ func _apply_pickup(kind: String) -> void:
 		_crossbar_available = true
 		player.crossbar_enabled = true
 		_show_feedback(_t("steel_crossbar_pickup"))
+	elif kind == "edge_amplifier":
+		_store_modifier_item(
+			StringName(data.get("instance_id", &"cron-edge-power-001")),
+			StringName(data.get("definition_id", &"edge_power_boost")),
+		)
+		_show_feedback(_t("edge_amplifier_pickup"))
 	_try_show_tutorial(TUTORIAL_CATALOG.get_pickup(kind))
+
+
+func _modifier_inventory_has(instance_id: StringName) -> bool:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if progress == null:
+		return false
+	for item_value in progress.snapshot(&"modifier.inventory").get("items", []):
+		var item: Dictionary = item_value
+		if StringName(item.get("instance_id", "")) == instance_id:
+			return true
+	return false
+
+
+func _store_modifier_item(instance_id: StringName, definition_id: StringName) -> void:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if progress == null or instance_id.is_empty() or _modifier_inventory_has(instance_id):
+		return
+	var inventory := progress.snapshot(&"modifier.inventory")
+	var items: Array = inventory.get("items", [])
+	items.append({
+		"instance_id": instance_id,
+		"definition_id": definition_id,
+		"ownership": &"inventory",
+	})
+	progress.set_snapshot(&"modifier.inventory", {"items": items})
 
 
 func _process(delta: float) -> void:
@@ -759,6 +846,9 @@ func _set_state(new_state: String) -> void:
 	_state = new_state
 	_set_exit_gate_open(false)
 	if _state == "victory":
+		var progress := get_node_or_null("/root/Progress") as ProgressState
+		if is_instance_valid(progress):
+			progress.set_story_flag(&"old_sluice.completed")
 		_show_feedback(_t("demo_clear"), 5.0)
 		if _audio != null:
 			_audio.play_music(MUSIC_DEMO_CLEAR)

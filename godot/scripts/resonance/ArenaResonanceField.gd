@@ -33,6 +33,7 @@ var _player_wave_damage_marks: Dictionary = {}
 var _player_resonance_damage_marks: Dictionary = {}
 var _last_danger_value := 0
 var _modifier_commands: Array[Dictionary] = []
+var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
 @onready var _audio: AudioRuntime = get_node_or_null("/root/Audio") as AudioRuntime
 
 
@@ -196,6 +197,22 @@ func install_modifier(item_instance_id: StringName, definition_id: StringName, e
 	_modifier_runtime.install(item_instance_id, definition_id, edge_index)
 
 
+func configure_blueprint_modifiers(vertex_instance_ids: Array, inventory_items: Array, edge_item_ids: Array) -> void:
+	_blueprint_vertex_ids = [&"", &"", &""]
+	for index in range(mini(3, vertex_instance_ids.size())):
+		_blueprint_vertex_ids[index] = StringName(vertex_instance_ids[index])
+	_modifier_runtime = ModifierRuntime.new()
+	for edge_index in range(mini(3, edge_item_ids.size())):
+		var item_id := StringName(edge_item_ids[edge_index])
+		if item_id.is_empty():
+			continue
+		for item_value in inventory_items:
+			var item: Dictionary = item_value
+			if StringName(item.get("instance_id", "")) == item_id:
+				install_modifier(item_id, StringName(item.get("definition_id", "")), edge_index)
+				break
+
+
 func drain_modifier_commands() -> Array[Dictionary]:
 	var result := _modifier_commands
 	_modifier_commands = []
@@ -265,8 +282,31 @@ func _apply_target_damage() -> void:
 					_resonance_damage_marks[resonance_mark] = true
 					var first_color := int(group["first"]["color_index"])
 					var second_color := int(group["second"]["color_index"])
-					target.take_damage(SAME_COLOR_RESONANCE_DAMAGE if first_color == second_color else MIXED_RESONANCE_DAMAGE)
+					var base_damage := SAME_COLOR_RESONANCE_DAMAGE if first_color == second_color else MIXED_RESONANCE_DAMAGE
+					var multiplier := 1.0
+					var commands := _modifier_runtime.consume({
+						"type": &"resonance_hit",
+						"edge_index": _edge_index_for_group(group),
+						"target_id": target_id,
+						"position": target.global_position,
+					})
+					_modifier_commands.append_array(commands)
+					for command in commands:
+						if StringName(command.get("type", &"")) == &"impact_multiplier":
+							multiplier *= float(command.get("multiplier", 1.0))
+					target.take_damage(maxi(1, roundi(float(base_damage) * multiplier)))
 					break
+
+
+func _edge_index_for_group(group: Dictionary) -> int:
+	var first_id := StringName((group.get("first", {}) as Dictionary).get("resonator_instance_id", ""))
+	var second_id := StringName((group.get("second", {}) as Dictionary).get("resonator_instance_id", ""))
+	for edge_index in range(ResonatorBlueprint.EDGES.size()):
+		var vertices: Vector2i = ResonatorBlueprint.EDGES[edge_index]
+		var edge_ids := [_blueprint_vertex_ids[vertices.x], _blueprint_vertex_ids[vertices.y]]
+		if not first_id.is_empty() and not second_id.is_empty() and edge_ids.has(first_id) and edge_ids.has(second_id):
+			return edge_index
+	return -1
 
 
 func _apply_player_damage() -> void:

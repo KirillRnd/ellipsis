@@ -4,6 +4,7 @@ extends Control
 const PLAYER_TEXTURE := preload("res://assets/actors/colorless/colorless_idle_sheet.png")
 const RESONATOR_TEXTURE := preload("res://assets/actors/resonator_crystal_base.png")
 const CROSSBAR_TEXTURE := preload("res://assets/items/kovyryalka_driven.png")
+const PICKUP_CRYSTAL_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
 const KEY_W := preload("res://assets/ui/input_prompts/keyboard_w.png")
 const KEY_A := preload("res://assets/ui/input_prompts/keyboard_a.png")
 const KEY_S := preload("res://assets/ui/input_prompts/keyboard_s.png")
@@ -24,10 +25,14 @@ const SAFE_GAP_CORE_WIDTH := 13.333333
 const SAFE_GAP_JAMB_DEPTH := 28.0
 
 var diagram_kind := ""
+var uses_runtime_geometry := false
+var uses_resonator_visual_catalog := false
 
 
 func set_diagram_kind(kind: String) -> void:
 	diagram_kind = kind
+	uses_runtime_geometry = false
+	uses_resonator_visual_catalog = false
 	queue_redraw()
 
 
@@ -45,6 +50,73 @@ func _draw() -> void:
 			_draw_violet_pair()
 		"crossbar":
 			_draw_crossbar()
+		"cyan_front":
+			_draw_cyan_front()
+		"zg_resonance":
+			_draw_zg_resonance()
+		"trio_fifo":
+			_draw_trio_fifo()
+		"edge_amplifier":
+			_draw_edge_amplifier()
+
+
+func _draw_cyan_front() -> void:
+	var center := Vector2(350, 180)
+	_draw_runtime_resonance([_runtime_source(1, 2, center)], 1.25)
+	_draw_resonator_sprite(center, 2, &"babylon")
+	_draw_action_prompt(&"resonator_volley", MOUSE_LEFT, Rect2(52, 145, 64, 64))
+
+
+func _draw_zg_resonance() -> void:
+	var cyan := Vector2(250, 180)
+	var green := Vector2(450, 180)
+	_draw_runtime_resonance([
+		_runtime_source(1, 2, cyan),
+		_runtime_source(2, 3, green, PI),
+	], 1.35)
+	_draw_resonator_sprite(cyan, 2, &"babylon")
+	_draw_resonator_sprite(green, 3, &"celtic")
+
+
+func _draw_trio_fifo() -> void:
+	var vertices := [Vector2(350, 80), Vector2(235, 250), Vector2(465, 250)]
+	_draw_runtime_resonance([
+		_runtime_source(1, 2, vertices[0]),
+		_runtime_source(2, 3, vertices[1]),
+		_runtime_source(3, 4, vertices[2], -PI * 0.5),
+	], 0.78)
+	_draw_resonator_sprite(vertices[0], 2, &"babylon")
+	_draw_resonator_sprite(vertices[1], 3, &"celtic")
+	_draw_resonator_sprite(vertices[2], 4, &"helios")
+	draw_arc(vertices[0], 44.0, 0.0, TAU, 48, Color(1.0, 0.56, 0.15, 0.94), 5.0, true)
+	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(52, 145, 64, 64))
+
+
+func _draw_edge_amplifier() -> void:
+	var vertices := [Vector2(350, 65), Vector2(220, 270), Vector2(480, 270)]
+	for index in range(3):
+		draw_line(vertices[index], vertices[(index + 1) % 3], Color(0.55, 0.62, 0.70, 0.78), 7.0, true)
+	for vertex in vertices:
+		draw_circle(vertex, 30.0, Color(0.04, 0.05, 0.07, 0.98))
+		draw_arc(vertex, 30.0, 0.0, TAU, 36, Color(0.72, 0.82, 0.90, 0.88), 3.0, true)
+	var edge_center: Vector2 = (vertices[0] + vertices[2]) * 0.5
+	draw_circle(edge_center, 31.0, Color(0.96, 0.58, 0.18, 0.18))
+	draw_arc(edge_center, 31.0, 0.0, TAU, 32, Color(1.0, 0.70, 0.22, 0.90), 4.0, true)
+	draw_texture_rect(PICKUP_CRYSTAL_TEXTURE, Rect2(edge_center - Vector2(27, 31), Vector2(54, 62)), false)
+
+
+func _runtime_source(source_id: int, color_index: int, origin: Vector2, angle: float = 0.0) -> Dictionary:
+	return {"source_id": source_id, "color_index": color_index, "origin": origin, "angle": angle, "owner": &"player"}
+
+
+func _draw_runtime_resonance(sources: Array[Dictionary], age: float) -> void:
+	uses_runtime_geometry = true
+	var diagram_arena := Rect2(120.0, 28.0, 460.0, 286.0)
+	var runtime := ResonanceRuntime.new()
+	runtime.fire_volley(sources, false, age)
+	runtime.rebuild_snapshot(diagram_arena)
+	DeveloperResonanceRenderer.draw(self, DeveloperResonanceGeometry.build_snapshot(runtime.snapshot(), diagram_arena))
+	runtime.finish_async_work()
 
 
 func _draw_movement() -> void:
@@ -148,12 +220,12 @@ func _draw_player(center: Vector2) -> void:
 	)
 
 
-func _draw_resonator_sprite(center: Vector2) -> void:
-	var source_size := RESONATOR_TEXTURE.get_size()
-	var draw_height := 68.0
-	var draw_width := draw_height * source_size.x / source_size.y
-	var draw_size := Vector2(draw_width, draw_height)
-	draw_texture_rect(RESONATOR_TEXTURE, Rect2(center - draw_size * 0.5, draw_size), false)
+func _draw_resonator_sprite(center: Vector2, color_index: int = 0, variant: StringName = &"standard") -> void:
+	uses_resonator_visual_catalog = true
+	var instance := ResonatorInstance.new(&"tutorial-resonator", color_index, variant, ResonatorInstance.OwnershipState.PLACED)
+	var texture := ResonatorVisualCatalog.texture_for_instance(instance)
+	if texture != null:
+		draw_texture_rect(texture, ResonatorVisualCatalog.rect_for_keypoint_span(texture, center, 68.0), false)
 
 
 func _draw_crossbar_sprite(center: Vector2, height: float) -> void:

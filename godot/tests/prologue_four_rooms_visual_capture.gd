@@ -46,7 +46,11 @@ func _run() -> void:
 	p.adventure._advance_volley_input(false)
 	p._show_room(3)
 	await process_frame
-	await prepare_arena_control(p)
+	await close_scene_dialogue(p)
+	await process_frame
+	await capture("stage8_1_4_runtime_tutorial.png")
+	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	await process_frame
 	await capture("stage5_1_4_control.png")
 
 	p.green_acquired = true
@@ -62,7 +66,11 @@ func _run() -> void:
 	p.adventure._advance_volley_input(false)
 	p._show_room(6)
 	await process_frame
-	await prepare_arena_control(p)
+	await close_scene_dialogue(p)
+	await process_frame
+	await capture("stage8_2_3_runtime_tutorial.png")
+	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	await process_frame
 	await capture("stage5_2_3_control.png")
 
 	p.yellow_acquired = true
@@ -70,7 +78,11 @@ func _run() -> void:
 	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": [&"prologue-cyan-babylon", &"prologue-green-celtic", &"prologue-yellow-helios"]})
 	p._show_room(9)
 	await process_frame
-	await prepare_arena_control(p)
+	await close_scene_dialogue(p)
+	await process_frame
+	await capture("stage8_3_3_runtime_tutorial.png")
+	if p._tutorial_overlay.is_active(): p._tutorial_overlay.close_card()
+	await process_frame
 	p._place_selected(Vector2(430, 360), 0.0)
 	p._place_selected(Vector2(590, 380), 0.0)
 	var yellow_origin := Vector2(780, 410)

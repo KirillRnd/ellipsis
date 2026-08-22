@@ -3,6 +3,17 @@ extends RefCounted
 
 const TARGET_NORMALIZED_RECT := Rect2(0.345, 0.695, 0.125, 0.245)
 const TARGET_DISC_ID := &"blue"
+const DESTINATIONS := {
+	&"old_sluice": {
+		"id": &"old_sluice",
+		"name": {"ru": "СТАРЫЙ ШЛЮЗ", "en": "OLD SLUICE"},
+		"disc_id": &"blue",
+		"target_scene": "res://main.tscn",
+		"entry_point": &"old_sluice_room_01_red_route",
+		"unlock_conditions": [&"prologue.astarim_dead"],
+		"completion_flag": &"old_sluice.completed",
+	},
+}
 const DISC_IDS := [
 	&"neutral_wastes", &"infrared_warm_gray", &"gray_red_frontier", &"red",
 	&"red_orange", &"gold", &"yellow", &"yellow_green",
@@ -81,6 +92,59 @@ func disc_at_point(point: Vector2, rendered_rect: Rect2) -> StringName:
 		if bitmap.get_bitv(pixel):
 			return DISC_IDS[index]
 	return &""
+
+
+func destination(destination_id: StringName) -> Dictionary:
+	return (DESTINATIONS.get(destination_id, {}) as Dictionary).duplicate(true)
+
+
+func destination_for_disc(disc_id: StringName) -> StringName:
+	for destination_id in DESTINATIONS:
+		if StringName(DESTINATIONS[destination_id].get("disc_id", &"")) == disc_id:
+			return destination_id
+	return &""
+
+
+func destination_state(destination_id: StringName, progress: ProgressState) -> Dictionary:
+	var result := destination(destination_id)
+	if result.is_empty():
+		return result
+	var unlocked := true
+	for condition in result.get("unlock_conditions", []):
+		if not progress.story_flag(StringName(condition)):
+			unlocked = false
+			break
+	var completion_flag := StringName(result.get("completion_flag", &""))
+	var completed := not completion_flag.is_empty() and progress.story_flag(completion_flag)
+	result["unlocked"] = unlocked
+	result["completed"] = completed
+	result["has_unfinished_content"] = unlocked and not completed
+	return result
+
+
+func available_destinations(progress: ProgressState) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for destination_id in DESTINATIONS:
+		var state := destination_state(destination_id, progress)
+		if bool(state.get("unlocked", false)):
+			result.append(state)
+	return result
+
+
+func destination_at_point(point: Vector2, rendered_rect: Rect2, progress: ProgressState, allow_required_target: bool = false) -> StringName:
+	var disc_id := disc_at_point(point, rendered_rect)
+	var destination_id := destination_for_disc(disc_id)
+	if destination_id.is_empty():
+		return &""
+	if allow_required_target and disc_id == TARGET_DISC_ID:
+		return destination_id
+	return destination_id if bool(destination_state(destination_id, progress).get("unlocked", false)) else &""
+
+
+func localized_name(destination_id: StringName, language: String, progress: ProgressState) -> String:
+	var state := destination_state(destination_id, progress)
+	var names: Dictionary = state.get("name", {})
+	return String(names.get(language, names.get("en", destination_id)))
 
 
 func _ensure_hit_masks() -> void:

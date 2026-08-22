@@ -5,17 +5,17 @@ extends RefCounted
 static func for_room(room_index: int) -> Dictionary:
 	match room_index:
 		3:
-			return _card("prologue.arena.cyan", "ПЕРВЫЙ ЦИКЛ",
-				"Треугольник повторяет Чертёж: верхняя вершина — следующий прибор. ПКМ ставит его, короткое нажатие запускает фронт.",
-				"FIRST CYCLE", "The triangle mirrors the Blueprint: its top vertex is next. RMB places it; a short press launches the front.", "resonator")
+			return _card("prologue.arena.cyan", "КОРОТКИЙ ЗАЛП",
+				"ЛКМ выпускает один фронт из всех установленных Резонаторов. Дождитесь просвета во Фиолетовой волне.",
+				"SHORT VOLLEY", "LMB releases one front from every placed Resonator. Wait for an opening in the Violet wave.", "cyan_front")
 		6:
 			return _card("prologue.arena.zg", "ЗЕЛЁНЫЙ И ГОЛУБОЙ",
-				"Воспроизведите Резонанс Зелёного и Голубого под Фиолетовыми фронтами. Порядок Резонаторов задаёт Чертёж.",
-				"GREEN/CYAN REPEAT", "Reproduce the Green/Cyan Resonance under Violet fronts. Number keys do not select instruments; the Blueprint sets the order.", "blue_violet")
+				"Совместите круг Голубого и спираль Зелёного у цели. Их реальное пересечение создаёт Резонанс З/Г.",
+				"GREEN/CYAN", "Meet the Cyan circle and Green spiral at the target. Their actual intersection creates G/C Resonance.", "zg_resonance")
 		9:
-			return _card("prologue.arena.trio", "ПОЛНАЯ ТРОЙКА",
-				"Голубой, Зелёный, Жёлтый: круг, спираль и направленная прямая. Треугольник показывает порядок и отмечает старейший прибор оранжевым.",
-				"FULL TRIO", "C→G→Y: circle, spiral, and directional line. The triangle shows the cycle and marks the oldest FIFO node in orange.", "crossbar")
+			return _card("prologue.arena.trio", "ЗАМЕНА FIFO",
+				"После трёх установок следующий ПКМ переносит выбранный Резонатор в конец очереди. Оранжевая вершина HUD показывает старейший прибор.",
+				"FIFO REPLACEMENT", "After three placements, the next RMB moves the selected Resonator to the back of the queue. The orange HUD vertex marks the oldest instrument.", "trio_fifo")
 		_:
 			return {}
 

@@ -114,6 +114,7 @@ func configure_playable_scene(
 		float(config.get("horizon_y", 390.0))
 	)
 	_resonance_field.configure(DEFAULT_PLACEMENT_RECT)
+	_restore_blueprint_modifiers()
 	for item_data in config.get("items", []):
 		var definition := AdventureItemDefinition.from_dict(item_data)
 		var item: AdventureItem
@@ -433,11 +434,41 @@ func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
 	_apply_item_result(item, item.apply_wave(wave))
 
 
-func _on_resonance_contact(item: AdventureItem, resonance_id: StringName) -> void:
+func _on_resonance_contact(item: AdventureItem, resonance_id: StringName, group: Dictionary) -> void:
 	if resonance_id == &"yz" and _scene_id == &"prologue_13_blueprint_cause" and not _yellow_precedes_green():
 		_set_status("Резонанс Жёлтого и Зелёного возник, но порядок Чертежа неверен: Жёлтый должен идти непосредственно перед Зелёным.")
 		return
-	_apply_item_result(item, item.apply_resonance(resonance_id))
+	var edge_index := _resonance_field.edge_index_for_group(group)
+	var commands := _resonance_field.consume_adventure_event({
+		"type": &"resonance_hit",
+		"edge_index": edge_index,
+		"item_id": item.definition.item_id,
+		"target_id": item.definition.item_id,
+		"position": item.center_position(),
+	})
+	var impact_multiplier := 1.0
+	for command in commands:
+		if StringName(command.get("type", &"")) == &"impact_multiplier":
+			impact_multiplier *= float(command.get("multiplier", 1.0))
+	var result := item.apply_resonance(resonance_id, impact_multiplier)
+	# This exact hit was already routed through the shared modifier runtime with
+	# its physical edge, so the generic result dispatcher must not consume it twice.
+	result["modifier_event"] = &""
+	_apply_item_result(item, result)
+
+
+func _restore_blueprint_modifiers() -> void:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if progress == null:
+		_resonance_field.configure_blueprint_modifiers([], [], [])
+		return
+	var layout := progress.snapshot(&"blueprint.layout")
+	var inventory := progress.snapshot(&"modifier.inventory")
+	_resonance_field.configure_blueprint_modifiers(
+		layout.get("vertex_instance_ids", []),
+		inventory.get("items", []),
+		layout.get("edge_item_ids", []),
+	)
 
 
 func _yellow_precedes_green() -> bool:
