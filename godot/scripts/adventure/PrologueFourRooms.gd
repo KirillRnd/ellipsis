@@ -198,6 +198,9 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	room_changed.emit(current_room)
 	if save or _is_blueprint_room(current_room):
 		_save_progress()
+		var progress := _progress()
+		progress.set_completion_units(current_room)
+		progress.commit_scene()
 	if current_room == ROOM_EPILOGUE and not legacy_acquired:
 		_show_astarim_map_scene()
 		return
@@ -927,6 +930,8 @@ func _finish_prologue() -> void:
 	progress.set_story_flag(&"prologue.completed")
 	progress.set_progress_value(&"prologue.room", ROOM_EPILOGUE)
 	progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
+	progress.set_completion_units(ProgressState.PROLOGUE_COMPLETION_UNITS)
+	progress.commit_scene()
 	prologue_block_completed.emit()
 	prologue_completed.emit()
 	if perform_scene_transition and not completion_scene_path.is_empty():

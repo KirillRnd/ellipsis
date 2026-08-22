@@ -40,6 +40,33 @@ func _run() -> void:
 	_expect(progress.load_from_disk(temp_save) == OK and int(progress.progress_value(&"prologue.room", -1)) == 9 and progress.session_location()["scene_id"] == &"5.5", "progression and session checkpoint restore from the dedicated save file")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_save))
 
+	var saved_directory := progress.save_directory
+	var saved_active_slot := progress.active_slot
+	var slot_test_directory := "user://progress_slot_smoke"
+	progress.save_directory = slot_test_directory
+	progress.active_slot = 0
+	progress.reset_for_new_game(false)
+	_expect(progress.create_slot(2) == OK, "a new game can be created in a selected profile")
+	progress.set_progress_value(&"prologue.room", 7)
+	progress.set_completion_units(11)
+	var timed_state := progress.serialize()
+	timed_state["play_time_seconds"] = 3661.0
+	progress.restore(timed_state, false)
+	var before_commit := ConfigFile.new()
+	_expect(before_commit.load(progress.slot_save_path(2)) == OK and int(before_commit.get_value("save", "progress_values", {}).get(&"prologue.room", -1)) != 7, "scene changes stay in memory until a scene boundary")
+	_expect(progress.commit_scene() == OK, "scene completion commits the active profile")
+	progress.set_story_flag(&"save.backup_probe")
+	_expect(progress.commit_scene() == OK and FileAccess.file_exists(ProjectSettings.globalize_path(progress.slot_save_path(2)) + ".bak"), "repeated scene saves keep one previous backup")
+	var metadata := progress.slot_metadata(2)
+	_expect(bool(metadata["exists"]) and int(metadata["completion_percent"]) == 50, "profile metadata exposes the rounded completion percentage")
+	_expect(ProgressState.format_play_time(float(metadata["play_time_seconds"])) == "01:01:01", "profile metadata exposes formatted play time")
+	progress.deactivate_slot(false)
+	_expect(progress.activate_slot(2) == OK and int(progress.progress_value(&"prologue.room", -1)) == 7, "a selected profile restores its own progression")
+	_expect(progress.delete_slot(2) == OK and not bool(progress.slot_metadata(2)["exists"]), "a profile can be deleted independently")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_test_directory))
+	progress.save_directory = saved_directory
+	progress.active_slot = saved_active_slot
+
 	progress.restore(saved_progress, false)
 	progress.persistence_enabled = true
 	if _failures.is_empty():

@@ -2,9 +2,14 @@ class_name ProgressState
 extends Node
 
 signal interface_documents_changed(blueprint_unlocked: bool, map_unlocked: bool)
+signal active_slot_changed(slot_index: int)
+signal slots_changed
 
 const SAVE_PATH := "user://savegame.cfg"
-const SAVE_VERSION := 2
+const SLOT_COUNT := 4
+const SAVE_VERSION := 3
+const PROLOGUE_COMPLETION_UNITS := 14
+const TOTAL_COMPLETION_UNITS := 22
 const DEFAULT_SESSION := {
 	"destination_id": &"",
 	"entry_point": &"",
@@ -12,6 +17,11 @@ const DEFAULT_SESSION := {
 }
 
 var persistence_enabled := true
+var save_directory := "user://"
+var active_slot := 0
+var _completion_units := 0
+var _play_time_seconds := 0.0
+var _dirty := false
 var _interface_documents := {
 	"blueprint": false,
 	"map": false,
@@ -24,7 +34,19 @@ var _session: Dictionary = DEFAULT_SESSION.duplicate(true)
 
 
 func _ready() -> void:
-	load_from_disk()
+	_migrate_legacy_save()
+
+
+func _process(delta: float) -> void:
+	if active_slot <= 0 or get_tree().paused:
+		return
+	_play_time_seconds += delta
+	_dirty = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		commit_for_exit()
 
 
 func unlock_blueprint() -> void:
@@ -47,7 +69,7 @@ func mark_tutorial_completed(tutorial_id: StringName) -> void:
 	if bool(_tutorial_flags.get(tutorial_id, false)):
 		return
 	_tutorial_flags[tutorial_id] = true
-	save_to_disk()
+	_dirty = true
 
 
 func is_tutorial_completed(tutorial_id: StringName) -> bool:
@@ -58,7 +80,7 @@ func set_story_flag(flag_id: StringName, value: bool = true) -> void:
 	if bool(_story_flags.get(flag_id, false)) == value:
 		return
 	_story_flags[flag_id] = value
-	save_to_disk()
+	_dirty = true
 
 
 func story_flag(flag_id: StringName) -> bool:
@@ -69,7 +91,7 @@ func set_progress_value(value_id: StringName, value) -> void:
 	if _progress_values.get(value_id) == value:
 		return
 	_progress_values[value_id] = value
-	save_to_disk()
+	_dirty = true
 
 
 func progress_value(value_id: StringName, fallback = null):
@@ -78,7 +100,7 @@ func progress_value(value_id: StringName, fallback = null):
 
 func set_snapshot(snapshot_id: StringName, data: Dictionary) -> void:
 	_snapshots[snapshot_id] = data.duplicate(true)
-	save_to_disk()
+	_dirty = true
 
 
 func snapshot(snapshot_id: StringName) -> Dictionary:
@@ -94,11 +116,27 @@ func set_session_location(destination_id: StringName, entry_point: StringName, s
 	if _session == next:
 		return
 	_session = next
-	save_to_disk()
+	_dirty = true
 
 
 func session_location() -> Dictionary:
 	return _session.duplicate(true)
+
+
+func set_completion_units(completed_units: int) -> void:
+	var next := clampi(completed_units, 0, TOTAL_COMPLETION_UNITS)
+	if _completion_units == next:
+		return
+	_completion_units = next
+	_dirty = true
+
+
+func completion_percent() -> int:
+	return roundi(100.0 * float(_completion_units) / float(TOTAL_COMPLETION_UNITS))
+
+
+func play_time_seconds() -> float:
+	return _play_time_seconds
 
 
 func serialize() -> Dictionary:
@@ -110,6 +148,8 @@ func serialize() -> Dictionary:
 		"progress_values": _progress_values.duplicate(true),
 		"snapshots": _snapshots.duplicate(true),
 		"session": _session.duplicate(true),
+		"completion_units": _completion_units,
+		"play_time_seconds": _play_time_seconds,
 	}
 
 
@@ -129,18 +169,125 @@ func restore(data: Dictionary, write_to_disk: bool = false) -> void:
 		_session["destination_id"] = StringName(stored_session.get("destination_id", &""))
 		_session["entry_point"] = StringName(stored_session.get("entry_point", &""))
 		_session["scene_id"] = StringName(stored_session.get("scene_id", &""))
+	_completion_units = clampi(int(data.get("completion_units", 0)), 0, TOTAL_COMPLETION_UNITS)
+	_play_time_seconds = maxf(0.0, float(data.get("play_time_seconds", 0.0)))
+	_dirty = true
 	interface_documents_changed.emit(is_blueprint_unlocked(), is_map_unlocked())
 	if write_to_disk:
 		save_to_disk()
 
 
 func reset_for_new_game(write_to_disk: bool = true) -> void:
-	restore({}, write_to_disk)
+	restore({}, false)
+	if write_to_disk:
+		save_to_disk()
 
 
-func save_to_disk(path: String = SAVE_PATH) -> Error:
+func create_slot(slot_index: int) -> Error:
+	if not _valid_slot(slot_index):
+		return ERR_INVALID_PARAMETER
+	active_slot = slot_index
+	reset_for_new_game(false)
+	_dirty = true
+	var error := save_to_disk()
+	if error == OK:
+		active_slot_changed.emit(active_slot)
+		slots_changed.emit()
+	return error
+
+
+func activate_slot(slot_index: int) -> Error:
+	if not _valid_slot(slot_index):
+		return ERR_INVALID_PARAMETER
+	var path := slot_save_path(slot_index)
+	if not FileAccess.file_exists(path):
+		return ERR_FILE_NOT_FOUND
+	var previous_slot := active_slot
+	active_slot = slot_index
+	var error := load_from_disk(path)
+	if error != OK:
+		active_slot = previous_slot
+		return error
+	_dirty = false
+	active_slot_changed.emit(active_slot)
+	return OK
+
+
+func deactivate_slot(save_before_deactivate: bool = true) -> Error:
+	var error := OK
+	if save_before_deactivate and active_slot > 0:
+		error = commit_for_exit()
+	active_slot = 0
+	reset_for_new_game(false)
+	_dirty = false
+	active_slot_changed.emit(active_slot)
+	return error
+
+
+func delete_slot(slot_index: int) -> Error:
+	if not _valid_slot(slot_index):
+		return ERR_INVALID_PARAMETER
+	if active_slot == slot_index:
+		deactivate_slot(false)
+	var absolute_path := ProjectSettings.globalize_path(slot_save_path(slot_index))
+	var error := OK
+	if FileAccess.file_exists(absolute_path):
+		error = DirAccess.remove_absolute(absolute_path)
+	var backup_path := absolute_path + ".bak"
+	if FileAccess.file_exists(backup_path):
+		DirAccess.remove_absolute(backup_path)
+	if error == OK:
+		slots_changed.emit()
+	return error
+
+
+func slot_metadata(slot_index: int) -> Dictionary:
+	var empty := {
+		"slot_index": slot_index,
+		"exists": false,
+		"completion_percent": 0,
+		"play_time_seconds": 0.0,
+	}
+	if not _valid_slot(slot_index):
+		return empty
+	var config := ConfigFile.new()
+	if config.load(slot_save_path(slot_index)) != OK:
+		return empty
+	var units := int(config.get_value("metadata", "completion_units", -1))
+	if units < 0:
+		units = _legacy_completion_units(config)
+	return {
+		"slot_index": slot_index,
+		"exists": true,
+		"completion_percent": roundi(100.0 * float(clampi(units, 0, TOTAL_COMPLETION_UNITS)) / float(TOTAL_COMPLETION_UNITS)),
+		"play_time_seconds": maxf(0.0, float(config.get_value("metadata", "play_time_seconds", 0.0))),
+	}
+
+
+func slot_save_path(slot_index: int) -> String:
+	return save_directory.path_join("savegame_%d.cfg" % slot_index)
+
+
+func commit_scene() -> Error:
+	if active_slot <= 0:
+		return OK
+	return save_to_disk()
+
+
+func commit_for_exit() -> Error:
+	if active_slot <= 0:
+		return OK
+	return save_to_disk()
+
+
+func save_to_disk(path: String = "") -> Error:
 	if not persistence_enabled:
 		return OK
+	var target_path := path
+	if target_path.is_empty():
+		if active_slot <= 0:
+			return ERR_UNCONFIGURED
+		target_path = slot_save_path(active_slot)
 	var config := ConfigFile.new()
 	var data := serialize()
 	config.set_value("save", "version", data["version"])
@@ -150,16 +297,28 @@ func save_to_disk(path: String = SAVE_PATH) -> Error:
 	config.set_value("save", "progress_values", data["progress_values"])
 	config.set_value("save", "snapshots", data["snapshots"])
 	config.set_value("save", "session", data["session"])
-	return config.save(path)
+	config.set_value("metadata", "completion_units", data["completion_units"])
+	config.set_value("metadata", "play_time_seconds", data["play_time_seconds"])
+	var error := _save_config_atomic(config, target_path)
+	if error == OK:
+		_dirty = false
+		if path.is_empty():
+			slots_changed.emit()
+	return error
 
 
-func load_from_disk(path: String = SAVE_PATH) -> Error:
+func load_from_disk(path: String = "") -> Error:
 	if not persistence_enabled:
 		return OK
+	var target_path := path
+	if target_path.is_empty():
+		if active_slot <= 0:
+			return ERR_UNCONFIGURED
+		target_path = slot_save_path(active_slot)
 	var config := ConfigFile.new()
-	var error := config.load(path)
+	var error := config.load(target_path)
 	if error == ERR_FILE_NOT_FOUND:
-		return OK
+		return error
 	if error != OK:
 		return error
 	restore({
@@ -170,13 +329,83 @@ func load_from_disk(path: String = SAVE_PATH) -> Error:
 		"progress_values": config.get_value("save", "progress_values", {}),
 		"snapshots": config.get_value("save", "snapshots", {}),
 		"session": config.get_value("save", "session", {}),
+		"completion_units": int(config.get_value("metadata", "completion_units", _legacy_completion_units(config))),
+		"play_time_seconds": float(config.get_value("metadata", "play_time_seconds", 0.0)),
 	})
+	_dirty = false
 	return OK
+
+
+static func format_play_time(seconds: float) -> String:
+	var total_seconds := maxi(0, floori(seconds))
+	var hours := total_seconds / 3600
+	var minutes := (total_seconds % 3600) / 60
+	var remaining_seconds := total_seconds % 60
+	return "%02d:%02d:%02d" % [hours, minutes, remaining_seconds]
 
 
 func _set_document_unlocked(document_id: String, unlocked: bool) -> void:
 	if bool(_interface_documents.get(document_id, false)) == unlocked:
 		return
 	_interface_documents[document_id] = unlocked
+	_dirty = true
 	interface_documents_changed.emit(is_blueprint_unlocked(), is_map_unlocked())
-	save_to_disk()
+
+
+func _valid_slot(slot_index: int) -> bool:
+	return slot_index >= 1 and slot_index <= SLOT_COUNT
+
+
+func _save_config_atomic(config: ConfigFile, path: String) -> Error:
+	var absolute_path := ProjectSettings.globalize_path(path)
+	var directory_error := DirAccess.make_dir_recursive_absolute(absolute_path.get_base_dir())
+	if directory_error != OK:
+		return directory_error
+	var temporary_path := absolute_path + ".tmp"
+	var error := config.save(temporary_path)
+	if error != OK:
+		return error
+	if FileAccess.file_exists(absolute_path):
+		var backup_path := absolute_path + ".bak"
+		if FileAccess.file_exists(backup_path):
+			error = DirAccess.remove_absolute(backup_path)
+			if error != OK:
+				DirAccess.remove_absolute(temporary_path)
+				return error
+		error = DirAccess.copy_absolute(absolute_path, backup_path)
+		if error != OK:
+			DirAccess.remove_absolute(temporary_path)
+			return error
+		error = DirAccess.remove_absolute(absolute_path)
+		if error != OK:
+			DirAccess.remove_absolute(temporary_path)
+			return error
+	return DirAccess.rename_absolute(temporary_path, absolute_path)
+
+
+func _migrate_legacy_save() -> void:
+	if save_directory != "user://" or not persistence_enabled:
+		return
+	if FileAccess.file_exists(slot_save_path(1)) or not FileAccess.file_exists(SAVE_PATH):
+		return
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	config.set_value("metadata", "completion_units", _legacy_completion_units(config))
+	config.set_value("metadata", "play_time_seconds", 0.0)
+	if _save_config_atomic(config, slot_save_path(1)) == OK:
+		slots_changed.emit()
+
+
+func _legacy_completion_units(config: ConfigFile) -> int:
+	var story_flags: Dictionary = config.get_value("save", "story_flags", {})
+	if bool(story_flags.get(&"old_sluice.completed", false)):
+		return TOTAL_COMPLETION_UNITS
+	var progress_values: Dictionary = config.get_value("save", "progress_values", {})
+	if bool(story_flags.get(&"prologue.completed", false)):
+		var session: Dictionary = config.get_value("save", "session", {})
+		var scene_id := String(session.get("scene_id", ""))
+		if scene_id.begins_with("5."):
+			return clampi(13 + int(scene_id.get_slice(".", 1)), 14, TOTAL_COMPLETION_UNITS - 1)
+		return 14
+	return clampi(int(progress_values.get(&"prologue.room", 0)), 0, 13)

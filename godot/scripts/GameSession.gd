@@ -37,9 +37,11 @@ func open_destination(destination_id: StringName, destination: Dictionary = {}) 
 	if route.is_empty():
 		route = MapDocument.new().destination(destination_id)
 	var entry_point := StringName(route.get("entry_point", &""))
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(active_content) and progress != null:
+		progress.commit_scene()
 	_replace_content(CONTENT_CATALOG.scene(destination_id), entry_point)
 	active_destination_id = destination_id
-	var progress := get_node_or_null("/root/Progress") as ProgressState
 	if progress != null:
 		progress.set_progress_value(&"map.last_destination", destination_id)
 	return true

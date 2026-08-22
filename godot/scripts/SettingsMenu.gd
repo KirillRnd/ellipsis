@@ -95,6 +95,7 @@ class InlineOptionSelector:
 		item_selected.emit(index)
 
 const TOGGLE_ACTION := &"toggle_pause_menu"
+const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 # Authored centers of the three outer circles in blueprint_sheet_alpha.png (995 × 991).
 # Screen positions are derived from the TextureRect transform; they must never be hand-tuned
 # after a document resize.
@@ -244,6 +245,7 @@ var _music_label: Label
 var _music_slider: HSlider
 var _music_value_label: Label
 var _bindings_button: Button
+var _main_menu_button: Button
 var _bindings_panel: Panel
 var _bindings_title: Label
 var _bindings_help: Label
@@ -344,6 +346,11 @@ func open_settings() -> void:
 
 func set_menu_button_visible(enabled: bool) -> void:
 	_menu_button_enabled = enabled
+	if is_instance_valid(_main_menu_button):
+		_main_menu_button.visible = enabled
+	if is_instance_valid(_panel):
+		_panel.offset_top = -280.0 if enabled else -245.0
+		_panel.offset_bottom = 280.0 if enabled else 245.0
 	_refresh_interface_buttons()
 
 
@@ -529,6 +536,15 @@ func _resume_gameplay() -> void:
 	get_tree().paused = false
 
 
+func _return_to_main_menu() -> void:
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress):
+		progress.deactivate_slot(true)
+	close_settings()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
 func _set_bus_level(bus_name: StringName, base_db: float, value: float) -> void:
 	_settings_runtime.apply_bus_volume(bus_name, base_db, value)
 
@@ -581,9 +597,9 @@ func _build_ui() -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_bottom = 0.5
 	_panel.offset_left = -300.0
-	_panel.offset_top = -245.0
+	_panel.offset_top = -280.0
 	_panel.offset_right = 300.0
-	_panel.offset_bottom = 245.0
+	_panel.offset_bottom = 280.0
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.025, 0.03, 0.04, 0.99)
@@ -663,6 +679,17 @@ func _build_ui() -> void:
 	_bindings_button.add_theme_font_size_override("font_size", 19)
 	_bindings_button.pressed.connect(_open_bindings)
 	_panel.add_child(_bindings_button)
+
+	_main_menu_button = Button.new()
+	_main_menu_button.name = "MainMenuButton"
+	_main_menu_button.position = Vector2(54, 484)
+	_main_menu_button.size = Vector2(490, 48)
+	_main_menu_button.add_theme_font_size_override("font_size", 19)
+	_main_menu_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.045, 0.055, 0.075, 0.98)))
+	_main_menu_button.add_theme_stylebox_override("hover", _make_button_style(Color(0.095, 0.12, 0.16, 1.0)))
+	_main_menu_button.add_theme_stylebox_override("focus", _make_button_style(Color(0.095, 0.12, 0.16, 1.0)))
+	_main_menu_button.pressed.connect(_return_to_main_menu)
+	_panel.add_child(_main_menu_button)
 
 	_build_bindings_ui()
 	_build_document_ui(root)
@@ -1750,6 +1777,7 @@ func _refresh_text() -> void:
 	_sfx_label.text = "Громкость звуков" if is_russian else "SFX volume"
 	_music_label.text = "Громкость музыки" if is_russian else "Music volume"
 	_bindings_button.text = "ПЕРЕНАЗНАЧИТЬ УПРАВЛЕНИЕ" if is_russian else "REMAP CONTROLS"
+	_main_menu_button.text = "ГЛАВНОЕ МЕНЮ" if is_russian else "MAIN MENU"
 	_bindings_title.text = "УПРАВЛЕНИЕ" if is_russian else "CONTROLS"
 	_bindings_help.text = "Выберите действие, затем нажмите новый ввод" if is_russian else "Choose an action, then press a new input"
 	_binding_confirm_button.text = "ЗАМЕНИТЬ" if is_russian else "REPLACE"

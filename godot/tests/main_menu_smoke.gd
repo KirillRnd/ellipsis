@@ -19,15 +19,26 @@ func _run() -> void:
 	_expect(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/MainMenu.tscn", "MainMenu is the project entry scene")
 	var audio := root.get_node("Audio") as AudioRuntime
 	_expect(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "MainMenu plays Salt and Still Water")
+	var settings := root.get_node("Settings") as SettingsMenu
+	_expect(not settings._main_menu_button.visible, "in-game Main Menu action is hidden inside the main menu itself")
 	_expect(ResourceLoader.exists("res://assets/ui/main_menu/Ellipsis.png"), "Ellipsis background is available")
 	_expect(DEVELOPER_ROOM.can_instantiate(), "DeveloperRoom scene can instantiate")
 	_expect(ADVENTURE_SHOWCASE.can_instantiate(), "complete prologue can instantiate from MainMenu")
 
-	for button_name in ["NewGameButton", "DeveloperRoomButton", "AdventureSliceButton", "SettingsButton", "QuitButton"]:
+	for button_name in ["PlayButton", "DeveloperRoomButton", "SettingsButton", "QuitButton"]:
 		var button = menu.find_child(button_name, true, false)
 		_expect(button is Button, "%s exists" % button_name)
 		if button is Button:
 			_expect(not button.text.is_empty(), "%s has localized text" % button_name)
+	menu._show_profiles()
+	await process_frame
+	for slot_index in range(1, ProgressState.SLOT_COUNT + 1):
+		var slot_button = menu.find_child("ProfileSlotButton%d" % slot_index, true, false)
+		_expect(slot_button is Button, "profile slot %d exists" % slot_index)
+		if slot_button is Button:
+			_expect("%d" % slot_index in slot_button.text, "profile slot %d displays its number" % slot_index)
+	_expect(menu.find_child("ProfilesBackButton", true, false) is Button, "profile selection can return to the main menu")
+	_expect(menu.find_child("DeleteSaveDialog", true, false) is ConfirmationDialog, "save deletion requires confirmation")
 
 	menu.queue_free()
 	audio.stop_music(0.0)

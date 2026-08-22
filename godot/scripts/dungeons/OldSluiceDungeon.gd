@@ -185,6 +185,10 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_update_ui()
 	_try_show_tutorial(TUTORIAL_CATALOG.get_room_entry(_encounter_index))
 	checkpoint_reached.emit(DUNGEON_ID, StringName(encounter_id), StringName(_current_scene_id()))
+	var progress := get_node_or_null("/root/Progress") as ProgressState
+	if is_instance_valid(progress):
+		progress.set_completion_units(ProgressState.PROLOGUE_COMPLETION_UNITS + _encounter_index)
+		progress.commit_scene()
 
 
 func _try_start_interlude(index: int) -> bool:
@@ -827,6 +831,8 @@ func _set_state(new_state: String) -> void:
 		var progress := get_node_or_null("/root/Progress") as ProgressState
 		if is_instance_valid(progress):
 			progress.set_story_flag(&"old_sluice.completed")
+			progress.set_completion_units(ProgressState.TOTAL_COMPLETION_UNITS)
+			progress.commit_scene()
 		_show_feedback(_t("demo_clear"), 5.0)
 		if _audio != null:
 			_audio.play_music(MUSIC_DEMO_CLEAR)
