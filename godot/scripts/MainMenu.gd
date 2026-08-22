@@ -19,7 +19,7 @@ const TEXT := {
 	"developer_room": {"ru": "КОМНАТА РАЗРАБОТЧИКА", "en": "DEVELOPER ROOM"},
 	"settings": {"ru": "НАСТРОЙКИ", "en": "SETTINGS"},
 	"quit": {"ru": "ВЫХОД", "en": "QUIT"},
-	"version": {"ru": "ИТЕРАЦИЯ 6.3", "en": "ITERATION 6.3"},
+	"version": {"ru": "ВЕРСИЯ 7.0", "en": "VERSION 7.0"},
 }
 
 var _settings
