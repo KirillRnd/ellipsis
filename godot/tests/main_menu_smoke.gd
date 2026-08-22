@@ -17,6 +17,8 @@ func _run() -> void:
 	await process_frame
 
 	_expect(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/MainMenu.tscn", "MainMenu is the project entry scene")
+	var audio := root.get_node("Audio") as AudioRuntime
+	_expect(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "MainMenu plays Salt and Still Water")
 	_expect(ResourceLoader.exists("res://assets/ui/main_menu/Ellipsis.png"), "Ellipsis background is available")
 	_expect(DEVELOPER_ROOM.can_instantiate(), "DeveloperRoom scene can instantiate")
 	_expect(ADVENTURE_SHOWCASE.can_instantiate(), "complete prologue can instantiate from MainMenu")
@@ -28,7 +30,9 @@ func _run() -> void:
 			_expect(not button.text.is_empty(), "%s has localized text" % button_name)
 
 	menu.queue_free()
-	await process_frame
+	audio.stop_music(0.0)
+	for _frame in range(5):
+		await process_frame
 
 	if _failures.is_empty():
 		print("main_menu_smoke: PASS")

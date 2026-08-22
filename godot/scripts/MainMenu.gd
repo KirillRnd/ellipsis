@@ -5,6 +5,7 @@ const PROLOGUE_SCENE := "res://scenes/PrologueFourRooms.tscn"
 const DEVELOPER_ROOM_SCENE := "res://scenes/DeveloperRoom.tscn"
 const ADVENTURE_SHOWCASE_SCENE := "res://scenes/PrologueFourRooms.tscn"
 const BACKGROUND := preload("res://assets/ui/main_menu/Ellipsis.png")
+const MENU_MUSIC := &"prologue.mood.salt_and_still_water"
 
 const TEXT := {
 	"title": {"ru": "ЭЛЛИПС", "en": "ELLIPSE"},
@@ -28,6 +29,9 @@ var _quit: Button
 
 func _ready() -> void:
 	(get_node("/root/SceneUI") as SceneUiRuntime).configure(SceneUiContract.SceneType.MAIN_MENU, "0.0", "ГЛАВНОЕ МЕНЮ")
+	var audio := get_node_or_null("/root/Audio") as AudioRuntime
+	if audio != null:
+		audio.play_music(MENU_MUSIC)
 	_settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(_settings):
 		_settings.set_menu_button_visible(false)

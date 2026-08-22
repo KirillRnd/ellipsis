@@ -1,7 +1,7 @@
 extends SceneTree
 
 const EXPECTED_SFX_EVENT_COUNT := 18
-const EXPECTED_MUSIC_CUE_COUNT := 15
+const EXPECTED_MUSIC_CUE_COUNT := 17
 const EXPECTED_MUSIC_FILES := [
 	"Crimson Steppe.mp3",
 	"Gears of the Gilded Age.mp3",
@@ -19,6 +19,10 @@ const EXPECTED_PROLOGUE_MUSIC_FILES := [
 	"res://assets/audio/music/prologue/mood/The Tide Knows Your Name.mp3",
 	"res://assets/audio/music/prologue/sea_of_debris/Bleached Coral.mp3",
 	"res://assets/audio/music/prologue/sea_of_debris/Salt-Whitened Memory.mp3",
+]
+const EXPECTED_BLUE_MUSIC_FILES := [
+	"res://assets/audio/music/blue/Cathedral of Rain.mp3",
+	"res://assets/audio/music/blue/Shadows of Stained Glass.mp3",
 ]
 
 
@@ -66,6 +70,10 @@ func _init() -> void:
 	for music_path in EXPECTED_PROLOGUE_MUSIC_FILES:
 		if not ResourceLoader.exists(music_path):
 			_fail("prologue runtime music is missing: %s" % music_path)
+			return
+	for music_path in EXPECTED_BLUE_MUSIC_FILES:
+		if not ResourceLoader.exists(music_path):
+			_fail("Blue Disc runtime music is missing: %s" % music_path)
 			return
 
 	var music_directory := DirAccess.open("res://assets/audio/music")

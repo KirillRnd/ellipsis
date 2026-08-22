@@ -104,6 +104,7 @@ const BLUEPRINT_SLOT_TEXTURE_RADIUS := 49.0
 const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
+const DOCUMENT_MUSIC := &"prologue.mood.salt_and_still_water"
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const SETTINGS_RUNTIME_SCRIPT := preload("res://scripts/settings/SettingsRuntime.gd")
 const DOCUMENT_HOST_SCRIPT := preload("res://scripts/documents/DocumentHost.gd")
@@ -190,6 +191,7 @@ var _default_input_events: Dictionary:
 var _rebinding_action: StringName = &""
 var _pending_input_event: InputEvent
 var _pending_conflicts: Array[StringName] = []
+var _document_previous_music_cue: StringName = &""
 
 var _menu_button: Button
 var _blueprint_button: Button
@@ -428,6 +430,7 @@ func close_document() -> void:
 	_clear_map_hover()
 	_document_root.visible = false
 	(get_node("/root/SceneUI") as SceneUiRuntime).end_document()
+	_restore_music_after_document()
 	if _tree_was_paused:
 		get_tree().paused = true
 	else:
@@ -793,6 +796,10 @@ func _build_document_ui(root: Control) -> void:
 func _open_document(title: String, texture: Texture2D, show_resonators: bool = false, document_id: StringName = &"") -> void:
 	if _document_open or _is_open:
 		return
+	var audio := get_node_or_null("/root/Audio") as AudioRuntime
+	if audio != null:
+		_document_previous_music_cue = audio.current_music_cue_id()
+		audio.play_music(DOCUMENT_MUSIC)
 	_tree_was_paused = get_tree().paused
 	_time_scale_before_pause = Engine.time_scale
 	get_tree().paused = true
@@ -950,6 +957,7 @@ func _dismiss_interface_for_debug_navigation() -> void:
 	if _document_open:
 		_cancel_blueprint_drag()
 		(get_node("/root/SceneUI") as SceneUiRuntime).end_document()
+		_restore_music_after_document()
 		_document_open = false
 		_open_document_id = &""
 		_document_root.visible = false
@@ -966,6 +974,18 @@ func _dismiss_interface_for_debug_navigation() -> void:
 		get_tree().paused = false
 		Engine.time_scale = _time_scale_before_pause
 	_refresh_interface_buttons()
+
+
+func _restore_music_after_document() -> void:
+	var audio := get_node_or_null("/root/Audio") as AudioRuntime
+	if audio == null:
+		_document_previous_music_cue = &""
+		return
+	if _document_previous_music_cue.is_empty():
+		audio.stop_music()
+	else:
+		audio.play_music(_document_previous_music_cue)
+	_document_previous_music_cue = &""
 
 
 func _populate_blueprint_resonators() -> void:

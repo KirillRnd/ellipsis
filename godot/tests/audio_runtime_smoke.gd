@@ -49,6 +49,8 @@ const REQUIRED_MUSIC_CUES := {
 	&"prologue.mood.tide_knows_your_name": 0.0,
 	&"prologue.sea_of_debris.bleached_coral": 0.0,
 	&"prologue.sea_of_debris.salt_whitened_memory": 0.0,
+	&"blue.combat.cathedral_of_rain": 0.0,
+	&"blue.ambient.shadows_of_stained_glass": 0.0,
 }
 
 const MUSIC_VOLUME_DB := -5.036

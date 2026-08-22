@@ -108,8 +108,8 @@ func _init() -> void:
 	if main._state != "interlude":
 		_fail("room 1 must begin with a narrative interlude")
 		return
-	if music_director.get_current_cue_id() != &"dialogue":
-		_fail("ordinary interludes must use the dialogue music cue")
+	if music_director.get_current_cue_id() != &"blue.ambient.shadows_of_stained_glass":
+		_fail("ordinary Blue Disc interludes must use Shadows of Stained Glass")
 		return
 	var presentation: InterludeOverlay = main.adventure.presentation_overlay()
 	if not presentation.is_typing():
@@ -142,8 +142,8 @@ func _init() -> void:
 	while presentation.is_active():
 		presentation.advance()
 	await process_frame
-	if music_director.get_current_cue_id() != &"rooms":
-		_fail("ordinary rooms must use the rooms music cue")
+	if music_director.get_current_cue_id() != &"blue.combat.cathedral_of_rain":
+		_fail("ordinary Blue Disc battles must use Cathedral of Rain")
 		return
 
 	if main._tutorial_overlay.is_active() or paused:

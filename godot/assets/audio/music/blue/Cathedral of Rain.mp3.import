@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bv3fjplbf4ekd"
+path="res://.godot/imported/Cathedral of Rain.mp3-094990433125222ee1b2950f05c2bec8.mp3str"
+
+[deps]
+
+source_file="res://assets/audio/music/blue/Cathedral of Rain.mp3"
+dest_files=["res://.godot/imported/Cathedral of Rain.mp3-094990433125222ee1b2950f05c2bec8.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

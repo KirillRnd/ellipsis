@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MusicCatalog" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="MusicCatalog" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/audio/MusicCatalog.gd" id="1_catalog"]
 [ext_resource type="Resource" path="res://audio/music/dialogue.tres" id="2_dialogue"]
@@ -16,7 +16,9 @@
 [ext_resource type="Resource" path="res://audio/music/prologue/mood_tide_knows_your_name.tres" id="14_prologue_name"]
 [ext_resource type="Resource" path="res://audio/music/prologue/sea_bleached_coral.tres" id="15_prologue_coral"]
 [ext_resource type="Resource" path="res://audio/music/prologue/sea_salt_whitened_memory.tres" id="16_prologue_memory"]
+[ext_resource type="Resource" path="res://audio/music/blue_cathedral_of_rain.tres" id="17_blue_combat"]
+[ext_resource type="Resource" path="res://audio/music/blue_shadows_of_stained_glass.tres" id="18_blue_ambient"]
 
 [resource]
 script = ExtResource("1_catalog")
-cues = [ExtResource("2_dialogue"), ExtResource("3_rooms"), ExtResource("4_rahn_dialogue"), ExtResource("5_rahn_battle"), ExtResource("6_demo_clear"), ExtResource("7_prologue_evening"), ExtResource("8_prologue_still"), ExtResource("9_prologue_stone"), ExtResource("10_prologue_resolve"), ExtResource("11_prologue_archipelago"), ExtResource("12_prologue_last_tide"), ExtResource("13_prologue_warning"), ExtResource("14_prologue_name"), ExtResource("15_prologue_coral"), ExtResource("16_prologue_memory")]
+cues = [ExtResource("2_dialogue"), ExtResource("3_rooms"), ExtResource("4_rahn_dialogue"), ExtResource("5_rahn_battle"), ExtResource("6_demo_clear"), ExtResource("7_prologue_evening"), ExtResource("8_prologue_still"), ExtResource("9_prologue_stone"), ExtResource("10_prologue_resolve"), ExtResource("11_prologue_archipelago"), ExtResource("12_prologue_last_tide"), ExtResource("13_prologue_warning"), ExtResource("14_prologue_name"), ExtResource("15_prologue_coral"), ExtResource("16_prologue_memory"), ExtResource("17_blue_combat"), ExtResource("18_blue_ambient")]

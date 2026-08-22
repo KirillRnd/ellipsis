@@ -39,8 +39,11 @@ func _run() -> void:
 	check(inventory_items[0].get("instance_id", &"") == &"cron-edge-power-001", "pickup preserves the stable item instance ID")
 	check(inventory_items[0].get("definition_id", &"") == &"edge_power_boost", "physical item refers to the shared modifier definition")
 
+	var audio := root.get_node("Audio") as AudioRuntime
+	var gameplay_music := audio.current_music_cue_id()
 	settings.open_blueprint()
 	await process_frame
+	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "opening Blueprint switches to Salt and Still Water")
 	check(settings._blueprint_modifier_card_entries.size() == 1, "Blueprint shows the amplifier in its physical inventory")
 	var amplifier_hover := InputEventMouseMotion.new()
 	amplifier_hover.position = (settings._blueprint_modifier_card_entries[0]["rect"] as Rect2).get_center()
@@ -63,6 +66,7 @@ func _run() -> void:
 		"edge_item_ids": installed_layout.get("edge_item_ids", []).duplicate(),
 	})
 	settings.close_document()
+	check(audio.current_music_cue_id() == gameplay_music, "closing Blueprint restores the gameplay music")
 	settings.open_blueprint()
 	await process_frame
 	check(settings._blueprint_edge_ids[0] == &"cron-edge-power-001", "edge ownership survives a vertex Resonator change and document reopen")
@@ -99,8 +103,8 @@ func _run() -> void:
 	await process_frame
 	check(progress.snapshot(&"blueprint.layout").get("edge_item_ids", [])[0] == &"cron-edge-power-001", "leaving and returning preserves the item and chosen edge")
 
-	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
-	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
+	audio.stop_music(0.0)
+	audio.stop_all_sfx()
 	showcase.queue_free()
 	main.queue_free()
 	progress.restore(saved, false)

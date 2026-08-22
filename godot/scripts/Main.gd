@@ -20,8 +20,8 @@ const DEFAULT_RESONATOR_PLACE_RANGE := 190.0
 const RESONATOR_PLACE_COOLDOWN := ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
 const RESONATOR_VOLLEY_INTERVAL := ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 const MAX_ACTIVE_RESONATORS := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
-const MUSIC_DIALOGUE := &"dialogue"
-const MUSIC_ROOMS := &"rooms"
+const MUSIC_BLUE_AMBIENT := &"blue.ambient.shadows_of_stained_glass"
+const MUSIC_BLUE_COMBAT := &"blue.combat.cathedral_of_rain"
 const MUSIC_RAHN_DIALOGUE := &"rahn_dialogue"
 const MUSIC_RAHN_BATTLE := &"rahn_battle"
 const MUSIC_DEMO_CLEAR := &"demo_clear"
@@ -172,7 +172,7 @@ func _load_encounter(index: int, skip_interlude: bool = false) -> void:
 	_create_boss(_current_encounter.get("boss", {}))
 	_sync_resonance_targets()
 	if _audio != null:
-		_audio.play_music(MUSIC_RAHN_BATTLE if is_instance_valid(_rahn_boss) else MUSIC_ROOMS)
+		_audio.play_music(MUSIC_RAHN_BATTLE if is_instance_valid(_rahn_boss) else MUSIC_BLUE_COMBAT)
 	_create_blue_beacon(_current_encounter.get("blue_beacon", {}))
 	_create_pickups(_current_encounter.get("pickups", []))
 	_update_ui()
@@ -198,7 +198,7 @@ func _try_start_interlude(index: int) -> bool:
 	_show_gameplay_entity(true)
 	if _audio != null:
 		_audio.play_music(
-			MUSIC_RAHN_DIALOGUE if interlude_id == RAHN_INTERLUDE_ID else MUSIC_DIALOGUE
+			MUSIC_RAHN_DIALOGUE if interlude_id == RAHN_INTERLUDE_ID else MUSIC_BLUE_AMBIENT
 		)
 	_exit_unlocked = false
 	player.controls_enabled = false

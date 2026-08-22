@@ -753,7 +753,9 @@ func _play_room_music(room_index: int) -> void:
 	if _audio == null:
 		return
 	var cue := &"prologue.sea_of_debris.salt_whitened_memory"
-	if room_index == ROOM_ASTARIM:
+	if _is_blueprint_room(room_index) or room_index == ROOM_EPILOGUE:
+		cue = &"prologue.mood.salt_and_still_water"
+	elif room_index == ROOM_ASTARIM:
 		cue = &"prologue.mood.evening_blue"
 	elif room_index in [ROOM_ARENA_CYAN, ROOM_ARENA_ZG, ROOM_ARENA_TRIO]:
 		cue = &"prologue.sea_of_debris.bleached_coral"
@@ -761,8 +763,6 @@ func _play_room_music(room_index: int) -> void:
 		cue = &"prologue.mood.salt_and_stone"
 	elif room_index == ROOM_ASTARIM_BOSS:
 		cue = &"prologue.mood.salt_wind_resolve"
-	elif room_index in [ROOM_LEGACY_BLUEPRINT, ROOM_EPILOGUE]:
-		cue = &"prologue.mood.last_tide"
 	_audio.play_music(cue)
 
 

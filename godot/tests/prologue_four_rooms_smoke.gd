@@ -53,6 +53,7 @@ func _run() -> void:
 	p.adventure.apply_item_interaction(&"next")
 	await process_frame
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
+	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "Cyan Blueprint plays Salt and Still Water")
 	check(scene_ui.current_scene_id == "1.2" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Blueprint uses the fixed DOCUMENT type and short ID")
 	check(p._scene_dialogue_overlay.is_active(), "Cyan Blueprint opens with the 1.2 interlude dialogue")
 	await close_scene_dialogue(p)
@@ -131,6 +132,7 @@ func _run() -> void:
 
 	p._show_room(4)
 	await process_frame
+	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "Green Blueprint plays Salt and Still Water")
 	check(p._scene_dialogue_overlay.is_active(), "Green Blueprint opens with the 2.1 interlude dialogue")
 	await close_scene_dialogue(p)
 	drag_card(settings, &"prologue-green-celtic", 1)
@@ -161,6 +163,7 @@ func _run() -> void:
 
 	p._show_room(7)
 	await process_frame
+	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "Yellow Blueprint plays Salt and Still Water")
 	check(p._scene_dialogue_overlay.is_active(), "Yellow Blueprint opens with the 3.1 interlude dialogue")
 	await close_scene_dialogue(p)
 	drag_card(settings, &"prologue-yellow-helios", 2)
@@ -231,6 +234,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat advances to the F/F/F Blueprint only after the animation")
+	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "inherited Blueprint plays Salt and Still Water")
 	check(settings._document_open and settings._open_document_id == &"blueprint" and not p.adventure.visible, "the F/F/F Blueprint opens before Astarim's map")
 	check(scene_ui.current_scene_id == "4.3" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "the inherited F/F/F Blueprint owns short ID 4.3")
 	check(p.violet_legacy_acquired and not p.legacy_acquired, "three physical Violet Resonators are received before the map")
@@ -248,6 +252,7 @@ func _run() -> void:
 	settings.close_document()
 	await process_frame
 	check(p.current_room == 13 and settings._open_document_id == &"map", "closing the empty F/F/F Blueprint advances to Astarim's map without mandatory placement")
+	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "Astarim's map plays Salt and Still Water")
 	check(scene_ui.current_scene_id == "4.4" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Astarim map follows as DOCUMENT scene 4.4")
 	check(scene_ui._context_label.text == "Нажмите на подсвеченный синий диск.", "map target instruction uses the shared context entity")
 	check(settings._map_button.icon == SettingsMenu.MAP_SCROLL_TEXTURE and settings._map_button.text.is_empty(), "Astarim map button uses its rolled-map icon")
