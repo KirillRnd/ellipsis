@@ -111,7 +111,15 @@ func _run() -> void:
 	await close_tutorial(p)
 	check(p.current_room == 3 and p.arena.visible, "first four scenes are Dialogue/Blueprint/Adventure/Arena")
 	check(p.player.global_position == Vector2(640, 560), "1.4 starts Colorless at the shared lower-center anchor")
-	check(p._arena_target.position == Vector2(640, 215) and p._enemy_source_states.size() == 1 and p._enemy_resonator_targets.is_empty(), "1.4 has one slow Violet target source and a clear lower approach")
+	check(p._arena_target.position == Vector2(640, 215) and p._enemy_source_states.size() == 1 and p._enemy_resonator_targets.is_empty(), "1.4 has one Violet target source and a clear lower approach")
+	check(p._arena_target is GameplayResonator and p._arena_target.resonator_instance != null, "1.4 enemy is a physical shared GameplayResonator")
+	check(is_equal_approx(p._arena_target.effect_radius, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS), "1.4 enemy displays the shared 3.25d effect radius")
+	check(not p._enemy_source_states[0].has("period_beats"), "1.4 enemy has no private launch period")
+	var volley_count_before := p._enemy_volley_index
+	p._enemy_source_states[0]["next_beat"] = 4.0
+	p._arena_metronome.reset(3.9)
+	p._advance_purple_opposition(3.2 * ResonatorGameplayRules.T)
+	check(p._enemy_volley_index == volley_count_before + 4 and is_equal_approx(float(p._enemy_source_states[0]["next_beat"]), 8.0), "1.4 catches every due T-aligned volley without a private frame timer")
 	check(p.player.crossbar_enabled, "Kovyryalka is available from the first prologue Arena")
 	check(p.arena._background.resource_path.ends_with("prologue_training_bg.png"), "training.png is used by the prologue Arena, not Adventure")
 	var pry_origin := Vector2(360.0, 420.0)
@@ -226,7 +234,10 @@ func _run() -> void:
 		and p._astarim_boss._resonators[2].resonator_instance.visual_variant_id == &"standard",
 		"Astarim's three-place FIFO follows its full Violet variant order"
 	)
+	check(p._astarim_boss._resonators.all(func(source): return is_equal_approx(source.effect_radius, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS)), "Astarim's complete Violet trio displays the shared 3.25d radius")
+	check(is_equal_approx(p._astarim_boss._next_volley_beat, 3.5), "Astarim schedules the first volley on the shared metronome")
 	p._astarim_boss._physics_process(0.36)
+	check(is_equal_approx(p._astarim_boss._next_volley_beat, 4.5), "Astarim advances automatic volleys by exactly one shared T")
 	check(not p.resonance_field.runtime_snapshot().get("waves", []).is_empty(), "Astarim launches Violet waves from its placed FIFO Resonators")
 	p._astarim_boss.take_damage(999)
 	check(p._astarim_boss._body.animation == &"defeat", "Astarim plays its defeat animation before leaving the Arena")

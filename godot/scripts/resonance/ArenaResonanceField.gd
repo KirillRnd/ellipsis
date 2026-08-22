@@ -106,6 +106,23 @@ func fire_volley(long_spiral: bool = false, initial_age: float = 0.0) -> bool:
 	return true
 
 
+func fire_resonator(source: GameplayResonator, owner: StringName = &"enemy") -> bool:
+	if not is_instance_valid(source) or source.resonator_instance == null:
+		return false
+	source.trigger()
+	_runtime.fire_volley([
+		source.resonator_instance.runtime_spec(
+			source.sequence_id,
+			source.global_position,
+			source.front_angle,
+			owner,
+		)
+	])
+	if _audio != null:
+		_audio.play_2d(&"wave.launch.purple", source.global_position)
+	return true
+
+
 func fire_external(color_index: int, origin: Vector2, external_id: StringName, front_angle: float = 0.0, owner: StringName = &"environment") -> void:
 	if not _external_source_ids.has(external_id):
 		_external_source_ids[external_id] = -1 - _external_source_ids.size()

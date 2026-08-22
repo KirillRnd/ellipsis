@@ -485,7 +485,16 @@ func _create_training_target(config: Dictionary) -> void:
 	_arena_target = PrologueTrainingTarget.new()
 	_arena_target.name = "TrainingTarget"
 	_arena_target.position = config.get("position", Vector2(820, 260))
-	_arena_target.configure(int(config.get("hit_points", 12)), PURPLE_TYRIAN)
+	_arena_target.configure(
+		int(config.get("hit_points", 12)),
+		ResonatorInstance.new(
+			StringName("prologue-target-%d" % current_room),
+			0,
+			&"tyrian",
+			ResonatorInstance.OwnershipState.PLACED,
+		),
+		-2000 - current_room,
+	)
 	arena.add_child(_arena_target)
 	resonance_field.set_targets([_arena_target])
 
@@ -524,23 +533,34 @@ func _spawn_purple_opposition(source_configs: Array) -> void:
 	for index in range(source_configs.size()):
 		var source_config: Dictionary = source_configs[index]
 		var source_node: Node2D = _arena_target if StringName(source_config.get("anchor", &"")) == &"target" else null
-		var source_texture := PURPLE_LISSAJOUS if StringName(source_config.get("variant", &"tyrian")) == &"lissajous" else PURPLE_TYRIAN
+		var variant := StringName(source_config.get("variant", &"tyrian"))
+		var direction := Vector2(source_config.get("direction", Vector2.DOWN))
 		if source_node == null:
 			var enemy_target := PrologueTrainingTarget.new()
 			enemy_target.name = "PurpleOpponent%d" % (index + 1)
 			enemy_target.position = source_config.get("position", Vector2.ZERO)
-			enemy_target.configure(int(source_config.get("hit_points", 8)), source_texture)
+			enemy_target.configure(
+				int(source_config.get("hit_points", 8)),
+				ResonatorInstance.new(
+					StringName("prologue-%s" % source_config.get("id", "violet_%d" % index)),
+					0,
+					variant,
+					ResonatorInstance.OwnershipState.PLACED,
+				),
+				-2100 - current_room * 10 - index,
+				direction.angle(),
+			)
 			arena.add_child(enemy_target)
 			_enemy_resonator_targets.append(enemy_target)
 			source_node = enemy_target
 		else:
-			_arena_target.configure(int(source_config.get("hit_points", _arena_target.max_hit_points)), source_texture)
+			_arena_target.max_hit_points = int(source_config.get("hit_points", _arena_target.max_hit_points))
+			_arena_target.hit_points = _arena_target.max_hit_points
+			_arena_target.front_angle = direction.angle()
 		_enemy_source_states.append({
 			"id": StringName(source_config.get("id", "violet_%d" % index)),
 			"node": source_node,
-			"direction": Vector2(source_config.get("direction", Vector2.DOWN)),
 			"next_beat": float(source_config.get("first_beat", 2.0)),
-			"period_beats": float(source_config.get("period_beats", 4.0)),
 		})
 	var damage_targets: Array = [_arena_target]
 	damage_targets.append_array(_enemy_resonator_targets)
@@ -552,10 +572,9 @@ func _advance_purple_opposition(delta: float) -> void:
 	var combat_beat := _arena_metronome.beat()
 	for index in range(_enemy_source_states.size()):
 		var state := _enemy_source_states[index]
-		if combat_beat + 0.00001 < float(state["next_beat"]):
-			continue
-		_fire_purple_source(index, state)
-		state["next_beat"] = float(state["next_beat"]) + float(state["period_beats"])
+		while combat_beat + 0.00001 >= float(state["next_beat"]):
+			_fire_purple_source(index, state)
+			state["next_beat"] = float(state["next_beat"]) + ResonatorGameplayRules.AUTOMATIC_RESONATOR_VOLLEY_BEATS
 		_enemy_source_states[index] = state
 
 
@@ -563,11 +582,8 @@ func _fire_purple_source(index: int, state: Dictionary) -> void:
 	var source_node := state.get("node") as Node2D
 	if not is_instance_valid(source_node) or (source_node is PrologueTrainingTarget and not (source_node as PrologueTrainingTarget).active):
 		return
-	var direction: Vector2 = state.get("direction", Vector2.DOWN)
-	resonance_field.fire_external(0, source_node.global_position, StringName("prologue-%s" % state["id"]), direction.angle(), &"enemy")
-	if _audio != null:
-		_audio.play_2d(&"wave.launch.purple", source_node.global_position)
-	_enemy_volley_index += 1
+	if resonance_field.fire_resonator(source_node as GameplayResonator, &"enemy"):
+		_enemy_volley_index += 1
 
 
 func _restart_current_arena() -> void:

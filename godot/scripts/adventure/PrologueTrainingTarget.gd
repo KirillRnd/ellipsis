@@ -1,21 +1,18 @@
 class_name PrologueTrainingTarget
-extends Node2D
+extends GameplayResonator
 
 signal hit_points_changed(current: int, maximum: int)
 signal defeated(target)
-
-const TEXTURE := preload("res://assets/prologue/items/training_target_alpha_cropped.png")
 
 var max_hit_points := 12
 var hit_points := 12
 var active := true
 var _flash_left := 0.0
-var _texture: Texture2D = TEXTURE
 
 
-func configure(maximum: int, texture_override: Texture2D = null) -> void:
+func configure(maximum: int, instance: ResonatorInstance, source_id: int, angle: float = 0.0) -> void:
+	configure_instance(instance, source_id, angle)
 	max_hit_points = maxi(1, maximum)
-	_texture = texture_override if texture_override != null else TEXTURE
 	hit_points = max_hit_points
 	active = true
 	visible = true
@@ -58,8 +55,7 @@ func take_damage(amount: int) -> void:
 
 
 func _draw() -> void:
-	var visual_rect := ResonatorVisualCatalog.rect_for_keypoint_span(_texture, Vector2.ZERO, 84.0)
-	draw_texture_rect(_texture, visual_rect, false)
+	super._draw()
 	_draw_hp_bar()
 
 

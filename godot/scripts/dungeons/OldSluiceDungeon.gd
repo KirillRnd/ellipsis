@@ -351,11 +351,11 @@ func _create_emitters(emitter_configs: Array) -> void:
 		emitter.wave_kind = emitter_config.get("wave_kind", emitter.wave_kind)
 		emitter.visual_kind = emitter_config.get("visual_kind", emitter.visual_kind)
 		emitter.wave_owner = StringName(emitter_config.get("owner", &"enemy"))
-		emitter.period_beats = float(emitter_config.get("period_beats", emitter.period_beats))
 		emitter.first_beat = float(emitter_config.get("first_beat", emitter.first_beat))
 		emitter.active_beat = float(emitter_config.get("active_beat", emitter.active_beat))
 		emitter.max_hit_points = emitter_config.get("max_hit_points", emitter.max_hit_points)
 		emitter.damage_mode = emitter_config.get("damage_mode", emitter.damage_mode)
+		emitter.resonator_instance_id = StringName("%s-%s" % [_current_encounter.get("id", "old-sluice"), emitter.name])
 		arena.add_child(emitter)
 		_emitters.append(emitter)
 
@@ -368,9 +368,7 @@ func _create_boss(config: Dictionary) -> void:
 	_rahn_boss.name = config.get("name", "RahnBoss")
 	_rahn_boss.global_position = config.get("position", Vector2(640.0, 190.0))
 	_rahn_boss.max_hit_points = config.get("max_hit_points", _rahn_boss.max_hit_points)
-	_rahn_boss.move_steps_per_beat = float(config.get("move_steps_per_beat", _rahn_boss.move_steps_per_beat))
-	_rahn_boss.volley_period_beats = float(config.get("volley_period_beats", _rahn_boss.volley_period_beats))
-	_rahn_boss.reposition_period_beats = float(config.get("reposition_period_beats", _rahn_boss.reposition_period_beats))
+	_rahn_boss.configure_encounter(config)
 	_rahn_boss.player = player
 	_rahn_boss.wave_manager = resonance_field
 	_rahn_boss.hit_points_changed.connect(_on_boss_hit_points_changed)
@@ -630,7 +628,6 @@ func _create_blue_beacon(config: Dictionary) -> void:
 	_blue_beacon.visual_kind = "beacon_blue"
 	_blue_beacon.wave_owner = &"environment"
 	_blue_beacon.damage_mode = "none"
-	_blue_beacon.period_beats = float(config.get("period_beats", 5.0))
 	_blue_beacon.first_beat = float(config.get("first_beat", 0.0))
 	_blue_beacon.active_beat = float(config.get("active_beat", 0.0))
 	_blue_beacon.resonance_field = resonance_field

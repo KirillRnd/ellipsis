@@ -7,6 +7,7 @@ const CYAN_TEXTURE := preload("res://assets/prologue/resonators/resonator_cyan_b
 const VIOLET_TYRIAN_TEXTURE := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
 const VIOLET_LISSAJOUS_TEXTURE := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 const VIOLET_THIRD_TEXTURE := preload("res://assets/actors/resonator_crystal_base.png")
+const RED_TEXTURE := preload("res://assets/actors/resonator_red_base.png")
 
 const WORLD_KEYPOINT_SPAN := 84.0
 
@@ -21,6 +22,7 @@ const KEYPOINT_PROFILES := {
 	"res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png": {"anchor_px": Vector2(333.0, 440.0), "span_px": 840.0},
 	"res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png": {"anchor_px": Vector2(364.0, 525.0), "span_px": 1000.0},
 	"res://assets/actors/resonator_crystal_base.png": {"anchor_px": Vector2(350.0, 465.0), "span_px": 890.0},
+	"res://assets/actors/resonator_red_base.png": {"anchor_px": Vector2(512.0, 512.0), "span_px": 1024.0},
 }
 
 
@@ -40,6 +42,8 @@ static func texture_for(color_index: int, visual_variant_id: StringName = &"stan
 			return GREEN_TEXTURE
 		4:
 			return YELLOW_TEXTURE
+		6:
+			return RED_TEXTURE
 	return null
 
 

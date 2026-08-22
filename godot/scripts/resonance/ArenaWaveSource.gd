@@ -6,10 +6,10 @@ signal defeated(emitter)
 @export var wave_kind := "red"
 @export var visual_kind := "emitter"
 @export var wave_owner: StringName = &"enemy"
-@export var period_beats := 4.0
 @export var first_beat := 1.0
 @export var active_beat := 0.0
 @export var max_hit_points := 8
+@export var resonator_instance_id: StringName
 
 const TELEGRAPH_BEATS := 1.0
 const RED_REACH_RADIUS := ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
@@ -30,11 +30,26 @@ var hit_points := 8
 var _next_beat := 0.0
 var _was_active := false
 var _hit_flash := 0.0
+var _resonator_visual: GameplayResonator
 
 
 func _ready() -> void:
 	hit_points = max_hit_points
 	_next_beat = active_beat + first_beat
+	if _is_physical_resonator():
+		_resonator_visual = GameplayResonator.new()
+		_resonator_visual.name = "PhysicalResonator"
+		_resonator_visual.configure_instance(
+			ResonatorInstance.new(
+				resonator_instance_id if not resonator_instance_id.is_empty() else StringName(name),
+				_color_index(),
+				&"standard",
+				ResonatorInstance.OwnershipState.PLACED,
+			),
+			-int(get_instance_id()),
+			0.0,
+		)
+		add_child(_resonator_visual)
 
 
 func _process(delta: float) -> void:
@@ -47,14 +62,14 @@ func advance_to(next_combat_beat: float, running: bool) -> void:
 	combat_running = running
 	var active := _is_active()
 	if active and not _was_active:
-		_next_beat = maxf(active_beat + first_beat, combat_beat if first_beat <= 0.0 else active_beat + first_beat)
+		_next_beat = active_beat + first_beat
 	_was_active = active
 	if not active:
 		queue_redraw()
 		return
 	while combat_beat + 0.00001 >= _next_beat:
 		_fire_wave()
-		_next_beat += maxf(period_beats, 0.001)
+		_next_beat += _effective_period_beats()
 	queue_redraw()
 
 
@@ -86,6 +101,8 @@ func take_damage(amount: int) -> void:
 	if hit_points <= 0:
 		_next_beat = active_beat + first_beat
 		_was_active = false
+		if is_instance_valid(_resonator_visual):
+			_resonator_visual.visible = false
 		defeated.emit(self)
 	queue_redraw()
 
@@ -93,7 +110,10 @@ func take_damage(amount: int) -> void:
 func _fire_wave() -> void:
 	if not is_instance_valid(resonance_field):
 		return
-	resonance_field.fire_combat_wave(self, wave_owner, wave_kind, global_position)
+	if _is_physical_resonator():
+		resonance_field.fire_resonator(_resonator_visual, wave_owner)
+	else:
+		resonance_field.fire_combat_wave(self, wave_owner, wave_kind, global_position)
 
 
 func _draw() -> void:
@@ -111,8 +131,9 @@ func _draw() -> void:
 	if active and beats_left <= TELEGRAPH_BEATS:
 		charge = 1.0 - clampf(beats_left / TELEGRAPH_BEATS, 0.0, 1.0)
 
-	_draw_damage_reach(base_color, active)
-	_draw_sprite_body(alpha)
+	if not _is_physical_resonator():
+		_draw_damage_reach(base_color, active)
+		_draw_sprite_body(alpha)
 	if _hit_flash > 0.0:
 		draw_arc(Vector2.ZERO, HITBOX_RADIUS + 8.0, 0.0, TAU, 48, Color(0.80, 0.92, 1.0, 0.70), 3.0, true)
 	_draw_hitbox(base_color, alpha)
@@ -170,8 +191,9 @@ func _draw_wave_timer(base_color: Color, active: bool, charge: float) -> void:
 	var bg := Rect2(pos, Vector2(width, TIMER_BAR_HEIGHT))
 	draw_rect(bg, Color(0.02, 0.015, 0.025, 0.88))
 
-	if active and period_beats > 0.0:
-		var ready := 1.0 - clampf((_next_beat - combat_beat) / period_beats, 0.0, 1.0)
+	var effective_period := _effective_period_beats()
+	if active and effective_period > 0.0:
+		var ready := 1.0 - clampf((_next_beat - combat_beat) / effective_period, 0.0, 1.0)
 		var fill := base_color.lerp(Color.WHITE, 0.45 * charge)
 		fill.a = 0.88
 		draw_rect(Rect2(pos + Vector2(1.0, 1.0), Vector2((width - 2.0) * ready, TIMER_BAR_HEIGHT - 2.0)), fill)
@@ -192,3 +214,18 @@ func _draw_hp_bar() -> void:
 	draw_rect(bg, Color(0.02, 0.015, 0.025, 0.85))
 	draw_rect(Rect2(bg.position, Vector2(width * ratio, 5.0)), Color(0.26, 0.78, 1.0, 0.90))
 	draw_rect(bg, Color(0.82, 0.92, 1.0, 0.55), false, 1.0)
+
+
+func _is_physical_resonator() -> bool:
+	return visual_kind == "resonator_red"
+
+
+func _effective_period_beats() -> float:
+	return ResonatorGameplayRules.AUTOMATIC_RESONATOR_VOLLEY_BEATS
+
+
+func _color_index() -> int:
+	for index in range(ResonanceCatalog.COLORS.size()):
+		if String(ResonanceCatalog.COLORS[index]["id"]) == wave_kind:
+			return index
+	return 0

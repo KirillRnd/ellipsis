@@ -11,8 +11,6 @@ const DEFEAT_TEXTURE := preload("res://assets/prologue/actors/astarim_boss/astar
 const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
 const ARENA_RECT := SceneUiContract.BOSS_MOVEMENT_RECT
 const FRAME_SIZE := Vector2(256.0, 256.0)
-const FIRST_PLACE_DELAY := ResonatorGameplayRules.T
-const SECOND_PLACE_DELAY := ResonatorGameplayRules.T
 const DEFEAT_TIME := ResonatorGameplayRules.T
 const MOVE_START_DISTANCE := 18.0
 const MOVE_STOP_DISTANCE := 8.0
@@ -32,21 +30,17 @@ const ANIMATION_VISUAL_PROFILES := {
 
 @export var max_hit_points := 70
 @export var move_steps_per_beat := 1.5
-@export var volley_period_beats := 4.0
 @export var reposition_period_beats := 12.0
 @export var resonator_forward_steps := 1.7
 @export var resonator_side_steps := 1.5
 
-var first_place_delay := FIRST_PLACE_DELAY
-var second_place_delay := SECOND_PLACE_DELAY
-var third_place_delay := SECOND_PLACE_DELAY
-var initial_volley_delay := 0.5 * ResonatorGameplayRules.T
+var initial_phase_beats: Array[float] = [1.0, 2.0, 3.0, 3.5]
 var movement_center := Vector2(640.0, 250.0)
 var movement_radius := Vector2(270.0, 105.0)
 var initial_direction := Vector2.DOWN
 
 var player
-var wave_manager
+var wave_manager: ArenaResonanceField
 var combat_running := false
 var hit_points := 70
 
@@ -54,9 +48,10 @@ var _visual_root: Node2D
 var _body: AnimatedSprite2D
 var _resonators: Array[GameplayResonator] = []
 var _placement_count := 0
-var _place_timer := FIRST_PLACE_DELAY
-var _volley_timer := 0.0
-var _reposition_timer := 0.0
+var _combat_metronome = METRONOME.new()
+var _initial_place_index := 0
+var _next_volley_beat := INF
+var _next_reposition_beat := INF
 var _combat_age := 0.0
 var _was_running := false
 var _moving := false
@@ -71,11 +66,7 @@ var _defeat_emitted := false
 func configure_encounter(config: Dictionary) -> void:
 	var phases: Array = config.get("initial_phase_beats", [])
 	if phases.size() >= 4:
-		first_place_delay = METRONOME.seconds(float(phases[0]))
-		second_place_delay = METRONOME.seconds(float(phases[1]) - float(phases[0]))
-		third_place_delay = METRONOME.seconds(float(phases[2]) - float(phases[1]))
-		initial_volley_delay = METRONOME.seconds(float(phases[3]) - float(phases[2]))
-	volley_period_beats = float(config.get("volley_period_beats", volley_period_beats))
+		initial_phase_beats = [float(phases[0]), float(phases[1]), float(phases[2]), float(phases[3])]
 	reposition_period_beats = float(config.get("reposition_period_beats", reposition_period_beats))
 	move_steps_per_beat = float(config.get("move_steps_per_beat", move_steps_per_beat))
 	movement_center = config.get("movement_center", movement_center)
@@ -123,12 +114,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _was_running:
 		_was_running = true
-		_place_timer = first_place_delay
-		_volley_timer = _volley_period()
-		_reposition_timer = _reposition_period()
-	_combat_age += delta
+		_combat_metronome.reset()
+		_initial_place_index = 0
+		_next_volley_beat = initial_phase_beats[3]
+		_next_reposition_beat = initial_phase_beats[2] + reposition_period_beats
+	_combat_metronome.advance(delta)
+	_combat_age = _combat_metronome.elapsed_seconds
 	_update_movement(delta)
-	_update_resonator_plan(delta)
+	_update_resonator_plan()
 	_update_animation()
 
 
@@ -147,27 +140,21 @@ func _update_movement(delta: float) -> void:
 		_visual_root.rotation = lerp_angle(_visual_root.rotation, velocity.angle() + PI * 0.5, clampf(delta * TURN_RESPONSE, 0.0, 1.0))
 
 
-func _update_resonator_plan(delta: float) -> void:
-	if _resonators.size() < FIFO_LIMIT:
-		_place_timer -= delta
-		if _place_timer <= 0.0:
-			var initial_sides := [1.0, -1.0, 0.0]
-			var side: float = initial_sides[_resonators.size()]
-			_place_resonator(_resonator_position(side))
-			_place_timer = second_place_delay if _resonators.size() == 1 else third_place_delay
-			if _resonators.size() == FIFO_LIMIT:
-				_volley_timer = initial_volley_delay
-				_reposition_timer = _reposition_period()
+func _update_resonator_plan() -> void:
+	var combat_beat := _combat_metronome.beat()
+	var initial_sides := [1.0, -1.0, 0.0]
+	while _initial_place_index < FIFO_LIMIT and combat_beat + 0.00001 >= initial_phase_beats[_initial_place_index]:
+		_place_resonator(_resonator_position(initial_sides[_initial_place_index]))
+		_initial_place_index += 1
+	if _initial_place_index < FIFO_LIMIT:
 		return
-	_volley_timer -= delta
-	_reposition_timer -= delta
-	if _volley_timer <= 0.0:
+	while combat_beat + 0.00001 >= _next_volley_beat:
 		_fire_volley()
-		_volley_timer += _volley_period()
-	if _reposition_timer <= 0.0:
+		_next_volley_beat += ResonatorGameplayRules.AUTOMATIC_RESONATOR_VOLLEY_BEATS
+	while combat_beat + 0.00001 >= _next_reposition_beat:
 		var side := 1.0 if _placement_count % 2 == 0 else -1.0
 		_place_resonator(_resonator_position(side))
-		_reposition_timer += _reposition_period()
+		_next_reposition_beat += reposition_period_beats
 
 
 func _resonator_position(side: float) -> Vector2:
@@ -208,11 +195,7 @@ func _fire_volley() -> void:
 	for resonator in _resonators:
 		if not is_instance_valid(resonator):
 			continue
-		if wave_manager.has_method("fire_combat_wave"):
-			wave_manager.fire_combat_wave(resonator, &"enemy", "violet", resonator.global_position)
-		else:
-			wave_manager.fire_external(0, resonator.global_position, StringName("astarim-source-%d" % resonator.get_instance_id()), 0.0, &"enemy")
-		resonator.trigger()
+		wave_manager.fire_resonator(resonator, &"enemy")
 	_play_action()
 
 
@@ -311,11 +294,3 @@ func _add_animation(frames: SpriteFrames, animation_name: StringName, texture: T
 		atlas.atlas = texture
 		atlas.region = Rect2(Vector2(index * FRAME_SIZE.x, 0.0), FRAME_SIZE)
 		frames.add_frame(animation_name, atlas)
-
-
-func _volley_period() -> float:
-	return METRONOME.seconds(volley_period_beats)
-
-
-func _reposition_period() -> float:
-	return METRONOME.seconds(reposition_period_beats)
