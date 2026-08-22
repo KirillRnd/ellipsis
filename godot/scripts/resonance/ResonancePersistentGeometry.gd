@@ -73,13 +73,13 @@ static func _advance_rhombic_grid(groups: Array, state: Dictionary, simulation_a
 	if not state.has("grid_velocity"):
 		var normal_gold := Vector2.from_angle(float(gold_wave["angle"]))
 		var normal_yellow := Vector2.from_angle(float(yellow_wave["angle"]))
-		var spacing := ResonanceCatalog.GAME_CASCADE_SPACING
+		var spacing := ResonanceCatalog.GAME_CASCADE_SPACING * float(first.get("distance_scale", 1.0))
 		var step_gold := _solve_normal_system(normal_gold, normal_yellow, Vector2(spacing, 0.0))
 		var step_yellow := _solve_normal_system(normal_gold, normal_yellow, Vector2(0.0, spacing))
 		state["grid_velocity"] = _solve_normal_system(
 			normal_gold,
 			normal_yellow,
-			Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED)
+			Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED) * float(first.get("distance_scale", 1.0))
 		)
 		state["u"] = step_yellow / 3.0
 		state["v"] = step_gold / 3.0
@@ -135,7 +135,7 @@ static func _advance_penrose_grid(groups: Array, state: Dictionary, arena: Rect2
 	if not state.has("grid_velocity"):
 		var normal_a := Vector2.from_angle(float(first["angle"]))
 		var normal_b := Vector2.from_angle(float(second["angle"]))
-		var spacing := ResonanceCatalog.GAME_CASCADE_SPACING
+		var spacing := ResonanceCatalog.GAME_CASCADE_SPACING * float(first.get("distance_scale", 1.0))
 		var step_a := _solve_normal_system(normal_a, normal_b, Vector2(spacing, 0.0))
 		var step_b := _solve_normal_system(normal_a, normal_b, Vector2(0.0, spacing))
 		var typical_step := sqrt(step_a.length() * step_b.length())
@@ -144,7 +144,7 @@ static func _advance_penrose_grid(groups: Array, state: Dictionary, arena: Rect2
 		state["grid_velocity"] = _solve_normal_system(
 			normal_a,
 			normal_b,
-			Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED)
+			Vector2(ResonanceCatalog.LINE_FRONT_NORMAL_SPEED, ResonanceCatalog.LINE_FRONT_NORMAL_SPEED) * float(first.get("distance_scale", 1.0))
 		)
 		state["typical_step"] = typical_step
 		state["tile_edge"] = GG_TILE_EDGE_SCALE * typical_step

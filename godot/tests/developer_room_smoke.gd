@@ -33,8 +33,9 @@ func _run() -> void:
 	_expect(DeveloperResonanceGeometry.KG_STAGE_COUNT == 2 and DeveloperResonanceGeometry.KG_INNER_RADIUS_RATIOS == [0.60, 0.78], "gold-red inflation uses two coarse steps and a shield-like outer contour")
 	var kk_segment := DeveloperResonanceGeometry._base_voronoi_segment(Vector2.ZERO, Vector2(-200.0, 0.0), Vector2(200.0, 0.0))
 	_expect(kk_segment.size() == 2 and is_zero_approx(kk_segment[0].y) and is_zero_approx(kk_segment[1].y) and is_equal_approx(kk_segment[0].distance_to(kk_segment[1]), 400.0 * 2.0 * DeveloperResonanceGeometry.KK_BASE_SEGMENT_HALF_LENGTH_RATIO), "base red-red Voronoi figure is one short straight segment centered between both resonators")
-	_expect(is_equal_approx(ResonatorGameplayRules.METRONOME_PERIOD, 0.5875), "shared gameplay rules expose the accepted metronome period")
-	_expect(is_equal_approx(ResonatorGameplayRules.WAVE_STEP_DISTANCE, 69.325), "shared gameplay rules expose the accepted front-step distance")
+	_expect(is_equal_approx(ResonatorGameplayRules.GAMEPLAY_BPM, 72.0) and is_equal_approx(ResonatorGameplayRules.METRONOME_PERIOD, 60.0 / 72.0), "shared gameplay rules expose the accepted 72 BPM metronome")
+	_expect(is_equal_approx(ResonatorGameplayRules.WAVE_STEP_DISTANCE, 72.0), "shared gameplay rules expose the accepted 72 px front-step distance")
+	_expect(is_equal_approx(ResonatorGameplayRules.SNAP_STEP, 24.0), "shared gameplay rules expose the accepted 24 px snap grid")
 	_expect(is_equal_approx(ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS, 3.25 * ResonatorGameplayRules.WAVE_STEP_DISTANCE), "resonator effect radius derives from the shared front step")
 	_expect(is_equal_approx(ResonatorGameplayRules.RESONATOR_WAVE_LIFETIME, 3.25 * ResonatorGameplayRules.METRONOME_PERIOD), "resonator wave lifetime preserves three full cascade steps plus one quarter-step")
 	_expect(is_equal_approx(ResonatorGameplayRules.SPIRAL_DRAIN_TIME, 1.5 * ResonatorGameplayRules.METRONOME_PERIOD), "short green spiral drains its tail for exactly one and a half cascade periods")
@@ -100,13 +101,48 @@ func _run() -> void:
 	await process_frame
 	_expect(room._gameplay_mode, "Dev Room opens in the game-like three-resonator mode")
 	_expect(room._ability_hud is AbilityHud and room._ability_hud.visible, "game-like Dev Room reuses the real game AbilityHud")
+	_expect(is_equal_approx(room._bpm, 72.0) and is_equal_approx(room._distance_step, 72.0) and is_equal_approx(room._grid_step, 24.0), "Dev Room opens with the accepted 72 BPM, d=72 px, and 24 px grid defaults")
+	_expect(is_equal_approx(room._runtime.distance_scale, 72.0 / ResonatorGameplayRules.D), "default Dev Room runtime applies its local d without changing canonical gameplay d")
+	_expect(is_equal_approx(room._cascade_metronome.T, ResonatorGameplayRules.T), "Dev Room continuous cascades use the shared gameplay metronome")
+	_expect(room._bpm_slider is HSlider and room._grid_slider is HSlider and room._distance_slider is HSlider and room._player_speed_slider is HSlider, "Dev Room exposes dedicated BPM, snap-grid, d, and Colorless speed sliders")
+	room._set_bpm(room.BASE_BPM * 2.0)
+	_expect(is_equal_approx(room._scaled_simulation_delta(ResonatorGameplayRules.T * 0.5), ResonatorGameplayRules.T), "BPM control scales metronome and procedural-animation time together")
+	room._set_bpm(room.DEFAULT_BPM)
+	_expect(room._player is PlayerController and room._player.controls_enabled and room._player.dash_enabled and room._player.crossbar_enabled, "Dev Room contains the real fully controlled Colorless player")
+	var dev_period: float = 60.0 / float(room.DEFAULT_BPM)
+	_expect(is_equal_approx(room._player.timing_period, dev_period) and is_equal_approx(room._player.spatial_step, room.DEFAULT_DISTANCE_STEP), "Colorless receives Dev Room T and d")
+	_expect(is_equal_approx(room._player.movement_speed(), 2.7 * 72.0 / dev_period), "Colorless movement speed is 2.7d/T in Dev Room")
+	_expect(is_equal_approx(room._player.movement_speed() * dev_period, 194.4), "Colorless travels 2.7d, or 194.4 px, per Dev Room T")
+	_expect(is_equal_approx(room._player.animation_fps(&"idle"), 1.8) and is_equal_approx(room._player.animation_fps(&"move"), 7.2), "Colorless idle and move FPS derive from their N/B values and Dev Room T")
+	room._set_player_speed(1.5)
+	_expect(is_equal_approx(room._player.gameplay_speed_scale, 1.5) and is_equal_approx(room._player._body.speed_scale, 1.5), "Colorless speed slider scales movement runtime and sprite playback together")
+	room._set_player_speed(1.0)
+	room._set_distance_step(90.0)
+	_expect(is_equal_approx(room._runtime.distance_scale, 90.0 / ResonatorGameplayRules.D), "d slider configures a Dev Room-only spatial scale")
+	_expect(is_equal_approx(room._player.spatial_step, 90.0) and is_equal_approx(room._player.movement_speed() * room._player.timing_period, 243.0), "d slider updates Colorless distance per beat")
+	var distance_test_sources: Array[Dictionary] = [{"source_id": 900, "color_index": 0, "origin": Vector2.ZERO, "angle": 0.0}]
+	room._runtime.fire_volley(distance_test_sources)
+	room._runtime.advance(ResonatorGameplayRules.T, room.ARENA_RECT)
+	_expect(is_equal_approx(float(room._runtime.waves[0]["extent"]), 90.0), "one metronome beat advances a circular front by the selected d")
+	room._set_distance_step(room.DEFAULT_DISTANCE_STEP)
+	room._on_player_crossbar_short(room.ARENA_RECT.get_center())
+	_expect(room._runtime.prying_tools.size() == 1 and not bool(room._runtime.prying_tools[0]["long_deployment"]), "Colorless short Crossbar action deploys the shared Dev Room Prying Tool")
+	room._runtime.clear()
 	for color_index in range(ResonanceCatalog.COLORS.size()):
 		_expect(room._is_directional_color(color_index) == (color_index in [4, 5]), "directional aiming is exclusive to Yellow and Gold")
 	var raw_snap_position := Vector2(365.0, 183.0)
-	var expected_snap := ResonatorGameplayRules.snap_position(raw_snap_position, room.ARENA_RECT)
+	var expected_snap := ResonatorGameplayRules.snap_position(raw_snap_position, room.ARENA_RECT, ResonatorGameplayRules.PLACEMENT_MARGIN, room.DEFAULT_GRID_STEP)
 	room._place_resonator(raw_snap_position)
 	_expect(room._resonators[0].position.is_equal_approx(expected_snap), "game-like placement uses the shared fine snap")
-	_expect(is_equal_approx(room._resonators[0].effect_radius, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS), "every Dev Room resonator displays the shared gameplay effect radius")
+	room._clear_room()
+	room._set_grid_step(32.0)
+	var adjustable_snap := ResonatorGameplayRules.snap_position(raw_snap_position, room.ARENA_RECT, ResonatorGameplayRules.PLACEMENT_MARGIN, 32.0)
+	room._place_resonator(raw_snap_position)
+	_expect(room._resonators[0].position.is_equal_approx(adjustable_snap), "snap-grid slider changes placement and preview quantization together")
+	room._clear_room()
+	room._set_grid_step(room.DEFAULT_GRID_STEP)
+	room._place_resonator(raw_snap_position)
+	_expect(is_equal_approx(room._resonators[0].effect_radius, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS * 72.0 / ResonatorGameplayRules.D), "every Dev Room resonator displays the selected local-d effect radius")
 	var first_gameplay_source_id: int = room._resonators[0].sequence_id
 	room._place_resonator(Vector2(520.0, 210.0))
 	room._place_resonator(Vector2(680.0, 240.0))
@@ -138,7 +174,7 @@ func _run() -> void:
 	room._cursor_position = room_pry_contact
 	room._advance_prying_input(true, 0.0)
 	_expect(room._prying_tool_visual.visible and room._prying_tool_visual.neutral_visual, "Dev Room displays the Prying Tool as a neutral gray resonator")
-	_expect(is_equal_approx(room._prying_tool_visual.effect_radius, ResonatorGameplayRules.PRY_CONTACT_RADIUS), "gray Prying Tool displays its shared gameplay contact radius")
+	_expect(is_equal_approx(room._prying_tool_visual.effect_radius, ResonatorGameplayRules.PRY_CONTACT_RADIUS * room.DEFAULT_DISTANCE_STEP / ResonatorGameplayRules.D), "gray Prying Tool displays the selected local-d contact radius")
 	_expect(room._prying_tool_visual.position.is_equal_approx(room_pry_contact), "gray Prying Tool resonator appears at the contact origin")
 	room._advance_prying_input(false, 0.0)
 	_expect(room._runtime.prying_tools.size() == 1 and not bool(room._runtime.prying_tools[0]["long_deployment"]), "short E deploys the ordinary Prying Tool")
@@ -178,7 +214,7 @@ func _run() -> void:
 	room._clear_room()
 	room._cursor_position = Vector2(520.0, 300.0)
 	room._advance_place_input(true, 0.0)
-	room._cursor_position = room._place_origin + Vector2.RIGHT * 96.0
+	room._cursor_position = room._place_pointer_origin + Vector2.RIGHT * 96.0
 	room._advance_place_input(true, ResonatorGameplayRules.PLACE_HOLD_THRESHOLD + 0.01)
 	room._advance_place_input(false, 0.0)
 	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, 0.0), "held RMB commits the chosen yellow/gold propagation direction")
@@ -191,7 +227,7 @@ func _run() -> void:
 	room._select_color(4)
 	room._cursor_position = Vector2(520.0, 300.0)
 	room._advance_place_input(true, 0.0)
-	room._cursor_position = room._place_origin + Vector2.DOWN * 96.0
+	room._cursor_position = room._place_pointer_origin + Vector2.DOWN * 96.0
 	room._advance_place_input(false, 0.0)
 	_expect(room._resonators.size() == 1 and is_equal_approx(room._resonators[0].front_angle, PI * 0.5), "RMB release commits the final pointer direction even without another held process frame")
 	room._clear_room()
@@ -199,7 +235,7 @@ func _run() -> void:
 	room._cursor_position = Vector2(520.0, 300.0)
 	Input.action_press(&"place_resonator")
 	await process_frame
-	room._cursor_position = room._place_origin + Vector2.DOWN * 96.0
+	room._cursor_position = room._place_pointer_origin + Vector2.DOWN * 96.0
 	await process_frame
 	Input.action_release(&"place_resonator")
 	await process_frame
@@ -217,6 +253,10 @@ func _run() -> void:
 	room._set_gameplay_mode(false)
 	_expect(not room._ability_hud.visible and room._preset_menu.visible, "Laboratory mode restores presets and hides the gameplay HUD")
 	_expect(room._resonators.is_empty() and room._runtime.waves.is_empty(), "mode changes clear incompatible gameplay state")
+	room._set_grid_step(32.0)
+	room._cursor_position = Vector2(503.0, 311.0)
+	_expect(room._placement_preview_position().is_equal_approx(room._snap_position(room._cursor_position)), "laboratory placement keeps the adjustable snap visualization active")
+	room._set_grid_step(room.DEFAULT_GRID_STEP)
 	var positions := [Vector2(320, 180), Vector2(450, 210), Vector2(580, 240), Vector2(710, 270), Vector2(840, 300), Vector2(970, 360)]
 	for index in range(positions.size()):
 		room._select_color(index % ResonanceCatalog.COLORS.size())
@@ -231,6 +271,12 @@ func _run() -> void:
 	room._clear_room()
 	_expect(room._resonators.is_empty() and room._runtime.waves.is_empty(), "clear removes sources and waves")
 	room._load_preset(6) # Z/Z
+	room._reset_cascade_metronome(false)
+	room._advance_cascade_metronome(ResonatorGameplayRules.T - 0.001)
+	_expect(room._runtime.waves.is_empty(), "Dev Room continuous cascade waits for the next shared beat")
+	room._advance_cascade_metronome(0.001)
+	_expect(room._runtime.waves.size() == 2, "Dev Room continuous cascade emits once on the next shared beat")
+	room._runtime.clear()
 	room._fire_cascade_step()
 	_expect(room._runtime.waves.size() == 2, "continuous Z/Z starts one long spiral per resonator")
 	room._fire_cascade_step()
@@ -273,7 +319,7 @@ func _run() -> void:
 	room._clear_room()
 	room._load_preset(9) # Zh/G
 	room._fire_cascade_step(0.125)
-	_expect(is_equal_approx(float(room._runtime.waves[0]["age"]), 0.125) and is_equal_approx(float(room._runtime.waves[0]["extent"]), 0.125 * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED), "cascade waves preserve their exact sub-frame launch age")
+	_expect(is_equal_approx(float(room._runtime.waves[0]["age"]), 0.125) and is_equal_approx(float(room._runtime.waves[0]["extent"]), 0.125 * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED * room.DEFAULT_DISTANCE_STEP / ResonatorGameplayRules.D), "cascade waves preserve their exact sub-frame launch age at the selected local d")
 
 	var pry_arena := Rect2(-1000.0, -1000.0, 2000.0, 2000.0)
 	var clip_groups := [{
@@ -432,7 +478,7 @@ func _run() -> void:
 		for boundary in incompatible_clip["boundaries"]:
 			_expect(Color(boundary["safe_zone_color"]) == Color(ResonanceCatalog.color_spec(3)["color"]), "Violet/Green Safe Zone uses the opposing front color on the inner boundary half")
 
-	var base_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": 2.0, "spiral_chirality": 1.0}
+	var base_spiral := {"geometry": "spiral", "origin": Vector2.ZERO, "angle": 0.0, "age": DeveloperWaveGeometry.SPIRAL_GROW_TIME, "spiral_chirality": 1.0}
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL, TAU), "each spiral crosses a fixed point once per circle cascade period")
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL * 2.0, TAU * 2.0), "two green resonators produce two fixed-point crossings per cascade period")
 	_expect(is_equal_approx(DeveloperWaveGeometry.SPIRAL_PITCH * TAU, ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED * ResonanceCatalog.GAME_RESONATOR_VOLLEY_INTERVAL), "spiral turn spacing derives from its own radial head speed")

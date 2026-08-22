@@ -224,9 +224,9 @@ func _run() -> void:
 	check(p._astarim_boss.combat_running and p.player.controls_enabled, "closing the 4.2 dialogue starts the duel")
 	check(p.arena._background.resource_path.ends_with("prologue_astarim_ship_bg.png"), "ship.png is used as Astarim's top-down Arena background")
 	check(p._astarim_boss._body.sprite_frames.get_frame_texture(&"move", 0).get_size() == Vector2(256, 256), "Astarim fight uses the new 256px animation sheets")
-	p._astarim_boss._physics_process(0.66)
-	p._astarim_boss._physics_process(0.59)
-	p._astarim_boss._physics_process(0.59)
+	p._astarim_boss._physics_process(GameplayMetronome.seconds(1.1))
+	p._astarim_boss._physics_process(GameplayMetronome.seconds(1.0))
+	p._astarim_boss._physics_process(GameplayMetronome.seconds(1.0))
 	check(p._astarim_boss._resonators.size() == 3, "Astarim places all three Violet Resonators before firing")
 	check(
 		p._astarim_boss._resonators[0].resonator_instance.visual_variant_id == &"tyrian"
@@ -236,12 +236,12 @@ func _run() -> void:
 	)
 	check(p._astarim_boss._resonators.all(func(source): return is_equal_approx(source.effect_radius, ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS)), "Astarim's complete Violet trio displays the shared 3.25d radius")
 	check(is_equal_approx(p._astarim_boss._next_volley_beat, 3.5), "Astarim schedules the first volley on the shared metronome")
-	p._astarim_boss._physics_process(0.36)
+	p._astarim_boss._physics_process(GameplayMetronome.seconds(0.5))
 	check(is_equal_approx(p._astarim_boss._next_volley_beat, 4.5), "Astarim advances automatic volleys by exactly one shared T")
 	check(not p.resonance_field.runtime_snapshot().get("waves", []).is_empty(), "Astarim launches Violet waves from its placed FIFO Resonators")
 	p._astarim_boss.take_damage(999)
 	check(p._astarim_boss._body.animation == &"defeat", "Astarim plays its defeat animation before leaving the Arena")
-	p._astarim_boss._physics_process(1.3)
+	p._astarim_boss._physics_process(GameplayMetronome.seconds(1.1))
 	await process_frame
 	await process_frame
 	check(p.current_room == 12 and progress.story_flag(&"prologue.astarim_dead"), "defeat advances to the F/F/F Blueprint only after the animation")

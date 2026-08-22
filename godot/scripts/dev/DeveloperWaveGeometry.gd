@@ -336,6 +336,7 @@ static func _spiral_points(wave: Dictionary) -> PackedVector2Array:
 	# transition is geometrically invisible. Direct long cascades receive the
 	# canonical mirrored Y-up-to-Y-down chirality from the runtime.
 	var chirality := float(wave.get("spiral_chirality", -1.0 if mode in ["long", "long_drain"] else 1.0))
+	var distance_scale := float(wave.get("distance_scale", 1.0))
 	var live_head := SPIRAL_OMEGA * age
 	var head: float
 	var tail: float
@@ -371,7 +372,7 @@ static func _spiral_points(wave: Dictionary) -> PackedVector2Array:
 	var rotation := float(wave["angle"]) - chirality * phase_head
 	for i in range(sample_count + 1):
 		var theta := tail + theta_span * float(i) / float(sample_count)
-		var radius := SPIRAL_PITCH * theta
+		var radius := SPIRAL_PITCH * distance_scale * theta
 		var angle := chirality * theta + rotation
 		points.append(Vector2(wave["origin"]) + Vector2.from_angle(angle) * radius)
 	return points
@@ -380,7 +381,8 @@ static func _spiral_points(wave: Dictionary) -> PackedVector2Array:
 static func _line_points(wave: Dictionary) -> PackedVector2Array:
 	var normal := Vector2.from_angle(wave["angle"])
 	var tangent := Vector2(-normal.y, normal.x)
-	var extent := minf(float(wave["extent"]), ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH)
+	var distance_scale := float(wave.get("distance_scale", 1.0))
+	var extent := minf(float(wave["extent"]), ResonatorGameplayRules.DIRECTIONAL_EFFECT_DEPTH * distance_scale)
 	var center: Vector2 = wave["origin"] + normal * extent
-	var half_width := ResonatorGameplayRules.directional_front_half_width(extent)
+	var half_width := ResonatorGameplayRules.directional_front_half_width(extent, distance_scale)
 	return PackedVector2Array([center - tangent * half_width, center + tangent * half_width])

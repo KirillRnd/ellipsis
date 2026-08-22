@@ -26,6 +26,7 @@ const DASH_DISTANCE := 1.25 * ResonatorGameplayRules.D
 const DASH_SPEED := DASH_DISTANCE / DASH_TIME
 const DASH_COOLDOWN := ResonatorGameplayRules.T
 const INVULNERABLE_TIME := 2.0 * ResonatorGameplayRules.T
+const CROSSBAR_HOLD_BEATS := ResonatorGameplayRules.PRY_HOLD_THRESHOLD / ResonatorGameplayRules.T
 const DASH_FRAME_OFFSETS := [
 	Vector2(4.0, -43.0),
 	Vector2(0.0, -18.0),
@@ -55,6 +56,10 @@ var hit_points := 30
 var crossbar_enabled := true
 var dash_enabled := true
 var controls_enabled := true
+var gameplay_speed_scale := 1.0
+var movement_bounds := ARENA_RECT
+var timing_period := ResonatorGameplayRules.T
+var spatial_step := ResonatorGameplayRules.D
 var _dash_time_left := 0.0
 var _dash_distance_left := 0.0
 var _dash_cooldown := 0.0
@@ -90,7 +95,7 @@ func _configure_metronome_animations() -> void:
 		if not _body.sprite_frames.has_animation(animation_name):
 			continue
 		var frames := maxi(1, _body.sprite_frames.get_frame_count(animation_name))
-		var duration := float(ANIMATION_BEATS[animation_name]) * ResonatorGameplayRules.T
+		var duration := float(ANIMATION_BEATS[animation_name]) * timing_period
 		_body.sprite_frames.set_animation_speed(animation_name, float(frames) / duration)
 
 
@@ -124,22 +129,23 @@ func reset_for_encounter(start_position: Vector2, restore_hit_points: bool = tru
 
 
 func _physics_process(delta: float) -> void:
+	var scaled_delta := delta * gameplay_speed_scale
 	if _defeated:
-		_update_defeat(delta)
+		_update_defeat(scaled_delta)
 		return
 	if not controls_enabled:
 		velocity = Vector2.ZERO
 		_update_visual_state(Vector2.ZERO)
 		return
 
-	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
-	_invulnerable_left = maxf(0.0, _invulnerable_left - delta)
+	_dash_cooldown = maxf(0.0, _dash_cooldown - scaled_delta)
+	_invulnerable_left = maxf(0.0, _invulnerable_left - scaled_delta)
 
 	var input_dir := _read_move_input()
 	if input_dir.length_squared() > 0.0:
 		_last_move_dir = input_dir
 
-	_update_crossbar_input(delta)
+	_update_crossbar_input(scaled_delta)
 
 	var dash_down := Input.is_action_pressed("dash")
 	var dash_started := (
@@ -152,27 +158,81 @@ func _physics_process(delta: float) -> void:
 	if dash_started:
 		if _is_crossbar_aim_active():
 			_cancel_crossbar_aim()
-		_dash_time_left = DASH_TIME
-		_dash_distance_left = DASH_DISTANCE
-		_dash_cooldown = DASH_COOLDOWN
+		_dash_time_left = _dash_time()
+		_dash_distance_left = _dash_distance()
+		_dash_cooldown = _dash_cooldown_duration()
 		play_action(&"dash")
 	_dash_was_down = dash_down
 
 	var dash_active := _dash_time_left > 0.0 and _dash_distance_left > 0.0
 	if dash_active:
-		var dash_step := minf(DASH_SPEED * delta, _dash_distance_left)
+		var dash_step := minf(_dash_speed() * scaled_delta, _dash_distance_left)
 		velocity = _last_move_dir * (dash_step / delta) if delta > 0.0 else Vector2.ZERO
 		_dash_distance_left = maxf(0.0, _dash_distance_left - dash_step)
-		_dash_time_left = maxf(0.0, _dash_time_left - delta)
+		_dash_time_left = maxf(0.0, _dash_time_left - scaled_delta)
 	else:
-		var move_speed := SPEED
+		var move_speed := movement_speed() * gameplay_speed_scale
 		if _crossbar_state == CrossbarInputState.AIMING:
 			move_speed *= CROSSBAR_AIM_SPEED_FACTOR
 		velocity = input_dir * move_speed
 	move_and_slide()
-	global_position = global_position.clamp(ARENA_RECT.position, ARENA_RECT.end)
+	global_position = global_position.clamp(movement_bounds.position, movement_bounds.end)
 
 	_update_visual_state(input_dir)
+
+
+func set_gameplay_speed_scale(value: float) -> void:
+	gameplay_speed_scale = clampf(value, 0.25, 2.5)
+	if is_instance_valid(_body):
+		_body.speed_scale = gameplay_speed_scale
+
+
+func configure_timing(period: float, distance_step: float) -> void:
+	timing_period = maxf(0.01, period)
+	spatial_step = maxf(1.0, distance_step)
+	_configure_metronome_animations()
+	if is_instance_valid(_body):
+		_body.speed_scale = gameplay_speed_scale
+
+
+func movement_speed() -> float:
+	return MOVE_STEPS_PER_BEAT * spatial_step / timing_period
+
+
+func animation_fps(animation_name: StringName) -> float:
+	if not ANIMATION_BEATS.has(animation_name) or not is_instance_valid(_body):
+		return 0.0
+	var frames := maxi(1, _body.sprite_frames.get_frame_count(animation_name))
+	return float(frames) / (float(ANIMATION_BEATS[animation_name]) * timing_period) * gameplay_speed_scale
+
+
+func _dash_time() -> float:
+	return 0.25 * timing_period
+
+
+func _dash_distance() -> float:
+	return 1.25 * spatial_step
+
+
+func _dash_speed() -> float:
+	return _dash_distance() / _dash_time()
+
+
+func _dash_cooldown_duration() -> float:
+	return timing_period
+
+
+func _invulnerability_time() -> float:
+	return 2.0 * timing_period
+
+
+func _crossbar_hold_threshold() -> float:
+	return CROSSBAR_HOLD_BEATS * timing_period
+
+
+func set_movement_bounds(bounds: Rect2) -> void:
+	movement_bounds = bounds
+	global_position = global_position.clamp(movement_bounds.position, movement_bounds.end)
 
 
 func _input(event: InputEvent) -> void:
@@ -206,7 +266,7 @@ func _advance_crossbar_input(crossbar_down: bool, delta: float) -> void:
 
 	if _crossbar_state == CrossbarInputState.PRESSING and _crossbar_was_down:
 		_crossbar_hold_time += delta
-		if _crossbar_hold_time >= CROSSBAR_HOLD_THRESHOLD:
+		if _crossbar_hold_time >= _crossbar_hold_threshold():
 			_crossbar_state = CrossbarInputState.AIMING
 
 	if crossbar_down and not _crossbar_was_down:
@@ -330,7 +390,7 @@ func take_hit(amount: int = 1) -> void:
 		_clear_pending_crossbar_impact()
 		_crossbar_pivot.visible = false
 	hit_points = max(0, hit_points - amount)
-	_invulnerable_left = INVULNERABLE_TIME
+	_invulnerable_left = _invulnerability_time()
 	hit_points_changed.emit(hit_points)
 	if hit_points <= 0:
 		_start_defeat()
@@ -340,7 +400,7 @@ func take_hit(amount: int = 1) -> void:
 
 func _start_defeat() -> void:
 	_defeated = true
-	_defeat_time_left = DEFEAT_TIME
+	_defeat_time_left = timing_period
 	_death_emitted = false
 	velocity = Vector2.ZERO
 	_dash_time_left = 0.0

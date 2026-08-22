@@ -10,6 +10,7 @@ const PRY_LONG_LIFETIME := ResonatorGameplayRules.PRY_LONG_LIFETIME
 const PRY_CONTACT_RADIUS := ResonatorGameplayRules.PRY_CONTACT_RADIUS
 
 var simulation_age := 0.0
+var distance_scale := 1.0
 var waves: Array[Dictionary] = []
 var prying_tools: Array[Dictionary] = []
 
@@ -83,9 +84,10 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			"spiral_chirality": -1.0 if spiral_mode == "long" else (1.0 if cos(float(source["angle"])) >= 0.0 else -1.0),
 			"spiral_stop_age": ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE if spec["geometry"] == "spiral" and spiral_mode == "short" else INF,
 			"persistent": persistent,
+			"distance_scale": distance_scale,
 			"lifetime": lifetime,
 			"age": initial_age,
-			"extent": _initial_front_extent(initial_age, spec["geometry"], spiral_mode),
+			"extent": _initial_front_extent(initial_age, spec["geometry"], spiral_mode, distance_scale),
 		})
 		_pending_events.append({
 			"type": &"wave_emitted",
@@ -99,20 +101,21 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 
 
 func _front_extent(wave: Dictionary) -> float:
+	var wave_distance_scale := float(wave.get("distance_scale", 1.0))
 	if String(wave["geometry"]) == "spiral" and String(wave.get("spiral_mode", "short")) == "long_drain":
-		return float(wave.get("spiral_release_head", 0.0)) / DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED
-	return _initial_front_extent(float(wave["age"]), String(wave["geometry"]), String(wave.get("spiral_mode", "short")))
+		return float(wave.get("spiral_release_head", 0.0)) / DeveloperWaveGeometry.SPIRAL_OMEGA * ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED * wave_distance_scale
+	return _initial_front_extent(float(wave["age"]), String(wave["geometry"]), String(wave.get("spiral_mode", "short")), wave_distance_scale)
 
 
-func _initial_front_extent(age: float, geometry: String, spiral_mode: String) -> float:
+func _initial_front_extent(age: float, geometry: String, spiral_mode: String, wave_distance_scale: float = 1.0) -> float:
 	match geometry:
 		"circle":
-			return age * ResonanceCatalog.CIRCLE_FRONT_SPEED
+			return age * ResonanceCatalog.CIRCLE_FRONT_SPEED * wave_distance_scale
 		"line":
-			return age * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED
+			return age * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED * wave_distance_scale
 		"spiral":
 			var head_age := minf(age, DeveloperWaveGeometry.SPIRAL_GROW_TIME if spiral_mode == "long" else ResonatorGameplayRules.SPIRAL_HEAD_STOP_AGE)
-			return head_age * ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED
+			return head_age * ResonanceCatalog.SPIRAL_HEAD_RADIAL_SPEED * wave_distance_scale
 	return 0.0
 
 
@@ -152,7 +155,7 @@ func _apply_prying_tool_state(tool: Dictionary) -> int:
 	for wave in waves:
 		if processed.has(int(wave["id"])):
 			continue
-		if not DeveloperWaveGeometry.front_intersects_circle(wave, Vector2(tool["contact"]), PRY_CONTACT_RADIUS):
+		if not DeveloperWaveGeometry.front_intersects_circle(wave, Vector2(tool["contact"]), PRY_CONTACT_RADIUS * distance_scale):
 			continue
 		processed[int(wave["id"])] = true
 		affected += 1
@@ -375,7 +378,7 @@ func _build_safe_zones(arena: Rect2, front_cache: Dictionary = {}, intersection_
 		result.append(SafeZoneGeometry.make_zone(
 			"prying:%d" % tool_index,
 			Vector2(tool["contact"]),
-			PRY_CONTACT_RADIUS,
+			PRY_CONTACT_RADIUS * distance_scale,
 			Color(0.56, 0.57, 0.58),
 			"prying_tool"
 		))
@@ -396,7 +399,7 @@ func _build_safe_zones(arena: Rect2, front_cache: Dictionary = {}, intersection_
 				result.append(SafeZoneGeometry.make_zone(
 					"incompatible:%d:%d:%d" % [int(first["id"]), int(second["id"]), intersection_index],
 					point,
-					PRY_CONTACT_RADIUS,
+					PRY_CONTACT_RADIUS * distance_scale,
 					first_color.lerp(second_color, 0.5),
 					"incompatible_intersection",
 					{int(first["id"]): second_color, int(second["id"]): first_color}

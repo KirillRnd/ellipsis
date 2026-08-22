@@ -19,7 +19,7 @@ func _run() -> void:
 	_expect(field.placed_count() == 2, "Arena field owns the shared physical placement FIFO")
 	_expect(field.queue_entries()[0]["position"] == ResonatorGameplayRules.snap_position(Vector2(500, 360), Arena.ARENA_RECT), "Arena placement uses the same fine snap as Dev Room")
 	_expect(field.fire_volley(), "Arena manual volley is emitted by shared ResonanceRuntime")
-	field._process(1.25)
+	field._process(GameplayMetronome.seconds(2.0))
 	var snapshot := field.runtime_snapshot()
 	_expect((snapshot["waves"] as Array).size() == 2, "one shared-runtime wave exists per placed Arena instance")
 	_expect((snapshot["waves"] as Array).all(func(wave): return wave["owner"] == &"player"), "placed Arena instances mark their waves as player-owned gameplay waves")

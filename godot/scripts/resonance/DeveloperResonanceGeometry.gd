@@ -883,11 +883,12 @@ static func _append_inflation_stars(model: ResonanceRenderModel, groups: Array, 
 		var first: Dictionary = group["first"]
 		var second: Dictionary = group["second"]
 		var age := minf(float(first["age"]), float(second["age"]))
+		var distance_scale := float(first.get("distance_scale", 1.0))
 		var stages := clampi(int(age / KG_STAGE_TIME) + 1, 1, KG_STAGE_COUNT)
 		for point_value in group["points"]:
 			var point: Vector2 = point_value
 			for stage in range(stages):
-				var outer_radius := KG_BASE_OUTER_RADIUS * pow(GOLDEN_RATIO, stage)
+				var outer_radius := KG_BASE_OUTER_RADIUS * distance_scale * pow(GOLDEN_RATIO, stage)
 				var inner_radius := outer_radius * float(KG_INNER_RADIUS_RATIOS[stage])
 				var star := _inflation_star_polygon(point, outer_radius, inner_radius, -PI * 0.5 + phase * 0.025)
 				model.draw_polyline(star, Color(color.lightened(stage * 0.10), 0.68 + stage * 0.20), 1.5, true, point, false, true)
