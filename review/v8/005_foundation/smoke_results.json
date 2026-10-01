@@ -1,0 +1,218 @@
+[
+  {
+    "test": "adventure_arena_architecture_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.198,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\adventure_arena_architecture_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\adventure_arena_architecture_smoke_profile"
+  },
+  {
+    "test": "adventure_vertical_slice_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.818,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\adventure_vertical_slice_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\adventure_vertical_slice_smoke_profile"
+  },
+  {
+    "test": "arena_shared_resonance_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.819,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\arena_shared_resonance_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\arena_shared_resonance_smoke_profile"
+  },
+  {
+    "test": "audio_assets_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.541,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\audio_assets_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\audio_assets_smoke_profile"
+  },
+  {
+    "test": "audio_runtime_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.545,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\audio_runtime_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\audio_runtime_smoke_profile"
+  },
+  {
+    "test": "crossbar_input_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.836,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\crossbar_input_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\crossbar_input_smoke_profile"
+  },
+  {
+    "test": "developer_room_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.376,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\developer_room_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\developer_room_smoke_profile"
+  },
+  {
+    "test": "edge_amplifier_flow_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.283,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\edge_amplifier_flow_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\edge_amplifier_flow_smoke_profile"
+  },
+  {
+    "test": "input_bindings_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.542,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\input_bindings_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\input_bindings_smoke_profile"
+  },
+  {
+    "test": "main_menu_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.376,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\main_menu_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\main_menu_smoke_profile"
+  },
+  {
+    "test": "map_navigation_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.286,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\map_navigation_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\map_navigation_smoke_profile"
+  },
+  {
+    "test": "old_sluice_metronome_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.914,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\old_sluice_metronome_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\old_sluice_metronome_smoke_profile"
+  },
+  {
+    "test": "onboarding_hud_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.563,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\onboarding_hud_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\onboarding_hud_smoke_profile"
+  },
+  {
+    "test": "progress_state_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.541,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\progress_state_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\progress_state_smoke_profile"
+  },
+  {
+    "test": "prologue_arena_profiles_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.538,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_arena_profiles_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_arena_profiles_smoke_profile"
+  },
+  {
+    "test": "prologue_assets_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.729,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_assets_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_assets_smoke_profile"
+  },
+  {
+    "test": "prologue_four_rooms_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 2.308,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_four_rooms_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_four_rooms_smoke_profile"
+  },
+  {
+    "test": "prologue_main_handoff_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.193,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_main_handoff_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\prologue_main_handoff_smoke_profile"
+  },
+  {
+    "test": "scene_ui_contract_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 1.095,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\scene_ui_contract_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\scene_ui_contract_smoke_profile"
+  },
+  {
+    "test": "settings_architecture_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.634,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\settings_architecture_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\settings_architecture_smoke_profile"
+  },
+  {
+    "test": "unified_metronome_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.636,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\unified_metronome_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\unified_metronome_smoke_profile"
+  },
+  {
+    "test": "v6_3_foundation_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.638,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\v6_3_foundation_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\v6_3_foundation_smoke_profile"
+  },
+  {
+    "test": "v8_chapter_journal_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.542,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\v8_chapter_journal_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\v8_chapter_journal_smoke_profile"
+  },
+  {
+    "test": "v8_suppression_equivalence_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.636,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\v8_suppression_equivalence_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261001_131831_395_smoke\\v8_suppression_equivalence_smoke_profile"
+  }
+]

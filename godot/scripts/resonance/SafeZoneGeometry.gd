@@ -2,7 +2,7 @@ class_name SafeZoneGeometry
 extends RefCounted
 
 const EPSILON := 0.0001
-const BROADPHASE_CELL_SIZE := ResonatorGameplayRules.WAVE_STEP_DISTANCE
+const BROADPHASE_CELL_SIZE := ResonatorGameplayRules.WAVE_STEP_DISTANCE / 3.0
 const LEGACY_BOUNDARY_HALF_LENGTH := 28.0
 const BOUNDARY_HALF_LENGTH := LEGACY_BOUNDARY_HALF_LENGTH / 3.0
 const BOUNDARY_GLOW_WIDTH := ResonanceVisualStyle.WAVE_GLOW_WIDTH * 0.5
@@ -84,6 +84,19 @@ static func overlaps_rect(zone_source, rect: Rect2) -> bool:
 	return false
 
 
+static func _rect_inside_zone(prepared: Dictionary, rect: Rect2) -> bool:
+	var center := rect.get_center()
+	var zones: Array = prepared["zones"]
+	for zone_index in prepared["grid"].get(_cell(center), PackedInt32Array()):
+		var zone: Dictionary = zones[zone_index]
+		var offset := (Vector2(zone["center"]) - center).abs() + rect.size * 0.5
+		var radius := float(zone["radius"])
+		# Strict containment avoids changing boundary/tangency treatment.
+		if offset.length_squared() < radius * radius - EPSILON:
+			return true
+	return false
+
+
 static func clip_polyline(
 	points: PackedVector2Array,
 	zone_source,
@@ -107,34 +120,95 @@ static func clip_polyline(
 	var seen_zones := PackedInt32Array()
 	seen_zones.resize(zones.size())
 	var zone_stamp := 0
+	var cached_first_cell := Vector2i(2147483647, 2147483647)
+	var cached_last_cell := cached_first_cell
+	var candidates := PackedInt32Array()
+	var skip_until := 0
 	for edge_index in range(points.size() - 1):
+		if edge_index < skip_until:
+			continue
+		# Reject a short run against circles in one broadphase query. Curves
+		# outside the suppressed area retain their original vertices verbatim.
+		if edge_index % 8 == 0:
+			var chunk_end := mini(edge_index + 8, points.size() - 1)
+			var chunk_bounds := Rect2(points[edge_index], Vector2.ZERO)
+			var regular := true
+			for point_index in range(edge_index + 1, chunk_end + 1):
+				chunk_bounds = chunk_bounds.expand(points[point_index])
+				if points[point_index].distance_squared_to(points[point_index - 1]) <= EPSILON:
+					regular = false
+			if regular and (not initialized or not previous_visible) and _rect_inside_zone(prepared, chunk_bounds):
+				previous_visible = false
+				initialized = true
+				skip_until = chunk_end
+				continue
+			if regular and (not initialized or previous_visible) and not overlaps_rect(prepared, chunk_bounds):
+				if current.is_empty() or not current[-1].is_equal_approx(points[edge_index]):
+					current.append(points[edge_index])
+				for point_index in range(edge_index + 1, chunk_end + 1):
+					# Preserve floating-point endpoint rounding of the old clipper.
+					var from := points[point_index - 1].lerp(points[point_index], 0.0)
+					if not current[-1].is_equal_approx(from):
+						current.append(from)
+					current.append(points[point_index - 1].lerp(points[point_index], 1.0))
+				previous_visible = true
+				initialized = true
+				skip_until = chunk_end
+				continue
 		var first := points[edge_index]
 		var second := points[edge_index + 1]
 		var delta := second - first
 		if delta.length_squared() <= EPSILON:
 			continue
-		var tangent := delta.normalized()
-		var parameters: Array[float] = [0.0, 1.0]
-		zone_stamp += 1
+		if initialized and not previous_visible:
+			var covering_zone := _zone_at(first, prepared)
+			if not covering_zone.is_empty():
+				var covering_center := Vector2(covering_zone["center"])
+				var covering_radius := float(covering_zone["radius"])
+				var interior_squared := covering_radius * covering_radius - EPSILON
+				if first.distance_squared_to(covering_center) < interior_squared and second.distance_squared_to(covering_center) < interior_squared:
+					# A circle is convex: the whole edge is hidden, irrespective
+					# of intersections with other overlapping suppression zones.
+					continue
 		var minimum := Vector2(minf(first.x, second.x), minf(first.y, second.y))
 		var maximum := Vector2(maxf(first.x, second.x), maxf(first.y, second.y))
 		var first_cell := _cell(minimum)
 		var last_cell := _cell(maximum)
-		for x in range(first_cell.x, last_cell.x + 1):
-			for y in range(first_cell.y, last_cell.y + 1):
-				for zone_index_value in grid.get(Vector2i(x, y), []):
-					var zone_index := int(zone_index_value)
-					if seen_zones[zone_index] == zone_stamp:
-						continue
-					seen_zones[zone_index] = zone_stamp
-					var zone: Dictionary = zones[zone_index]
-					parameters.append_array(_segment_circle_roots(first, second, Vector2(zone["center"]), float(zone["radius"])))
-		parameters.sort()
-		var unique_parameters: Array[float] = []
-		for parameter in parameters:
-			var clamped := clampf(parameter, 0.0, 1.0)
-			if unique_parameters.is_empty() or absf(clamped - unique_parameters[-1]) > EPSILON:
-				unique_parameters.append(clamped)
+		# Adjacent short curve edges usually visit the same cells. Keep their
+		# ordered candidate list, without changing circle intersection arithmetic.
+		if first_cell != cached_first_cell or last_cell != cached_last_cell:
+			candidates = PackedInt32Array()
+			zone_stamp += 1
+			for x in range(first_cell.x, last_cell.x + 1):
+				for y in range(first_cell.y, last_cell.y + 1):
+					for zone_index_value in grid.get(Vector2i(x, y), []):
+						var zone_index := int(zone_index_value)
+						if seen_zones[zone_index] != zone_stamp:
+							seen_zones[zone_index] = zone_stamp
+							candidates.append(zone_index)
+			cached_first_cell = first_cell
+			cached_last_cell = last_cell
+		if candidates.is_empty() and (not initialized or previous_visible):
+			# No circle can affect this edge. Keep precisely the same endpoints
+			# as the interval path, without allocating/sorting parameter arrays.
+			if current.is_empty() or not current[-1].is_equal_approx(first):
+				current.append(first)
+			current.append(first.lerp(second, 1.0))
+			previous_visible = true
+			initialized = true
+			continue
+		var parameters: Array[float] = [0.0, 1.0]
+		for zone_index in candidates:
+			var zone: Dictionary = zones[zone_index]
+			parameters.append_array(_segment_circle_roots(first, second, Vector2(zone["center"]), float(zone["radius"])))
+		var unique_parameters: Array[float] = parameters
+		if parameters.size() > 2:
+			parameters.sort()
+			unique_parameters = []
+			for parameter in parameters:
+				var clamped := clampf(parameter, 0.0, 1.0)
+				if unique_parameters.is_empty() or absf(clamped - unique_parameters[-1]) > EPSILON:
+					unique_parameters.append(clamped)
 		for interval_index in range(unique_parameters.size() - 1):
 			var start_t := unique_parameters[interval_index]
 			var end_t := unique_parameters[interval_index + 1]
@@ -145,6 +219,7 @@ static func clip_polyline(
 			var midpoint := first.lerp(second, (start_t + end_t) * 0.5)
 			var visible := not point_suppressed(midpoint, prepared)
 			if initialized and visible != previous_visible:
+				var tangent := delta.normalized()
 				var safe_direction := tangent if previous_visible else -tangent
 				var safe_zone := _zone_at(from + safe_direction * 0.05, prepared)
 				boundaries.append({

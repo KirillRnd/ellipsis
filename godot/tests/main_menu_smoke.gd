@@ -42,6 +42,8 @@ func _run() -> void:
 
 	menu.queue_free()
 	audio.stop_music(0.0)
+	# Let the audio server retire playback resources before the headless exit.
+	await create_timer(0.1).timeout
 	for _frame in range(5):
 		await process_frame
 

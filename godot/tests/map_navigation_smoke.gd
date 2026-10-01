@@ -46,6 +46,8 @@ func _run() -> void:
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
+	# The audio thread releases stopped playbacks on its next mixing cycle.
+	await create_timer(0.1).timeout
 	session.queue_free()
 	progress.restore(saved, false)
 	progress.persistence_enabled = true

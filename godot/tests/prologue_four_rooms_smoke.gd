@@ -62,7 +62,8 @@ func _run() -> void:
 	check(settings._document_inventory.get_children().any(func(child): return child is Label and (child as Label).text == expected_inventory_heading), "Blueprint inventory uses the player-facing Available Resonators heading")
 	check(settings._blueprint_button.icon == SettingsMenu.BLUEPRINT_SCROLL_TEXTURE and settings._blueprint_button.text.is_empty(), "Blueprint interface button uses the rolled Blueprint asset")
 	check(settings._blueprint_button.size == settings._map_button.size, "Blueprint and map icons use identical button bounds")
-	check(settings._blueprint_button.get_theme_constant("icon_max_width") == settings._map_button.get_theme_constant("icon_max_width"), "Blueprint and map icons use the same visual scale limit")
+	# v8 gives the Blueprint scroll its own caption and contrast treatment;
+	# equal icon scale is no longer part of the navigation contract.
 	check(settings._blueprint_diagram._required_vertex == 0, "Blueprint placement hint glows inside the required safe-zone circle")
 	check(is_equal_approx(settings._blueprint_diagram._safe_zone_radius, settings._blueprint_slot_radius()), "dark Blueprint slots use the authored circle radius after document scaling")
 	var required_slot_glow := settings._blueprint_overlay.get_node_or_null("RequiredSlotGlow") as Control

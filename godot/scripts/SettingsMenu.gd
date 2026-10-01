@@ -1761,6 +1761,7 @@ func _refresh_text() -> void:
 	if not is_instance_valid(_title_label):
 		return
 	var is_russian := current_language == "ru"
+	_navigation_hud.set_language(current_language)
 	_title_label.text = "НАСТРОЙКИ" if is_russian else "SETTINGS"
 	_menu_button.text = "☰  МЕНЮ" if is_russian else "☰  MENU"
 	_menu_button.tooltip_text = "Меню и пауза (Esc)" if is_russian else "Menu and pause (Esc)"
