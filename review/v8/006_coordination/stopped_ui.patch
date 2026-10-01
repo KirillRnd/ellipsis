@@ -1,0 +1,99 @@
+diff --git a/godot/scripts/ui/GlobalNavigationHud.gd b/godot/scripts/ui/GlobalNavigationHud.gd
+index 29138b6..a68c961 100644
+--- a/godot/scripts/ui/GlobalNavigationHud.gd
++++ b/godot/scripts/ui/GlobalNavigationHud.gd
+@@ -28,25 +28,42 @@ func build(root: Control, style_factory: Callable) -> void:
+ 	blueprint_button = _document_button("BlueprintButton", style_factory)
+ 	_apply_rect(blueprint_button, SceneUiContract.BLUEPRINT_BUTTON_RECT)
+ 	blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
+-	# A scroll on pale scenery must read as an available document before hover.
+-	blueprint_button.flat = false
+-	blueprint_button.add_theme_constant_override("icon_max_width", 68)
+-	for state in ["normal", "hover", "pressed"]:
+-		var style := blueprint_button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+-		style.bg_color = Color(0.075, 0.060, 0.044, 0.95) if state == "normal" else Color(0.16, 0.12, 0.07, 0.98)
+-		style.border_color = Color(0.72, 0.60, 0.36, 0.95)
+-		style.content_margin_bottom = 19.0
+-		blueprint_button.add_theme_stylebox_override(state, style)
++	# Keep Button for input, but draw its artwork with explicit shared geometry.
++	# Native icon layout depends on theme margins and cannot align an alpha overlay.
++	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
++		blueprint_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
++	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
++		blueprint_button.add_theme_color_override("icon_%s_color" % state, Color.TRANSPARENT)
++	var image_size := BLUEPRINT_SCROLL_TEXTURE.get_size()
++	image_size *= minf(76.0 / image_size.x, 44.0 / image_size.y)
++	var image_rect := Rect2((Vector2(84, 52) - image_size) * 0.5, image_size)
++	var shadow = ALPHA_MASK_GLOW_SCRIPT.new()
++	shadow.name = "ScrollSilhouetteShadow"
++	_apply_rect(shadow, image_rect)
++	shadow.configure(BLUEPRINT_SCROLL_TEXTURE, Color(0.015, 0.012, 0.01, 1.0), 3.0, 0.0)
++	shadow.set_glow_active(true)
++	blueprint_button.add_child(shadow)
++	var artwork := TextureRect.new()
++	artwork.name = "ScrollArtwork"
++	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
++	artwork.texture = BLUEPRINT_SCROLL_TEXTURE
++	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
++	_apply_rect(artwork, image_rect)
++	blueprint_button.add_child(artwork)
+ 	blueprint_glow = _attach_document_glow(blueprint_button, BLUEPRINT_SCROLL_TEXTURE)
+-	blueprint_glow.offset_bottom = -19.0
++	blueprint_glow.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
++	_apply_rect(blueprint_glow, image_rect)
++	blueprint_glow.configure(BLUEPRINT_SCROLL_TEXTURE, Color(1.0, 0.91, 0.62, 0.95), 1.5, 0.0)
+ 	blueprint_caption = Label.new()
+ 	blueprint_caption.name = "BlueprintCaption"
+ 	blueprint_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-	blueprint_caption.position = Vector2(2, 44)
++	blueprint_caption.position = Vector2(2, 48)
+ 	blueprint_caption.size = Vector2(80, 18)
+ 	blueprint_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+-	blueprint_caption.add_theme_font_size_override("font_size", 12)
++	blueprint_caption.add_theme_font_size_override("font_size", 13)
+ 	blueprint_caption.add_theme_color_override("font_color", Color(0.96, 0.88, 0.70))
++	blueprint_caption.add_theme_color_override("font_outline_color", Color(0.025, 0.02, 0.015, 0.95))
++	blueprint_caption.add_theme_constant_override("outline_size", 3)
+ 	blueprint_button.add_child(blueprint_caption)
+ 	root.add_child(blueprint_button)
+ 
+diff --git a/godot/scripts/ui/SceneUiContract.gd b/godot/scripts/ui/SceneUiContract.gd
+index 6d61a42..ed7b6ab 100644
+--- a/godot/scripts/ui/SceneUiContract.gd
++++ b/godot/scripts/ui/SceneUiContract.gd
+@@ -36,8 +36,8 @@ const SCENE_ID_RECT := Rect2(16.0, 6.0, 544.0, 26.0)
+ const DEVELOPER_SCENE_ID_RECT := Rect2(652.0, 18.0, 468.0, 42.0)
+ const PLAYER_HEALTH_RECT := Rect2(16.0, 38.0, 544.0, 32.0)
+ const BOSS_HEALTH_RECT := Rect2(580.0, 38.0, 340.0, 32.0)
+-const BLUEPRINT_BUTTON_RECT := Rect2(948.0, 8.0, 84.0, 64.0)
+-const MAP_BUTTON_RECT := Rect2(1038.0, 8.0, 84.0, 64.0)
++const BLUEPRINT_BUTTON_RECT := Rect2(1038.0, 8.0, 84.0, 64.0)
++const MAP_BUTTON_RECT := Rect2(948.0, 8.0, 84.0, 64.0)
+ const MENU_BUTTON_RECT := Rect2(1130.0, 16.0, 134.0, 46.0)
+ const BLUEPRINT_SHEET_RECT := Rect2(32.0, 84.0, 720.0, 568.0)
+ const DOCUMENT_INVENTORY_RECT := Rect2(770.0, 84.0, 430.0, 568.0)
+diff --git a/godot/tests/v8_scroll_visual_capture.gd b/godot/tests/v8_scroll_visual_capture.gd
+index 293cd49..4a86c74 100644
+--- a/godot/tests/v8_scroll_visual_capture.gd
++++ b/godot/tests/v8_scroll_visual_capture.gd
+@@ -47,6 +47,20 @@ func run() -> void:
+ 	var opened := settings._document_open and settings._open_document_id == &"blueprint"
+ 	await capture("03_document_opened.png")
+ 	settings.close_document()
++	progress.unlock_map()
++	await process_frame
++	await capture("04_both_documents.png")
++	settings._navigation_hud.set_language("en")
++	await capture("05_english_caption.png")
++	settings._navigation_hud.set_language("ru")
++	scene._show_room(3)
++	await process_frame
++	for _step in range(24):
++		if not scene.adventure.is_playable_dialogue_active():
++			break
++		scene.adventure.presentation_overlay().advance()
++		await process_frame
++	await capture("06_arena.png")
+ 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
+ 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
+ 	scene.queue_free()
