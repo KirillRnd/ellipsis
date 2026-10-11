@@ -35,7 +35,7 @@ func trigger() -> void:
 func _process(delta: float) -> void:
 	pulse = maxf(0.0, pulse - delta * 3.5)
 	if is_instance_valid(_sprite):
-		var pulse_scale := 1.0 + pulse * 0.12
+		var pulse_scale := 1.0 + pulse * (0.12 * 0.8)
 		_sprite.scale = ResonatorVisualCatalog.world_scale(_sprite.texture) * pulse_scale
 		_sprite.position = ResonatorVisualCatalog.world_offset(_sprite.texture).rotated(_sprite.rotation) * pulse_scale
 	queue_redraw()

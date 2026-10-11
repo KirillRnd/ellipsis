@@ -111,6 +111,9 @@ var _first_map_destination: StringName = &""
 
 
 func _ready() -> void:
+	_aim_preview = preload("res://scripts/ui/DirectionAimPreview.gd").new()
+	_aim_preview.z_index = 1000
+	add_child(_aim_preview)
 	_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu
 	if is_instance_valid(settings):
@@ -147,6 +150,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_aim_preview.update_aim(_arena_active and _directional_aim_active and player.controls_enabled, _directional_origin, _arena_pointer_position, 4.01)
 	if current_room == ROOM_EPILOGUE and _first_map_phase == &"entry" and _scene_dialogue_overlay.is_active():
 		var index := _first_map_offset + _scene_dialogue_overlay._message_index
 		if index != _first_map_index:
@@ -241,6 +245,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_place_selected(_directional_origin, aim.angle() if aim.length_squared() > 16.0 else 0.0)
 		_directional_aim_active = false
 	get_viewport().set_input_as_handled()
+
+
+var _aim_preview: Node2D
 
 
 func _build_resonator_sets() -> void:
@@ -438,6 +445,7 @@ func _show_astarim_map_scene() -> void:
 	_play_room_music(ROOM_EPILOGUE)
 	if _first_map_phase in [&"selection_accepted", &"complete"]:
 		if _first_map_phase == &"selection_accepted": _finish_prologue()
+		else: _show_prologue_ending(false)
 		return
 	if _first_map_phase == &"map_open":
 		_open_first_map()
@@ -1380,12 +1388,63 @@ func _finish_prologue() -> void:
 	var progress := _progress()
 	_save_progress()
 	progress.set_story_flag(&"prologue.completed")
-	progress.set_session_location(&"rahn_crossing", &"near_bank", &"rahn_crossing")
+	progress.set_session_location(&"prologue_end", &"announcement", &"prologue_end")
+	progress.set_story_flag(&"prologue.announcement_reached")
 	progress.set_progress_value(&"prologue.room", ROOM_EPILOGUE)
 	progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	progress.set_completion_units(ProgressState.PROLOGUE_COMPLETION_UNITS)
 	progress.commit_scene()
 	prologue_block_completed.emit()
 	prologue_completed.emit()
-	if perform_scene_transition and not completion_scene_path.is_empty():
-		get_tree().change_scene_to_file.call_deferred(completion_scene_path)
+	_show_prologue_ending(true)
+
+
+var _ending_layer: CanvasLayer
+
+func _show_prologue_ending(fade: bool) -> void:
+	if is_instance_valid(_ending_layer): return
+	(get_node("/root/SceneUI") as SceneUiRuntime).hide()
+	player.controls_enabled = false
+	adventure.set_input_suspended(true)
+	var settings := get_node("/root/Settings") as SettingsMenu
+	settings.set_menu_button_visible(false)
+	_ending_layer = CanvasLayer.new()
+	_ending_layer.layer = 1800
+	add_child(_ending_layer)
+	var black := ColorRect.new()
+	black.size = Vector2(1280,720)
+	black.color = Color.BLACK
+	black.modulate.a = 0.0 if fade else 1.0
+	_ending_layer.add_child(black)
+	var content := Control.new()
+	content.size = black.size
+	content.modulate.a = 0.0 if fade else 1.0
+	black.add_child(content)
+	var title := Label.new()
+	title.position = Vector2(140,260)
+	title.size = Vector2(1000,150)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_size_override("font_size", 36)
+	title.text = "История продолжается на Фиолетовом диске" if _language() == "ru" else "The story continues on the Violet disc"
+	content.add_child(title)
+	var menu := Button.new()
+	menu.position = Vector2(460,470)
+	menu.size = Vector2(360,58)
+	menu.text = "В главное меню" if _language() == "ru" else "Main menu"
+	menu.add_theme_font_size_override("font_size", 23)
+	menu.disabled = fade
+	menu.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/MainMenu.tscn"))
+	content.add_child(menu)
+	if fade:
+		var tween := create_tween()
+		tween.tween_property(black, "modulate:a", 1.0, 0.8)
+		tween.tween_property(content, "modulate:a", 1.0, 0.6)
+		tween.tween_callback(func() -> void: menu.disabled = false; menu.grab_focus())
+	else:
+		menu.grab_focus()
+
+func _exit_tree() -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null: scene_ui.show()

@@ -4,6 +4,7 @@ extends Node2D
 signal state_changed(item_id: StringName, state: StringName)
 
 const ADVENTURE_SPRITE_OUTLINE_SCRIPT := preload("res://scripts/adventure/AdventureSpriteOutline.gd")
+const CombatTargetFeedback := preload("res://scripts/adventure/CombatTargetFeedback.gd")
 
 var definition: AdventureItemDefinition
 var state: StringName = &"default"
@@ -11,6 +12,16 @@ var hovered := false
 var interaction_enabled := true
 var last_resonance_impact := 1.0
 var _sprite_outline: Node2D
+var _target_hit_left := 0.0
+var _target_defeat_left := 0.0
+
+
+func _process(delta: float) -> void:
+	if not definition.health_bar:
+		return
+	_target_hit_left = maxf(0.0, _target_hit_left - delta)
+	_target_defeat_left = maxf(0.0, _target_defeat_left - delta)
+	queue_redraw()
 
 
 func configure(
@@ -84,6 +95,9 @@ func set_state(next_state: StringName) -> void:
 	if state == next_state:
 		return
 	state = next_state
+	if definition.health_bar and next_state in [&"activated", &"broken"]:
+		_target_hit_left = CombatTargetFeedback.HIT_DURATION
+		_target_defeat_left = CombatTargetFeedback.DEFEAT_DURATION
 	_sync_state_geometry()
 	state_changed.emit(definition.item_id, state)
 	queue_redraw()
@@ -191,7 +205,11 @@ func _draw() -> void:
 		var texture_rect := _contained_texture_rect(active_texture, size)
 		if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
 			texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
-		draw_texture_rect(active_texture, texture_rect, false)
+		var tint := Color.WHITE
+		if definition.health_bar:
+			texture_rect.position += CombatTargetFeedback.offset(_target_hit_left)
+			tint = CombatTargetFeedback.tint(_target_hit_left, state in [&"activated", &"broken"], _target_defeat_left)
+		draw_texture_rect(active_texture, texture_rect, false, tint)
 		if hovered and definition.kind == &"door":
 			_draw_hover_outline(size, outline)
 		_draw_health_bar(size)

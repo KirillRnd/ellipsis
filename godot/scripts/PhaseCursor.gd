@@ -12,8 +12,8 @@ const PRYING_TOOL_TEXTURE := preload("res://assets/items/steel_crossbar_topdown.
 const MOUSE_SIZE := 54.0
 const GAMEPAD_SIZE := 68.0
 const TOUCH_SIZE := 78.0
-const DOCUMENT_SIZE := 18.0
-const DOCUMENT_OPACITY := 0.30
+const DOCUMENT_SIZE := MOUSE_SIZE
+const DOCUMENT_OPACITY := 1.0
 const PRYING_MOUSE_LENGTH := 132.0
 const PRYING_GAMEPAD_LENGTH := 148.0
 const PRYING_TOUCH_LENGTH := 164.0
@@ -153,21 +153,22 @@ func _apply_mode(mode: InputMode) -> void:
 		var source_size := PRYING_TOOL_TEXTURE.get_size()
 		_visual.texture = PRYING_TOOL_TEXTURE
 		_visual.size = Vector2(prying_length, prying_length * source_size.y / source_size.x)
-		_visual.rotation = deg_to_rad(-28.0)
+		_visual.rotation = deg_to_rad(45.0)
 	else:
 		_visual.texture = CURSOR_TEXTURE
 		_visual.size = Vector2.ONE * (DOCUMENT_SIZE if _document_cursor_active else display_size)
 		_visual.rotation = 0.0
 	_visual.modulate.a = DOCUMENT_OPACITY if _document_cursor_active else 1.0
-	_hotspot.visible = _document_cursor_active
-	_visual.pivot_offset = _visual.size * 0.5
+	_hotspot.visible = false
+	# The broad working tip is at the left edge of the source, not its centre.
+	_visual.pivot_offset = _visual.size * Vector2(0.012, 0.5) if _prying_tool_active and not _document_cursor_active else _visual.size * 0.5
 	_update_visual_position()
 
 
 func _update_visual_position() -> void:
 	if not is_instance_valid(_visual):
 		return
-	_visual.position = _pointer_position - _visual.size * 0.5
+	_visual.position = _pointer_position - _visual.pivot_offset
 	_hotspot.position = _pointer_position - _hotspot.size * 0.5
 
 func _is_document_open() -> bool:

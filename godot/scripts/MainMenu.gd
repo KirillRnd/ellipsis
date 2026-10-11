@@ -278,7 +278,11 @@ func _select_slot(slot_index: int) -> void:
 		push_error("Could not open save slot %d: %s" % [slot_index, error_string(error)])
 		return
 	if _progress.story_flag(&"prologue.completed"):
-		get_tree().change_scene_to_file(GAME_SCENE)
+		if _progress.story_flag(&"prologue.announcement_reached"):
+			get_tree().change_scene_to_file(PROLOGUE_SCENE)
+			return
+		var destination := StringName(_progress.session_location().get("destination_id", ""))
+		get_tree().change_scene_to_file(GAME_SCENE if destination == &"old_sluice" else "res://scenes/RahnCrossing.tscn")
 	else:
 		get_tree().change_scene_to_file(PROLOGUE_SCENE)
 

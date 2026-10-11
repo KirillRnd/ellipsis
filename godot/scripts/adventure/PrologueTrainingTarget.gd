@@ -1,5 +1,6 @@
 class_name PrologueTrainingTarget
 extends GameplayResonator
+const CombatTargetFeedback := preload("res://scripts/adventure/CombatTargetFeedback.gd")
 
 signal hit_points_changed(current: int, maximum: int)
 signal defeated(target)
@@ -8,7 +9,7 @@ var max_hit_points := 12
 var hit_points := 12
 var active := true
 var _flash_left := 0.0
-const DEFEAT_FADE := 0.35
+const DEFEAT_FADE := CombatTargetFeedback.DEFEAT_DURATION
 var _defeat_left := 0.0
 
 
@@ -26,14 +27,14 @@ func configure(maximum: int, instance: ResonatorInstance, source_id: int, angle:
 func _process(delta: float) -> void:
 	super._process(delta)
 	if is_instance_valid(_sprite) and _flash_left > 0.0:
-		_sprite.position.x += sin((0.24 - _flash_left) * TAU * 18.0) * 4.0 * (_flash_left / 0.24)
+		_sprite.position += CombatTargetFeedback.offset(_flash_left)
 	_flash_left = maxf(0.0, _flash_left - delta)
 	if not active:
 		_defeat_left = maxf(0.0, _defeat_left - delta)
-		modulate = Color(0.65, 0.55, 0.55, _defeat_left / DEFEAT_FADE)
+		modulate = CombatTargetFeedback.tint(_flash_left, true, _defeat_left)
 		if _defeat_left <= 0.0: visible = false
 		return
-	modulate = Color(1.0, 0.55, 0.45) if _flash_left > 0.0 else Color.WHITE
+	modulate = CombatTargetFeedback.tint(_flash_left, false, 0.0)
 
 
 func can_take_damage() -> bool:
@@ -56,7 +57,7 @@ func take_damage(amount: int) -> void:
 	if not active:
 		return
 	hit_points = maxi(0, hit_points - amount)
-	_flash_left = 0.24
+	_flash_left = CombatTargetFeedback.HIT_DURATION
 	hit_points_changed.emit(hit_points, max_hit_points)
 	queue_redraw()
 	if hit_points <= 0:

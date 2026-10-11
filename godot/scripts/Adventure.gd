@@ -43,6 +43,9 @@ var _volley_requires_release := false
 
 
 func _ready() -> void:
+	_aim_preview = preload("res://scripts/ui/DirectionAimPreview.gd").new()
+	_aim_preview.z_index = 1000
+	add_child(_aim_preview)
 	_interlude_overlay = INTERLUDE_OVERLAY_SCENE.instantiate()
 	_interlude_overlay.finished.connect(_on_overlay_finished)
 	add_child(_interlude_overlay)
@@ -57,6 +60,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_aim_preview.update_aim(_playable and not _input_suspended and _directional_aim_active, _directional_origin, _directional_origin + _pointer_position - _directional_pointer_start, DIRECTIONAL_DRAG_MIN)
 	if not _playable or _input_suspended:
 		return
 	if _volley_requires_release:
@@ -686,6 +690,8 @@ func _refresh_selection_hud() -> void:
 	_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
 
 
+var _aim_preview: Node2D
+
 func _draw() -> void:
 	if not _playable or _prying_mode or _equipped_resonators.is_empty():
 		return
@@ -694,10 +700,6 @@ func _draw() -> void:
 	var preview := ResonatorGameplayRules.snap_position(_pointer_position, _resonance_field.placement_rect)
 	draw_circle(preview, 22.0, Color(color, 0.10))
 	draw_arc(preview, 22.0, 0.0, TAU, 32, Color(color, 0.72), 2.0, true)
-	if _directional_aim_active:
-		var aim := _pointer_position - _directional_pointer_start
-		if aim.length() >= DIRECTIONAL_DRAG_MIN:
-			draw_line(_directional_origin, _directional_origin + aim.normalized() * 72.0, color, 3.0, true)
 
 
 func _on_overlay_finished() -> void:
