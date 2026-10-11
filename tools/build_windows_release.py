@@ -99,11 +99,14 @@ def main() -> None:
     if not exe.is_file() or exe.stat().st_size < 10_000_000:
         raise RuntimeError("Missing or implausibly small Windows executable")
     # Isolated user://; never open or change the author's profiles.
-    run("exe_headless_startup", [str(exe), "--headless", "--quit-after", "120", "--log-file", str(logs / "exe_engine.log")], 120)
+    # Validate the actual Windows renderer/audio path. The release template's
+    # dummy headless audio driver can retain an MP3 playback on forced exit;
+    # that diagnostic is recorded in RELEASE_8_0, not silently treated as PASS.
+    run("exe_graphical_startup", [str(exe), "--windowed", "--resolution", "1280x720", "--quit-after", "240", "--log-file", str(logs / "exe_engine.log")], 120)
     shutil.copy2(source / "docs/ellipse_gdd_v8_0.md", payload / "GDD-8.0.md")
     shutil.copy2(source / "docs/releases/RELEASE_8_0.md", payload / "RELEASE-8.0.md")
     files = [{"path": p.relative_to(payload).as_posix(), "bytes": p.stat().st_size, "sha256": sha256(p)} for p in sorted(payload.rglob("*")) if p.is_file()]
-    manifest = {"version": "8.0", "ref": args.ref, "commit": commit, "tree": revision, "engine": version, "engine_sha256": sha256(engine), "template_sha256": sha256(templates / "windows_release_x86_64.exe"), "platform": "Windows x86_64", "embedded_pck": True, "signed": False, "checks": steps, "files": files}
+    manifest = {"version": "8.0", "ref": args.ref, "commit": commit, "tree": revision, "builder_sha256": sha256(Path(__file__)), "engine": version, "engine_sha256": sha256(engine), "template_sha256": sha256(templates / "windows_release_x86_64.exe"), "platform": "Windows x86_64", "embedded_pck": True, "signed": False, "checks": steps, "files": files}
     (payload / "BUILD_MANIFEST.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     zip_path = out / "Ellipse-8.0-Windows-x64.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as bundle:
