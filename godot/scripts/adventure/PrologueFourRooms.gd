@@ -87,6 +87,8 @@ var _workshop_reply_active := false
 var _cyan_lesson_outcome: StringName = &""
 var _cyan_lesson_phase: StringName = &""
 var _cyan_result_left := 0.0
+var _cyan_reaction_index := 0
+var _cyan_reaction_offset := 0
 var _zg_lesson_phase: StringName = &""
 var _zg_result_left := 0.0
 var _zg_reaction_index := 0
@@ -114,6 +116,11 @@ func _ready() -> void:
 	_aim_preview = preload("res://scripts/ui/DirectionAimPreview.gd").new()
 	_aim_preview.z_index = 1000
 	add_child(_aim_preview)
+	(get_node("/root/SceneUI") as SceneUiRuntime).contract_visibility_changed.connect(func() -> void:
+		if not (get_node("/root/SceneUI") as SceneUiRuntime).ability_visible():
+			_directional_aim_active = false
+			_aim_preview.hide()
+	)
 	_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu
 	if is_instance_valid(settings):
@@ -194,6 +201,12 @@ func _process(delta: float) -> void:
 	if current_room == ROOM_ADVENTURE_CYAN and _cyan_lesson_phase == &"result":
 		_cyan_result_left = maxf(0.0,_cyan_result_left-delta)
 		if _cyan_result_left <= 0.0: _show_cyan_reaction()
+	elif current_room == ROOM_ADVENTURE_CYAN and _cyan_lesson_phase == &"reaction" and adventure.is_playable_dialogue_active():
+		var index := _cyan_reaction_offset + adventure.presentation_overlay()._message_index
+		if index != _cyan_reaction_index:
+			_cyan_reaction_index = index
+			_save_progress()
+			_progress().commit_scene()
 	if not _arena_active:
 		return
 	if _scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active():
@@ -351,10 +364,7 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		return
 	var dialogue: Dictionary = config.get("entry_dialogue", {}).duplicate(true)
 	if current_room == ROOM_ADVENTURE_ZG and _pry_bypass_count > 0:
-		dialogue.get_or_add("messages", []).append({
-			"speaker": {"ru": "АСТАРИМ", "en": "ASTYRIM"}, "voice": &"astarim",
-			"text": {"ru": "Эта мишень далеко. Ковырялкой не достать.", "en": "That target is far away. Your Prying Tool can't reach it."},
-		})
+		dialogue.get_or_add("messages", []).append_array(PrologueFourRoomCatalog.story09_dialogue("prologue.zg.pry_distance")["messages"])
 	if not dialogue.is_empty():
 		if current_room == ROOM_ASTARIM:
 			if _progress().story_flag(&"prologue.workshop_introduction_complete"): return
@@ -691,9 +701,12 @@ func _show_cyan_reaction() -> void:
 	if current_room != ROOM_ADVENTURE_CYAN or _cyan_lesson_outcome.is_empty(): return
 	_cyan_lesson_phase = &"reaction"
 	_advance_after_praise = true
+	_cyan_reaction_offset = _cyan_reaction_index
 	_save_progress()
 	_progress().commit_scene()
-	adventure.show_playable_dialogue(_local_dialogue_presentation(PrologueFourRoomCatalog.completion_dialogue(_cyan_lesson_outcome,current_room)),_language())
+	var dialogue := PrologueFourRoomCatalog.completion_dialogue(_cyan_lesson_outcome,current_room)
+	dialogue["messages"] = dialogue["messages"].slice(_cyan_reaction_index)
+	adventure.show_playable_dialogue(_local_dialogue_presentation(dialogue),_language())
 
 
 func _show_zg_reaction() -> void:
@@ -1279,6 +1292,16 @@ func _progress() -> ProgressState:
 	return get_node("/root/Progress") as ProgressState
 
 
+func _cyan_reaction_event() -> String:
+	return "prologue.cyan.completion.pry" if _cyan_lesson_outcome == &"pry_bypass" else "prologue.cyan.completion.wave"
+
+func _store_story_position(key: StringName, event_id: String, index: int) -> void:
+	var snapshot := _progress().snapshot(key)
+	snapshot["story_revision"] = 3
+	snapshot["story_message_id"] = PrologueFourRoomCatalog.message_id(event_id, index)
+	if key == &"prologue.cyan_lesson": snapshot["dialogue_message_index"] = index
+	_progress().set_snapshot(key, snapshot)
+
 func _save_progress() -> void:
 	var progress := _progress()
 	progress.set_progress_value(&"prologue.room", current_room)
@@ -1290,6 +1313,11 @@ func _save_progress() -> void:
 	progress.set_snapshot(&"prologue.order_lesson", {"phase": String(_order_lesson_phase), "result_left": _order_result_left, "reaction_index": _order_reaction_index, "presentation": _order_result_presentation})
 	progress.set_snapshot(&"prologue.legacy.presentation", {"phase": String(_legacy_phase), "dialogue_message_index": _legacy_dialogue_index, "grant_notice_shown": _legacy_grant_notice_shown})
 	progress.set_snapshot(&"prologue.first_map.presentation", {"phase": String(_first_map_phase), "dialogue_message_index": _first_map_index, "destination_id": String(_first_map_destination)})
+	_store_story_position(&"prologue.cyan_lesson", _cyan_reaction_event(), _cyan_reaction_index)
+	_store_story_position(&"prologue.zg_lesson", "prologue.zg.completion", _zg_reaction_index)
+	_store_story_position(&"prologue.order_lesson", "prologue.order.completion", _order_reaction_index)
+	_store_story_position(&"prologue.legacy.presentation", "prologue.legacy.loss" if _legacy_phase == &"loss" else "prologue.legacy.received", _legacy_dialogue_index)
+	_store_story_position(&"prologue.first_map.presentation", "prologue.first_map.entry", _first_map_index)
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
@@ -1323,10 +1351,11 @@ func _restore_progress() -> void:
 	_cyan_lesson_outcome = StringName(cyan_lesson.get("outcome",""))
 	_cyan_lesson_phase = StringName(cyan_lesson.get("phase",""))
 	_cyan_result_left = float(cyan_lesson.get("result_left",0.9))
+	_cyan_reaction_index = PrologueFourRoomCatalog.resume_index(cyan_lesson, _cyan_reaction_event(), int(cyan_lesson.get("dialogue_message_index", 0)), "prologue.cyan_lesson") if _cyan_lesson_phase == &"reaction" else 0
 	var zg_lesson := progress.snapshot(&"prologue.zg_lesson")
 	_zg_lesson_phase = StringName(zg_lesson.get("phase",""))
 	_zg_result_left = float(zg_lesson.get("result_left",1.5))
-	_zg_reaction_index = int(zg_lesson.get("reaction_index",0))
+	_zg_reaction_index = PrologueFourRoomCatalog.resume_index(zg_lesson, "prologue.zg.completion", int(zg_lesson.get("reaction_index",0)), "prologue.zg_lesson")
 	_zg_result_presentation = zg_lesson.get("presentation",{}).duplicate(true)
 	var yellow_lesson := progress.snapshot(&"prologue.yellow_lesson")
 	_yellow_lesson_phase = StringName(yellow_lesson.get("phase", ""))
@@ -1335,14 +1364,14 @@ func _restore_progress() -> void:
 	var order_lesson := progress.snapshot(&"prologue.order_lesson")
 	_order_lesson_phase = StringName(order_lesson.get("phase", ""))
 	_order_result_left = float(order_lesson.get("result_left", 1.5))
-	_order_reaction_index = int(order_lesson.get("reaction_index", 0))
+	_order_reaction_index = PrologueFourRoomCatalog.resume_index(order_lesson, "prologue.order.completion", int(order_lesson.get("reaction_index", 0)), "prologue.order_lesson")
 	_order_result_presentation = order_lesson.get("presentation", {}).duplicate(true)
 	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
 	var legacy_presentation := progress.snapshot(&"prologue.legacy.presentation")
 	_legacy_phase = StringName(legacy_presentation.get("phase", ""))
-	_legacy_dialogue_index = int(legacy_presentation.get("dialogue_message_index", 0))
+	_legacy_dialogue_index = PrologueFourRoomCatalog.resume_index(legacy_presentation, "prologue.legacy.loss" if _legacy_phase == &"loss" else "prologue.legacy.received", int(legacy_presentation.get("dialogue_message_index", 0)), "prologue.legacy.presentation.loss" if _legacy_phase == &"loss" else "prologue.legacy.presentation.received")
 	_legacy_grant_notice_shown = bool(legacy_presentation.get("grant_notice_shown", false))
 	violet_legacy_acquired = progress.story_flag(&"prologue.violet_legacy_acquired") or _legacy_phase in [&"received", &"blueprint", &"complete"]
 	for entry in progress.snapshot(&"player.resonators").get("equipped", []):
@@ -1353,7 +1382,7 @@ func _restore_progress() -> void:
 	legacy_acquired = progress.story_flag(&"prologue.legacy_acquired")
 	var first_map := progress.snapshot(&"prologue.first_map.presentation")
 	_first_map_phase = StringName(first_map.get("phase", ""))
-	_first_map_index = int(first_map.get("dialogue_message_index", 0))
+	_first_map_index = PrologueFourRoomCatalog.resume_index(first_map, "prologue.first_map.entry", int(first_map.get("dialogue_message_index", 0)), "prologue.first_map.presentation.entry")
 	_first_map_destination = StringName(first_map.get("destination_id", ""))
 	completed = progress.story_flag(&"prologue.completed")
 	if completed: _first_map_phase = &"complete"

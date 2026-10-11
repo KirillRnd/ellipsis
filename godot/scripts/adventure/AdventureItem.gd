@@ -338,7 +338,7 @@ func _sync_hover_outline() -> void:
 	if not is_instance_valid(_sprite_outline) or definition == null:
 		return
 	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
-	if not hovered or active_texture == null or definition.kind == &"door":
+	if not hovered or active_texture == null or definition.kind == &"door" or (definition.health_bar and state in [&"activated", &"broken"]):
 		_sprite_outline.clear()
 		return
 	var size := current_rect().size

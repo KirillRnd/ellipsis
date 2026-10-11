@@ -26,4 +26,18 @@ CombatTargetFeedback переиспользует реальный отклик 
 
 ## Остаток
 
-R08/R10 ещё не закрыты. STORY09 r3 и ART03_PASSAGE fresh revision будут интегрированы по точным передачам. G01/G02 сняты из этого объёма, не выполнены.
+R01–R07/R09 закреплены79e1d42.
+
+## R10 — принятая STORY09 r3
+
+Frozen handoff.json скопирован без изменений в godot/content/prologue_polish/dramaturgy.json. Все26 блоков/83 реплики RUEN, стабильные pstory09.r3 ID. Каталог заменяет прежние spoken-reader блоки; у четырёх учебных NPC отдельные короткие inspect. Условный pry_distance сохранён только после реального bypass. Прежние управляющие bindings, фазы результата, три физических Фиолетовых/guard выдачи, голоса, лица и фоны сохранены. Карточки одолженных приборов показывают имя и owner_note из принятой передачи. [Начало RU](story09_start_ru.jpg), [реакция на Ковырялку RU](story09_pry_ru.jpg), [бой EN](story09_boss_en.jpg), [владелец прибора EN](story09_owner_en.jpg).
+
+Snapshot реакций Cyan/ZG/order, loss/received наследства и first-map хранит story_revision3/story_message_id. Старые ревизии мигрируются ровно по принятой таблице; old end остаётся концом, completed не сбрасывается. Старый Cyan без позиции повторяет только короткую реакцию с прежним outcome. В реальной сессии STORY09_r3_ru: ordinary E/click дал result/pry_bypass; после задержки reaction/ID1; два Enter и durable checkpoint/restore вернули ID2, без нового применения/смены исхода.
+
+story09_binding_smoke PASS (20261011_224040_725_smoke): runtime==frozen,26/83, все входы/inspect/таблицы миграции/owner labels. story09_resume_smoke PASS (20261011_224146_134_smoke): fixtures старого order index/end, legacy loss end→однократная выдача3Ф→reload, map end→контролы. Это миграционные fixtures, не искусственное доказательство игрового прохождения. prologue_announcement_resume_smoke PASS (20261011_224304_261_smoke): обычный MainMenu._select_slot читает профиль и открывает титр,3Ф сохранены. Первый запуск этого теста подтвердил поведение, но выявил утечки при завершении теста; добавлено штатное завершение аудио, повтор чистый. prologue_dev04_input_smoke повторно PASS (20261011_224305_810_smoke).
+
+Дополнительная проверка соседних изменений: реальное удержание Жёлтого в3.3, открытие меню отменяет aim, placed_count остаётся2. Preview немедленно скрывается в модальном окне; разрушенная Adventure-мишень не оставляет старую hover-силуэтную рамку. Имя Астарима фиолетовое также в стандартной подаче вне двухпортретного пролога. Новые сессии exit0, engine.log без SCRIPT ERROR/ERROR.
+
+## Единственная зависимость / stop
+
+R08 ждёт выбранную frozen fresh_r1/fresh_r2 с HANDOFF.md/manifest.json READY_FOR_INTEGRATION нового художника, стена ART03_PASSAGE_FRESH.md. Старые r1/r2 не интегрируются. Арены/сцены сохранены. Цель не завершена до интеграции арта. G01/G02 сняты из этого объёма, не выполнены.

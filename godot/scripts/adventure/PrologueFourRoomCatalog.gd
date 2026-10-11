@@ -22,6 +22,46 @@ const TRIO_ORDER_STORY_PATH := "res://content/prologue_polish/trio_order.json"
 static var _trio_order_story: Dictionary = {}
 static var _legacy_story: Dictionary = {}
 static var _first_map_story: Dictionary = {}
+static var _dramaturgy: Dictionary = {}
+
+static func story09() -> Dictionary:
+	if _dramaturgy.is_empty():
+		_dramaturgy = JSON.parse_string(FileAccess.get_file_as_string("res://content/prologue_polish/dramaturgy.json"))
+	return _dramaturgy
+
+static func story09_dialogue(event_id: String) -> Dictionary:
+	var event: Dictionary = story09()["events"].get(event_id, {})
+	if event.is_empty(): return {}
+	var lines: Array[Dictionary] = []
+	for message in event["messages"]: lines.append(message.duplicate(true))
+	return _colorless_dialogue(lines) if event.get("actors", []) == ["colorless"] else _dialogue(lines)
+
+static func starter_label(instance_id: String, language: String, combined: bool = false) -> String:
+	for entry in story09()["starter_instrument_labels"]:
+		if entry["instance_id"] == instance_id:
+			return entry["combined"][language] if combined else entry["name"][language] + "\n" + entry["owner_note"][language]
+	return ""
+
+static func resume_index(snapshot: Dictionary, event_id: String, old_index: int, map_key: String) -> int:
+	var messages: Array = story09()["events"][event_id]["messages"]
+	var revision := int(snapshot.get("story_revision", 0))
+	if revision == 3:
+		var stable := String(snapshot.get("story_message_id", ""))
+		for i in range(messages.size()):
+			if messages[i]["id"] == stable: return i
+		return clampi(old_index, 0, messages.size())
+	var migration: Dictionary = story09()["resume_migration"]
+	var table: Dictionary = migration["revision2_indices" if revision == 2 else "revision1_indices" if revision == 1 else "indices"]
+	var indices: Array = table.get(map_key, [])
+	if map_key == "prologue.cyan_lesson":
+		if not snapshot.has("dialogue_message_index"): return 0
+		indices = [0, 1, 2, 2] if revision == 1 and event_id.ends_with("pry") else [0, 1, 2] if event_id.ends_with("pry") else [0, 1]
+	if indices.is_empty(): return 0
+	return int(indices[old_index]) if old_index >= 0 and old_index < indices.size() else messages.size()
+
+static func message_id(event_id: String, index: int) -> String:
+	var messages: Array = story09()["events"][event_id]["messages"]
+	return String(messages[index]["id"]) if index >= 0 and index < messages.size() else ""
 
 
 static func first_map_story() -> Dictionary:
@@ -31,12 +71,10 @@ static func first_map_story() -> Dictionary:
 
 
 static func first_map_dialogue() -> Dictionary:
-	var messages: Array[Dictionary] = []
-	for message in first_map_story()["events"]["prologue.first_map.entry"]["messages"]: messages.append(message)
-	var result := _colorless_dialogue(messages)
-	result["portrait_crop_fraction"] = 0.64
-	result["portrait_voices"] = ["colorless", ""]
-	return result
+	var authored := story09_dialogue("prologue.first_map.entry")
+	authored["portrait_crop_fraction"] = 0.64
+	authored["portrait_voices"] = ["colorless", ""]
+	return authored
 
 
 static func legacy_story() -> Dictionary:
@@ -46,13 +84,11 @@ static func legacy_story() -> Dictionary:
 
 
 static func legacy_dialogue(phase: StringName) -> Dictionary:
-	var messages: Array[Dictionary] = []
-	for message in legacy_story()["events"]["prologue.legacy.loss" if phase == &"loss" else "prologue.legacy.received"]["messages"]:
-		messages.append(message)
-	var result := _colorless_dialogue(messages)
-	result["portrait_crop_fraction"] = 0.64
-	result["portrait_voices"] = ["colorless", ""]
-	return result
+	var authored := story09_dialogue("prologue.legacy.loss" if phase == &"loss" else "prologue.legacy.received")
+	authored["portrait_crop_fraction"] = 0.64
+	authored["portrait_voices"] = ["colorless", ""]
+	return authored
+
 
 static func trio_order_story() -> Dictionary:
 	if _trio_order_story.is_empty():
@@ -62,29 +98,11 @@ const CYAN_LESSON_TARGET := preload("res://scripts/adventure/CyanLessonTarget.gd
 const CYAN_LESSON_MENTOR := preload("res://scripts/adventure/CyanLessonMentor.gd")
 
 static func cyan_story_dialogue(event_id: String) -> Dictionary:
-	if not FileAccess.file_exists(CYAN_STORY_PATH): return {}
-	var source = JSON.parse_string(FileAccess.get_file_as_string(CYAN_STORY_PATH))
-	if not source is Dictionary: return {}
-	var lines: Array[Dictionary] = []
-	for line in source.get("events",{}).get(event_id,{}).get("messages",[]): lines.append(line)
-	return _dialogue(lines) if not lines.is_empty() else {}
+	return story09_dialogue(event_id)
 
 
 static func workshop_dialogue(event_id: String) -> Dictionary:
-	if not FileAccess.file_exists(WORKSHOP_STORY_PATH): return {}
-	var source = JSON.parse_string(FileAccess.get_file_as_string(WORKSHOP_STORY_PATH))
-	if not source is Dictionary: return {}
-	if source.get("events", {}).has(event_id):
-		var event_messages: Array[Dictionary] = []
-		for line in source["events"][event_id]: event_messages.append(line)
-		return _dialogue(event_messages)
-	for block in source.get("dialogues", []) + source.get("preserve", []):
-		if block.get("event", "") != event_id: continue
-		var messages: Array[Dictionary] = []
-		for line in block.get("messages", []):
-			messages.append({"id":line.get("id", ""), "speaker":line["speaker"], "voice":line["voice"], "text":{"ru":line["ru"],"en":line["en"]}})
-		return _dialogue(messages)
-	return {}
+	return story09_dialogue(event_id)
 
 
 static func workshop_ui(event_id: String, language: String = "ru") -> String:
@@ -142,84 +160,10 @@ static func _colorless_line(ru: String, en: String) -> Dictionary:
 
 
 static func scene_dialogue(room_index: int) -> Dictionary:
-	if room_index == 3:
-		var authored := cyan_story_dialogue("prologue.cyan.arena.entry")
-		if not authored.is_empty(): return authored
-	if room_index == 1:
-		var authored := workshop_dialogue("prologue.first_blueprint.entry")
-		if not authored.is_empty(): return authored
-	match room_index:
-		0:
-			return _dialogue([
-				_line("Поток даёт миру цвет. Всё, до чего он не дотянулся, оседает в Море обломков.", "The Stream gives color to the world. Everything beyond its reach settles in the Sea of Debris."),
-				_colorless_line("Поэтому я Бесцветный?", "Is that why I am Colorless?"),
-				_line("Поэтому тебе открыт любой цвет. Начнём с Голубого.", "That is why every color is open to you. We begin with Cyan."),
-			])
-		1:
-			return _dialogue([
-				_line("Голубой Резонатор Мутея. Поставь его в первую вершину.", "Muteya's Cyan Resonator. Place it in the first vertex."),
-				_colorless_line("Чертёж запомнит его?", "Will the Blueprint remember it?"),
-				_line("И прибор, и его место в порядке.", "Both the instrument and its place in the order."),
-			])
-		2:
-			return _dialogue([
-				_line("Поставь Голубой Резонатор напротив мишени. Его волна расходится кругом.", "Place the Cyan Resonator opposite the target. Its wave spreads in a circle."),
-				_colorless_line("А когда ей выйти — решаю я.", "And I decide when to release it."),
-				_line("Именно.", "Exactly."),
-			])
-		3:
-			return _dialogue([
-				_line("Теперь повтори это, пока мои волны тебе мешают.", "Now do it again while my waves get in your way."),
-				_colorless_line("Сперва найду просвет.", "First I find an opening."),
-			])
-		4:
-			return _dialogue([
-				_line("Это Зелёный Резонатор Хеневи. Его волна идёт по спирали.", "This is Henevi's Green Resonator. Its wave follows a spiral."),
-				_colorless_line("Ставлю вторым, после Голубого.", "Second, after the Cyan one."),
-				_line("Запоминай не только что ставишь, но и когда.", "Remember not only what you place, but when."),
-			])
-		5:
-			return _dialogue([
-				_line("Сведи у цели круг Голубого и спираль Зелёного.", "Bring the Cyan circle and the Green spiral together at the target."),
-			])
-		6:
-			return _dialogue([
-				_line("Теперь сведи круг и спираль под Фиолетовыми волнами.", "Now bring the circle and spiral together under the Violet waves."),
-				_colorless_line("Значит, повторять надо не расстановку, а результат.", "Then I repeat the result, not the arrangement."),
-			])
-		7:
-			return _dialogue([
-				_line("Жёлтый Резонатор Раафы. Его волна идёт по прямой.", "Raafa's Yellow Resonator. Its wave travels in a straight line."),
-				_colorless_line("Ставлю третьим?", "Third?"),
-				_line("Да. Теперь у тебя есть круг, спираль и прямая.", "Yes. Now you have a circle, a spiral, and a straight line."),
-			])
-		8:
-			return _dialogue([
-				_line("Поверни Жёлтый Резонатор так, чтобы волна прошла через мишень.", "Turn the Yellow Resonator so its wave passes through the target."),
-				_colorless_line("Прямая волна уже не обогнёт цель.", "A straight wave will not bend around its target."),
-				_line("Поэтому сперва целься, потом запускай.", "That is why you aim first and fire second."),
-			])
-		9:
-			return _dialogue([
-				_line("На поле держатся только три прибора. Поставишь четвёртый — вернётся тот, что был первым.", "Only three instruments remain on the field. Place a fourth, and the first returns."),
-				_colorless_line("Значит, порядок на Чертеже решает, что я потеряю.", "Then the Blueprint order decides what I lose."),
-				_line("Следи за первым прибором, а не только за последним.", "Watch the first instrument, not only the last."),
-			])
-		11:
-			return _dialogue([
-				_colorless_line("Ты не пойдёшь со мной?", "Aren't you coming with me?"),
-				_line("Я умер раньше, чем закончил тебя учить. Скоро под шлемом от меня ничего не останется.", "I died before I finished teaching you. Soon there will be nothing of me left beneath the helmet."),
-				_colorless_line("И последний урок — убить тебя?", "And the final lesson is to kill you?"),
-				_line("Пока я жив, лицо моё открыто Потоку, а когда я умру, шлем мой достанется Эллипсу.", "While I live, my face is open to the Stream; when I die, my helmet belongs to the Ellipse."),
-				_colorless_line("Учитель…", "Teacher…"),
-				_line("Не дай мне нарушить клятву. Защищайся и бей по мне.", "Do not let me break my oath. Defend yourself and strike me."),
-			])
-		12:
-			return legacy_dialogue(&"loss")
-		13:
-			return first_map_dialogue()
-		_:
-			return {}
+	var events := {0:"workshop.enter",1:"prologue.first_blueprint.entry",2:"prologue.cyan.entry",3:"prologue.cyan.arena.entry",4:"prologue.green.blueprint.entry",5:"prologue.zg.entry",6:"prologue.zg.arena.entry",7:"prologue.yellow.blueprint.entry",8:"prologue.yellow.entry",9:"prologue.trio.entry",10:"prologue.order.entry",11:"prologue.astarim.battle.entry"}
+	if room_index == 12: return legacy_dialogue(&"loss")
+	if room_index == 13: return first_map_dialogue()
+	return story09_dialogue(events[room_index]) if events.has(room_index) else {}
 
 
 static func causality_entry_dialogue() -> Dictionary:
@@ -231,9 +175,7 @@ static func causality_completion_dialogue() -> Dictionary:
 
 
 static func _order_story_dialogue(event_id: String) -> Dictionary:
-	var messages: Array[Dictionary] = []
-	for message in trio_order_story()["events"][event_id]["messages"]: messages.append(message)
-	return _dialogue(messages)
+	return story09_dialogue(event_id)
 
 
 static func _quad(top_left: Vector2, top_right: Vector2, bottom_right: Vector2, bottom_left: Vector2) -> PackedVector2Array:
@@ -282,7 +224,7 @@ static func _astarim_room() -> Dictionary:
 static func _cyan_adventure_room() -> Dictionary:
 	var lesson := scene_dialogue(2)
 	var english := TranslationServer.get_locale().begins_with("en")
-	var mentor := _astarim(_quad(Vector2(315,135),Vector2(390,125),Vector2(435,425),Vector2(280,425)),lesson)
+	var mentor := _astarim(_quad(Vector2(315,135),Vector2(390,125),Vector2(435,425),Vector2(280,425)),story09_dialogue("prologue.cyan.inspect"))
 	mentor["runtime_script"] = CYAN_LESSON_MENTOR
 	return _base(&"prologue_03_cyan_adventure", "CIRCLE · 3/14" if english else "КРУГ · 3/14", TRAINING_GROUND,
 		"RMB — place an instrument. LMB — a short volley; hold for a cascade." if english else "ПКМ — поставить прибор. ЛКМ — короткий залп, удержание — каскад.", [
@@ -296,7 +238,7 @@ static func _cyan_green_resonance_room() -> Dictionary:
 	var english := TranslationServer.get_locale().begins_with("en")
 	return _base(&"prologue_06_zg", "ПЕРВЫЙ ЕСТЕСТВЕННЫЙ РЕЗОНАНС · 6/14", TRAINING_GROUND,
 		"Place the Cyan and Green Resonators so their waves meet at the target." if english else "Поставьте Голубой и Зелёный Резонаторы так, чтобы их волны встретились у мишени.", [
-			_astarim(_quad(Vector2(275, 105), Vector2(370, 95), Vector2(425, 430), Vector2(240, 430)), lesson),
+			_astarim(_quad(Vector2(275, 105), Vector2(370, 95), Vector2(425, 430), Vector2(240, 430)), story09_dialogue("prologue.zg.inspect")),
 			{"id": &"resonance_target", "label": "DISTANT TARGET" if english else "УДАЛЁННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(750, 275), Vector2(865, 275), Vector2(885, 430), Vector2(730, 430)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"zg", "resonance_text": "Круг и спираль стали самостоятельной фигурой.", "unavailable_text": "The target is beyond the Prying Tool's reach." if english else "Мишень находится вне досягаемости Ковырялки.", "effects": {"resonance": {"event": &"zg_discovered", "text": "The Green and Cyan Resonance reached the target." if english else "Резонанс Зелёного и Голубого достиг мишени."}}},
 		], lesson)
 
@@ -312,7 +254,7 @@ static func _yellow_adventure_room() -> Dictionary:
 		volley = volley.replace("RMB", "ПКМ").replace("LMB", "ЛКМ")
 	return _base(&"prologue_09_yellow", "НАПРАВЛЕННЫЙ ФРОНТ · 9/14", TRAINING_GROUND,
 		("Hold %s, drag to aim, then release to place Yellow. A click leaves placement unchanged. %s fires." % [placement, volley]) if english else ("Удерживайте %s, поведите в нужную сторону и отпустите — Жёлтый установлен. Клик не меняет расстановку. %s — выпуск." % [placement, volley]), [
-			_astarim(_quad(Vector2(280, 105), Vector2(375, 95), Vector2(430, 435), Vector2(245, 435)), lesson),
+			_astarim(_quad(Vector2(280, 105), Vector2(375, 95), Vector2(430, 435), Vector2(245, 435)), story09_dialogue("prologue.yellow.inspect")),
 			{"id": &"yellow_target", "label": "DIRECTIONAL TARGET" if english else "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(785, 305), Vector2(915, 305), Vector2(935, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 4, "inspect_text": "The target responds to the straight front." if english else "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "The straight front reached the target." if english else "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
 		], lesson)
 
@@ -323,7 +265,7 @@ static func _blueprint_causality_room() -> Dictionary:
 	var order: Dictionary = trio_order_story()["order"]
 	return _base(&"prologue_11_blueprint_cause", "ЧЕРТЁЖ КАК ПРИЧИНА · 11/14", FINAL_SHIP,
 		order["objective"]["text"][language], [
-			_astarim(_quad(Vector2(350, 90), Vector2(455, 80), Vector2(520, 460), Vector2(315, 460)), lesson),
+			_astarim(_quad(Vector2(350, 90), Vector2(455, 80), Vector2(520, 460), Vector2(315, 460)), story09_dialogue("prologue.order.inspect")),
 			{"id": &"ordered_target", "label": "YELLOW AND GREEN TARGET" if language == "en" else "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "quad": _quad(Vector2(745, 290), Vector2(875, 290), Vector2(900, 465), Vector2(720, 465)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": order["success"]["text"][language]}}},
 		], lesson)
 
@@ -339,28 +281,10 @@ static func resonance_explanation() -> Dictionary:
 
 
 static func completion_dialogue(event_id: StringName, room_index: int) -> Dictionary:
-	if room_index == 2 and event_id in [&"cyan_solved",&"pry_bypass"]:
-		return cyan_story_dialogue("prologue.cyan.completion.wave" if event_id == &"cyan_solved" else "prologue.cyan.completion.pry")
-	match event_id:
-		&"cyan_solved":
-			return {}
-		&"zg_discovered":
-			if room_index == 5:
-				return _dialogue([
-					_colorless_line("Они сцепились.", "They locked together."),
-					_line("Это Резонанс Зелёного и Голубого. Он возникает только при встрече обеих волн.", "This is the Green and Cyan Resonance. It appears only when both waves meet."),
-					_colorless_line("Значит, заранее его не поставить.", "So I cannot place it in advance."),
-					_line("Можно только устроить встречу.", "You can only arrange the meeting."),
-				])
-			return {}
-		&"yellow_solved":
-			return {}
-		&"yz_discovered":
-			return last_conversation()
-		&"pry_bypass":
-			return {}
-		_:
-			return {}
+	if event_id == &"zg_discovered" and room_index == 5: return story09_dialogue("prologue.zg.completion")
+	if room_index == 2 and event_id in [&"cyan_solved", &"pry_bypass"]:
+		return story09_dialogue("prologue.cyan.completion.wave" if event_id == &"cyan_solved" else "prologue.cyan.completion.pry")
+	return {}
 
 
 static func _epilogue_room() -> Dictionary:

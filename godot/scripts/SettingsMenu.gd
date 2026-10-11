@@ -1107,6 +1107,8 @@ func _populate_blueprint_resonators() -> void:
 		var color_index := int(entry.get("color_index", 0))
 		var variant := StringName(entry.get("visual_variant_id", "standard"))
 		var display_label := ResonatorVisualCatalog.short_label(color_index, variant)
+		var starter_label := PrologueFourRoomCatalog.starter_label(String(entry.get("instance_id", "")), current_language)
+		if not starter_label.is_empty(): display_label = starter_label
 
 		var card := Control.new()
 		card.name = "Resonator%d" % inventory_index
@@ -1128,6 +1130,10 @@ func _populate_blueprint_resonators() -> void:
 
 		var label := _make_label(Vector2(4, 126), Vector2(180, 30), 18)
 		label.text = display_label
+		if not starter_label.is_empty():
+			label.size.y = 44
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.add_theme_font_size_override("font_size", 12)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.80))
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1515,7 +1521,8 @@ func _required_blueprint_label() -> String:
 	var entry := _blueprint_entry_for_id(_blueprint_required_instance_ids[0])
 	if entry.is_empty():
 		return "прибор" if current_language == "ru" else "the instrument"
-	return ResonatorVisualCatalog.short_label(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
+	var starter := PrologueFourRoomCatalog.starter_label(String(entry.get("instance_id", "")), current_language, true)
+	return starter if not starter.is_empty() else ResonatorVisualCatalog.short_label(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
 
 
 func _set_blueprint_hint(text: String) -> void:

@@ -221,6 +221,7 @@ func is_prying_tool_selected() -> bool:
 
 func cancel_directional_placement() -> void:
 	_directional_aim_active = false
+	if is_instance_valid(_aim_preview): _aim_preview.hide()
 	queue_redraw()
 
 

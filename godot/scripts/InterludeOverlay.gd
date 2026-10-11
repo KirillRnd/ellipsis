@@ -216,6 +216,8 @@ func _show_message() -> void:
 		_right.modulate = Color.WHITE if String(message.get("voice", "")) == String(_portrait_voices[1]) else Color(0.55,0.55,0.55,1.0)
 	else:
 		_speaker.add_theme_color_override("font_color", Color(1.0,0.18,0.22))
+	if String(message.get("voice", "")) == "astarim" or _resolve_speaker_voice(message.get("speaker", "")) == &"astarim":
+		_speaker.add_theme_color_override("font_color", Color("c5a0f2"))
 	_counter.text = "%d / %d" % [_message_index + 1, _messages.size()]
 
 
