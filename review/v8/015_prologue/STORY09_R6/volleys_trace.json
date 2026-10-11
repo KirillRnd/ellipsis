@@ -1,0 +1,79 @@
+[
+  {
+    "i": 0,
+    "hp": 69,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/84256aa88bb346debd0bf3606631535b.jpg"
+  },
+  {
+    "i": 1,
+    "hp": 69,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/4b6d4fe4fd254d97be1cf2ea8c3c972f.jpg"
+  },
+  {
+    "i": 2,
+    "hp": 69,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/d0d34b4169b94f699ab21e8977f72bf3.jpg"
+  },
+  {
+    "i": 3,
+    "hp": 69,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/f72cbdb3b77441909e316d9ff1ccc1e7.jpg"
+  },
+  {
+    "i": 4,
+    "hp": 69,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/0d9f2514737f48a1a785c64115ce3ae5.jpg"
+  },
+  {
+    "i": 5,
+    "hp": 69,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/7cd5c96044044923910aa4b539cd1032.jpg"
+  },
+  {
+    "i": 6,
+    "hp": 67,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/48ead206870141fea10824ef3062e62a.jpg"
+  },
+  {
+    "i": 7,
+    "hp": 29,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/c3b4d188b6aa4d9bbb39c53ff2978eb2.jpg"
+  },
+  {
+    "i": 8,
+    "hp": 9,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/60461771f2d442e384459096a37da1c7.jpg"
+  },
+  {
+    "i": 9,
+    "hp": 6,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/a32efcb61d9e4eb3ad881f20f42ebf66.jpg"
+  },
+  {
+    "i": 10,
+    "hp": 0,
+    "player": 24,
+    "dialogue": false,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/3790ea4a8205467291f51deff52a2db7.jpg"
+  }
+]

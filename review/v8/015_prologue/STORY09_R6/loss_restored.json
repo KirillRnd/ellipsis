@@ -1,0 +1,116 @@
+{
+  "action_state": "completed",
+  "capture": {
+    "attempted": true,
+    "draw_count": 5191,
+    "elapsed_msec": 50,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/7da078de88624bf890826c453a8341ec.jpg",
+    "fresh": true,
+    "process_frames": 5153,
+    "timeout_msec": 2000
+  },
+  "error": "",
+  "id": "7da078de88624bf890826c453a8341ec",
+  "ok": true,
+  "status": {
+    "active_request": "7da078de88624bf890826c453a8341ec",
+    "active_stage": "capture_saved",
+    "arena_exit_open": false,
+    "capture_format": "jpeg",
+    "capture_quality": 0.85,
+    "checkpoint_kind": "durable_game_save_resume",
+    "controls_available": false,
+    "cursor": {
+      "compact": true,
+      "opacity": 1.0,
+      "prying": false,
+      "size": [
+        54.0,
+        54.0
+      ]
+    },
+    "cyan_outcome": "",
+    "cyan_phase": "",
+    "dialogue": true,
+    "dialogue_index": 0,
+    "dialogue_message": {
+      "id": "pstory09.r6.prologue_legacy_loss.1",
+      "speaker": {
+        "en": "COLORLESS",
+        "ru": "БЕСЦВЕТНЫЙ"
+      },
+      "text": {
+        "en": "Well, there we are. Now I know how to kill teachers.",
+        "ru": "Ну вот. Теперь я умею убивать учителей."
+      },
+      "voice": "colorless"
+    },
+    "directional_aim": false,
+    "document": "",
+    "draw_count": 5191,
+    "equipped": [
+      {
+        "color": 2,
+        "id": "prologue-cyan-babylon"
+      },
+      {
+        "color": 3,
+        "id": "prologue-green-celtic"
+      },
+      {
+        "color": 4,
+        "id": "prologue-yellow-helios"
+      }
+    ],
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/7da078de88624bf890826c453a8341ec.jpg",
+    "items": [],
+    "language": "ru",
+    "last_successful_frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/7da078de88624bf890826c453a8341ec.jpg",
+    "layout": {
+      "edge_item_ids": [
+        "",
+        "",
+        ""
+      ],
+      "vertex_instance_ids": [
+        "prologue-cyan-babylon",
+        "prologue-green-celtic",
+        "prologue-yellow-helios"
+      ]
+    },
+    "menu": false,
+    "music": {
+      "consumed": false,
+      "cue": "prologue.mood.last_tide",
+      "cursor_seconds": 31.7679996490479
+    },
+    "paused": false,
+    "pid": 48288,
+    "placed_count": 0,
+    "player_health": 30,
+    "player_position": [
+      640.0,
+      560.0
+    ],
+    "preparation": "service_prepared_unsolved_entry:checkpoint_resume",
+    "process_frames": 5153,
+    "profile": "D:/Games/ellipsis/tools/qa/sessions/story09r6/profile",
+    "pry_bypasses": 0,
+    "pry_selected": false,
+    "qa_busy": true,
+    "renderer": "gl_compatibility",
+    "room_index": 11,
+    "save_directory": "D:/Games/ellipsis/tools/qa/sessions/story09r6/saves",
+    "scene": "4.2",
+    "session": "story09r6",
+    "tutorial": false,
+    "user_data": "D:/Games/ellipsis/tools/qa/sessions/story09r6/profile/Godot/app_userdata/Ellipse",
+    "version": "qa-entry-3",
+    "viewport": [
+      1280,
+      720
+    ],
+    "window_mode": 0
+  },
+  "utc_unix": 1791752855.17
+}

@@ -1,0 +1,142 @@
+{
+  "action_state": "completed",
+  "capture": {
+    "attempted": true,
+    "draw_count": 8267,
+    "elapsed_msec": 50,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/5119d5312e6f42818c1c2ce04399ec9a.jpg",
+    "fresh": true,
+    "process_frames": 8209,
+    "timeout_msec": 2000
+  },
+  "error": "",
+  "id": "5119d5312e6f42818c1c2ce04399ec9a",
+  "ok": true,
+  "status": {
+    "active_request": "5119d5312e6f42818c1c2ce04399ec9a",
+    "active_stage": "capture_saved",
+    "arena_exit_open": false,
+    "blueprint_cards": [
+      {
+        "center": [
+          886.0,
+          226.0
+        ],
+        "id": "player-violet-tyrian"
+      },
+      {
+        "center": [
+          1084.0,
+          226.0
+        ],
+        "id": "player-violet-lissajous"
+      },
+      {
+        "center": [
+          886.0,
+          398.0
+        ],
+        "id": "player-violet-third"
+      }
+    ],
+    "blueprint_vertices": [
+      [
+        392.859741210938,
+        145.901107788086
+      ],
+      [
+        221.4853515625,
+        442.224029541016
+      ],
+      [
+        564.234130859375,
+        442.224029541016
+      ]
+    ],
+    "capture_format": "jpeg",
+    "capture_quality": 0.85,
+    "checkpoint_kind": "durable_game_save_resume",
+    "controls_available": false,
+    "cursor": {
+      "compact": true,
+      "opacity": 1.0,
+      "prying": false,
+      "size": [
+        54.0,
+        54.0
+      ]
+    },
+    "cyan_outcome": "",
+    "cyan_phase": "",
+    "dialogue": false,
+    "dialogue_index": 0,
+    "dialogue_message": {},
+    "directional_aim": false,
+    "document": "blueprint",
+    "draw_count": 8267,
+    "equipped": [
+      {
+        "color": 0,
+        "id": "player-violet-tyrian"
+      },
+      {
+        "color": 0,
+        "id": "player-violet-lissajous"
+      },
+      {
+        "color": 0,
+        "id": "player-violet-third"
+      }
+    ],
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/5119d5312e6f42818c1c2ce04399ec9a.jpg",
+    "items": [],
+    "language": "ru",
+    "last_successful_frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/5119d5312e6f42818c1c2ce04399ec9a.jpg",
+    "layout": {
+      "edge_item_ids": [
+        "",
+        "",
+        ""
+      ],
+      "vertex_instance_ids": [
+        "",
+        "",
+        ""
+      ]
+    },
+    "menu": false,
+    "music": {
+      "consumed": false,
+      "cue": "prologue.mood.salt_and_still_water",
+      "cursor_seconds": 0.173333331942558
+    },
+    "paused": true,
+    "pid": 48288,
+    "placed_count": 0,
+    "player_health": 30,
+    "player_position": [
+      0.0,
+      0.0
+    ],
+    "preparation": "service_prepared_unsolved_entry:checkpoint_resume:checkpoint_resume:checkpoint_resume",
+    "process_frames": 8209,
+    "profile": "D:/Games/ellipsis/tools/qa/sessions/story09r6/profile",
+    "pry_bypasses": 0,
+    "pry_selected": false,
+    "qa_busy": true,
+    "renderer": "gl_compatibility",
+    "room_index": 12,
+    "save_directory": "D:/Games/ellipsis/tools/qa/sessions/story09r6/saves",
+    "scene": "4.3",
+    "session": "story09r6",
+    "tutorial": false,
+    "user_data": "D:/Games/ellipsis/tools/qa/sessions/story09r6/profile/Godot/app_userdata/Ellipse",
+    "version": "qa-entry-3",
+    "viewport": [
+      1280,
+      720
+    ],
+    "window_mode": 0
+  },
+  "utc_unix": 1791752906.638
+}

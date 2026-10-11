@@ -1,0 +1,116 @@
+{
+  "action_state": "completed",
+  "capture": {
+    "attempted": true,
+    "draw_count": 8286,
+    "elapsed_msec": 50,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/1ad8a30fcdef4b6da11d56f3152688b5.jpg",
+    "fresh": true,
+    "process_frames": 8227,
+    "timeout_msec": 2000
+  },
+  "error": "",
+  "id": "1ad8a30fcdef4b6da11d56f3152688b5",
+  "ok": true,
+  "status": {
+    "active_request": "1ad8a30fcdef4b6da11d56f3152688b5",
+    "active_stage": "capture_saved",
+    "arena_exit_open": false,
+    "capture_format": "jpeg",
+    "capture_quality": 0.85,
+    "checkpoint_kind": "durable_game_save_resume",
+    "controls_available": false,
+    "cursor": {
+      "compact": true,
+      "opacity": 1.0,
+      "prying": false,
+      "size": [
+        54.0,
+        54.0
+      ]
+    },
+    "cyan_outcome": "",
+    "cyan_phase": "",
+    "dialogue": true,
+    "dialogue_index": 0,
+    "dialogue_message": {
+      "id": "pstory09.r6.prologue_first_map_entry.1",
+      "speaker": {
+        "en": "COLORLESS",
+        "ru": "БЕСЦВЕТНЫЙ"
+      },
+      "text": {
+        "en": "Pema Norbu. The monastery in Tashi-Lo.",
+        "ru": "Пема Норбу. Монастырь Таши-Ло."
+      },
+      "voice": "colorless"
+    },
+    "directional_aim": false,
+    "document": "",
+    "draw_count": 8286,
+    "equipped": [
+      {
+        "color": 0,
+        "id": "player-violet-tyrian"
+      },
+      {
+        "color": 0,
+        "id": "player-violet-lissajous"
+      },
+      {
+        "color": 0,
+        "id": "player-violet-third"
+      }
+    ],
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/1ad8a30fcdef4b6da11d56f3152688b5.jpg",
+    "items": [],
+    "language": "ru",
+    "last_successful_frame": "D:/Games/ellipsis/tools/qa/sessions/story09r6/captures/1ad8a30fcdef4b6da11d56f3152688b5.jpg",
+    "layout": {
+      "edge_item_ids": [
+        "",
+        "",
+        ""
+      ],
+      "vertex_instance_ids": [
+        "",
+        "",
+        ""
+      ]
+    },
+    "menu": false,
+    "music": {
+      "consumed": false,
+      "cue": "prologue.mood.salt_and_still_water",
+      "cursor_seconds": 0.119999997317791
+    },
+    "paused": false,
+    "pid": 48288,
+    "placed_count": 0,
+    "player_health": 30,
+    "player_position": [
+      0.0,
+      0.0
+    ],
+    "preparation": "service_prepared_unsolved_entry:checkpoint_resume:checkpoint_resume:checkpoint_resume",
+    "process_frames": 8227,
+    "profile": "D:/Games/ellipsis/tools/qa/sessions/story09r6/profile",
+    "pry_bypasses": 0,
+    "pry_selected": false,
+    "qa_busy": true,
+    "renderer": "gl_compatibility",
+    "room_index": 13,
+    "save_directory": "D:/Games/ellipsis/tools/qa/sessions/story09r6/saves",
+    "scene": "4.4",
+    "session": "story09r6",
+    "tutorial": false,
+    "user_data": "D:/Games/ellipsis/tools/qa/sessions/story09r6/profile/Godot/app_userdata/Ellipse",
+    "version": "qa-entry-3",
+    "viewport": [
+      1280,
+      720
+    ],
+    "window_mode": 0
+  },
+  "utc_unix": 1791752906.972
+}

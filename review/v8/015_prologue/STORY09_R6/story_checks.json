@@ -1,0 +1,20 @@
+[
+  {
+    "test": "story09_binding_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 0.734,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_000953_805_smoke\\story09_binding_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_000953_805_smoke\\story09_binding_smoke_profile"
+  },
+  {
+    "test": "story09_resume_smoke.gd",
+    "passed": true,
+    "exit_code": 0,
+    "timeout": false,
+    "seconds": 2.031,
+    "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_000953_805_smoke\\story09_resume_smoke.log",
+    "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_000953_805_smoke\\story09_resume_smoke_profile"
+  }
+]

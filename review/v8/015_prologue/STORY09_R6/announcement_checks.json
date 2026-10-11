@@ -1,0 +1,9 @@
+{
+  "test": "prologue_announcement_resume_smoke.gd",
+  "passed": true,
+  "exit_code": 0,
+  "timeout": false,
+  "seconds": 1.567,
+  "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_000919_857_smoke\\prologue_announcement_resume_smoke.log",
+  "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_000919_857_smoke\\prologue_announcement_resume_smoke_profile"
+}
