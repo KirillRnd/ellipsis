@@ -389,6 +389,21 @@ func _status() -> Dictionary:
 	data["equipped"] = []
 	for item in game._equipped_resonators(): data["equipped"].append({"id":String(item.resonator_instance_id),"color":item.color_index})
 	data["layout"] = progress.snapshot(&"blueprint.layout")
+	if game._arena_active:
+		data["waves_by_owner"] = {}
+		for wave in game.resonance_field._runtime.waves:
+			var owner := String(wave.get("owner", "neutral"))
+			data["waves_by_owner"][owner] = int(data["waves_by_owner"].get(owner, 0)) + 1
+		data["emitter_anchors"] = []
+		for source in game.resonance_field._sources:
+			if not is_instance_valid(source) or not is_instance_valid(source._sprite): continue
+			var anchor: Vector2 = source._sprite.to_global(ResonatorVisualCatalog.anchor_px(source._sprite.texture) - source._sprite.texture.get_size() * 0.5)
+			data["emitter_anchors"].append({"id":String(source.resonator_instance.resonator_instance_id),"origin":[source.global_position.x,source.global_position.y],"art_anchor":[anchor.x,anchor.y],"angle":source.front_angle,"error_pixels":anchor.distance_to(source.global_position)})
+		data["enemy_targets"] = []
+		for state in game._enemy_source_states:
+			var target = state.get("node")
+			if target is PrologueTrainingTarget:
+				data["enemy_targets"].append({"hp":target.hit_points,"active":target.active,"visible":target.visible,"position":[target.position.x,target.position.y]})
 	if settings._document_open and settings._open_document_id == &"blueprint":
 		data["blueprint_vertices"] = []
 		for point in settings._blueprint_vertex_positions(): data["blueprint_vertices"].append([point.x,point.y])

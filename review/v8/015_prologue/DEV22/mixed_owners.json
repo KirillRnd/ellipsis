@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "owners": {
+    "enemy": 6,
+    "player": 2
+  },
+  "targets": [
+    {
+      "active": true,
+      "hp": 8,
+      "position": [
+        875.0,
+        245.0
+      ],
+      "visible": true
+    },
+    {
+      "active": true,
+      "hp": 8,
+      "position": [
+        345.0,
+        255.0
+      ],
+      "visible": true
+    }
+  ],
+  "anchors": [
+    {
+      "angle": 0.0,
+      "art_anchor": [
+        512.0,
+        372.0
+      ],
+      "error_pixels": 0.0,
+      "id": "prologue-cyan-babylon",
+      "origin": [
+        512.0,
+        372.0
+      ]
+    },
+    {
+      "angle": 0.0,
+      "art_anchor": [
+        680.0,
+        372.0
+      ],
+      "error_pixels": 0.0,
+      "id": "prologue-green-celtic",
+      "origin": [
+        680.0,
+        372.0
+      ]
+    }
+  ]
+}

@@ -943,7 +943,8 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 		var text: Dictionary = PrologueFourRoomCatalog.trio_order_story()["trio"]["placement_feedback"]["text"]
 		_set_arena_feedback(String(text[_language()]))
 	else:
-		_set_arena_feedback("%s установлен. FIFO обновлён." % ResonanceCatalog.color_spec(instance.color_index)["ru"])
+		var names: Dictionary = ResonanceCatalog.color_spec(instance.color_index)
+		_set_arena_feedback(("%s placed. FIFO updated." % names["en"]) if _language() == "en" else ("%s установлен. FIFO обновлён." % names["ru"]))
 	_update_arena_hud()
 	return true
 

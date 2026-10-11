@@ -8,6 +8,8 @@ var max_hit_points := 12
 var hit_points := 12
 var active := true
 var _flash_left := 0.0
+const DEFEAT_FADE := 0.35
+var _defeat_left := 0.0
 
 
 func configure(maximum: int, instance: ResonatorInstance, source_id: int, angle: float = 0.0) -> void:
@@ -15,12 +17,19 @@ func configure(maximum: int, instance: ResonatorInstance, source_id: int, angle:
 	max_hit_points = maxi(1, maximum)
 	hit_points = max_hit_points
 	active = true
+	_defeat_left = 0.0
 	visible = true
 	hit_points_changed.emit(hit_points, max_hit_points)
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
+	super._process(delta)
+	if not active:
+		_defeat_left = maxf(0.0, _defeat_left - delta)
+		modulate = Color(0.65, 0.55, 0.55, _defeat_left / DEFEAT_FADE)
+		if _defeat_left <= 0.0: visible = false
+		return
 	_flash_left = maxf(0.0, _flash_left - delta)
 	modulate = Color(1.0, 0.55, 0.45) if _flash_left > 0.0 else Color.WHITE
 
@@ -50,11 +59,12 @@ func take_damage(amount: int) -> void:
 	queue_redraw()
 	if hit_points <= 0:
 		active = false
-		modulate = Color(0.45, 0.45, 0.45, 0.55)
+		_defeat_left = DEFEAT_FADE
 		defeated.emit(self)
 
 
 func _draw() -> void:
+	if not active: return
 	super._draw()
 	_draw_hp_bar()
 

@@ -1,0 +1,732 @@
+[
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 12,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 5,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": true,
+        "hp": 4,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  },
+  {
+    "targets": [
+      {
+        "active": false,
+        "hp": 0,
+        "position": [
+          640.0,
+          175.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          280.0,
+          310.0
+        ],
+        "visible": true
+      },
+      {
+        "active": true,
+        "hp": 8,
+        "position": [
+          995.0,
+          310.0
+        ],
+        "visible": true
+      }
+    ],
+    "health": 30,
+    "anchors": [
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          560.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-cyan-babylon",
+        "origin": [
+          560.0,
+          324.0
+        ]
+      },
+      {
+        "angle": 0.0,
+        "art_anchor": [
+          728.0,
+          324.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-green-celtic",
+        "origin": [
+          728.0,
+          324.0
+        ]
+      },
+      {
+        "angle": -1.53444874286652,
+        "art_anchor": [
+          632.0,
+          420.0
+        ],
+        "error_pixels": 0.0,
+        "id": "prologue-yellow-helios",
+        "origin": [
+          632.0,
+          420.0
+        ]
+      }
+    ]
+  }
+]
