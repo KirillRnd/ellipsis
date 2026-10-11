@@ -2,6 +2,8 @@ class_name PrologueArenaCatalog
 extends RefCounted
 
 const BASE_PLAYER_SPAWN := Vector2(640.0, 560.0)
+const FABRIC_EXIT_RECT := Rect2(570.0, 84.0, 140.0, 162.4)
+const FABRIC_EXIT_TRIGGER := Rect2(570.0, 220.4, 140.0, 26.0)
 
 const PROFILES := {
 	3: {
@@ -14,7 +16,7 @@ const PROFILES := {
 			"id": &"violet_north", "anchor": &"target", "position": Vector2(640.0, 215.0),
 			"direction": Vector2.DOWN, "first_beat": 4.0, "variant": &"tyrian", "hit_points": 8,
 		}],
-		"exit": {"mode": &"gate", "rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "trigger": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT},
+		"exit": {"mode": &"gate", "rect": FABRIC_EXIT_RECT, "trigger": FABRIC_EXIT_TRIGGER},
 		"objective": &"cyan_short_volley",
 		"objective_text": "Поставьте Голубой, найдите просвет и поразите источник коротким залпом.",
 		"tutorial_id": &"prologue.arena.cyan",
@@ -36,7 +38,7 @@ const PROFILES := {
 				"direction": Vector2(0.911922, 0.410365), "first_beat": 5.0, "variant": &"lissajous", "hit_points": 9,
 			},
 		],
-		"exit": {"mode": &"gate", "rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "trigger": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT},
+		"exit": {"mode": &"gate", "rect": FABRIC_EXIT_RECT, "trigger": FABRIC_EXIT_TRIGGER},
 		"objective": &"zg_under_pressure",
 		"objective_text": "Создайте Резонанс Зелёного и Голубого и уничтожьте оба Фиолетовых источника.",
 		"objective_text_en": "Create a Green and Cyan Resonance and destroy both Violet sources.",
@@ -63,7 +65,7 @@ const PROFILES := {
 				"direction": Vector2(-0.970143, 0.242536), "first_beat": 4.0, "variant": &"tyrian", "hit_points": 8,
 			},
 		],
-		"exit": {"mode": &"gate", "rect": SceneUiContract.ARENA_TOP_EXIT_DOOR_RECT, "trigger": SceneUiContract.ARENA_TOP_EXIT_TRIGGER_RECT},
+		"exit": {"mode": &"gate", "rect": FABRIC_EXIT_RECT, "trigger": FABRIC_EXIT_TRIGGER},
 		"objective": &"full_trio_fifo",
 		"objective_text": "Удержите полную тройку, направьте Жёлтый и выполните замену FIFO.",
 		"required_directional_color": 4,

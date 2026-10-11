@@ -154,9 +154,8 @@ func _ready() -> void:
 	add_child(_scene_dialogue_overlay)
 	_scene_dialogue_overlay.layer = 1500
 	_exit_gate = preload("res://scenes/ExitGate.tscn").instantiate() as ExitGate
-	# Fabric corridor is 400 source pixels: draw it at the existing 80px exit.
-	# The shared root and physical walls retain their original transform.
-	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 400.0, Vector2(580.5,306))
+	# The upper rope attachments sit on the arena edge; both states share alignment.
+	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 400.0, Vector2(580.5,60), 524.0)
 	arena.add_child(_exit_gate)
 	_show_room(current_room, false)
 
@@ -282,6 +281,7 @@ func _build_resonator_sets() -> void:
 
 
 func _show_room(room_index: int, save: bool = true) -> void:
+	_exit_gate.set_passage_active(false)
 	_dismiss_scene_dialogue()
 	_advance_after_praise = false
 	current_room = clampi(room_index, ROOM_ASTARIM, ROOM_EPILOGUE)
@@ -826,6 +826,7 @@ func _start_arena(room_index: int) -> void:
 	_arena_ability_hud.set_crossbar_help(room_index == ROOM_ASTARIM_BOSS)
 	arena.set_background(String(config.get("background", "blue_guides")))
 	var exit_config: Dictionary = config.get("exit", {})
+	_exit_gate.set_passage_active(exit_config.get("mode", &"") == &"gate")
 	_exit_gate.configure(exit_config.get("rect", ARENA_EXIT_RECT))
 	_exit_gate.set_open(false)
 	if room_index != ROOM_ASTARIM_BOSS and _progress().is_tutorial_completed(StringName("prologue.room.%d" % room_index)):
