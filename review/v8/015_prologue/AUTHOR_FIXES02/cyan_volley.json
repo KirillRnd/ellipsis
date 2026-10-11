@@ -1,0 +1,116 @@
+{
+  "action_state": "completed",
+  "capture": {
+    "attempted": true,
+    "draw_count": 1443,
+    "elapsed_msec": 50,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/6d04ce5ec99b45ab96389e23c3a7c1cc.jpg",
+    "fresh": true,
+    "process_frames": 1440,
+    "timeout_msec": 2000
+  },
+  "error": "",
+  "id": "6d04ce5ec99b45ab96389e23c3a7c1cc",
+  "ok": true,
+  "status": {
+    "active_request": "6d04ce5ec99b45ab96389e23c3a7c1cc",
+    "active_stage": "capture_saved",
+    "arena_exit_open": false,
+    "capture_format": "jpeg",
+    "capture_quality": 0.85,
+    "checkpoint_kind": "durable_game_save_resume",
+    "controls_available": false,
+    "cursor": {
+      "compact": false,
+      "opacity": 1.0,
+      "prying": false,
+      "size": [
+        54.0,
+        54.0
+      ]
+    },
+    "cyan_outcome": "cyan_solved",
+    "cyan_phase": "result",
+    "dialogue": false,
+    "dialogue_index": 3,
+    "dialogue_message": {},
+    "directional_aim": false,
+    "document": "",
+    "draw_count": 1443,
+    "equipped": [
+      {
+        "color": 2,
+        "id": "prologue-cyan-babylon"
+      }
+    ],
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/6d04ce5ec99b45ab96389e23c3a7c1cc.jpg",
+    "items": [
+      {
+        "center": [
+          357.5,
+          275.0
+        ],
+        "id": "astarim",
+        "state": "default",
+        "visible": true
+      },
+      {
+        "center": [
+          845.0,
+          365.0
+        ],
+        "id": "cyan_target",
+        "state": "activated",
+        "visible": true
+      }
+    ],
+    "language": "ru",
+    "last_successful_frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/6d04ce5ec99b45ab96389e23c3a7c1cc.jpg",
+    "layout": {
+      "edge_item_ids": [
+        "",
+        "",
+        ""
+      ],
+      "vertex_instance_ids": [
+        "prologue-cyan-babylon",
+        "",
+        ""
+      ]
+    },
+    "menu": false,
+    "music": {
+      "consumed": false,
+      "cue": "prologue.sea_of_debris.salt_whitened_memory",
+      "cursor_seconds": 24.0559997558594
+    },
+    "paused": false,
+    "pid": 9708,
+    "placed_count": 1,
+    "player_health": 30,
+    "player_position": [
+      0.0,
+      0.0
+    ],
+    "preparation": "service_prepared_unsolved_entry:introduction_dismissed_by_input",
+    "process_frames": 1440,
+    "profile": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile",
+    "pry_bypasses": 0,
+    "pry_selected": false,
+    "qa_busy": true,
+    "renderer": "gl_compatibility",
+    "room_index": 2,
+    "save_directory": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/saves",
+    "scene": "1.3",
+    "session": "authorfix02",
+    "tutorial": false,
+    "user_data": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile/Godot/app_userdata/Ellipse",
+    "version": "qa-entry-3",
+    "viewport": [
+      1280,
+      720
+    ],
+    "window_mode": 0
+  },
+  "utc_unix": 1791751562.794
+}

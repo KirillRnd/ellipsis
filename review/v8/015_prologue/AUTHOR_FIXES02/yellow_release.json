@@ -1,0 +1,124 @@
+{
+  "action_state": "completed",
+  "capture": {
+    "attempted": true,
+    "draw_count": 9150,
+    "elapsed_msec": 50,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/b23a5a2c20fd46f7b520a3b118156c9e.jpg",
+    "fresh": true,
+    "process_frames": 9110,
+    "timeout_msec": 2000
+  },
+  "error": "",
+  "id": "b23a5a2c20fd46f7b520a3b118156c9e",
+  "ok": true,
+  "status": {
+    "active_request": "b23a5a2c20fd46f7b520a3b118156c9e",
+    "active_stage": "capture_saved",
+    "arena_exit_open": false,
+    "capture_format": "jpeg",
+    "capture_quality": 0.85,
+    "checkpoint_kind": "durable_game_save_resume",
+    "controls_available": true,
+    "cursor": {
+      "compact": false,
+      "opacity": 1.0,
+      "prying": false,
+      "size": [
+        54.0,
+        54.0
+      ]
+    },
+    "cyan_outcome": "",
+    "cyan_phase": "",
+    "dialogue": false,
+    "dialogue_index": 3,
+    "dialogue_message": {},
+    "directional_aim": false,
+    "document": "",
+    "draw_count": 9150,
+    "equipped": [
+      {
+        "color": 2,
+        "id": "prologue-cyan-babylon"
+      },
+      {
+        "color": 3,
+        "id": "prologue-green-celtic"
+      },
+      {
+        "color": 4,
+        "id": "prologue-yellow-helios"
+      }
+    ],
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/b23a5a2c20fd46f7b520a3b118156c9e.jpg",
+    "items": [
+      {
+        "center": [
+          337.5,
+          265.0
+        ],
+        "id": "astarim",
+        "state": "default",
+        "visible": true
+      },
+      {
+        "center": [
+          847.5,
+          392.5
+        ],
+        "id": "yellow_target",
+        "state": "default",
+        "visible": true
+      }
+    ],
+    "language": "ru",
+    "last_successful_frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/b23a5a2c20fd46f7b520a3b118156c9e.jpg",
+    "layout": {
+      "edge_item_ids": [
+        "",
+        "",
+        ""
+      ],
+      "vertex_instance_ids": [
+        "prologue-cyan-babylon",
+        "prologue-green-celtic",
+        "prologue-yellow-helios"
+      ]
+    },
+    "menu": false,
+    "music": {
+      "consumed": false,
+      "cue": "prologue.sea_of_debris.salt_whitened_memory",
+      "cursor_seconds": 38.6906661987305
+    },
+    "paused": false,
+    "pid": 9708,
+    "placed_count": 3,
+    "player_health": 30,
+    "player_position": [
+      0.0,
+      0.0
+    ],
+    "preparation": "service_prepared_unsolved_entry:introduction_dismissed_by_input",
+    "process_frames": 9110,
+    "profile": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile",
+    "pry_bypasses": 0,
+    "pry_selected": false,
+    "qa_busy": true,
+    "renderer": "gl_compatibility",
+    "room_index": 8,
+    "save_directory": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/saves",
+    "scene": "3.2",
+    "session": "authorfix02",
+    "tutorial": false,
+    "user_data": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile/Godot/app_userdata/Ellipse",
+    "version": "qa-entry-3",
+    "viewport": [
+      1280,
+      720
+    ],
+    "window_mode": 0
+  },
+  "utc_unix": 1791751690.638
+}

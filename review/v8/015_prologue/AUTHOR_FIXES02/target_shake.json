@@ -1,0 +1,740 @@
+{
+	"cpu": "13th Gen Intel(R) Core(TM) i9-13900KF",
+	"final": {
+		"active_request": "1c0a132ccef44e81a5eafcb176a6c20f",
+		"active_stage": "dispatch",
+		"arena_exit_open": false,
+		"capture_format": "jpeg",
+		"capture_quality": 0.85,
+		"checkpoint_kind": "durable_game_save_resume",
+		"controls_available": true,
+		"cursor": {
+			"compact": false,
+			"opacity": 1.0,
+			"prying": false,
+			"size": [
+				54.0,
+				54.0
+			]
+		},
+		"cyan_outcome": "",
+		"cyan_phase": "",
+		"dialogue": false,
+		"dialogue_index": 0,
+		"dialogue_message": {},
+		"directional_aim": false,
+		"document": "",
+		"draw_count": 11106,
+		"emitter_anchors": [
+			{
+				"angle": 0.0,
+				"art_anchor": [
+					632.0,
+					252.0
+				],
+				"error_pixels": 0.0,
+				"id": "prologue-cyan-babylon",
+				"origin": [
+					632.0,
+					252.0
+				]
+			}
+		],
+		"enemy_targets": [
+			{
+				"active": true,
+				"hp": 6,
+				"position": [
+					640.0,
+					215.0
+				],
+				"visible": true
+			}
+		],
+		"equipped": [
+			{
+				"color": 2,
+				"id": "prologue-cyan-babylon"
+			}
+		],
+		"frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/f75010de00464fb18c1a21fcd0f47731.jpg",
+		"items": [],
+		"language": "ru",
+		"layout": {
+			"edge_item_ids": [
+				"",
+				"",
+				""
+			],
+			"vertex_instance_ids": [
+				"prologue-cyan-babylon",
+				"",
+				""
+			]
+		},
+		"menu": false,
+		"music": {
+			"consumed": false,
+			"cue": "prologue.sea_of_debris.bleached_coral",
+			"cursor_seconds": 32.3653335571289
+		},
+		"paused": false,
+		"pid": 9708,
+		"placed_count": 1,
+		"player_health": 30,
+		"player_position": [
+			640.0,
+			560.0
+		],
+		"preparation": "service_prepared_unsolved_entry:introduction_dismissed_by_input",
+		"process_frames": 11062,
+		"profile": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile",
+		"pry_bypasses": 0,
+		"pry_selected": false,
+		"qa_busy": true,
+		"renderer": "gl_compatibility",
+		"room_index": 3,
+		"save_directory": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/saves",
+		"scene": "1.4",
+		"session": "authorfix02",
+		"tutorial": false,
+		"user_data": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile/Godot/app_userdata/Ellipse",
+		"version": "qa-entry-3",
+		"viewport": [
+			1280,
+			720
+		],
+		"waves_by_owner": {
+			"enemy": 4,
+			"player": 1
+		},
+		"window_mode": 0
+	},
+	"fps": 60.0005379358574,
+	"gpu": "NVIDIA GeForce RTX 4060 Ti",
+	"initial": {
+		"active_request": "1c0a132ccef44e81a5eafcb176a6c20f",
+		"active_stage": "dispatch",
+		"arena_exit_open": false,
+		"capture_format": "jpeg",
+		"capture_quality": 0.85,
+		"checkpoint_kind": "durable_game_save_resume",
+		"controls_available": true,
+		"cursor": {
+			"compact": false,
+			"opacity": 1.0,
+			"prying": false,
+			"size": [
+				54.0,
+				54.0
+			]
+		},
+		"cyan_outcome": "",
+		"cyan_phase": "",
+		"dialogue": false,
+		"dialogue_index": 0,
+		"dialogue_message": {},
+		"directional_aim": false,
+		"document": "",
+		"draw_count": 11076,
+		"emitter_anchors": [
+			{
+				"angle": 0.0,
+				"art_anchor": [
+					632.0,
+					252.0
+				],
+				"error_pixels": 0.0,
+				"id": "prologue-cyan-babylon",
+				"origin": [
+					632.0,
+					252.0
+				]
+			}
+		],
+		"enemy_targets": [
+			{
+				"active": true,
+				"hp": 6,
+				"position": [
+					640.0,
+					215.0
+				],
+				"visible": true
+			}
+		],
+		"equipped": [
+			{
+				"color": 2,
+				"id": "prologue-cyan-babylon"
+			}
+		],
+		"frame": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/captures/f75010de00464fb18c1a21fcd0f47731.jpg",
+		"items": [],
+		"language": "ru",
+		"layout": {
+			"edge_item_ids": [
+				"",
+				"",
+				""
+			],
+			"vertex_instance_ids": [
+				"prologue-cyan-babylon",
+				"",
+				""
+			]
+		},
+		"menu": false,
+		"music": {
+			"consumed": false,
+			"cue": "prologue.sea_of_debris.bleached_coral",
+			"cursor_seconds": 31.8640003204346
+		},
+		"paused": false,
+		"pid": 9708,
+		"placed_count": 1,
+		"player_health": 30,
+		"player_position": [
+			640.0,
+			560.0
+		],
+		"preparation": "service_prepared_unsolved_entry:introduction_dismissed_by_input",
+		"process_frames": 11032,
+		"profile": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile",
+		"pry_bypasses": 0,
+		"pry_selected": false,
+		"qa_busy": true,
+		"renderer": "gl_compatibility",
+		"room_index": 3,
+		"save_directory": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/saves",
+		"scene": "1.4",
+		"session": "authorfix02",
+		"tutorial": false,
+		"user_data": "D:/Games/ellipsis/tools/qa/sessions/authorfix02/profile/Godot/app_userdata/Ellipse",
+		"version": "qa-entry-3",
+		"viewport": [
+			1280,
+			720
+		],
+		"waves_by_owner": {
+			"enemy": 3,
+			"player": 1
+		},
+		"window_mode": 0
+	},
+	"intervals": 29,
+	"max_ms": 16.713,
+	"observed_seconds": 0.483329,
+	"p50_ms": 16.664,
+	"p95_ms": 16.696,
+	"p99_ms": 16.71,
+	"renderer": "gl_compatibility",
+	"rows": [
+		{
+			"field_usec": {
+				"damage": 84,
+				"render_model": 1147,
+				"simulate": 96,
+				"snapshot": 3
+			},
+			"hit_motion": [
+				{
+					"active": true,
+					"art_shift_x": 0.898220062255859,
+					"hp": 6,
+					"position": [
+						640.0,
+						215.0
+					]
+				}
+			],
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1119
+			},
+			"wall_frame_usec": 16679,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 86,
+				"render_model": 1207,
+				"simulate": 96,
+				"snapshot": 3
+			},
+			"hit_motion": [
+				{
+					"active": true,
+					"art_shift_x": -0.391856849193573,
+					"hp": 6,
+					"position": [
+						640.0,
+						215.0
+					]
+				}
+			],
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1183
+			},
+			"wall_frame_usec": 16676,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 85,
+				"render_model": 1150,
+				"simulate": 96,
+				"snapshot": 2
+			},
+			"hit_motion": [
+				{
+					"active": true,
+					"art_shift_x": -0.228583157062531,
+					"hp": 6,
+					"position": [
+						640.0,
+						215.0
+					]
+				}
+			],
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1121
+			},
+			"wall_frame_usec": 16693,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 85,
+				"render_model": 1220,
+				"simulate": 97,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1192
+			},
+			"wall_frame_usec": 16651,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 86,
+				"render_model": 1244,
+				"simulate": 97,
+				"snapshot": 3
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1212
+			},
+			"wall_frame_usec": 16677,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 85,
+				"render_model": 1204,
+				"simulate": 100,
+				"snapshot": 4
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1179
+			},
+			"wall_frame_usec": 16630,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 83,
+				"render_model": 1226,
+				"simulate": 96,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1200
+			},
+			"wall_frame_usec": 16661,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 86,
+				"render_model": 1340,
+				"simulate": 93,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1306
+			},
+			"wall_frame_usec": 16687,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 82,
+				"render_model": 1299,
+				"simulate": 93,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1268
+			},
+			"wall_frame_usec": 16641,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 85,
+				"render_model": 1375,
+				"simulate": 91,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1342
+			},
+			"wall_frame_usec": 16654,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 90,
+				"render_model": 1426,
+				"simulate": 91,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1394
+			},
+			"wall_frame_usec": 16696,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 83,
+				"render_model": 1366,
+				"simulate": 93,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1333
+			},
+			"wall_frame_usec": 16660,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 84,
+				"render_model": 1413,
+				"simulate": 96,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1383
+			},
+			"wall_frame_usec": 16713,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 88,
+				"render_model": 1438,
+				"simulate": 96,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1403
+			},
+			"wall_frame_usec": 16652,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 84,
+				"render_model": 1419,
+				"simulate": 97,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1389
+			},
+			"wall_frame_usec": 16654,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 84,
+				"render_model": 1384,
+				"simulate": 99,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1349
+			},
+			"wall_frame_usec": 16650,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 87,
+				"render_model": 1440,
+				"simulate": 93,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1405
+			},
+			"wall_frame_usec": 16685,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 87,
+				"render_model": 1413,
+				"simulate": 98,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1381
+			},
+			"wall_frame_usec": 16641,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 83,
+				"render_model": 1450,
+				"simulate": 94,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1421
+			},
+			"wall_frame_usec": 16664,
+			"waves": 4
+		},
+		{
+			"field_usec": {
+				"damage": 104,
+				"render_model": 1611,
+				"simulate": 113,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1573
+			},
+			"wall_frame_usec": 16669,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 105,
+				"render_model": 1685,
+				"simulate": 107,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1650
+			},
+			"wall_frame_usec": 16668,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 105,
+				"render_model": 1663,
+				"simulate": 111,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1624
+			},
+			"wall_frame_usec": 16680,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 110,
+				"render_model": 1718,
+				"simulate": 114,
+				"snapshot": 3
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1677
+			},
+			"wall_frame_usec": 16665,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 115,
+				"render_model": 1698,
+				"simulate": 115,
+				"snapshot": 2
+			},
+			"process_usec": 16577.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1647
+			},
+			"wall_frame_usec": 16650,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 105,
+				"render_model": 1705,
+				"simulate": 116,
+				"snapshot": 2
+			},
+			"process_usec": 20653.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1663
+			},
+			"wall_frame_usec": 16667,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 105,
+				"render_model": 1719,
+				"simulate": 111,
+				"snapshot": 2
+			},
+			"process_usec": 20653.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1677
+			},
+			"wall_frame_usec": 16710,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 104,
+				"render_model": 1730,
+				"simulate": 111,
+				"snapshot": 2
+			},
+			"process_usec": 20653.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1688
+			},
+			"wall_frame_usec": 16652,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 113,
+				"render_model": 1859,
+				"simulate": 113,
+				"snapshot": 2
+			},
+			"process_usec": 20653.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1808
+			},
+			"wall_frame_usec": 16651,
+			"waves": 5
+		},
+		{
+			"field_usec": {
+				"damage": 106,
+				"render_model": 1765,
+				"simulate": 117,
+				"snapshot": 2
+			},
+			"process_usec": 20653.0,
+			"render_profile": {
+				"resonance_build_usec": 0,
+				"resonance_clip_usec": 0,
+				"wave_usec": 1719
+			},
+			"wall_frame_usec": 16653,
+			"waves": 5
+		}
+	],
+	"slow_frames": {
+		"over_16_667_ms": 12,
+		"over_33_333_ms": 0,
+		"over_50_ms": 0
+	},
+	"viewport": [
+		1280,
+		720
+	]
+}
