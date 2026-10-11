@@ -150,6 +150,11 @@ static func _clip_resonance_commands(source_commands: Array[Dictionary], groups:
 		if not SafeZoneGeometry.overlaps_rect(zone_cache[0], command_bounds):
 			result.append(command)
 			continue
+		# If even the stroke's enclosing rectangle is strictly inside one circle,
+		# every segment is hidden and cannot create a boundary. Skip the per-edge
+		# clipper; partial intersections keep their original precise path.
+		if SafeZoneGeometry.rect_suppressed(zone_cache[0], command_bounds):
+			continue
 		match StringName(command.get("type", &"")):
 			&"multiline":
 				result.append_array(_clip_multiline(command["points"], command, safe_zones, true, zone_cache))

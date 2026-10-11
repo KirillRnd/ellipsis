@@ -1,0 +1,39 @@
+extends SceneTree
+const MIXED = preload("res://tests/v8_arena_suppression_benchmark.gd")
+const STRESS = preload("res://tests/resonance_performance_benchmark.gd")
+var reference
+var checked := 0
+func _initialize() -> void:
+ reference = load("res://../build/dev26/reference.gd")
+ for color in range(7):
+  if not compare("same_%d" % color, make_sources([color,color,color,color,color]),120,STRESS.ARENA): return
+ for pair in [Vector2i(0,1),Vector2i(1,2),Vector2i(2,3),Vector2i(3,4),Vector2i(4,5),Vector2i(5,6),Vector2i(0,2),Vector2i(0,3),Vector2i(0,4)]:
+  if not compare("pair_%d_%d" % [pair.x,pair.y],make_sources([pair.x,pair.y,pair.x,pair.y,pair.x]),120,STRESS.ARENA): return
+ if not compare("mixed_enemy_player",MIXED.SOURCES,480,Arena.ARENA_RECT): return
+ print("DEV26 exact pre-change draw commands: PASS, ",checked," frames, 16 color cases + mixed enemy/player")
+ quit(0)
+func make_sources(colors: Array) -> Array[Dictionary]:
+ var sources: Array[Dictionary] = []
+ for index in range(colors.size()):
+  var position: Vector2 = STRESS.ARENA.position + STRESS.SOURCE_POSITIONS[index] * STRESS.ARENA.size
+  sources.append({"source_id":index+1,"color_index":colors[index],"origin":position,"angle":(STRESS.ARENA.get_center()-position).angle()})
+ return sources
+func compare(label: String,sources: Array,frames: int,arena: Rect2) -> bool:
+ var runtime := ResonanceRuntime.new()
+ var elapsed := ResonatorGameplayRules.T
+ for frame in range(frames):
+  elapsed += MIXED.STEP
+  if elapsed >= ResonatorGameplayRules.T:
+   elapsed -= ResonatorGameplayRules.T
+   runtime.fire_volley(sources,true,elapsed)
+  runtime.advance(MIXED.STEP,arena)
+  var snapshot := runtime.snapshot()
+  if var_to_bytes(reference.build_snapshot(snapshot,arena)) != var_to_bytes(DeveloperResonanceGeometry.build_snapshot(snapshot,arena)):
+   runtime.finish_async_work()
+   push_error("Pre-change commands differ: %s frame %d" % [label,frame])
+   quit(1)
+   return false
+  checked += 1
+ runtime.finish_async_work()
+ print("Exact: ",label," (",frames," frames)")
+ return true

@@ -1,0 +1,20 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+Exact: same_0 (120 frames)
+Exact: same_1 (120 frames)
+Exact: same_2 (120 frames)
+Exact: same_3 (120 frames)
+Exact: same_4 (120 frames)
+Exact: same_5 (120 frames)
+Exact: same_6 (120 frames)
+Exact: pair_0_1 (120 frames)
+Exact: pair_1_2 (120 frames)
+Exact: pair_2_3 (120 frames)
+Exact: pair_3_4 (120 frames)
+Exact: pair_4_5 (120 frames)
+Exact: pair_5_6 (120 frames)
+Exact: pair_0_2 (120 frames)
+Exact: pair_0_3 (120 frames)
+Exact: pair_0_4 (120 frames)
+Exact: mixed_enemy_player (480 frames)
+DEV26 exact pre-change draw commands: PASS, 2400 frames, 16 color cases + mixed enemy/player

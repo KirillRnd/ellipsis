@@ -97,6 +97,10 @@ static func _rect_inside_zone(prepared: Dictionary, rect: Rect2) -> bool:
 	return false
 
 
+static func rect_suppressed(prepared: Dictionary, rect: Rect2) -> bool:
+	return _rect_inside_zone(prepared, rect)
+
+
 static func clip_polyline(
 	points: PackedVector2Array,
 	zone_source,
