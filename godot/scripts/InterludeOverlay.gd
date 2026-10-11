@@ -70,6 +70,7 @@ var _characters_until_sound := 0
 var _voice_event: StringName = &"dialogue.voice.colorless"
 var _audio: AudioRuntime
 var allow_input_over_settings := false
+var _portrait_voices: Array = []
 
 
 func _ready() -> void:
@@ -108,8 +109,25 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_background.texture = load(background_path) if not background_path.is_empty() else null
 	_set_portrait(_left, config.get("left", ""))
 	_set_portrait(_right, config.get("right", ""))
+	_portrait_voices = config.get("portrait_voices", [])
+	_left.modulate = Color.WHITE
+	_right.modulate = Color.WHITE
+	_left.position = Vector2(20, PORTRAIT_TOP_Y)
+	_left.size = Vector2(580,610)
 	_right.position = Vector2(710, 12) if config.get("right_is_item", false) else Vector2(680, PORTRAIT_TOP_Y)
 	_right.size = Vector2(500, 560) if config.get("right_is_item", false) else Vector2(580, 610)
+	var crop := float(config.get("portrait_crop_fraction", 1.0))
+	if crop < 1.0:
+		for portrait in [_left, _right]:
+			if portrait.texture == null: continue
+			var cropped := AtlasTexture.new()
+			cropped.atlas = portrait.texture
+			cropped.region = Rect2(Vector2.ZERO, Vector2(portrait.texture.get_width(), portrait.texture.get_height() * crop))
+			portrait.texture = cropped
+		_left.position = Vector2(100,105)
+		_right.position = Vector2(760,105)
+		_left.size = Vector2(420,400)
+		_right.size = Vector2(420,400)
 	_active = not _messages.is_empty()
 	visible = _active
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
@@ -189,6 +207,12 @@ func _show_message() -> void:
 	_punctuation_pause_remaining = 0.0
 	_typing_active = not _full_dialogue_text.is_empty()
 	_configure_voice(message)
+	if _portrait_voices.size() == 2:
+		_speaker.add_theme_color_override("font_color", Color(0.93,0.76,0.40) if String(message.get("voice", "")) == "astarim" else Color(0.90,0.92,0.96))
+		_left.modulate = Color.WHITE if String(message.get("voice", "")) == String(_portrait_voices[0]) else Color(0.55,0.55,0.55,1.0)
+		_right.modulate = Color.WHITE if String(message.get("voice", "")) == String(_portrait_voices[1]) else Color(0.55,0.55,0.55,1.0)
+	else:
+		_speaker.add_theme_color_override("font_color", Color(1.0,0.18,0.22))
 	_counter.text = "%d / %d" % [_message_index + 1, _messages.size()]
 
 

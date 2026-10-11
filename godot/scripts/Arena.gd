@@ -12,6 +12,14 @@ const BACKGROUNDS := {
 }
 
 var _background: Texture2D = BACKGROUNDS["blue_guides"]
+var _arena_rect := ARENA_RECT
+var _draw_guides := true
+
+func configure_geometry(bounds: Rect2 = ARENA_RECT, draw_guides: bool = true) -> void:
+	_arena_rect = bounds
+	_draw_guides = draw_guides
+	texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE if draw_guides else CanvasItem.TEXTURE_FILTER_LINEAR
+	queue_redraw()
 
 
 func set_background(background_id: String) -> void:
@@ -23,8 +31,9 @@ func set_background(background_id: String) -> void:
 
 func _draw() -> void:
 	draw_texture_rect(_background, VIEW_RECT, false)
-	_draw_floor_grid()
-	_draw_border()
+	if _draw_guides:
+		_draw_floor_grid()
+		_draw_border()
 
 
 func _draw_floor_grid() -> void:

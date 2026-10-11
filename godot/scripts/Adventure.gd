@@ -30,6 +30,8 @@ var _playable := false
 var _pointer_position := Vector2(640.0, 360.0)
 var _directional_aim_active := false
 var _directional_origin := Vector2.ZERO
+var _directional_pointer_start := Vector2.ZERO
+const DIRECTIONAL_DRAG_MIN := 12.0
 var _input_suspended := false
 var _overlay_mode: StringName = &""
 var _dialogue_hidden_visibility: Dictionary = {}
@@ -218,7 +220,10 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 		_selected_slot = (_selected_slot + 1) % _equipped_resonators.size()
 		var next_instance := _equipped_resonators[_selected_slot]
 		var next_label: String = String(ResonanceCatalog.color_spec(next_instance.color_index)["ru"])
-		_set_status("Резонатор установлен. Следующий по Чертежу: %s." % next_label)
+		if _scene_id == &"prologue_03_cyan_adventure" and TranslationServer.get_locale().begins_with("en"):
+			_set_status("Instrument placed. Next in the Blueprint: %s." % ResonanceCatalog.color_spec(next_instance.color_index)["en"])
+		else:
+			_set_status("Резонатор установлен. Следующий по Чертежу: %s." % next_label)
 		_refresh_selection_hud()
 		queue_redraw()
 	return placed
@@ -340,9 +345,9 @@ func _handle_playable_input(event: InputEvent) -> void:
 			return
 		if event.is_action_pressed("crossbar"):
 			if toggle_prying_tool():
-				_set_status("Ковырялка выбрана. ЛКМ — применить к предмету. E — убрать.")
+				_set_status("Prying Tool selected. LMB — use on an object. E — put away." if _scene_id == &"prologue_03_cyan_adventure" and TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана. ЛКМ — применить к предмету. E — убрать.")
 			else:
-				_set_status("Ковырялка убрана. ПКМ ставит следующий прибор по Чертежу.")
+				_set_status("Prying Tool put away. RMB places the next instrument in the Blueprint." if _scene_id == &"prologue_03_cyan_adventure" and TranslationServer.get_locale().begins_with("en") else "Ковырялка убрана. ПКМ ставит следующий прибор по Чертежу.")
 			get_viewport().set_input_as_handled()
 			return
 	if not event is InputEventMouseButton:
@@ -361,7 +366,7 @@ func _handle_playable_input(event: InputEvent) -> void:
 			if not _volley_input_consumed:
 				_advance_volley_input(false)
 			_volley_input_consumed = false
-	elif event.button_index == MOUSE_BUTTON_RIGHT:
+	elif event.is_action_pressed("place_resonator") or event.is_action_released("place_resonator"):
 		_handle_place_button(event)
 
 
@@ -387,6 +392,7 @@ func _handle_place_button(event: InputEventMouseButton) -> void:
 	if event.pressed:
 		if directional:
 			_directional_aim_active = true
+			_directional_pointer_start = event.position
 			_directional_origin = ResonatorGameplayRules.snap_position(event.position, _resonance_field.placement_rect)
 		else:
 			place_selected_resonator(event.position)
@@ -397,9 +403,11 @@ func _handle_place_button(event: InputEventMouseButton) -> void:
 			cancel_directional_placement()
 			get_viewport().set_input_as_handled()
 			return
-		var aim := event.position - _directional_origin
-		var angle := aim.angle() if aim.length_squared() > 16.0 else 0.0
-		place_selected_resonator(_directional_origin, angle)
+		var aim := event.position - _directional_pointer_start
+		if aim.length() >= DIRECTIONAL_DRAG_MIN:
+			place_selected_resonator(_directional_origin, aim.angle())
+		else:
+			_set_status("Hold the placement button, drag to aim, then release. A click leaves placement unchanged." if TranslationServer.get_locale().begins_with("en") else "Удерживайте кнопку установки, поведите в нужную сторону и отпустите. Клик не меняет расстановку.")
 		_directional_aim_active = false
 	get_viewport().set_input_as_handled()
 	queue_redraw()
@@ -657,8 +665,9 @@ func _draw() -> void:
 	draw_circle(preview, 22.0, Color(color, 0.10))
 	draw_arc(preview, 22.0, 0.0, TAU, 32, Color(color, 0.72), 2.0, true)
 	if _directional_aim_active:
-		var normal := (_pointer_position - _directional_origin).normalized()
-		draw_line(_directional_origin, _directional_origin + normal * 72.0, color, 3.0, true)
+		var aim := _pointer_position - _directional_pointer_start
+		if aim.length() >= DIRECTIONAL_DRAG_MIN:
+			draw_line(_directional_origin, _directional_origin + aim.normalized() * 72.0, color, 3.0, true)
 
 
 func _on_overlay_finished() -> void:

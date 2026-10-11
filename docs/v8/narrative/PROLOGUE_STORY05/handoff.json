@@ -1,0 +1,401 @@
+{
+  "package": "PROLOGUE_STORY05",
+  "revision": 1,
+  "date": "2026-10-11",
+  "status": "READY_FOR_INTEGRATION",
+  "author_review": "not_reviewed",
+  "scope": {
+    "batch": "B02",
+    "checklist": [
+      "P10",
+      "P11",
+      "local P09"
+    ],
+    "adventure": {
+      "scene_id": "2.2",
+      "room_index": 5,
+      "runtime_id": "prologue_06_zg",
+      "item_id": "resonance_target",
+      "event_id": "zg_discovered"
+    },
+    "arena": {
+      "scene_id": "2.3",
+      "room_index": 6,
+      "objective": "zg_under_pressure"
+    }
+  },
+  "events": {
+    "prologue.zg.entry": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory05.entry.1",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Сведи у цели круг Голубого и спираль Зелёного.",
+            "en": "Bring the Cyan circle and the Green spiral together at the target."
+          }
+        }
+      ]
+    },
+    "prologue.zg.completion": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory05.success.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Они сцепились.",
+            "en": "They locked together."
+          }
+        },
+        {
+          "id": "pstory05.success.2",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Это Резонанс Зелёного и Голубого. Он возникает только при встрече обеих волн.",
+            "en": "This is the Green and Cyan Resonance. It appears only when both waves meet."
+          }
+        },
+        {
+          "id": "pstory05.success.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Значит, заранее его не поставить.",
+            "en": "So I cannot place it in advance."
+          }
+        },
+        {
+          "id": "pstory05.success.4",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Можно только устроить встречу.",
+            "en": "You can only arrange the meeting."
+          }
+        }
+      ]
+    },
+    "prologue.zg.arena.entry": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory05.arena.1",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Теперь сведи круг и спираль под Фиолетовыми волнами.",
+            "en": "Now bring the circle and spiral together under the Violet waves."
+          }
+        },
+        {
+          "id": "pstory05.arena.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Значит, повторять надо не расстановку, а результат.",
+            "en": "Then I repeat the result, not the arrangement."
+          }
+        }
+      ]
+    },
+    "prologue.zg.reach": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory05.reach.1",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Эта мишень далеко. Ковырялкой не достать.",
+            "en": "That target is far away. Your Prying Tool can't reach it."
+          }
+        }
+      ]
+    }
+  },
+  "id_note": "All pstory05 IDs and prologue.zg lookup keys are new text package IDs, not new gameplay events. Merge scoped text only; do not replace other packages.",
+  "hooks": [
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+      "location": "scene_dialogue(5) -> _cyan_green_resonance_room lesson, entry_dialogue and _astarim inspect dialogue",
+      "lookup": "prologue.zg.entry",
+      "condition": "entry/repeat mentor instruction in room 5 before successful lesson",
+      "instruction": "Only first existing line remains here; remove the four moved lines from both entry and NPC inspect."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+      "location": "completion_dialogue(zg_discovered, 5)",
+      "lookup": "prologue.zg.completion",
+      "condition": "current_room=5 AND item_id=resonance_target AND accepted zg_discovered",
+      "instruction": "Validate item_id in PrologueFourRooms._on_adventure_item_event (completion_dialogue accepts event/room only). Preserve existing music call; show after real resonance/contact/result is visible, then advance once after dialogue."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+      "location": "scene_dialogue(6)",
+      "lookup": "prologue.zg.arena.entry",
+      "condition": "existing room 6 arena entry",
+      "finish_action": "activate_arena"
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd",
+      "location": "_show_room: current_room == ROOM_ADVENTURE_ZG && _pry_bypass_count > 0",
+      "lookup": "prologue.zg.reach",
+      "condition": "preserve existing condition",
+      "instruction": "Replace appended message only; do not add this condition to success or other rooms."
+    }
+  ],
+  "ui": {
+    "adventure_intro": {
+      "ru": "Поставьте Голубой и Зелёный Резонаторы так, чтобы их волны встретились у мишени.",
+      "en": "Place the Cyan and Green Resonators so their waves meet at the target."
+    },
+    "adventure_success": {
+      "ru": "Резонанс Зелёного и Голубого достиг мишени.",
+      "en": "The Green and Cyan Resonance reached the target."
+    },
+    "arena_objective": {
+      "ru": "Создайте Резонанс Зелёного и Голубого и уничтожьте оба Фиолетовых источника.",
+      "en": "Create a Green and Cyan Resonance and destroy both Violet sources."
+    }
+  },
+  "localization": [
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+      "location": "_cyan_green_resonance_room -> _base intro_text",
+      "instruction": "Choose hint RU/EN using current locale at catalogue assembly, consistent with existing room 2 pattern."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+      "location": "_cyan_green_resonance_room -> resonance_target.effects.resonance.text",
+      "instruction": "Choose response RU/EN using current locale. This field overrides resonance_text on success."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueArenaCatalog.gd",
+      "location": "PROFILES[6].objective_text",
+      "instruction": "Replace RU; add proposed new objective_text_en field with EN. It is absent in inspected source."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd",
+      "location": "_start_arena -> non-boss branch -> _set_arena_status -> SceneUiRuntime.set_context",
+      "instruction": "For room 6 choose objective_text_en when _language()==en, otherwise objective_text. Keep other room branches."
+    }
+  ],
+  "observed": {
+    "premature_dialogue": {
+      "sources": [
+        "PrologueFourRoomCatalog.scene_dialogue(5)",
+        "PrologueFourRoomCatalog._cyan_green_resonance_room",
+        "PrologueFourRooms._show_room -> config.entry_dialogue -> _show_entry_dialogue"
+      ],
+      "finding": "All five lines, including They locked together, are assigned as entry dialogue. They are not currently gated by zg_discovered. Preserve wording and move final four lines after success."
+    },
+    "lesson_completion": {
+      "sources": [
+        "AdventureResonanceField._apply_item_reactions",
+        "Adventure._on_resonance_contact",
+        "AdventureItem.apply_resonance",
+        "PrologueFourRooms._on_adventure_item_event",
+        "PrologueFourRooms._complete_adventure_lesson"
+      ],
+      "condition": "A group with resonance_id zg contacts resonance_target; required_resonance matches; apply_resonance rejects already activated items, sets activated and returns effects.resonance event zg_discovered. Current completion dialogue is empty and causes direct deferred room advance.",
+      "not_equivalent": [
+        "Two instruments merely placed",
+        "Waves meet away from target",
+        "HP=0"
+      ]
+    },
+    "arena_completion": {
+      "sources": [
+        "PrologueFourRooms._collect_resonances",
+        "PrologueFourRooms._evaluate_arena_completion",
+        "PrologueFourRooms._all_enemy_sources_down",
+        "PrologueArenaCatalog.PROFILES[6]"
+      ],
+      "condition": "_arena_resonances.has(zg) && _all_enemy_sources_down()",
+      "sources_count": 2,
+      "not_required": [
+        "ZG must damage both sources",
+        "Destroy both sources using a single mandatory strategy",
+        "Fixed survival time"
+      ],
+      "visible_result": {
+        "ru": "Испытание завершено. Открыт проход сверху.",
+        "en": "Trial complete. The passage at the top is open."
+      },
+      "transition": "Existing gate opens; player uses existing upper exit. Do not auto-advance at objective success."
+    },
+    "geometry": {
+      "sources": [
+        "godot/scripts/dev/ResonanceCatalog.gd",
+        "godot/scripts/resonance/DeveloperResonanceGeometry.gd::append_mixed/_append_radial_fourier",
+        "godot/scripts/adventure/AdventureResonanceField.gd::_apply_item_reactions",
+        "godot/scripts/resonance/ArenaResonanceField.gd damage loop"
+      ],
+      "forms": "Cyan circle + Green spiral; zg local radial Fourier curves around intersection points, with up to three nested stages based on green spiral position.",
+      "adventure_contact": "intersection point distance <= item.interaction_radius()+28",
+      "arena_contact": "intersection point distance <= target.hitbox_radius+28; target must permit damage and group ownership must permit target damage.",
+      "limits": "Do not label entire drawn curve or entire Cyan circle a filled damage area. No geometry changes."
+    },
+    "missing_named_source": "No PrologueSceneCatalog script found among current Godot scripts; actual sources and IDs listed above."
+  },
+  "visibility_contract": {
+    "order": [
+      "Render actual wave meeting and zg figure.",
+      "Show target contact/activated result and localized message.",
+      "Open existing completion dialogue.",
+      "Advance from room 5 to room 6 after dialogue finishes."
+    ],
+    "note": "Current deferred next-call handling alone does not prove human-visible result. B02 developer must retain result before overlay/room transition; text package does not impose a new confirmation click, scene or wave rule.",
+    "persistence": "Preserve accepted result and reaction/transition phase so reload does not claim unseen success, replay reaction or lose transition. Existing generic _advance_after_praise is only an in-memory dialogue guard."
+  },
+  "changed_strings": [
+    {
+      "location": "scene_dialogue(5)",
+      "kind": "split existing messages",
+      "keep_entry_indices": [
+        0
+      ],
+      "move_to_completion_indices": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "spoken_text_change": false
+    },
+    {
+      "location": "completion_dialogue(zg_discovered,5)",
+      "before": {},
+      "after_lookup": "prologue.zg.completion"
+    },
+    {
+      "location": "_show_room optional room 5 reach message.text",
+      "before": {
+        "ru": "Я учёл длину твоей Ковырялки. Эту мишень металлом не достать.",
+        "en": "I accounted for the reach of your Prying Tool. Metal cannot reach this target."
+      },
+      "after": {
+        "ru": "Эта мишень далеко. Ковырялкой не достать.",
+        "en": "That target is far away. Your Prying Tool can't reach it."
+      }
+    },
+    {
+      "location": "_cyan_green_resonance_room intro_text",
+      "before": {
+        "ru": "Поставьте Голубой и Зелёный Резонаторы, затем запустите волны навстречу друг другу у цели.",
+        "en": null
+      },
+      "after": {
+        "ru": "Поставьте Голубой и Зелёный Резонаторы так, чтобы их волны встретились у мишени.",
+        "en": "Place the Cyan and Green Resonators so their waves meet at the target."
+      }
+    },
+    {
+      "location": "resonance_target.effects.resonance.text",
+      "before": {
+        "ru": "Резонанс Зелёного и Голубого возник между двумя волнами.",
+        "en": null
+      },
+      "after": {
+        "ru": "Резонанс Зелёного и Голубого достиг мишени.",
+        "en": "The Green and Cyan Resonance reached the target."
+      }
+    },
+    {
+      "location": "scene_dialogue(6).messages[0].text",
+      "before": {
+        "ru": "Здесь приборы стоят иначе. Тебе нужна та же встреча волн.",
+        "en": "The instruments stand differently here. You still need the same meeting of waves."
+      },
+      "after": {
+        "ru": "Теперь сведи круг и спираль под Фиолетовыми волнами.",
+        "en": "Now bring the circle and spiral together under the Violet waves."
+      }
+    },
+    {
+      "location": "PROFILES[6].objective_text / proposed objective_text_en",
+      "before": {
+        "ru": "Соберите Резонанс Зелёного и Голубого между двумя Фиолетовыми источниками.",
+        "en": null
+      },
+      "after": {
+        "ru": "Создайте Резонанс Зелёного и Голубого и уничтожьте оба Фиолетовых источника.",
+        "en": "Create a Green and Cyan Resonance and destroy both Violet sources."
+      }
+    }
+  ],
+  "preserve": [
+    "scene_dialogue(6).messages[1] RU/EN and colorless voice",
+    "prologue.arena.zg tutorial RU/EN",
+    "existing arena success RU/EN message",
+    "room 2.1 Blueprint",
+    "all wave shapes, timing, suppression and damage rules",
+    "arena geometry, sources, HP and gate conditions",
+    "existing portraits/phonemes and voices astarim/colorless",
+    "music event on zg_discovered",
+    "other story packages and scenes"
+  ],
+  "voices": {
+    "astarim": {
+      "event": "dialogue.voice.astarim",
+      "speed": 28,
+      "step": 3
+    },
+    "colorless": {
+      "event": "dialogue.voice.colorless",
+      "speed": 35,
+      "step": 2
+    },
+    "policy": "preserve, no new audio"
+  },
+  "review_limits": {
+    "method": "targeted source reading, single editorial variant",
+    "product_changed": false,
+    "godot_started": false,
+    "gameplay_test": "not_run",
+    "visual_evidence": "none",
+    "integration": "pending",
+    "author_acceptance": "not_reviewed"
+  }
+}

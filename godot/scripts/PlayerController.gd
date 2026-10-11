@@ -58,6 +58,7 @@ var dash_enabled := true
 var controls_enabled := true
 var gameplay_speed_scale := 1.0
 var movement_bounds := ARENA_RECT
+var dash_movement_bounds := Rect2()
 var timing_period := ResonatorGameplayRules.T
 var spatial_step := ResonatorGameplayRules.D
 var _dash_time_left := 0.0
@@ -176,7 +177,10 @@ func _physics_process(delta: float) -> void:
 			move_speed *= CROSSBAR_AIM_SPEED_FACTOR
 		velocity = input_dir * move_speed
 	move_and_slide()
-	global_position = global_position.clamp(movement_bounds.position, movement_bounds.end)
+	var bounds := movement_bounds
+	if dash_movement_bounds.has_area() and (_dash_time_left > 0.0 or _action_animation == &"dash"):
+		bounds = dash_movement_bounds
+	global_position = global_position.clamp(bounds.position, bounds.end)
 
 	_update_visual_state(input_dir)
 

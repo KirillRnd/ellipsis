@@ -1,0 +1,238 @@
+{
+  "package": "PROLOGUE_STORY03",
+  "revision": 1,
+  "status": "READY_FOR_INTEGRATION",
+  "author_review": "not_reviewed",
+  "scope": {
+    "from_scene": "1.3",
+    "from_room_index": 2,
+    "item_id": "cyan_target",
+    "to_scene": "1.4",
+    "to_room_index": 3
+  },
+  "format_note": "events keys below are new text lookup keys; actual gameplay events are cyan_solved and pry_bypass. Merge these scoped blocks; do not replace STORY02 runtime content.",
+  "events": {
+    "prologue.cyan.completion.wave": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory03.wave.1",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "text": {
+            "ru": "Мишень ответила.",
+            "en": "The target responded."
+          }
+        },
+        {
+          "id": "pstory03.wave.2",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "text": {
+            "ru": "Хорошо. Теперь усложним.",
+            "en": "Good. Let's make it harder."
+          }
+        }
+      ]
+    },
+    "prologue.cyan.completion.pry": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory03.pry.1",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "text": {
+            "ru": "Фиксатор поддался.",
+            "en": "The latch gave way."
+          }
+        },
+        {
+          "id": "pstory03.pry.2",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "text": {
+            "ru": "Инструмент цел?",
+            "en": "Is your tool intact?"
+          }
+        },
+        {
+          "id": "pstory03.pry.3",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "text": {
+            "ru": "Цел.",
+            "en": "It is."
+          }
+        }
+      ]
+    },
+    "prologue.cyan.arena.entry": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory03.arena.1",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "text": {
+            "ru": "Порази источник Голубой волной. Мои Фиолетовые будут мешать.",
+            "en": "Hit the source with a Cyan wave. My Violet waves will get in your way."
+          }
+        },
+        {
+          "id": "pstory03.arena.2",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "text": {
+            "ru": "Сперва найду просвет.",
+            "en": "First I find an opening."
+          }
+        }
+      ]
+    }
+  },
+  "hooks": [
+    {
+      "function": "PrologueFourRoomCatalog.completion_dialogue",
+      "conditions": {
+        "event_id": "cyan_solved",
+        "room_index": 2,
+        "item_id": "cyan_target"
+      },
+      "lookup": "prologue.cyan.completion.wave",
+      "note": "Function currently accepts only event_id and room_index; validate item_id at _on_adventure_item_event before calling. Play after visible real contact/response, not volley launch."
+    },
+    {
+      "function": "PrologueFourRoomCatalog.completion_dialogue",
+      "conditions": {
+        "event_id": "pry_bypass",
+        "room_index": 2,
+        "item_id": "cyan_target"
+      },
+      "lookup": "prologue.cyan.completion.pry",
+      "note": "Only successful available tool use, not rejected attempt. Other rooms' pry_bypass unchanged."
+    },
+    {
+      "function": "PrologueFourRoomCatalog.scene_dialogue",
+      "conditions": {
+        "room_index": 3
+      },
+      "lookup": "prologue.cyan.arena.entry",
+      "finish_action": "activate_arena",
+      "note": "Same entry after both outcomes; existing _start_arena calls scene_dialogue(room_index)."
+    }
+  ],
+  "completion_sequence": [
+    "Confirm accepted lesson outcome for cyan_target once.",
+    "Expose wave contact/target response or successful tool result before opening reaction.",
+    "Show corresponding completion dialogue in existing overlay.",
+    "After playable_dialogue_finished advance from room 2 to room 3 once.",
+    "Show common arena entry; preserve existing activate_arena action."
+  ],
+  "changes": [
+    {
+      "location": "completion_dialogue(cyan_solved, 2)",
+      "before": {},
+      "after_lookup": "prologue.cyan.completion.wave",
+      "kind": "new dialogue"
+    },
+    {
+      "location": "completion_dialogue(pry_bypass, 2)",
+      "before": {},
+      "after_lookup": "prologue.cyan.completion.pry",
+      "kind": "new dialogue scoped to room 2"
+    },
+    {
+      "location": "scene_dialogue(3).messages[0].text",
+      "before": {
+        "ru": "Теперь повтори это, пока мои волны тебе мешают.",
+        "en": "Now do it again while my waves get in your way."
+      },
+      "after": {
+        "ru": "Порази источник Голубой волной. Мои Фиолетовые будут мешать.",
+        "en": "Hit the source with a Cyan wave. My Violet waves will get in your way."
+      },
+      "kind": "replace RU/EN first line"
+    },
+    {
+      "location": "scene_dialogue(3).messages[1]",
+      "kind": "preserve text and voice; ID in package is new"
+    }
+  ],
+  "preserve": [
+    "STORY02 and initial prologue dialogue",
+    "scene_dialogue(2)",
+    "1.3 control hints RU/EN",
+    "prologue.arena.cyan tutorial RU/EN",
+    "first arena mechanics, objective cyan_short_volley, crossbar and exit",
+    "all other completion_dialogue branches",
+    "portraits and phoneme profiles"
+  ],
+  "observed_integration_gaps": [
+    {
+      "source": "PrologueFourRoomCatalog._cyan_adventure_room + AdventureItemDefinition.from_dictionary + AdventureItem.apply_prying_tool",
+      "finding": "cyan_target defines effects.pry but lacks pry_action; definition defaults to empty and apply_prying_tool rejects it. Declared pry_bypass is not reachable through this path in read source.",
+      "owner": "PROLOGUE_DEV04"
+    },
+    {
+      "source": "AdventureItem.apply_wave",
+      "finding": "Accepted color_index=2 returns wave effect; does not certify HP=0 and does not reject repeated activated-state contact.",
+      "owner": "PROLOGUE_DEV04"
+    },
+    {
+      "source": "PrologueFourRooms._complete_adventure_lesson",
+      "finding": "_advance_after_praise is an in-memory guard while current dialogue runs. Persist accepted outcome and progress so reload/repeated events do not replay success or lose transition.",
+      "owner": "PROLOGUE_DEV04"
+    }
+  ],
+  "outcome_selection": "Use accepted event for this room/item, never aggregate prologue.pry_bypasses. Common arena entry also works without recorded method for old saves.",
+  "voices": {
+    "astarim": {
+      "event": "dialogue.voice.astarim",
+      "speed": 28,
+      "step": 3
+    },
+    "colorless": {
+      "event": "dialogue.voice.colorless",
+      "speed": 35,
+      "step": 2
+    },
+    "policy": "preserve existing profiles; no audio changes"
+  },
+  "validation": {
+    "ru_en_routes": "read in full",
+    "actual_hooks": "source inspected",
+    "gameplay_test": "not_run",
+    "integration": "pending"
+  }
+}

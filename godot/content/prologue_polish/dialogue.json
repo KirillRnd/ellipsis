@@ -1,0 +1,441 @@
+{
+  "schema_version": 1,
+  "package": "PROLOGUE_STORY02",
+  "revision": 1,
+  "date": "2026-10-10",
+  "status": "READY_FOR_INTEGRATION",
+  "author_acceptance": "not_reviewed",
+  "scope": {
+    "room_indices": [
+      0,
+      1
+    ],
+    "first_blueprint_required_instance": "prologue-cyan-babylon",
+    "first_blueprint_required_vertex": 0,
+    "ids_are": "Proposed handoff identifiers; developer maps them to existing handlers.",
+    "write_to_godot": false
+  },
+  "dialogues": [
+    {
+      "event": "workshop.astarim",
+      "operation": "provide_runtime_event_messages",
+      "source": {
+        "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+        "function": "_astarim_room",
+        "old_expression": "workshop_dialogue(\"workshop.astarim\")",
+        "target": "items[id=astarim].effects.inspect.payload.dialogue",
+        "previous_expression": "intro"
+      },
+      "when": "Entry dialogue finished; first independent click on Astyrim in room 0.",
+      "messages": [
+        {
+          "id": "click.1",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "ru": "Почему с Голубого?",
+          "en": "Why Cyan first?"
+        },
+        {
+          "id": "click.2",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "ru": "Волна Голубого Резонатора расходится кругом. Её легко проследить. Чертёж на столе — открой его.",
+          "en": "The Cyan Resonator's wave spreads in a circle. It's easy to follow. Open the Blueprint on the table."
+        }
+      ]
+    },
+    {
+      "event": "workshop.astarim.repeat",
+      "operation": "add_short_repeat",
+      "when": "Further click on Astyrim in room 0 after the new exchange; do not replay entry.",
+      "messages": [
+        {
+          "id": "repeat.1",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "ru": "Чертёж на столе. Открой его.",
+          "en": "The Blueprint's on the table. Open it."
+        }
+      ]
+    }
+  ],
+  "preserve": [
+    {
+      "event": "workshop.enter",
+      "source": {
+        "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+        "function": "scene_dialogue",
+        "room_index": 0
+      },
+      "messages": [
+        {
+          "id": "entry.1",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "ru": "Поток даёт миру цвет. Всё, до чего он не дотянулся, оседает в Море обломков.",
+          "en": "The Stream gives color to the world. Everything beyond its reach settles in the Sea of Debris."
+        },
+        {
+          "id": "entry.2",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "ru": "Поэтому я Бесцветный?",
+          "en": "Is that why I am Colorless?"
+        },
+        {
+          "id": "entry.3",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "ru": "Поэтому тебе открыт любой цвет. Начнём с Голубого.",
+          "en": "That is why every color is open to you. We begin with Cyan."
+        }
+      ]
+    },
+    {
+      "event": "prologue.first_blueprint.entry",
+      "source": {
+        "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+        "function": "scene_dialogue",
+        "room_index": 1
+      },
+      "messages": [
+        {
+          "id": "lesson.1",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "ru": "Голубой Резонатор Мутея. Поставь его в первую вершину.",
+          "en": "Muteya's Cyan Resonator. Place it in the first vertex."
+        },
+        {
+          "id": "lesson.2",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "voice": "colorless",
+          "ru": "Чертёж запомнит его?",
+          "en": "Will the Blueprint remember it?"
+        },
+        {
+          "id": "lesson.3",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "voice": "astarim",
+          "ru": "И прибор, и его место в порядке.",
+          "en": "Both the instrument and its place in the order."
+        }
+      ]
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueTutorialCatalog.gd",
+      "operation": "keep",
+      "reason": "First card starts at room index 3; no card in rooms 0 or 1 to correct."
+    }
+  ],
+  "ui": [
+    {
+      "id": "prologue.workshop.hint",
+      "event": "workshop.idle",
+      "speaker": null,
+      "voice": null,
+      "ru": "Откройте Чертёж на столе.",
+      "en": "Open the Blueprint on the table."
+    },
+    {
+      "id": "prologue.workshop.table.label",
+      "event": "table.hover",
+      "speaker": null,
+      "voice": null,
+      "ru": "ЧЕРТЁЖ",
+      "en": "BLUEPRINT"
+    },
+    {
+      "id": "prologue.workshop.table.inspect",
+      "event": "table.inspect",
+      "speaker": null,
+      "voice": null,
+      "ru": "На столе Чертёж для расстановки приборов.",
+      "en": "A Blueprint for arranging instruments lies on the table."
+    },
+    {
+      "id": "prologue.workshop.table.action",
+      "event": "table.action_hint",
+      "speaker": null,
+      "voice": null,
+      "ru": "Открыть Чертёж.",
+      "en": "Open the Blueprint."
+    },
+    {
+      "id": "prologue.first_blueprint.instruction",
+      "event": "blueprint.first.pending",
+      "speaker": null,
+      "voice": null,
+      "ru": "Перетащите Голубой Резонатор справа в первую подсвеченную вершину.",
+      "en": "Drag the Cyan Resonator from the right into the first, highlighted vertex."
+    },
+    {
+      "id": "prologue.first_blueprint.invalid",
+      "event": "blueprint.first.invalid",
+      "speaker": null,
+      "voice": null,
+      "ru": "Голубой нужен в первой вершине. Перетащите его в подсвеченное место.",
+      "en": "The Cyan Resonator must be in the first vertex. Drag it into the highlighted slot."
+    },
+    {
+      "id": "prologue.first_blueprint.ready",
+      "event": "blueprint.first.valid",
+      "speaker": null,
+      "voice": null,
+      "ru": "Голубой в первой вершине. Чертёж готов — можно закрыть его.",
+      "en": "The Cyan Resonator is in the first vertex. The Blueprint is ready. You can close it."
+    }
+  ],
+  "replacements": [
+    {
+      "id": "replace.workshop.intro_text",
+      "event": "workshop.idle",
+      "source": {
+        "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+        "function": "_astarim_room",
+        "old_ru": "Чертёж лежит на столе. Нажмите на стол, чтобы открыть его.",
+        "old_en": null
+      },
+      "new_text_id": "prologue.workshop.hint",
+      "scope": "room 0 only; localize the new English text through existing mechanism",
+      "previous_source": {
+        "old_ru": "Поговорите с Астаримом и пройдите к Чертежу.",
+        "old_en": null
+      }
+    },
+    {
+      "id": "replace.first_blueprint.pending",
+      "event": "blueprint.first.pending",
+      "source": {
+        "file": "godot/scripts/SettingsMenu.gd",
+        "function": "_populate_blueprint_resonators",
+        "old_ru": "Возьми %s справа и закрепи в отмеченной вершине.",
+        "old_en": "Take %s from the right and secure it in the marked vertex."
+      },
+      "new_text_id": "prologue.first_blueprint.instruction",
+      "scope": "first mandatory Cyan lesson only; no global replacement"
+    },
+    {
+      "id": "replace.first_blueprint.close_blocked",
+      "event": "blueprint.first.invalid",
+      "source": {
+        "file": "godot/scripts/SettingsMenu.gd",
+        "function": "close_document",
+        "old_ru": "Сначала закрепи новый прибор в указанной вершине.",
+        "old_en": "First secure the new instrument in the indicated vertex."
+      },
+      "new_text_id": "prologue.first_blueprint.invalid",
+      "scope": "first mandatory Cyan lesson only"
+    },
+    {
+      "id": "replace.first_blueprint.drop_result",
+      "event": "blueprint.first.layout_changed",
+      "source": {
+        "file": "godot/scripts/SettingsMenu.gd",
+        "function": "_finish_blueprint_drag",
+        "old_ru": "Прибор закреплён. Чертёж готов — можно закрыть.",
+        "old_en": "The instrument is secured. The Blueprint is ready to close."
+      },
+      "scope": "first mandatory Cyan lesson only; evaluate correctness after drop, not only on close",
+      "previous_source": {
+        "old_ru": "Корпус закреплён в вершине. Теперь можно закрыть Чертёж.",
+        "old_en": "The body is fixed in the vertex. You may close the Blueprint now."
+      },
+      "new_text_id": "prologue.first_blueprint.ready",
+      "operation": "replace_existing_valid_branch_text"
+    },
+    {
+      "id": "replace.first_blueprint.ready_refresh",
+      "event": "blueprint.first.refresh_valid",
+      "source": {
+        "file": "godot/scripts/SettingsMenu.gd",
+        "function": "_populate_blueprint_resonators",
+        "old_ru": "Резонаторы ставятся в вершины, усилители — на три физические грани.",
+        "old_en": "Resonators occupy vertices; amplifiers occupy the three physical edges."
+      },
+      "new_text_id": "prologue.first_blueprint.ready",
+      "scope": "only when first Cyan lesson layout is valid; preserve generic/free Blueprint text elsewhere"
+    },
+    {
+      "id": "replace.first_blueprint.drop_invalid",
+      "event": "blueprint.first.invalid",
+      "source": {
+        "file": "godot/scripts/SettingsMenu.gd",
+        "function": "_finish_blueprint_drag",
+        "old_ru": "Прибор стоит в другой вершине. Перенеси его в отмеченный круг.",
+        "old_en": "The instrument is in a different vertex. Move it to the marked circle."
+      },
+      "new_text_id": "prologue.first_blueprint.invalid",
+      "scope": "first mandatory Cyan lesson only; preserve the developer's valid/invalid condition"
+    }
+  ],
+  "table": {
+    "event": "workshop_blueprint_requested",
+    "operation": "provide_texts_for_developer_table_target",
+    "label_text_id": "prologue.workshop.table.label",
+    "inspect_text_id": "prologue.workshop.table.inspect",
+    "action_hint_text_id": "prologue.workshop.table.action",
+    "first_click": "Open the first Blueprint directly; inspect text is optional hover feedback, never a preliminary modal or extra click.",
+    "requires_astarim_click": false,
+    "remove_old_street_opening": true,
+    "existing_item_id": "blueprint_table"
+  },
+  "conditions": {
+    "pending_or_invalid": "Required instance is absent from vertex 0; no success text and no lesson completion.",
+    "valid": "Required instance prologue-cyan-babylon is in vertex 0; show ready text immediately after layout update and on reopen.",
+    "repeat": "Repeat dialogue never grants equipment, resets layout or repeats entry.",
+    "voices": "Existing astarim and colorless profiles, phonemes, tempo and pitch unchanged.",
+    "presentation": "Static portraits and text only; no added gesture, scene, art or audio."
+  },
+  "validation": {
+    "performed": [
+      "Read complete RU and EN chains including entry, optional NPC click, table, first lesson, invalid and valid layout feedback.",
+      "Checked first lesson condition against source required instance and vertex 0.",
+      "Checked new NPC exchange does not repeat entry and table has no NPC gate."
+    ],
+    "not_performed": [
+      "Godot integration",
+      "Playthrough",
+      "Audio listening",
+      "M01–M08 acceptance"
+    ],
+    "scope_limit": "No later prologue texts or checklist flags changed."
+  },
+  "events": {
+    "workshop.enter": [
+      {
+        "id": "entry.1",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Поток даёт миру цвет. Всё, до чего он не дотянулся, оседает в Море обломков.",
+          "en": "The Stream gives color to the world. Everything beyond its reach settles in the Sea of Debris."
+        }
+      },
+      {
+        "id": "entry.2",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Поэтому я Бесцветный?",
+          "en": "Is that why I am Colorless?"
+        }
+      },
+      {
+        "id": "entry.3",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Поэтому тебе открыт любой цвет. Начнём с Голубого.",
+          "en": "That is why every color is open to you. We begin with Cyan."
+        }
+      }
+    ],
+    "workshop.astarim": [
+      {
+        "id": "click.1",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Почему с Голубого?",
+          "en": "Why Cyan first?"
+        }
+      },
+      {
+        "id": "click.2",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Волна Голубого Резонатора расходится кругом. Её легко проследить. Чертёж на столе — открой его.",
+          "en": "The Cyan Resonator's wave spreads in a circle. It's easy to follow. Open the Blueprint on the table."
+        }
+      }
+    ],
+    "workshop.astarim.repeat": [
+      {
+        "id": "repeat.1",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Чертёж на столе. Открой его.",
+          "en": "The Blueprint's on the table. Open it."
+        }
+      }
+    ]
+  },
+  "integration": {
+    "runtime_content_path": "res://content/prologue_polish/dialogue.json",
+    "loader": "PrologueFourRoomCatalog.workshop_dialogue reads root events[event_id]",
+    "developer_copies_only_events_if_needed": true,
+    "repeat_event": "workshop.astarim.repeat requires developer selection after first NPC exchange",
+    "table_item_id": "blueprint_table",
+    "table_event": "workshop_blueprint_requested",
+    "source_snapshot_note": "Developer changed source during authoring. Replacements below use the second read; previous_source retains initial literals for reference."
+  },
+  "change_notes": {
+    "base_package": "PROLOGUE_STORY01",
+    "defect": "QA-P02",
+    "changed_runtime_event": "workshop.astarim",
+    "changed_text_keys": [
+      "events.workshop.astarim[0].text.ru",
+      "events.workshop.astarim[0].text.en",
+      "events.workshop.astarim[1].text.ru",
+      "events.workshop.astarim[1].text.en"
+    ],
+    "mirrored_keys": [
+      "dialogues[0].messages[0].ru",
+      "dialogues[0].messages[0].en",
+      "dialogues[0].messages[1].ru",
+      "dialogues[0].messages[1].en"
+    ],
+    "unchanged": "Entry, repeat, lesson dialogue, UI, replacement instructions, conditions and voice IDs.",
+    "context_check": "Cyan is named by Astyrim in the last entry line. The pupil asks about that named color; the mentor explicitly introduces the Cyan Resonator's wave. Placement is not presumed.",
+    "recipient": "PROLOGUE_DEV02",
+    "review_limit": "Text checked; QA-P02 requires integration and independent recheck. Other QA defects are outside this package."
+  }
+}

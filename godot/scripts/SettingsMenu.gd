@@ -105,6 +105,10 @@ const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
 const DOCUMENT_MUSIC := &"prologue.mood.salt_and_still_water"
+
+# A continuous scene score keeps its cursor while interface documents pause play.
+var preserve_document_music := false
+var _chapter_map_annotations: Control
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const SETTINGS_RUNTIME_SCRIPT := preload("res://scripts/settings/SettingsRuntime.gd")
 const DOCUMENT_HOST_SCRIPT := preload("res://scripts/documents/DocumentHost.gd")
@@ -190,6 +194,7 @@ var _rebinding_action: StringName = &""
 var _pending_input_event: InputEvent
 var _pending_conflicts: Array[StringName] = []
 var _document_previous_music_cue: StringName = &""
+var _document_previous_music_playback: Dictionary = {}
 
 var _menu_button: Button
 var _blueprint_button: Button
@@ -792,8 +797,9 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	if _document_open or _is_open:
 		return
 	var audio := get_node_or_null("/root/Audio") as AudioRuntime
-	if audio != null:
+	if audio != null and not preserve_document_music:
 		_document_previous_music_cue = audio.current_music_cue_id()
+		_document_previous_music_playback = audio.music_playback_snapshot()
 		audio.play_music(DOCUMENT_MUSIC)
 	_tree_was_paused = get_tree().paused
 	get_tree().paused = true
@@ -888,6 +894,7 @@ func _blueprint_slot_radius() -> float:
 
 
 func _refresh_map_target_highlight() -> void:
+	_refresh_chapter_map_annotations()
 	if not is_instance_valid(_map_target_highlight):
 		return
 	var state: Dictionary = _document_host.map.destination_state(&"old_sluice", _progress())
@@ -904,6 +911,16 @@ func _refresh_map_target_highlight() -> void:
 		var rendered_rect := _document_rendered_rect()
 		_map_target_highlight.position = rendered_rect.position
 		_map_target_highlight.size = rendered_rect.size
+
+
+func _refresh_chapter_map_annotations() -> void:
+	if not is_instance_valid(_chapter_map_annotations):
+		_chapter_map_annotations = Control.new()
+		_chapter_map_annotations.set_script(preload("res://scripts/documents/ChapterMapAnnotations.gd"))
+		_document_root.add_child(_chapter_map_annotations)
+	_chapter_map_annotations.visible = _document_open and _open_document_id == &"map" and not _progress().snapshot(&"chapter1.rahn_crossing.world").is_empty()
+	if _chapter_map_annotations.visible:
+		_chapter_map_annotations.configure(_progress(), _document_rendered_rect(), current_language)
 
 
 func _refresh_map_hover(pointer: Vector2) -> void:
@@ -970,15 +987,25 @@ func _dismiss_interface_for_debug_navigation() -> void:
 
 
 func _restore_music_after_document() -> void:
+	if preserve_document_music:
+		return
 	var audio := get_node_or_null("/root/Audio") as AudioRuntime
 	if audio == null:
 		_document_previous_music_cue = &""
+		_document_previous_music_playback.clear()
 		return
 	if _document_previous_music_cue.is_empty():
 		audio.stop_music()
+	elif not _document_previous_music_playback.is_empty():
+		audio.restore_music_playback(_document_previous_music_playback)
 	else:
 		audio.play_music(_document_previous_music_cue)
 	_document_previous_music_cue = &""
+	_document_previous_music_playback.clear()
+
+func document_close_rect() -> Rect2:
+	if not _document_open: return Rect2()
+	return (_document_root.get_node("CloseDocumentButton") as Control).get_global_rect()
 
 
 func _populate_blueprint_resonators() -> void:
@@ -1154,7 +1181,7 @@ func _populate_blueprint_resonators() -> void:
 		var required_name := _required_blueprint_label()
 		_set_blueprint_hint(("Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("Take %s from the right and secure it in the marked vertex." % required_name))
 	else:
-		_set_blueprint_hint("Резонаторы ставятся в вершины, усилители — на три физические грани." if current_language == "ru" else "Resonators occupy vertices; amplifiers occupy the three physical edges.")
+		_set_blueprint_hint(("Прибор закреплён в нужной вершине. Чертёж готов — можно закрыть." if current_language == "ru" else "The instrument is in the required vertex. The Blueprint is ready to close.") if _blueprint_placement_required else ("Резонаторы ставятся в вершины, усилители — на три физические грани." if current_language == "ru" else "Resonators occupy vertices; amplifiers occupy the three physical edges."))
 
 
 func _handle_blueprint_pointer(event: InputEvent) -> bool:
@@ -1259,7 +1286,10 @@ func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 	_save_blueprint_layout()
 	_cancel_blueprint_drag()
 	_populate_blueprint_resonators()
-	_set_blueprint_hint("Корпус закреплён в вершине. Теперь можно закрыть Чертёж." if current_language == "ru" else "The body is fixed in the vertex. You may close the Blueprint now.")
+	if _blueprint_placement_required and not _blueprint_lesson_complete():
+		_set_blueprint_hint("Прибор стоит в другой вершине. Перенеси его в отмеченный круг." if current_language == "ru" else "The instrument is in a different vertex. Move it to the marked circle.")
+	else:
+		_set_blueprint_hint("Прибор закреплён. Чертёж готов — можно закрыть." if current_language == "ru" else "The instrument is secured. The Blueprint is ready to close.")
 	blueprint_layout_changed.emit(_blueprint_vertex_ids.duplicate())
 
 
@@ -1443,6 +1473,11 @@ func _required_blueprint_label() -> String:
 
 
 func _set_blueprint_hint(text: String) -> void:
+	if _blueprint_placement_required and _blueprint_required_vertex == 0 and _blueprint_required_instance_ids == [&"prologue-cyan-babylon"]:
+		var event := "blueprint.first.valid" if _blueprint_lesson_complete() else "blueprint.first.pending"
+		if not _blueprint_lesson_complete() and _blueprint_vertex_ids.has(&"prologue-cyan-babylon"): event = "blueprint.first.invalid"
+		var authored := PrologueFourRoomCatalog.workshop_ui(event, current_language)
+		if not authored.is_empty(): text = authored
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.set_context(text)

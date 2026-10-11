@@ -129,6 +129,28 @@ func get_current_cue_id() -> StringName:
 	return _current_cue_id
 
 
+func register_runtime_cue(cue: MusicCue) -> void:
+	_cue_index[cue.cue_id] = cue
+
+
+func playback_snapshot() -> Dictionary:
+	if not is_instance_valid(_active_player) or _active_player.stream == null:
+		return {}
+	return {"cue": String(_current_cue_id), "cursor_seconds": _active_player.get_playback_position(),
+		"consumed": not _active_player.has_stream_playback()}
+
+
+func restore_playback(snapshot: Dictionary, fade_seconds: float = 0.4) -> bool:
+	var cue_id := StringName(snapshot.get("cue", ""))
+	if bool(snapshot.get("consumed", false)):
+		stop_music(0.0)
+		return true
+	if not play_cue(cue_id, fade_seconds):
+		return false
+	_active_player.seek(maxf(0.0, float(snapshot.get("cursor_seconds", 0.0))))
+	return true
+
+
 func _ensure_tracks() -> bool:
 	if not is_instance_valid(_track_a):
 		_track_a = get_node_or_null("TrackA") as AudioStreamPlayer

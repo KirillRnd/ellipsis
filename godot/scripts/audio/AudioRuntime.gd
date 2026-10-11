@@ -63,6 +63,16 @@ func current_music_cue_id() -> StringName:
 	return music_director.get_current_cue_id() if music_director != null else &""
 
 
+func music_playback_snapshot() -> Dictionary:
+	var music_director := _get_music_director()
+	return music_director.playback_snapshot() if music_director != null else {}
+
+
+func restore_music_playback(snapshot: Dictionary) -> bool:
+	var music_director := _get_music_director()
+	return music_director != null and music_director.restore_playback(snapshot)
+
+
 func set_music_state(state: StringName) -> bool:
 	var music_director := _get_music_director()
 	return music_director != null and music_director.set_state(state)

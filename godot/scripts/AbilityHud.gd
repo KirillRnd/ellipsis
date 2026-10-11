@@ -13,6 +13,7 @@ var _volley_slot: AbilitySlot
 var _place_slot: AbilitySlot
 var _queue_strip: ResonatorQueueStrip
 var _scene_local_visible := true
+var _crossbar_help_enabled := false
 
 
 func _ready() -> void:
@@ -30,6 +31,7 @@ func _ready() -> void:
 	var settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
 		settings.bindings_changed.connect(_refresh_prompts)
+		settings.language_changed.connect(func(_language: String) -> void: _refresh_prompts())
 	_refresh_prompts()
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
@@ -62,6 +64,28 @@ func _refresh_prompts() -> void:
 	_refresh_slot_prompt(_crossbar_slot, &"crossbar", E_TEXTURE, settings)
 	_refresh_slot_prompt(_volley_slot, &"resonator_volley", LMB_TEXTURE, settings)
 	_refresh_slot_prompt(_place_slot, &"place_resonator", RMB_TEXTURE, settings)
+	_refresh_crossbar_help(settings)
+
+
+func set_crossbar_help(enabled: bool) -> void:
+	_crossbar_help_enabled = enabled
+	_refresh_crossbar_help(get_node_or_null("/root/Settings"))
+
+
+func _refresh_crossbar_help(settings) -> void:
+	if not is_instance_valid(_crossbar_slot):
+		return
+	_crossbar_slot.mouse_filter = Control.MOUSE_FILTER_PASS if _crossbar_help_enabled else Control.MOUSE_FILTER_IGNORE
+	if not _crossbar_help_enabled:
+		_crossbar_slot.tooltip_text = ""
+		return
+	var key: String = settings.get_action_short_text(&"crossbar") if is_instance_valid(settings) else "E"
+	var english: bool = is_instance_valid(settings) and settings.current_language == "en"
+	_crossbar_slot.tooltip_text = (
+		"%s — Prying Tool.\nPress and release: a short deployment.\nHold and release: a longer deployment.\nAffects waves that touch the deployment point." % key
+		if english else
+		"%s — Ковырялка.\nНажмите и отпустите: короткая установка.\nУдержите и отпустите: длительная установка.\nДействует на волны у места установки." % key
+	)
 
 
 func _refresh_slot_prompt(slot: AbilitySlot, action: StringName, fallback: Texture2D, settings) -> void:
@@ -95,10 +119,12 @@ func set_language(language: String) -> void:
 	if language == "en":
 		_crossbar_slot.set_caption("CROSSBAR")
 		_volley_slot.set_caption("WAVE")
+		_volley_slot.set_counter_caption("DEVICES")
 		_place_slot.set_caption("RESONATOR")
 	else:
 		_crossbar_slot.set_caption("КОВЫРЯЛКА")
 		_volley_slot.set_caption("ВОЛНА")
+		_volley_slot.set_counter_caption("ПРИБОРЫ")
 		_place_slot.set_caption("РЕЗОНАТОР")
 
 

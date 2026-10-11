@@ -1,0 +1,10 @@
+[
+  {
+    "file": "godot/scripts/Adventure.gd",
+    "sha256": "dc5c1b220879475da74646a81f96626e4830fc910e3bfbc6f064739638892ebb"
+  },
+  {
+    "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+    "sha256": "d79dd3b10c289d7ac5e21e89f83fe7ba1d32868f81db41648f265558c693fb57"
+  }
+]

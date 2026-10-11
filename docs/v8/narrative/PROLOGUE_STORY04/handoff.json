@@ -1,0 +1,243 @@
+{
+  "package": "PROLOGUE_STORY04",
+  "revision": 1,
+  "date": "2026-10-11",
+  "status": "READY_FOR_INTEGRATION",
+  "author_review": "not_reviewed",
+  "scope": {
+    "checklist": [
+      "P19",
+      "P20"
+    ],
+    "scene_id": "4.2",
+    "room_index": 11,
+    "room_constant": "ROOM_ASTARIM_BOSS",
+    "objective": "defeat_astarim"
+  },
+  "dialogue": {
+    "id": "prologue.astarim.final_lesson.entry",
+    "id_status": "new package lookup ID, not a gameplay event",
+    "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+    "location": "scene_dialogue(11)",
+    "presentation": "preserve existing _dialogue left/right/actors and static portraits",
+    "actors": [
+      "astarim",
+      "colorless"
+    ],
+    "messages": [
+      {
+        "id": "pstory04.entry.1",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Ты не пойдёшь со мной?",
+          "en": "Aren't you coming with me?"
+        }
+      },
+      {
+        "id": "pstory04.entry.2",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Я умер раньше, чем закончил тебя учить. Скоро под шлемом от меня ничего не останется.",
+          "en": "I died before I finished teaching you. Soon there will be nothing of me left beneath the helmet."
+        }
+      },
+      {
+        "id": "pstory04.entry.3",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "И последний урок — убить тебя?",
+          "en": "And the final lesson is to kill you?"
+        }
+      },
+      {
+        "id": "pstory04.entry.4",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Пока я жив, лицо моё открыто Потоку, а когда я умру, шлем мой достанется Эллипсу.",
+          "en": "While I live, my face is open to the Stream; when I die, my helmet belongs to the Ellipse."
+        }
+      },
+      {
+        "id": "pstory04.entry.5",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Учитель…",
+          "en": "Teacher…"
+        }
+      },
+      {
+        "id": "pstory04.entry.6",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "voice": "astarim",
+        "text": {
+          "ru": "Не дай мне нарушить клятву. Защищайся и бей по мне.",
+          "en": "Do not let me break my oath. Defend yourself and strike me."
+        }
+      }
+    ],
+    "show_condition": "Existing _start_arena(11) -> _show_scene_dialogue(scene_dialogue(11), activate_arena); preserve current entry/reload policy.",
+    "finish_action": "activate_arena",
+    "finish_source": "godot/scripts/adventure/PrologueFourRooms.gd::_on_scene_dialogue_finished",
+    "finish_behavior": "player.controls_enabled=true; AstyrimBoss.combat_running=true; existing tutorial handling. No early battle or new callback."
+  },
+  "objective_text": {
+    "ru": "Победите Астарима: наносите ему урон, пока его шкала здоровья не опустеет.",
+    "en": "Defeat Astyrim: deal damage to him until his health bar is empty."
+  },
+  "objective_localization": {
+    "source": "godot/scripts/adventure/PrologueArenaCatalog.gd",
+    "location": "PROFILES[11].objective_text",
+    "existing_ru": "Выдержите полную тройку Астарима и завершите последний урок.",
+    "proposed_en_field": "PROFILES[11].objective_text_en",
+    "en_field_status": "new field required for integration; absent in inspected source",
+    "runtime_source": "godot/scripts/adventure/PrologueFourRooms.gd",
+    "runtime_location": "_start_arena -> room_index == ROOM_ASTARIM_BOSS branch -> _set_arena_status -> SceneUiRuntime.set_context",
+    "instruction": "For room 11 select objective_text_en when _language() == en, otherwise objective_text. Preserve all other room branches. Never expose lookup key instead of text."
+  },
+  "observed_completion": {
+    "target": "AstyrimBoss itself",
+    "initial_hit_points": 70,
+    "condition": "combat_running && !_defeated; accepted take_damage reduces hit_points to 0; take_damage then calls _start_defeat.",
+    "source": "godot/scripts/adventure/AstyrimBoss.gd",
+    "methods": [
+      "can_take_damage",
+      "can_take_direct_damage",
+      "can_take_resonance_damage",
+      "take_damage",
+      "_start_defeat",
+      "_physics_process"
+    ],
+    "not_required": [
+      "Destroying all three enemy Resonators",
+      "Surviving for a preset duration",
+      "A mandatory Resonator order, attack pattern or tool"
+    ],
+    "defeat_started": "_start_defeat stops combat, clears own Resonators, plays existing defeat animation and emits defeat_started.",
+    "visible_health": "hit_points_changed -> PrologueFourRooms._on_boss_hp_changed -> SceneUiRuntime.set_boss_health.",
+    "visible_result": "defeat_started -> PrologueFourRooms._on_astarim_defeat_started: existing waves cleared, player controls disabled, status shown; music unchanged.",
+    "transition": "After existing DEFEAT_TIME, _physics_process emits defeated once. PrologueFourRooms._on_astarim_defeated sets prologue.astarim_dead and advances via PROFILES[11].exit.transition_room=12. No new transition.",
+    "timing_note": "DEFEAT_TIME is post-victory delay, not a survival objective."
+  },
+  "completion_status": {
+    "source": "godot/scripts/adventure/PrologueFourRooms.gd",
+    "location": "_on_astarim_defeat_started -> _set_arena_status",
+    "condition": "existing defeat_started signal after boss HP reaches zero",
+    "ru": "Астарим побеждён. Его волны затихают.",
+    "en": "Astyrim is defeated. His waves are fading.",
+    "change": "Preserve RU; add EN selection using _language(). No post-battle dialogue."
+  },
+  "changed_strings": [
+    {
+      "location": "scene_dialogue(11).messages[0].text",
+      "before": {
+        "ru": "Ты запер арену.",
+        "en": "You locked the arena."
+      },
+      "after": {
+        "ru": "Ты не пойдёшь со мной?",
+        "en": "Aren't you coming with me?"
+      },
+      "voice": "colorless"
+    },
+    {
+      "location": "scene_dialogue(11).messages[5].text",
+      "before": {
+        "ru": "Не дай мне нарушить клятву. Защищайся.",
+        "en": "Do not let me break my oath. Defend yourself."
+      },
+      "after": {
+        "ru": "Не дай мне нарушить клятву. Защищайся и бей по мне.",
+        "en": "Do not let me break my oath. Defend yourself and strike me."
+      },
+      "voice": "astarim"
+    },
+    {
+      "location": "PROFILES[11].objective_text",
+      "before": "Выдержите полную тройку Астарима и завершите последний урок.",
+      "after": "Победите Астарима: наносите ему урон, пока его шкала здоровья не опустеет."
+    },
+    {
+      "location": "PROFILES[11].objective_text_en (proposed new field)",
+      "before": null,
+      "after": "Defeat Astyrim: deal damage to him until his health bar is empty."
+    },
+    {
+      "location": "_on_astarim_defeat_started EN status branch (required)",
+      "before": null,
+      "after": "Astyrim is defeated. His waves are fading."
+    }
+  ],
+  "preserve": {
+    "entry_message_indices": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "oath": "exact existing RU/EN in entry message index 3",
+    "voices": {
+      "astarim": {
+        "event": "dialogue.voice.astarim",
+        "speed": 28,
+        "step": 3
+      },
+      "colorless": {
+        "event": "dialogue.voice.colorless",
+        "speed": 35,
+        "step": 2
+      }
+    },
+    "other": [
+      "STORY03 integrated text",
+      "ART01",
+      "P33 boss mechanics/patterns",
+      "damage and victory conditions",
+      "existing defeat visuals and music",
+      "scene 4.3 inheritance/loss",
+      "map",
+      "historical ferry"
+    ],
+    "no_new": [
+      "lore",
+      "door",
+      "gesture",
+      "animation",
+      "scene",
+      "mandatory strategy",
+      "gameplay event"
+    ]
+  },
+  "handoff_policy": "Scoped offline text package. Developer integrates on separate assignment. Do not replace unrelated dialogue runtime files.",
+  "review_limits": {
+    "method": "targeted source reading and editorial review",
+    "godot_started": false,
+    "tests_run": false,
+    "product_changed": false,
+    "visual_evidence_created": false,
+    "game_acceptance": "pending",
+    "author_acceptance": "not_reviewed"
+  }
+}

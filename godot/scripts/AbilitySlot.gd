@@ -4,6 +4,10 @@ extends Control
 const FILL_RECT := Rect2(8.0, 8.0, 76.0, 76.0)
 const CAPTION_RECT := Rect2(2.0, 88.0, 88.0, 18.0)
 const CAPTION_FONT_SIZE := 11
+const COUNTER_RECT := Rect2(38.0, 2.0, 42.0, 24.0)
+const COUNTER_FONT_SIZE := 15
+const COUNTER_CAPTION_RECT := Rect2(8.0, 66.0, 76.0, 16.0)
+const COUNTER_CAPTION_FONT_SIZE := 10
 
 var _prompt: Texture2D
 var _item: Texture2D
@@ -11,6 +15,7 @@ var _kind := ""
 var _caption := ""
 var _prompt_text := ""
 var _counter := ""
+var _counter_caption := ""
 var _readiness := 0.0
 var _enabled := false
 
@@ -39,6 +44,13 @@ func set_caption(caption: String) -> void:
 	if _caption == caption:
 		return
 	_caption = caption
+	queue_redraw()
+
+
+func set_counter_caption(caption: String) -> void:
+	if _counter_caption == caption:
+		return
+	_counter_caption = caption
 	queue_redraw()
 
 
@@ -75,13 +87,23 @@ func _draw() -> void:
 	if not _counter.is_empty():
 		draw_string(
 			ThemeDB.fallback_font,
-			Vector2(66.0, 24.0),
+			Vector2(COUNTER_RECT.position.x, 21.0),
 			_counter,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			22.0,
-			15,
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			COUNTER_RECT.size.x,
+			COUNTER_FONT_SIZE,
 			Color.WHITE if _enabled else Color(0.55, 0.55, 0.58)
 		)
+		if not _counter_caption.is_empty():
+			draw_string(
+				ThemeDB.fallback_font,
+				Vector2(COUNTER_CAPTION_RECT.position.x, 80.0),
+				_counter_caption,
+				HORIZONTAL_ALIGNMENT_CENTER,
+				COUNTER_CAPTION_RECT.size.x,
+				COUNTER_CAPTION_FONT_SIZE,
+				Color(0.90, 0.92, 0.94) if _enabled else Color(0.55, 0.55, 0.58)
+			)
 	draw_string(
 		ThemeDB.fallback_font,
 		Vector2(CAPTION_RECT.position.x, 103.0),

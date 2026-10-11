@@ -12,6 +12,8 @@ const PRYING_TOOL_TEXTURE := preload("res://assets/items/steel_crossbar_topdown.
 const MOUSE_SIZE := 54.0
 const GAMEPAD_SIZE := 68.0
 const TOUCH_SIZE := 78.0
+const DOCUMENT_SIZE := 18.0
+const DOCUMENT_OPACITY := 0.30
 const PRYING_MOUSE_LENGTH := 132.0
 const PRYING_GAMEPAD_LENGTH := 148.0
 const PRYING_TOUCH_LENGTH := 164.0
@@ -20,11 +22,13 @@ const TOUCH_MOUSE_GRACE := 0.18
 const CURSOR_LAYER := 2000
 
 var _visual: TextureRect
+var _hotspot: Panel
 var _pointer_position := Vector2.ZERO
 var _input_mode := InputMode.MOUSE
 var _touch_active := false
 var _touch_mouse_grace_left := 0.0
 var _prying_tool_active := false
+var _document_cursor_active := false
 
 
 func _ready() -> void:
@@ -41,6 +45,20 @@ func _ready() -> void:
 	_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_visual.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_visual)
+	# The compass's open center receives a precise, contrast-backed UI hotspot.
+	# It is a separate control so the marker stays solid while the compass fades.
+	_hotspot = Panel.new()
+	_hotspot.name = "DocumentHotspot"
+	_hotspot.size = Vector2(3,3)
+	_hotspot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var marker := StyleBoxFlat.new()
+	marker.bg_color = Color(1.0,0.96,0.84)
+	marker.border_color = Color(0.08,0.07,0.05)
+	marker.set_border_width_all(1)
+	marker.set_corner_radius_all(2)
+	_hotspot.add_theme_stylebox_override("panel",marker)
+	_hotspot.visible = false
+	add_child(_hotspot)
 
 	var viewport_size := get_viewport().get_visible_rect().size
 	_pointer_position = get_viewport().get_mouse_position()
@@ -89,6 +107,8 @@ func _process(delta: float) -> void:
 	if gamepad_direction.length_squared() > 0.01:
 		_apply_mode(InputMode.GAMEPAD)
 		_set_pointer_position(_pointer_position + gamepad_direction * GAMEPAD_SPEED * delta)
+	if _is_document_open() != _document_cursor_active:
+		_apply_mode(_input_mode)
 
 
 func get_world_position() -> Vector2:
@@ -119,6 +139,7 @@ func _set_pointer_position(value: Vector2) -> void:
 
 func _apply_mode(mode: InputMode) -> void:
 	_input_mode = mode
+	_document_cursor_active = _is_document_open()
 	var display_size := MOUSE_SIZE
 	var prying_length := PRYING_MOUSE_LENGTH
 	match _input_mode:
@@ -128,15 +149,17 @@ func _apply_mode(mode: InputMode) -> void:
 		InputMode.TOUCH:
 			display_size = TOUCH_SIZE
 			prying_length = PRYING_TOUCH_LENGTH
-	if _prying_tool_active:
+	if _prying_tool_active and not _document_cursor_active:
 		var source_size := PRYING_TOOL_TEXTURE.get_size()
 		_visual.texture = PRYING_TOOL_TEXTURE
 		_visual.size = Vector2(prying_length, prying_length * source_size.y / source_size.x)
 		_visual.rotation = deg_to_rad(-28.0)
 	else:
 		_visual.texture = CURSOR_TEXTURE
-		_visual.size = Vector2.ONE * display_size
+		_visual.size = Vector2.ONE * (DOCUMENT_SIZE if _document_cursor_active else display_size)
 		_visual.rotation = 0.0
+	_visual.modulate.a = DOCUMENT_OPACITY if _document_cursor_active else 1.0
+	_hotspot.visible = _document_cursor_active
 	_visual.pivot_offset = _visual.size * 0.5
 	_update_visual_position()
 
@@ -145,3 +168,8 @@ func _update_visual_position() -> void:
 	if not is_instance_valid(_visual):
 		return
 	_visual.position = _pointer_position - _visual.size * 0.5
+	_hotspot.position = _pointer_position - _hotspot.size * 0.5
+
+func _is_document_open() -> bool:
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	return is_instance_valid(settings) and settings._document_open

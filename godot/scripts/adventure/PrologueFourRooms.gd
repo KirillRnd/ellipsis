@@ -40,7 +40,7 @@ const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
 @onready var player: PlayerController = $Arena/Player
 
 @export var perform_scene_transition := true
-@export_file("*.tscn") var completion_scene_path := "res://main.tscn"
+@export_file("*.tscn") var completion_scene_path := "res://scenes/RahnCrossing.tscn"
 
 var current_room := ROOM_ASTARIM
 var shared_world_state := AdventureWorldState.new()
@@ -81,6 +81,16 @@ var _scene_dialogue_finish_action: StringName = &""
 var _pry_bypass_count := 0
 var _advance_after_praise := false
 var _audio: AudioRuntime
+var _workshop_intro_active := false
+var _workshop_reply_active := false
+var _cyan_lesson_outcome: StringName = &""
+var _cyan_lesson_phase: StringName = &""
+var _cyan_result_left := 0.0
+var _zg_lesson_phase: StringName = &""
+var _zg_result_left := 0.0
+var _zg_reaction_index := 0
+var _zg_reaction_offset := 0
+var _zg_result_presentation: Dictionary = {}
 
 
 func _ready() -> void:
@@ -117,6 +127,19 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if current_room == ROOM_ADVENTURE_ZG:
+		if _zg_lesson_phase == &"result":
+			_zg_result_left = maxf(0.0, _zg_result_left - delta)
+			if _zg_result_left <= 0.0: _show_zg_reaction()
+		elif _zg_lesson_phase == &"reaction" and adventure.is_playable_dialogue_active():
+			var index := _zg_reaction_offset + adventure.presentation_overlay()._message_index
+			if index != _zg_reaction_index:
+				_zg_reaction_index = index
+				_save_progress()
+				_progress().commit_scene()
+	if current_room == ROOM_ADVENTURE_CYAN and _cyan_lesson_phase == &"result":
+		_cyan_result_left = maxf(0.0,_cyan_result_left-delta)
+		if _cyan_result_left <= 0.0: _show_cyan_reaction()
 	if not _arena_active:
 		return
 	if _scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active():
@@ -152,7 +175,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.pressed:
 		if directional:
 			_directional_aim_active = true
-			_directional_origin = ResonatorGameplayRules.snap_position(event.position, Arena.ARENA_RECT)
+			_directional_origin = resonance_field.snap_placement_position(event.position)
 		else:
 			_place_selected(event.position, 0.0)
 	else:
@@ -220,14 +243,38 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	var config := PrologueFourRoomCatalog.room(current_room).duplicate(true)
 	config["ui_id"] = SceneUiContract.prologue_scene_id(current_room)
 	adventure.configure_playable_scene(config, _equipped_resonators(), shared_world_state)
+	if current_room == ROOM_ASTARIM:
+		var authored_hint := PrologueFourRoomCatalog.workshop_ui("workshop.idle", _language())
+		if not authored_hint.is_empty(): adventure._set_objective(authored_hint)
+		var authored_label := PrologueFourRoomCatalog.workshop_ui("table.hover", _language())
+		if not authored_label.is_empty(): adventure.item_by_id(&"blueprint_table").definition.label = authored_label
 	_play_room_music(current_room)
+	if current_room == ROOM_ADVENTURE_CYAN and not _cyan_lesson_outcome.is_empty():
+		adventure.set_input_suspended(true)
+		if _cyan_lesson_phase == &"complete": _show_room.call_deferred(ROOM_ARENA_CYAN)
+		elif _cyan_lesson_phase == &"reaction": _show_cyan_reaction.call_deferred()
+		return
+	if current_room == ROOM_ADVENTURE_ZG and not _zg_lesson_phase.is_empty():
+		adventure.set_input_suspended(true)
+		if _zg_lesson_phase == &"complete":
+			_show_room.call_deferred(ROOM_ARENA_ZG)
+		else:
+			if _audio != null: _audio.play_music(&"prologue.mood.celestial_archipelago")
+			adventure.resonance_field().restore_result_presentation(_zg_result_presentation, _equipped_resonators())
+			var target := adventure.item_by_id(&"resonance_target")
+			adventure._set_status(String(target.definition.effects["resonance"]["text"]))
+			if _zg_lesson_phase == &"reaction": _show_zg_reaction.call_deferred()
+		return
 	var dialogue: Dictionary = config.get("entry_dialogue", {}).duplicate(true)
 	if current_room == ROOM_ADVENTURE_ZG and _pry_bypass_count > 0:
 		dialogue.get_or_add("messages", []).append({
 			"speaker": {"ru": "АСТАРИМ", "en": "ASTYRIM"}, "voice": &"astarim",
-			"text": {"ru": "Я учёл длину твоей Ковырялки. Эту мишень металлом не достать.", "en": "I accounted for the reach of your Prying Tool. Metal cannot reach this target."},
+			"text": {"ru": "Эта мишень далеко. Ковырялкой не достать.", "en": "That target is far away. Your Prying Tool can't reach it."},
 		})
 	if not dialogue.is_empty():
+		if current_room == ROOM_ASTARIM:
+			if _progress().story_flag(&"prologue.workshop_introduction_complete"): return
+			_workshop_intro_active = true
 		_show_entry_dialogue.call_deferred(dialogue)
 
 
@@ -256,7 +303,12 @@ func _show_blueprint_scene() -> void:
 		else:
 			settings.require_blueprint_instances([required_id], required_vertex)
 		settings.open_blueprint()
-	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room))
+	if current_room == ROOM_BLUEPRINT_CYAN:
+		if (is_instance_valid(settings) and settings._blueprint_lesson_complete()) or _progress().story_flag(&"prologue.first_blueprint_instruction_complete"):
+			return
+		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room), &"first_blueprint_instruction")
+	else:
+		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room))
 
 
 func _show_astarim_map_scene() -> void:
@@ -307,7 +359,7 @@ func _show_scene_dialogue(dialogue: Dictionary, finish_action: StringName = &"")
 	if dialogue.is_empty():
 		_on_scene_dialogue_finished()
 		return
-	_scene_dialogue_overlay.show_interlude(dialogue, _language())
+	_scene_dialogue_overlay.show_interlude(_local_dialogue_presentation(dialogue), _language())
 
 
 func _dismiss_scene_dialogue() -> void:
@@ -321,6 +373,9 @@ func _dismiss_scene_dialogue() -> void:
 func _on_scene_dialogue_finished() -> void:
 	var action := _scene_dialogue_finish_action
 	_scene_dialogue_finish_action = &""
+	if action == &"first_blueprint_instruction":
+		_progress().set_story_flag(&"prologue.first_blueprint_instruction_complete", true)
+		_progress().commit_scene()
 	if action == &"activate_arena":
 		player.controls_enabled = true
 		if is_instance_valid(_astarim_boss):
@@ -338,21 +393,56 @@ func _is_blueprint_room(room_index: int) -> bool:
 
 
 func _show_entry_dialogue(dialogue: Dictionary) -> void:
-	adventure.show_playable_dialogue(dialogue, _language())
+	adventure.show_playable_dialogue(_local_dialogue_presentation(dialogue), _language())
 
 
-func _on_adventure_item_event(event_id: StringName, _item_id: StringName, payload: Dictionary) -> void:
+func _local_dialogue_presentation(dialogue: Dictionary) -> Dictionary:
+	var result := dialogue.duplicate(true)
+	if current_room <= ROOM_ARENA_CYAN:
+		result["portrait_crop_fraction"] = 0.64
+		result["portrait_voices"] = ["astarim", "colorless"]
+	return result
+
+
+func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload: Dictionary) -> void:
+	if event_id == &"zg_discovered":
+		if current_room != ROOM_ADVENTURE_ZG or item_id != &"resonance_target" or not _zg_lesson_phase.is_empty(): return
+		if _audio != null:
+			_audio.play_music(&"prologue.mood.celestial_archipelago")
+		_zg_lesson_phase = &"result"
+		_zg_result_left = 1.5
+		_zg_reaction_index = 0
+		_zg_result_presentation = adventure.resonance_field().freeze_result_presentation()
+		adventure.set_input_suspended(true)
+		_save_progress()
+		_progress().commit_scene()
+		return
+	if current_room == ROOM_ADVENTURE_CYAN and event_id in [&"cyan_solved",&"pry_bypass"]:
+		if item_id != &"cyan_target" or not _cyan_lesson_outcome.is_empty(): return
+		_cyan_lesson_outcome = event_id
+		_cyan_lesson_phase = &"result"
+		_cyan_result_left = 0.9
+		if event_id == &"pry_bypass": _pry_bypass_count += 1
+		adventure.set_input_suspended(true)
+		_save_progress()
+		_progress().commit_scene()
+		return
 	match event_id:
+		&"workshop_blueprint_requested":
+			if current_room == ROOM_ASTARIM:
+				_show_room(ROOM_BLUEPRINT_CYAN)
 		&"dialogue_requested":
-			adventure.show_playable_dialogue(payload.get("dialogue", {}), _language())
+			var response: Dictionary = payload.get("dialogue", {})
+			if current_room == ROOM_ASTARIM and item_id == &"astarim":
+				if _progress().story_flag(&"prologue.workshop_astarim_spoken"):
+					response = PrologueFourRoomCatalog.workshop_dialogue("workshop.astarim.repeat")
+				else:
+					_workshop_reply_active = true
+			adventure.show_playable_dialogue(_local_dialogue_presentation(response), _language())
 		&"pry_bypass":
 			_pry_bypass_count += 1
 			_complete_adventure_lesson(&"pry_bypass")
 		&"cyan_solved", &"yellow_solved":
-			_complete_adventure_lesson(event_id)
-		&"zg_discovered":
-			if _audio != null:
-				_audio.play_music(&"prologue.mood.celestial_archipelago")
 			_complete_adventure_lesson(event_id)
 		&"yz_discovered":
 			if _audio != null:
@@ -409,10 +499,47 @@ func _complete_adventure_lesson(event_id: StringName) -> void:
 		return
 	adventure.show_playable_dialogue.call_deferred(dialogue, _language())
 
+func _show_cyan_reaction() -> void:
+	if current_room != ROOM_ADVENTURE_CYAN or _cyan_lesson_outcome.is_empty(): return
+	_cyan_lesson_phase = &"reaction"
+	_advance_after_praise = true
+	_save_progress()
+	_progress().commit_scene()
+	adventure.show_playable_dialogue(_local_dialogue_presentation(PrologueFourRoomCatalog.completion_dialogue(_cyan_lesson_outcome,current_room)),_language())
+
+
+func _show_zg_reaction() -> void:
+	if current_room != ROOM_ADVENTURE_ZG or _zg_lesson_phase.is_empty() or _zg_lesson_phase == &"complete": return
+	_zg_lesson_phase = &"reaction"
+	_zg_reaction_offset = _zg_reaction_index
+	_advance_after_praise = true
+	_save_progress()
+	_progress().commit_scene()
+	var dialogue := PrologueFourRoomCatalog.completion_dialogue(&"zg_discovered", ROOM_ADVENTURE_ZG)
+	dialogue["messages"] = dialogue["messages"].slice(_zg_reaction_index)
+	adventure.show_playable_dialogue(_local_dialogue_presentation(dialogue), _language())
+
 
 func _on_playable_dialogue_finished() -> void:
+	if _workshop_reply_active:
+		_workshop_reply_active = false
+		_progress().set_story_flag(&"prologue.workshop_astarim_spoken")
+		_progress().commit_scene()
+	if _workshop_intro_active:
+		_workshop_intro_active = false
+		_progress().set_story_flag(&"prologue.workshop_introduction_complete")
+		_progress().commit_scene()
 	if not _advance_after_praise:
 		return
+	if current_room == ROOM_ADVENTURE_CYAN:
+		_cyan_lesson_phase = &"complete"
+		_save_progress()
+		_progress().commit_scene()
+	elif current_room == ROOM_ADVENTURE_ZG and _zg_lesson_phase == &"reaction":
+		_zg_lesson_phase = &"complete"
+		_zg_result_presentation.clear()
+		_save_progress()
+		_progress().commit_scene()
 	_advance_after_praise = false
 	_show_room.call_deferred(current_room + 1)
 
@@ -441,6 +568,11 @@ func _arena_config(room_index: int) -> Dictionary:
 
 func _start_arena(room_index: int) -> void:
 	var config := _arena_config(room_index)
+	var geometry: Dictionary = config.get("geometry", {})
+	arena.configure_geometry(geometry.get("arena_rect", Arena.ARENA_RECT), bool(geometry.get("draw_guides", true)))
+	resonance_field.configure_geometry(geometry)
+	player.movement_bounds = geometry.get("player_bounds", PlayerController.ARENA_RECT)
+	player.dash_movement_bounds = geometry.get("dash_bounds", Rect2())
 	adventure.leave_playable_scene()
 	adventure.visible = false
 	arena.visible = true
@@ -468,17 +600,23 @@ func _start_arena(room_index: int) -> void:
 	player.controls_enabled = false
 	player.dash_enabled = true
 	player.crossbar_enabled = bool(config.get("crossbar", false))
+	_arena_ability_hud.set_crossbar_help(room_index == ROOM_ASTARIM_BOSS)
 	arena.set_background(String(config.get("background", "blue_guides")))
 	var exit_config: Dictionary = config.get("exit", {})
 	_exit_gate.configure(exit_config.get("rect", ARENA_EXIT_RECT))
 	_exit_gate.set_open(false)
 	if room_index == ROOM_ASTARIM_BOSS:
 		_create_astarim_boss(config.get("boss", {}))
-		_set_arena_status(String(config.get("objective_text", "Последний урок.")))
+		var objective_key := "objective_text_en" if _language() == "en" else "objective_text"
+		_set_arena_status(String(config.get(objective_key, config.get("objective_text", "Последний урок."))))
 	else:
 		_create_training_target(config.get("target", {}))
 		_spawn_purple_opposition(config.get("enemy_sources", []))
 		_set_arena_status(String(config.get("objective_text", _arena_instruction(room_index))))
+		if room_index == ROOM_ARENA_ZG and _language() == "en":
+			_set_arena_status(String(config["objective_text_en"]))
+		if room_index == ROOM_ARENA_CYAN and _language() == "en":
+			_set_arena_status("Place Cyan, find an opening and hit the source with a short volley.")
 	_play_room_music(room_index)
 	_update_arena_hud()
 	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(room_index), &"activate_arena")
@@ -668,7 +806,7 @@ func _evaluate_arena_completion() -> void:
 		_arena_exit_open = true
 		_exit_gate.set_open(true)
 		_progress().mark_tutorial_completed(StringName("prologue.room.%d" % current_room))
-		_set_arena_status("Испытание завершено. Открыт проход справа.")
+		_set_arena_status("Trial complete. The passage at the top is open." if _language() == "en" else "Испытание завершено. Открыт проход сверху.")
 
 
 func _on_crossbar_impact(origin: Vector2, direction: Vector2, is_oriented: bool) -> void:
@@ -710,7 +848,7 @@ func _on_player_hit_points_changed(current: int) -> void:
 
 
 func _on_astarim_defeat_started(_boss) -> void:
-	_set_arena_status("Астарим побеждён. Его волны затихают.")
+	_set_arena_status("Astyrim is defeated. His waves are fading." if _language() == "en" else "Астарим побеждён. Его волны затихают.")
 	resonance_field.clear_waves()
 	player.controls_enabled = false
 	if _audio != null:
@@ -848,7 +986,7 @@ func _configure_scene_ui() -> void:
 	scene_ui.configure(
 		SceneUiContract.prologue_scene_type(current_room),
 		SceneUiContract.prologue_scene_id(current_room),
-		PrologueFourRoomCatalog.room_title(current_room).to_upper(),
+		("CIRCLE" if current_room == ROOM_ADVENTURE_CYAN and _language() == "en" else "ARENA #1 · CYAN" if current_room == ROOM_ARENA_CYAN and _language() == "en" else PrologueFourRoomCatalog.room_title(current_room).to_upper()),
 	)
 	scene_ui.set_player_health(player.hit_points, 30)
 
@@ -867,6 +1005,8 @@ func _save_progress() -> void:
 	progress.set_progress_value(&"prologue.room", current_room)
 	progress.set_progress_value(&"prologue.layout_version", PROLOGUE_LAYOUT_VERSION)
 	progress.set_progress_value(&"prologue.pry_bypasses", _pry_bypass_count)
+	progress.set_snapshot(&"prologue.cyan_lesson",{"outcome":String(_cyan_lesson_outcome),"phase":String(_cyan_lesson_phase),"result_left":_cyan_result_left})
+	progress.set_snapshot(&"prologue.zg_lesson",{"phase":String(_zg_lesson_phase),"result_left":_zg_result_left,"reaction_index":_zg_reaction_index,"presentation":_zg_result_presentation})
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
@@ -896,6 +1036,15 @@ func _restore_progress() -> void:
 		stored_room = _migrate_legacy_room(stored_room, stored_layout_version)
 	current_room = clampi(stored_room, ROOM_ASTARIM, ROOM_EPILOGUE)
 	_pry_bypass_count = int(progress.progress_value(&"prologue.pry_bypasses", 0))
+	var cyan_lesson := progress.snapshot(&"prologue.cyan_lesson")
+	_cyan_lesson_outcome = StringName(cyan_lesson.get("outcome",""))
+	_cyan_lesson_phase = StringName(cyan_lesson.get("phase",""))
+	_cyan_result_left = float(cyan_lesson.get("result_left",0.9))
+	var zg_lesson := progress.snapshot(&"prologue.zg_lesson")
+	_zg_lesson_phase = StringName(zg_lesson.get("phase",""))
+	_zg_result_left = float(zg_lesson.get("result_left",1.5))
+	_zg_reaction_index = int(zg_lesson.get("reaction_index",0))
+	_zg_result_presentation = zg_lesson.get("presentation",{}).duplicate(true)
 	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
@@ -928,6 +1077,7 @@ func _finish_prologue() -> void:
 	completed = true
 	var progress := _progress()
 	progress.set_story_flag(&"prologue.completed")
+	progress.set_session_location(&"rahn_crossing", &"near_bank", &"rahn_crossing")
 	progress.set_progress_value(&"prologue.room", ROOM_EPILOGUE)
 	progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	progress.set_completion_units(ProgressState.PROLOGUE_COMPLETION_UNITS)

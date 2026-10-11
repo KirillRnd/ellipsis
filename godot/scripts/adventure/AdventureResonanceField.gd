@@ -107,6 +107,8 @@ func deploy_prying_tool(contact: Vector2) -> int:
 
 
 func clear_temporary_setup() -> void:
+	process_mode = Node.PROCESS_MODE_INHERIT
+	z_index = 0
 	for source in _sources:
 		if is_instance_valid(source):
 			source.queue_free()
@@ -139,6 +141,31 @@ func replacement_instance_id() -> StringName:
 
 func runtime_snapshot() -> Dictionary:
 	return _snapshot.duplicate(true)
+
+
+func freeze_result_presentation() -> Dictionary:
+	process_mode = Node.PROCESS_MODE_DISABLED
+	z_index = 6 # The accepted contact must remain visible above the lesson target (z=5).
+	var sources := []
+	for source in _sources:
+		sources.append({"instance_id":String(source.resonator_instance.resonator_instance_id),"position":source.position,"front_angle":source.front_angle,"pulse":source.pulse})
+	return {"commands":_render_commands.duplicate(true),"sources":sources}
+
+
+func restore_result_presentation(presentation: Dictionary, instances: Array[ResonatorInstance]) -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED
+	z_index = 6
+	for saved in presentation.get("sources", []):
+		for instance in instances:
+			if String(instance.resonator_instance_id) != String(saved["instance_id"]):
+				continue
+			place(instance, Vector2(saved["position"]), float(saved["front_angle"]))
+			var source := _sources.back() as GameplayResonator
+			source.pulse = float(saved.get("pulse",0.0))
+			source._process(0.0)
+			break
+	_render_commands.assign(presentation.get("commands", []))
+	queue_redraw()
 
 
 func install_modifier(item_instance_id: StringName, definition_id: StringName, edge_index: int = -1) -> void:

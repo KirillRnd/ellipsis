@@ -59,6 +59,8 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	_scene_id_label.position = scene_id_rect.position
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
+	_scene_id_label.add_theme_color_override("font_outline_color", Color(0.10,0.10,0.12,0.95))
+	_scene_id_label.add_theme_constant_override("outline_size", 4 if scene_id in ["1.3","1.4"] else 0)
 	_objective = ""
 	_focus_context = ""
 	_feedback = ""
@@ -164,6 +166,7 @@ func scene_profile() -> Dictionary:
 
 
 func ability_visible() -> bool:
+	if current_scene_id == "1.1": return false
 	var settings_active := bool(_overlay_states.get(SceneUiContract.OverlayType.SETTINGS, false))
 	var modal_text_active := (
 		bool(_overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false))
@@ -180,6 +183,8 @@ func _refresh_visibility() -> void:
 	)
 	_scene_id_label.visible = bool(_profile.get("show_scene_id", true))
 	var health_visible := bool(_profile.get("show_player_health", false)) and not settings_active
+	if current_scene_id in ["1.1", "1.2", "1.3", "1.4"] and (modal_text_active or current_scene_id in ["1.1","1.3"]):
+		health_visible = false
 	_player_health_bar.visible = health_visible
 	_player_health_label.visible = health_visible
 	var boss_visible := (

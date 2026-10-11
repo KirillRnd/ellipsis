@@ -15,6 +15,30 @@ const WAVE_AUDIO_EVENTS := {
 }
 
 var player
+var arena_rect := Arena.ARENA_RECT
+var _placement_margin := ResonatorGameplayRules.PLACEMENT_MARGIN
+var _snap_origin := Arena.ARENA_RECT.position
+var _custom_geometry := false
+
+func configure_geometry(geometry: Dictionary) -> void:
+	arena_rect = geometry.get("arena_rect", Arena.ARENA_RECT)
+	_placement_margin = float(geometry.get("placement_margin", ResonatorGameplayRules.PLACEMENT_MARGIN))
+	_snap_origin = geometry.get("snap_origin", arena_rect.position)
+	_custom_geometry = not geometry.is_empty()
+	_runtime.rebuild_snapshot(arena_rect)
+	_snapshot = _runtime.snapshot()
+	_rebuild_render_model()
+
+func snap_placement_position(point: Vector2) -> Vector2:
+	if not _custom_geometry:
+		return ResonatorGameplayRules.snap_position(point, arena_rect)
+	var bounds := arena_rect.grow(-_placement_margin)
+	var step := ResonatorGameplayRules.SNAP_STEP
+	var first := Vector2(ceil((bounds.position.x-_snap_origin.x)/step), ceil((bounds.position.y-_snap_origin.y)/step))
+	var last := Vector2(floor((bounds.end.x-_snap_origin.x)/step), floor((bounds.end.y-_snap_origin.y)/step))
+	assert(first.x <= last.x and first.y <= last.y, "Placement area must contain valid snap nodes")
+	var index := ((point-_snap_origin)/step).round().clamp(first,last)
+	return _snap_origin+index*step
 
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 var _placement_queue := ResonatorPlacementQueue.new()
@@ -39,7 +63,7 @@ var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
 
 func _ready() -> void:
 	_placement_queue.limit = placement_limit
-	_runtime.rebuild_snapshot(Arena.ARENA_RECT)
+	_runtime.rebuild_snapshot(arena_rect)
 	_snapshot = _runtime.snapshot()
 	_rebuild_render_model()
 
@@ -49,7 +73,7 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
-	_runtime.advance(delta, Arena.ARENA_RECT)
+	_runtime.advance(delta, arena_rect)
 	_consume_runtime_events()
 	_snapshot = _runtime.snapshot()
 	_rebuild_render_model()
@@ -77,8 +101,8 @@ func set_placement_limit(next_limit: int) -> void:
 
 
 func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: float = 0.0) -> bool:
-	var position := ResonatorGameplayRules.snap_position(pointer_position, Arena.ARENA_RECT)
-	if not Arena.ARENA_RECT.grow(-ResonatorGameplayRules.PLACEMENT_MARGIN).has_point(position):
+	var position := snap_placement_position(pointer_position)
+	if not _custom_geometry and not arena_rect.grow(-_placement_margin).has_point(position):
 		return false
 	var previous := _placement_queue.remove_instance(instance.resonator_instance_id)
 	if not previous.is_empty():
@@ -157,7 +181,7 @@ func fire_combat_wave(source: Object, owner: StringName, wave_kind: String, orig
 
 
 func deploy_prying_tool(contact: Vector2, long_deployment: bool) -> int:
-	return _runtime.deploy_prying_tool(contact, long_deployment, Arena.ARENA_RECT)
+	return _runtime.deploy_prying_tool(contact, long_deployment, arena_rect)
 
 
 func remove_persistent_waves() -> void:
@@ -255,7 +279,7 @@ func _remove_source_for_entry(entry: Dictionary) -> void:
 
 
 func _rebuild_render_model() -> void:
-	_render_commands = DeveloperResonanceGeometry.build_snapshot(_snapshot, Arena.ARENA_RECT)
+	_render_commands = DeveloperResonanceGeometry.build_snapshot(_snapshot, arena_rect)
 
 
 func _consume_runtime_events() -> void:

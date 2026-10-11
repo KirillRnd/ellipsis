@@ -38,6 +38,8 @@ var initial_phase_beats: Array[float] = [1.0, 2.0, 3.0, 3.5]
 var movement_center := Vector2(640.0, 250.0)
 var movement_radius := Vector2(270.0, 105.0)
 var initial_direction := Vector2.DOWN
+var movement_bounds := ARENA_RECT
+var use_field_placement_bounds := false
 
 var player
 var wave_manager: ArenaResonanceField
@@ -64,6 +66,8 @@ var _defeat_emitted := false
 
 
 func configure_encounter(config: Dictionary) -> void:
+	movement_bounds = config.get("movement_bounds", ARENA_RECT)
+	use_field_placement_bounds = bool(config.get("use_field_placement_bounds", false))
 	var phases: Array = config.get("initial_phase_beats", [])
 	if phases.size() >= 4:
 		initial_phase_beats = [float(phases[0]), float(phases[1]), float(phases[2]), float(phases[3])]
@@ -135,7 +139,7 @@ func _update_movement(delta: float) -> void:
 	_moving = distance > (MOVE_STOP_DISTANCE if _moving else MOVE_START_DISTANCE)
 	velocity = offset.normalized() * METRONOME.speed(move_steps_per_beat) if _moving else Vector2.ZERO
 	move_and_slide()
-	global_position = global_position.clamp(ARENA_RECT.position, ARENA_RECT.end)
+	global_position = global_position.clamp(movement_bounds.position, movement_bounds.end)
 	if velocity.length_squared() > 1.0:
 		_visual_root.rotation = lerp_angle(_visual_root.rotation, velocity.angle() + PI * 0.5, clampf(delta * TURN_RESPONSE, 0.0, 1.0))
 
@@ -165,6 +169,8 @@ func _resonator_position(side: float) -> Vector2:
 			direction = to_player.normalized()
 	var tangent := Vector2(-direction.y, direction.x)
 	var target := global_position + direction * (resonator_forward_steps * ResonatorGameplayRules.D) + tangent * (resonator_side_steps * ResonatorGameplayRules.D) * side
+	if use_field_placement_bounds and is_instance_valid(wave_manager):
+		return wave_manager.snap_placement_position(target)
 	return target.clamp(ARENA_RECT.position, ARENA_RECT.end)
 
 
