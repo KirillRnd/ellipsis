@@ -1,0 +1,37 @@
+{
+  "revision": "ART03_PASSAGE_FRESH_R1_20261011_FINAL",
+  "checks": [
+    {
+      "state": "CLOSED",
+      "hash_matches": true,
+      "canvas_matches": true,
+      "mode": "RGBA",
+      "alpha_bounds": [
+        32,
+        57,
+        1129,
+        362
+      ],
+      "center_alpha": [
+        252,
+        254
+      ]
+    },
+    {
+      "state": "OPEN",
+      "hash_matches": true,
+      "canvas_matches": true,
+      "mode": "RGBA",
+      "alpha_bounds": [
+        32,
+        55,
+        1121,
+        386
+      ],
+      "center_alpha": [
+        0,
+        0
+      ]
+    }
+  ]
+}

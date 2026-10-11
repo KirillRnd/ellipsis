@@ -1,0 +1,173 @@
+{
+  "revision": "ART03_PASSAGE_FRESH_R1_20261011_FINAL",
+  "status": "READY_FOR_INTEGRATION",
+  "frozen": true,
+  "selected_revision": "fresh_r1",
+  "contract": "docs/v8/tasks/PROLOGUE_ART03_PASSAGE.md",
+  "created_date_local": "2026-10-11",
+  "assets": [
+    {
+      "state": "CLOSED",
+      "path": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/closed.png",
+      "sha256": "c1a2547cd3592e28cee1ddde33285b872358661178a4d6fe8d0e6b27196b09ae",
+      "bytes": 696902,
+      "mode": "RGBA",
+      "canvas": [
+        1161,
+        424
+      ],
+      "alpha_bounds_exclusive": [
+        32,
+        57,
+        1129,
+        362
+      ],
+      "alpha_ge_128_bounds_exclusive": [
+        35,
+        60,
+        1126,
+        360
+      ],
+      "transparent_pixels": 221759,
+      "opaque_pixels": 1351,
+      "partial_alpha_pixels": 269154,
+      "anchor_px": [
+        580.5,
+        212
+      ],
+      "ground_contact_px": [
+        580.5,
+        315
+      ],
+      "source_opening_width_px": 450,
+      "recommended_uniform_scale": 0.17777777777777778,
+      "preview": "review/v8/015_prologue/ART03_PASSAGE_FRESH/closed.jpg",
+      "offline_native_scale_composition": "review/v8/015_prologue/ART03_PASSAGE_FRESH/offline_training_closed.jpg"
+    },
+    {
+      "state": "OPEN",
+      "path": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/open.png",
+      "sha256": "a22682a4dce9d1e0e7a58fd5e81312d47671cf50e920a250cdee02788e9dd678",
+      "bytes": 572114,
+      "mode": "RGBA",
+      "canvas": [
+        1161,
+        424
+      ],
+      "alpha_bounds_exclusive": [
+        32,
+        55,
+        1121,
+        386
+      ],
+      "alpha_ge_128_bounds_exclusive": [
+        34,
+        58,
+        1118,
+        356
+      ],
+      "transparent_pixels": 264417,
+      "opaque_pixels": 1503,
+      "partial_alpha_pixels": 226344,
+      "anchor_px": [
+        580.5,
+        212
+      ],
+      "ground_contact_px": [
+        580.5,
+        315
+      ],
+      "source_opening_width_px": 450,
+      "recommended_uniform_scale": 0.17777777777777778,
+      "preview": "review/v8/015_prologue/ART03_PASSAGE_FRESH/open.jpg",
+      "offline_native_scale_composition": "review/v8/015_prologue/ART03_PASSAGE_FRESH/offline_training_open.jpg"
+    }
+  ],
+  "runtime_contract": {
+    "world_anchor": [
+      640,
+      60
+    ],
+    "door_rect": [
+      600,
+      60,
+      80,
+      26
+    ],
+    "trigger_rect": [
+      600,
+      90,
+      80,
+      38
+    ],
+    "source_opening_width_px": 450,
+    "uniform_scale": 0.17777777777777778,
+    "nominal_sprite_world_size": [
+      206.4,
+      75.37777777777778
+    ],
+    "centered": true,
+    "baked_light": true,
+    "light_shader_required": false,
+    "opening_and_trigger_geometry_change": false,
+    "prologue_gate_scenes": [
+      "1.4",
+      "2.3",
+      "3.3"
+    ],
+    "scene_4_2_exit": "boss_defeat; gate not used"
+  },
+  "developer_note": "New source opening is 450px. Apply scale 80/450 (NOT old 80/360); keep existing global anchor and trigger/door rect. Load individual textures or assemble 2-frame atlas preserving 1161x424 frame canvas. Keep this change scoped to prologue so Old Sluice shared assets/geometry remain unaffected. Runtime integration owned by developer.",
+  "normalization": {
+    "both_generated_source_sizes": [
+      2075,
+      758
+    ],
+    "common_resize": [
+      1161,
+      424
+    ],
+    "filter": "Lanczos",
+    "alpha_cleanup_closed_below": 8,
+    "alpha_cleanup_open_below": 2,
+    "post_resize_alpha_cleanup_below": 2,
+    "no_color_or_style_repaint": true
+  },
+  "provenance": {
+    "tool": "built-in imagegen",
+    "prompt_file": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/PROMPTS.json",
+    "generation_closed": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/generated_closed.png",
+    "generation_open": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/generated_open.png",
+    "network_retries": 2,
+    "successful_open_input": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/closed.png",
+    "successful_open_prompt_file": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/OPEN_SUCCESS_PROMPT.txt",
+    "reference_arena": "godot/assets/arena/prologue_training_bg.png",
+    "reference_sha256": "87adf1d5ae56bb31e59702c269b2e8b072fa3c7c30f8c208a93b3b6c447f30c5"
+  },
+  "evidence": {
+    "type": "OFFLINE_COMPOSITION_NOT_GAMEPLAY",
+    "canvas": [
+      1280,
+      720
+    ],
+    "sprite_raster_size": [
+      206,
+      75
+    ],
+    "sprite_paste_top_left": [
+      537,
+      22
+    ],
+    "rounding_note": "Offline composition rounds nominal 206.4x75.38px texture to whole pixels; Sprite2D integration uses exact uniform scale.",
+    "background": "godot/assets/arena/prologue_training_bg.png",
+    "jpeg_quality": 85,
+    "jpeg_subsampling": "4:4:4",
+    "neutral_background_rgb": [
+      232,
+      227,
+      217
+    ],
+    "checks": "review/v8/015_prologue/ART03_PASSAGE_FRESH/CHECKS.json"
+  },
+  "scope": "Only fresh production folder, ART03_PASSAGE_FRESH review folder and fresh wall; no runtime/Godot imports, arena edits, Git index or commits."
+}

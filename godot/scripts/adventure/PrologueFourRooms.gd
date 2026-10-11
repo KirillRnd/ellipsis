@@ -116,8 +116,10 @@ func _ready() -> void:
 	_aim_preview = preload("res://scripts/ui/DirectionAimPreview.gd").new()
 	_aim_preview.z_index = 1000
 	add_child(_aim_preview)
-	(get_node("/root/SceneUI") as SceneUiRuntime).contract_visibility_changed.connect(func() -> void:
-		if not (get_node("/root/SceneUI") as SceneUiRuntime).ability_visible():
+	var scene_ui := get_node("/root/SceneUI") as SceneUiRuntime
+	scene_ui.contract_visibility_changed.connect(func() -> void:
+		if not is_inside_tree(): return
+		if not scene_ui.ability_visible():
 			_directional_aim_active = false
 			_aim_preview.hide()
 	)
@@ -152,6 +154,7 @@ func _ready() -> void:
 	add_child(_scene_dialogue_overlay)
 	_scene_dialogue_overlay.layer = 1500
 	_exit_gate = preload("res://scenes/ExitGate.tscn").instantiate() as ExitGate
+	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 450.0, Vector2(580.5,212))
 	arena.add_child(_exit_gate)
 	_show_room(current_room, false)
 

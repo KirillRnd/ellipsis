@@ -61,5 +61,10 @@ func run() -> void:
 	await frames()
 	check(game._first_map_phase == &"map_open" and settings._document_open, "old map end opens controls without replay")
 	await dispose(game)
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_music(0.0)
+	audio.stop_all_sfx()
+	audio.queue_free()
+	for i in range(12): await process_frame
 	print("story09_resume_smoke: ", "FAIL" if failed else "PASS", " (migration fixtures, not gameplay completion)")
 	quit(1 if failed else 0)
