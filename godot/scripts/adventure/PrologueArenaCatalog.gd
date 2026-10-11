@@ -2,8 +2,8 @@ class_name PrologueArenaCatalog
 extends RefCounted
 
 const BASE_PLAYER_SPAWN := Vector2(640.0, 560.0)
-const FABRIC_EXIT_RECT := Rect2(570.0, 84.0, 140.0, 162.4)
-const FABRIC_EXIT_TRIGGER := Rect2(570.0, 220.4, 140.0, 26.0)
+const FABRIC_EXIT_RECT := Rect2(570.0, 84.0, 140.0, 85.4)
+const FABRIC_EXIT_TRIGGER := Rect2(570.0, 143.4, 140.0, 26.0)
 
 const PROFILES := {
 	3: {

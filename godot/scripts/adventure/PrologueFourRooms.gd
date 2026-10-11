@@ -154,8 +154,8 @@ func _ready() -> void:
 	add_child(_scene_dialogue_overlay)
 	_scene_dialogue_overlay.layer = 1500
 	_exit_gate = preload("res://scenes/ExitGate.tscn").instantiate() as ExitGate
-	# The upper rope attachments sit on the arena edge; both states share alignment.
-	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 400.0, Vector2(580.5,60), 524.0)
+	# Match the side rope pegs marked by the author to the arena edge.
+	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 400.0, Vector2(580.5,280), 524.0)
 	arena.add_child(_exit_gate)
 	_show_room(current_room, false)
 
