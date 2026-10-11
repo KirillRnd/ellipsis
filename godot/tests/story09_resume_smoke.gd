@@ -36,6 +36,20 @@ func run() -> void:
 	progress = root.get_node("Progress") as ProgressState
 	settings = root.get_node("Settings") as SettingsMenu
 	progress.persistence_enabled = false
+	var death_game := fixture(11, &"prologue.legacy.presentation", {})
+	await frames()
+	var boss := death_game._astarim_boss
+	boss.combat_running = true
+	boss.take_damage(boss.max_hit_points)
+	check(not is_instance_valid(death_game._legacy_pickup), "pickup absent at death animation start (fixture)")
+	await create_timer(0.5).timeout
+	check(is_instance_valid(death_game._legacy_pickup) and is_instance_valid(death_game._astarim_boss), "pickup appears during death before final defeated event (fixture)")
+	check(boss._body.frame >= 2 and boss._defeat_time_left > 0.0, "midpoint is death animation frame, not final delay (fixture)")
+	check(death_game._legacy_pickup.z_index == 0 and boss.z_index == 1 and death_game.player.z_index == 1, "floor below pickup below both actor visuals")
+	var pickup_id := death_game._legacy_pickup.get_instance_id()
+	await create_timer(1.3).timeout
+	check(death_game._legacy_phase == &"loss" and death_game._legacy_pickup.get_instance_id() == pickup_id, "same pickup survives final death transition")
+	await dispose(death_game)
 	var game := fixture(10, &"prologue.order_lesson", {"phase":"reaction","reaction_index":2})
 	await frames()
 	check(game.adventure.presentation_overlay()._messages[0]["id"] == PrologueFourRoomCatalog.message_id("prologue.order.completion", 3), "old order index resumes accepted mapped line")

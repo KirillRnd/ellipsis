@@ -467,7 +467,7 @@ func _show_legacy_dialogue(notice: bool = false) -> void:
 
 
 func _show_legacy_pickup_arena() -> void:
-	_clear_arena_entities()
+	_clear_arena_entities(true)
 	resonance_field.clear_field()
 	_arena_active = false
 	_directional_aim_active = false
@@ -482,6 +482,7 @@ func _show_legacy_pickup_arena() -> void:
 	player.dash_movement_bounds = geometry.get("dash_bounds", Rect2())
 	player.global_position = _legacy_player_position
 	player.crossbar_enabled = false
+	player.z_index = 1
 	arena.set_background(String(config.get("background", "blue_guides")))
 	arena.visible = true
 	_arena_hud_layer.visible = false
@@ -489,18 +490,25 @@ func _show_legacy_pickup_arena() -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.clear_boss_health()
-	_legacy_pickup = Sprite2D.new()
-	_legacy_pickup.name = "AstyrimLegacyPickup"
-	_legacy_pickup.texture = LEGACY_PICKUP_TEXTURE
-	_legacy_pickup.scale = Vector2.ONE * (64.0 / LEGACY_PICKUP_TEXTURE.get_height())
-	_legacy_pickup.z_index = 5
-	arena.add_child(_legacy_pickup)
-	_legacy_pickup.global_position = _legacy_death_position
+	_spawn_legacy_pickup()
 	player.controls_enabled = _legacy_phase == &"pickup_pending"
 	if _legacy_phase == &"loss":
 		_show_legacy_dialogue()
 	else:
 		_set_arena_status("Collect Astyrim's inheritance." if _language() == "en" else "Подберите наследство Астарима.")
+
+
+func _spawn_legacy_pickup() -> void:
+	if is_instance_valid(_legacy_pickup):
+		return
+	_legacy_pickup = Sprite2D.new()
+	_legacy_pickup.name = "AstyrimLegacyPickup"
+	_legacy_pickup.texture = LEGACY_PICKUP_TEXTURE
+	_legacy_pickup.scale = Vector2.ONE * (64.0 / LEGACY_PICKUP_TEXTURE.get_height())
+	# Arena draws the floor at z=0 before its children; actors are at z=1.
+	_legacy_pickup.z_index = 0
+	arena.add_child(_legacy_pickup)
+	_legacy_pickup.global_position = _legacy_death_position
 
 
 func _update_legacy_pickup() -> void:
@@ -883,6 +891,7 @@ func _arena_config(room_index: int) -> Dictionary:
 
 
 func _start_arena(room_index: int) -> void:
+	player.z_index = 1 if room_index == ROOM_ASTARIM_BOSS else 0
 	var config := _arena_config(room_index)
 	var geometry: Dictionary = config.get("geometry", {})
 	arena.configure_geometry(geometry.get("arena_rect", Arena.ARENA_RECT), bool(geometry.get("draw_guides", true)))
@@ -977,18 +986,21 @@ func _create_astarim_boss(config: Dictionary) -> void:
 	_astarim_boss.wave_manager = resonance_field
 	_astarim_boss.hit_points_changed.connect(_on_boss_hp_changed)
 	_astarim_boss.defeat_started.connect(_on_astarim_defeat_started)
+	_astarim_boss.defeat_midpoint.connect(_on_astarim_defeat_midpoint)
 	_astarim_boss.defeated.connect(_on_astarim_defeated)
 	_astarim_boss.pattern_changed.connect(_on_astarim_pattern_changed)
+	_astarim_boss.z_index = 1
 	arena.add_child(_astarim_boss)
 	_astarim_boss.combat_running = false
 	resonance_field.set_targets([_astarim_boss])
 	_on_boss_hp_changed(_astarim_boss.hit_points, _astarim_boss.max_hit_points)
 
 
-func _clear_arena_entities() -> void:
-	if is_instance_valid(_legacy_pickup):
-		_legacy_pickup.queue_free()
-	_legacy_pickup = null
+func _clear_arena_entities(preserve_legacy_pickup: bool = false) -> void:
+	if not preserve_legacy_pickup:
+		if is_instance_valid(_legacy_pickup):
+			_legacy_pickup.queue_free()
+		_legacy_pickup = null
 	_clear_driven_crossbar()
 	if is_instance_valid(_arena_target):
 		_arena_target.queue_free()
@@ -1210,6 +1222,13 @@ func _on_astarim_defeat_started(_boss) -> void:
 	player.controls_enabled = false
 	if _audio != null:
 		_audio.play_music(&"prologue.mood.last_tide", 1.2)
+
+
+func _on_astarim_defeat_midpoint(boss) -> void:
+	if current_room != ROOM_ASTARIM_BOSS or not _arena_active:
+		return
+	_legacy_death_position = boss.global_position
+	_spawn_legacy_pickup()
 
 
 func _on_astarim_pattern_changed(phase: StringName, _cycle: int) -> void:

@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal hit_points_changed(current: int, maximum: int)
 signal defeat_started(boss)
+signal defeat_midpoint(boss)
 signal defeated(boss)
 signal pattern_changed(phase: StringName, cycle: int)
 
@@ -58,6 +59,7 @@ var _hit_flash := 0.0
 var _defeated := false
 var _defeat_time_left := 0.0
 var _defeat_emitted := false
+var _defeat_midpoint_emitted := false
 var _pattern_cycle := -1
 var _pattern_phase: StringName = &""
 var _pattern_target := Vector2.ZERO
@@ -104,6 +106,9 @@ func _physics_process(delta: float) -> void:
 	if _defeated:
 		velocity = Vector2.ZERO
 		_moving = false
+		if not _defeat_midpoint_emitted and _body.frame >= _body.sprite_frames.get_frame_count(&"defeat") / 2:
+			_defeat_midpoint_emitted = true
+			defeat_midpoint.emit(self)
 		_defeat_time_left = maxf(0.0, _defeat_time_left - delta)
 		if _defeat_time_left <= 0.0 and not _defeat_emitted:
 			_defeat_emitted = true
@@ -246,6 +251,7 @@ func _start_defeat() -> void:
 	_action_playing = false
 	_defeat_time_left = DEFEAT_TIME
 	_defeat_emitted = false
+	_defeat_midpoint_emitted = false
 	_clear_resonators()
 	_body.modulate = Color.WHITE
 	_play_body_animation(&"defeat")
