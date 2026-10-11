@@ -4,6 +4,15 @@ extends RefCounted
 const TARGET_NORMALIZED_RECT := Rect2(0.345, 0.695, 0.125, 0.245)
 const TARGET_DISC_ID := &"blue"
 const DESTINATIONS := {
+	&"violet_arrival": {
+		"id": &"violet_arrival",
+		"name": {"ru": "ФИОЛЕТОВЫЙ ХАБ · ПЕРЕПРАВА", "en": "VIOLET HUB · CROSSING"},
+		"disc_id": &"violet",
+		"target_scene": "res://scenes/RahnCrossing.tscn",
+		"entry_point": &"crossing_road",
+		"unlock_conditions": [&"prologue.completed"],
+		"completion_flag": &"chapter1.rahn_crossing.completed",
+	},
 	&"old_sluice": {
 		"id": &"old_sluice",
 		"name": {"ru": "СТАРЫЙ ШЛЮЗ", "en": "OLD SLUICE"},
@@ -116,6 +125,8 @@ func destination_state(destination_id: StringName, progress: ProgressState) -> D
 			break
 	var completion_flag := StringName(result.get("completion_flag", &""))
 	var completed := not completion_flag.is_empty() and progress.story_flag(completion_flag)
+	if destination_id == &"old_sluice" and not progress.snapshot(&"chapter1.rahn_crossing.world").is_empty() and progress.session_location().get("destination_id", &"") != &"old_sluice":
+		unlocked = false
 	result["unlocked"] = unlocked
 	result["completed"] = completed
 	result["has_unfinished_content"] = unlocked and not completed

@@ -1,0 +1,703 @@
+{
+  "schema_version": 1,
+  "story": "STORY02",
+  "revision": 1,
+  "status": "DRAFT_FOR_REVIEW",
+  "primary_language": "ru",
+  "english_status": "working_translation_not_author_approved",
+  "source": "SCENE.md",
+  "message_count": 49,
+  "events": {
+    "crossing.enter": [
+      {
+        "id": "ri02.001",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "НЕЗНАКОМЕЦ",
+          "en": "STRANGER"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Шлемоголовый! Возьмись с другого края. Почти сдвинул.",
+          "en": "Helmethead! Take the other edge. I've almost moved it."
+        }
+      },
+      {
+        "id": "ri02.002",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Это тяга люфтит.",
+          "en": "That's play in the haul mechanism."
+        }
+      },
+      {
+        "id": "ri02.003",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "НЕЗНАКОМЕЦ",
+          "en": "STRANGER"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Ты ещё похвали её.",
+          "en": "Go on, praise it while you're at it."
+        }
+      },
+      {
+        "id": "ri02.004",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Муфта целая. Её можно освободить.",
+          "en": "The clutch is intact. It can be freed."
+        }
+      },
+      {
+        "id": "ri02.005",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "НЕЗНАКОМЕЦ",
+          "en": "STRANGER"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Вот и пригодится твой лом. Как звать?",
+          "en": "Then your crowbar will come in handy. What's your name?"
+        }
+      },
+      {
+        "id": "ri02.006",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Бесцветный.",
+          "en": "Colorless."
+        }
+      },
+      {
+        "id": "ri02.007",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "НЕЗНАКОМЕЦ",
+          "en": "STRANGER"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Рахн. Местный правитель.",
+          "en": "Rahn. The local ruler."
+        }
+      },
+      {
+        "id": "ri02.008",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Поддень муфту, Бесцветный. Настил я сдвину.",
+          "en": "Pry the clutch loose, Colorless. I'll move the deck."
+        }
+      }
+    ],
+    "inspect.drive": [
+      {
+        "id": "ri02.009",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Лом поберёг?",
+          "en": "Saving your crowbar?"
+        }
+      },
+      {
+        "id": "ri02.010",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Сведу у привода две фиолетовые волны.",
+          "en": "I'll bring two violet waves together at the drive."
+        }
+      }
+    ],
+    "golden.drive_restored": [
+      {
+        "id": "ri02.011",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Схватила!",
+          "en": "It caught!"
+        }
+      }
+    ],
+    "golden.after": [
+      {
+        "id": "ri02.012",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Ловко. Время ты мне сберёг.",
+          "en": "Neat work. You saved me some time."
+        }
+      }
+    ],
+    "gray.clutch_released": [
+      {
+        "id": "ri02.013",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "От муфты отойди. Я подам настил.",
+          "en": "Step away from the clutch. I'll move the deck."
+        }
+      },
+      {
+        "id": "ri02.014",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Ковырялку вытащу.",
+          "en": "Let me pull out the Prybar."
+        }
+      }
+    ],
+    "stage.gray_fixing": [
+      {
+        "id": "ri02.015",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Крепи упоры. Я держу.",
+          "en": "Secure the stops. I've got it."
+        }
+      }
+    ],
+    "gray.stops_fixed": [
+      {
+        "id": "ri02.016",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Можно отпускать.",
+          "en": "You can let go."
+        }
+      }
+    ],
+    "gray.after": [
+      {
+        "id": "ri02.017",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Хороший лом.",
+          "en": "Good crowbar."
+        }
+      },
+      {
+        "id": "ri02.018",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Ковырялка.",
+          "en": "Prybar."
+        }
+      },
+      {
+        "id": "ri02.019",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Ласково зовёшь.",
+          "en": "An affectionate name."
+        }
+      }
+    ],
+    "other.drive_disengaged": [
+      {
+        "id": "ri02.020",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Тяга ходит и без привода.",
+          "en": "The haul mechanism moves without the drive."
+        }
+      },
+      {
+        "id": "ri02.021",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Подадим настил к середине. Упоры вон там.",
+          "en": "We'll move the deck to the middle. The stops are over there."
+        }
+      },
+      {
+        "id": "ri02.022",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "А до дальнего берега дотянет?",
+          "en": "Will it reach the far bank?"
+        }
+      },
+      {
+        "id": "ri02.023",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Дотянет. Дальше упора не пустит.",
+          "en": "It will. The end stop won't let it go any farther."
+        }
+      }
+    ],
+    "other.boarding": [
+      {
+        "id": "ri02.024",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Подвинься, Шлемоголовый. Я не собираюсь смотреть на тебя с берега.",
+          "en": "Move over, Helmethead. I'm not watching you from the bank."
+        }
+      }
+    ],
+    "other.boarded": [
+      {
+        "id": "ri02.025",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "До дальнего упора. Там и сойдём.",
+          "en": "To the far end stop. We'll get off there."
+        }
+      }
+    ],
+    "other.landed": [
+      {
+        "id": "ri02.026",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Причалили. Идём.",
+          "en": "We've docked. Come on."
+        }
+      }
+    ],
+    "other.after": [
+      {
+        "id": "ri02.027",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Скамейки не хватает.",
+          "en": "It could use a bench."
+        }
+      }
+    ],
+    "crossing.farewell": [
+      {
+        "id": "ri02.028",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Ты куда дальше?",
+          "en": "Where are you going next?"
+        }
+      },
+      {
+        "id": "ri02.029",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "В Таши-Ло. Здесь ищу дорогу на следующий диск.",
+          "en": "To Tashi-Lo. I'm looking for a way to the next disc."
+        }
+      },
+      {
+        "id": "ri02.030",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Тогда тебе туда. Дойдёшь до людей — спросишь про море.",
+          "en": "Then go that way. When you reach people, ask about the sea."
+        }
+      },
+      {
+        "id": "ri02.031",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "А ты?",
+          "en": "And you?"
+        }
+      },
+      {
+        "id": "ri02.032",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Я здесь сверну. У меня дела.",
+          "en": "I'm turning off here. I've got things to do."
+        }
+      },
+      {
+        "id": "ri02.033",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Бывай, Бесцветный. Не потеряйся.",
+          "en": "Farewell, Colorless. Don't get lost."
+        }
+      },
+      {
+        "id": "ri02.034",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Бывай, Рахн.",
+          "en": "Farewell, Rahn."
+        }
+      }
+    ],
+    "inspect.clutch": [
+      {
+        "id": "ri02.035",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Муфту зажало. Под неё можно завести Ковырялку.",
+          "en": "The clutch is jammed. I can get the Prybar underneath it."
+        }
+      }
+    ],
+    "inspect.stops": [
+      {
+        "id": "ri02.036",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Эти упоры держат настил в середине.",
+          "en": "These stops hold the deck in the middle."
+        }
+      }
+    ],
+    "inspect.haul": [
+      {
+        "id": "ri02.037",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Ручная тяга. Привод можно от неё отсоединить.",
+          "en": "A manual haul mechanism. The drive can be disengaged from it."
+        }
+      }
+    ],
+    "inspect.deck": [
+      {
+        "id": "ri02.038",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Настил стоит у этого берега. Между устоями пусто.",
+          "en": "The deck is at this bank. There's nothing between the abutments."
+        }
+      }
+    ],
+    "inspect.rahn": [
+      {
+        "id": "ri02.039",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Муфта твоя, настил мой. До того берега недалеко.",
+          "en": "You take the clutch, I'll take the deck. The far bank isn't far."
+        }
+      }
+    ],
+    "inspect.rahn.manual_ready": [
+      {
+        "id": "ri02.040",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Тяга свободна. Подадим настил?",
+          "en": "The haul mechanism is free. Shall we move the deck?"
+        }
+      }
+    ],
+    "inspect.rahn.gray_fixing": [
+      {
+        "id": "ri02.041",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Упоры закрепи. Разговаривать будем на том берегу.",
+          "en": "Secure the stops. We'll talk on the other bank."
+        }
+      }
+    ],
+    "inspect.drive.repeat": [
+      {
+        "id": "ri02.042",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Свести волны надо у самого привода.",
+          "en": "The waves need to meet right at the drive."
+        }
+      }
+    ],
+    "question.ruler": [
+      {
+        "id": "ri02.043",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Местный правитель — это здесь, на берегу?",
+          "en": "Local ruler—as in, here on the bank?"
+        }
+      },
+      {
+        "id": "ri02.044",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "На диске. Но рукоять тянуть всё равно приходится самому.",
+          "en": "On the disc. I still have to pull the handle myself."
+        }
+      }
+    ],
+    "question.road": [
+      {
+        "id": "ri02.045",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Здесь далеко до людей?",
+          "en": "Is it far to where people live?"
+        }
+      },
+      {
+        "id": "ri02.046",
+        "speaker_id": "rahn",
+        "speaker": {
+          "ru": "РАХН",
+          "en": "RAHN"
+        },
+        "voice": "rahn",
+        "text": {
+          "ru": "Дорога за переправой доведёт. Сейчас бы до неё добраться.",
+          "en": "The road beyond the crossing will take you there. First we have to reach it."
+        }
+      }
+    ],
+    "inspect.drive.resolved": [
+      {
+        "id": "ri02.047",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Работает.",
+          "en": "It works."
+        }
+      }
+    ],
+    "inspect.stops.resolved": [
+      {
+        "id": "ri02.048",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Упоры на месте.",
+          "en": "The stops are in place."
+        }
+      }
+    ],
+    "inspect.deck.resolved_other": [
+      {
+        "id": "ri02.049",
+        "speaker_id": "colorless",
+        "speaker": {
+          "ru": "БЕСЦВЕТНЫЙ",
+          "en": "COLORLESS"
+        },
+        "voice": "colorless",
+        "text": {
+          "ru": "Настил остался на этом берегу.",
+          "en": "The deck stayed at this bank."
+        }
+      }
+    ]
+  }
+}

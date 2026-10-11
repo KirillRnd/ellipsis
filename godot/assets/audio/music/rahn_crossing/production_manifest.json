@@ -1,0 +1,801 @@
+{
+  "schema": "ellipsis.rahn-crossing.audio02.v1",
+  "revision": 2,
+  "baseline_commit": "c8b6627cda21119327cfd58ba787c020232ffa77",
+  "status": "READY_FOR_INTEGRATION",
+  "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+  "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+  "source_duration_seconds": 223.96,
+  "full_track_analysis": "review/v8/008_audio/AUDIO02/TRIAL.json",
+  "subjectively_listened": false,
+  "selection": "One continuous original cue across all actions; trial cuts/loops retained but not auto-triggered",
+  "clips": [
+    {
+      "path": "production/v8/audio/rahn_crossing/inspect.wav",
+      "sha256": "50a8e5e9d237843ff58e2254dce2575a545d3087a28a93072e4336fe895231b2",
+      "frames": 624000,
+      "duration_seconds": 13.0,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 13.0,
+        "integrated_lufs": -25.8,
+        "loudness_range_lu": 3.1,
+        "true_peak_dbtp": -14.3,
+        "sample_peak_dbfs": -14.332,
+        "rms_dbfs": -28.37,
+        "crest_db": 14.038,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.0,
+          13.0
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.5,
+          "source_end_seconds": 13.0,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "cue": "rahn_i.inspect",
+      "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+      "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+      "source_start_seconds": 104.0,
+      "source_end_seconds": 117.0,
+      "cue_gain_db": -3.0,
+      "edge_fade_in_seconds": 0.06,
+      "edge_fade_out_seconds": 0.15,
+      "loop_enabled": false,
+      "phrase_verified": false,
+      "enabled_in_current_scene": false
+    },
+    {
+      "path": "production/v8/audio/rahn_crossing/motion.wav",
+      "sha256": "3c5d1e7223fe44d1649b0de207a2e7639700b30521cc89796a858dc8de461f8a",
+      "frames": 2459520,
+      "duration_seconds": 51.24,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 51.24,
+        "integrated_lufs": -14.7,
+        "loudness_range_lu": 1.3,
+        "true_peak_dbtp": -2.6,
+        "sample_peak_dbfs": -2.657,
+        "rms_dbfs": -17.051,
+        "crest_db": 14.394,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.0,
+          51.24
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.5,
+          "source_end_seconds": 51.24,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "cue": "rahn_i.motion",
+      "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+      "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+      "source_start_seconds": 122.42,
+      "source_end_seconds": 173.66,
+      "cue_gain_db": -7.0,
+      "edge_fade_in_seconds": 0.06,
+      "edge_fade_out_seconds": 0.15,
+      "loop_enabled": false,
+      "phrase_verified": false,
+      "enabled_in_current_scene": false
+    },
+    {
+      "path": "production/v8/audio/rahn_crossing/outro.wav",
+      "sha256": "47301362cc3833b0d4e534ef976cf85982eba5bd2bf214aadf0e4485d6fa678d",
+      "frames": 958080,
+      "duration_seconds": 19.96,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 19.96,
+        "integrated_lufs": -25.0,
+        "loudness_range_lu": 7.4,
+        "true_peak_dbtp": -13.5,
+        "sample_peak_dbfs": -13.454,
+        "rms_dbfs": -27.149,
+        "crest_db": 13.694,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.0,
+          19.91
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.5,
+          "source_end_seconds": 19.91,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "cue": "rahn_i.outro",
+      "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+      "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+      "source_start_seconds": 204.0,
+      "source_end_seconds": 223.96,
+      "cue_gain_db": -3.0,
+      "edge_fade_in_seconds": 0.08,
+      "edge_fade_out_seconds": 0.5,
+      "loop_enabled": false,
+      "phrase_verified": false,
+      "enabled_in_current_scene": false
+    }
+  ],
+  "loop_beds": [
+    {
+      "path": "production/v8/audio/rahn_crossing/inspect_loop.wav",
+      "sha256": "e6e0236647f43e5010534fa975bd05c4edf796483827472096cbd54d3838396d",
+      "frames": 588000,
+      "duration_seconds": 12.25,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 12.25,
+        "integrated_lufs": -25.8,
+        "loudness_range_lu": 3.1,
+        "true_peak_dbtp": -14.3,
+        "sample_peak_dbfs": -14.332,
+        "rms_dbfs": -28.357,
+        "crest_db": 14.026,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.0,
+          12.25
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.5,
+          "source_end_seconds": 12.25,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "cue": "rahn_i.inspect_loop",
+      "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+      "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+      "source_start_seconds": 104.0,
+      "source_end_seconds": 117.0,
+      "first_sample_source_position_seconds": 104.75,
+      "cue_gain_db": -3.0,
+      "loop_enabled": false,
+      "loop_start_frame": 0,
+      "loop_end_frame_exclusive": 588000,
+      "crossfade_seconds": 0.75,
+      "algorithm": "x[L:-L] + cos/sin blend(end L, start L); no outer file fade",
+      "musical_loop_review": "not_verified",
+      "provisional_integration_only": true,
+      "boundary_deviation_from_adjacent_source_samples": 0.0,
+      "enabled_in_current_scene": false,
+      "technical_loop_prepared": true
+    },
+    {
+      "path": "production/v8/audio/rahn_crossing/motion_loop.wav",
+      "sha256": "9fba993c77e62c6fb13c89e66de97abfa14f1284abddade36cb0625ba2b5b339",
+      "frames": 2387520,
+      "duration_seconds": 49.74,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 49.74,
+        "integrated_lufs": -14.7,
+        "loudness_range_lu": 1.3,
+        "true_peak_dbtp": -2.6,
+        "sample_peak_dbfs": -2.657,
+        "rms_dbfs": -17.04,
+        "crest_db": 14.383,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.0,
+          49.74
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.5,
+          "source_end_seconds": 49.74,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "cue": "rahn_i.motion_loop",
+      "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+      "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+      "source_start_seconds": 122.42,
+      "source_end_seconds": 173.66,
+      "first_sample_source_position_seconds": 123.92,
+      "cue_gain_db": -7.0,
+      "loop_enabled": false,
+      "loop_start_frame": 0,
+      "loop_end_frame_exclusive": 2387520,
+      "crossfade_seconds": 1.5,
+      "algorithm": "x[L:-L] + cos/sin blend(end L, start L); no outer file fade",
+      "musical_loop_review": "not_verified",
+      "provisional_integration_only": true,
+      "boundary_deviation_from_adjacent_source_samples": 0.0,
+      "enabled_in_current_scene": false,
+      "technical_loop_prepared": true
+    }
+  ],
+  "examples": [
+    {
+      "path": "review/v8/008_audio/AUDIO02/examples/01_inspect_to_motion.wav",
+      "sha256": "6c9b126249ec3d49e0d2fc2174bda3883a9de93d3edb926c1d7153442c7a0d0f",
+      "frames": 1464000,
+      "duration_seconds": 30.5,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 30.5,
+        "integrated_lufs": -23.8,
+        "loudness_range_lu": 8.3,
+        "true_peak_dbtp": -9.8,
+        "sample_peak_dbfs": -9.793,
+        "rms_dbfs": -26.008,
+        "crest_db": 16.215,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.03,
+          30.49
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.53,
+          "source_end_seconds": 30.49,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "recipe": {
+        "sources": [
+          "production/v8/audio/rahn_crossing/inspect_loop.wav",
+          "production/v8/audio/rahn_crossing/motion_loop.wav"
+        ],
+        "gains_db": [
+          -3,
+          -7
+        ],
+        "transition_timeline_seconds": [
+          12.5,
+          14.0
+        ],
+        "crossfade_seconds": 1.5,
+        "law": "cosine out / sine in, linear amplitude",
+        "scene_trigger": "actual_deck_movement_event_pending_DEV_binding",
+        "timeline_is_demonstration_not_game_delay": true
+      },
+      "outer_fades_seconds": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "review/v8/008_audio/AUDIO02/examples/02_motion_to_outro.wav",
+      "sha256": "2d803bb3e59b9413638967066c07e0d0c2bf5d8d269ee148277474d9d6f0242b",
+      "frames": 1534080,
+      "duration_seconds": 31.96,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 31.96,
+        "integrated_lufs": -24.1,
+        "loudness_range_lu": 10.8,
+        "true_peak_dbtp": -9.8,
+        "sample_peak_dbfs": -9.793,
+        "rms_dbfs": -26.704,
+        "crest_db": 16.911,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.02,
+          31.83
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.52,
+          "source_end_seconds": 31.83,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "recipe": {
+        "sources": [
+          "production/v8/audio/rahn_crossing/motion_loop.wav",
+          "production/v8/audio/rahn_crossing/outro.wav"
+        ],
+        "gains_db": [
+          -7,
+          -3
+        ],
+        "transition_timeline_seconds": [
+          12.0,
+          14.0
+        ],
+        "crossfade_seconds": 2.0,
+        "scene_trigger": "committed_completion_event_pending_DEV_binding",
+        "same_for_all_three_paths": true,
+        "timeline_is_demonstration_not_game_delay": true
+      },
+      "outer_fades_seconds": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "review/v8/008_audio/AUDIO02/examples/03_rahn_phoneme_ab.wav",
+      "sha256": "5ac6c7da02afa8e5bf2341df18bd39b5056c2f2594243f76189f66c2e787cfdb",
+      "frames": 1944000,
+      "duration_seconds": 40.5,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 40.5,
+        "integrated_lufs": -27.8,
+        "loudness_range_lu": 4.9,
+        "true_peak_dbtp": -12.9,
+        "sample_peak_dbfs": -12.963,
+        "rms_dbfs": -30.104,
+        "crest_db": 17.141,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [
+          [
+            19.99,
+            20.51
+          ]
+        ],
+        "active_window_seconds": [
+          0.06,
+          40.43
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.56,
+          "source_end_seconds": 40.43,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "recipe": {
+        "source_music": "production/v8/audio/rahn_crossing/inspect_loop.wav",
+        "music_gain_db": -3,
+        "voice_source": "godot/assets/audio/dialogue/dialogue_rahn_red_pulse.wav",
+        "voice_source_sha256": "a902f122180db2544a5f407dc0faa93e5a5decb9ee53a8daee6f56b69239080e",
+        "voice_event": "dialogue.voice.rahn",
+        "voice_gain_db": -12,
+        "voice_fixed_pitch": 0.96,
+        "random_gain_variation_db": 0,
+        "typewriter_speed": 25,
+        "speed_multiplier": 1.7,
+        "characters_per_sound": 2,
+        "cooldown_ms": 50,
+        "effective_interval_seconds": 0.09411764705882353,
+        "phoneme_duration_seconds": 0.07916666666666666,
+        "first_part_seconds": [
+          0,
+          20
+        ],
+        "second_part_seconds": [
+          20.5,
+          40.5
+        ],
+        "comparison_part_edge_fades_seconds": 0.3,
+        "voice_onsets_in_second_part_seconds": [
+          3.0,
+          3.094118,
+          3.188235,
+          3.282353,
+          3.376471,
+          3.470588,
+          3.564706,
+          3.658824,
+          3.752941,
+          3.847059,
+          3.941176,
+          4.035294,
+          4.129412,
+          4.223529,
+          4.317647,
+          4.411765,
+          4.505882,
+          4.6,
+          4.694118,
+          4.788235,
+          4.882353,
+          4.976471,
+          5.070588,
+          5.164706,
+          5.258824,
+          5.352941,
+          5.447059,
+          5.541176,
+          5.635294,
+          5.729412,
+          5.823529,
+          5.917647,
+          6.011765,
+          6.105882,
+          6.2,
+          6.294118,
+          6.388235,
+          6.482353,
+          6.576471,
+          6.670588,
+          6.764706,
+          6.858824,
+          6.952941,
+          11.0,
+          11.094118,
+          11.188235,
+          11.282353,
+          11.376471,
+          11.470588,
+          11.564706,
+          11.658824,
+          11.752941,
+          11.847059,
+          11.941176,
+          12.035294,
+          12.129412,
+          12.223529,
+          12.317647,
+          12.411765,
+          12.505882,
+          12.6,
+          12.694118,
+          12.788235,
+          12.882353,
+          12.976471,
+          13.070588,
+          13.164706,
+          13.258824,
+          13.352941,
+          13.447059,
+          13.541176,
+          13.635294,
+          13.729412,
+          13.823529,
+          13.917647,
+          14.011765,
+          14.105882,
+          14.2,
+          14.294118,
+          14.388235,
+          14.482353,
+          14.576471,
+          14.670588,
+          14.764706,
+          14.858824,
+          14.952941
+        ],
+        "duck_db": -3,
+        "duck_attack_seconds": 0.2,
+        "duck_release_seconds": 0.4,
+        "synthetic_schedule_not_actual_scene_dialogue": true,
+        "no_new_voice_profile": true,
+        "note": "A/B same source offset. Synthetic cadence, no words and no claimed in-game capture; random native pitch/gain not simulated."
+      },
+      "outer_fades_seconds": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "review/v8/008_audio/AUDIO02/examples/wrap_inspect_loop.wav",
+      "sha256": "3e196230b6392d9a219f69286aa4c5a0572fa4d9b70a9f6657c622410d3cfdd6",
+      "frames": 480000,
+      "duration_seconds": 10.0,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 10.0,
+        "integrated_lufs": -28.7,
+        "loudness_range_lu": 2.2,
+        "true_peak_dbtp": -17.3,
+        "sample_peak_dbfs": -17.332,
+        "rms_dbfs": -31.503,
+        "crest_db": 14.171,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.03,
+          9.97
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.53,
+          "source_end_seconds": 9.97,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "recipe": {
+        "source": "production/v8/audio/rahn_crossing/inspect_loop.wav",
+        "gain_db": -3.0,
+        "loop_wrap_timeline_seconds": 5,
+        "outer_fades_only": true,
+        "musical_phrase_verified": false
+      },
+      "outer_fades_seconds": [
+        1,
+        1
+      ]
+    },
+    {
+      "path": "review/v8/008_audio/AUDIO02/examples/wrap_motion_loop.wav",
+      "sha256": "a62c69277c8a6b480fa72c539dd2498f53ec82b290f0f5bd5d26f0bff83d476a",
+      "frames": 480000,
+      "duration_seconds": 10.0,
+      "constant_baked_trim_db": 0.0,
+      "format": "48k stereo PCM s16 WAV",
+      "stats": {
+        "codec": "pcm_s16le",
+        "sample_rate": 48000,
+        "channels": 2,
+        "sample_format": "s16",
+        "bits_per_sample": 16,
+        "duration_seconds": 10.0,
+        "integrated_lufs": -22.0,
+        "loudness_range_lu": 1.2,
+        "true_peak_dbtp": -9.7,
+        "sample_peak_dbfs": -9.745,
+        "rms_dbfs": -24.497,
+        "crest_db": 14.752,
+        "samples_at_or_above_full_scale": 0,
+        "samples_near_full_scale_0_999": 0,
+        "silence_ranges_minus60dbfs_min250ms": [],
+        "active_window_seconds": [
+          0.01,
+          9.99
+        ],
+        "loop_candidate": {
+          "source_start_seconds": 2.51,
+          "source_end_seconds": 9.99,
+          "crossfade_seconds": 2.5,
+          "status": "objective_candidate_not_phrase_or_listening_verified"
+        },
+        "listened": false
+      },
+      "listened": false,
+      "recipe": {
+        "source": "production/v8/audio/rahn_crossing/motion_loop.wav",
+        "gain_db": -7.0,
+        "loop_wrap_timeline_seconds": 5,
+        "outer_fades_only": true,
+        "musical_phrase_verified": false
+      },
+      "outer_fades_seconds": [
+        1,
+        1
+      ]
+    }
+  ],
+  "event_bindings": [
+    {
+      "semantic": "scene_entered",
+      "dev_event": "crossing.enter",
+      "cue": "rahn_i.continuous",
+      "action": "start_once_only_on_fresh_entry; otherwise keep_or_restore",
+      "start_seconds": 0.0,
+      "gain_db": -6.6,
+      "fade_in_seconds": 1.5,
+      "repeat_event": "ignore",
+      "guard": "if consumed stay silent; never restart because dialogue repeats"
+    },
+    {
+      "semantic": "actual_deck_motion_started",
+      "dev_event": "crossing.motion_started",
+      "cue": "rahn_i.continuous",
+      "action": "keep_current_stream_cursor_and_gain_or_consumed_silence",
+      "route": "all",
+      "crossfade_seconds": 0.0,
+      "start_trial_motion_cue": false,
+      "reason": "Other travel is only 4 s; scene stage alone does not justify new theme"
+    },
+    {
+      "semantic": "completed_outcome",
+      "dev_event": "crossing.resolved",
+      "cue": "rahn_i.continuous",
+      "action": "continue_without_seek_or_restart_or_outro_switch",
+      "route": "all",
+      "repeat_event": "ignore",
+      "trial_outro_enabled": false
+    },
+    {
+      "semantic": "farewell",
+      "dev_event": "crossing.farewell",
+      "cue": "rahn_i.continuous",
+      "action": "continue_current_or_consumed_silence"
+    },
+    {
+      "semantic": "exit_to_map",
+      "dev_event": "crossing.depart",
+      "cue": "rahn_i.continuous",
+      "action": "store_cursor_then_fade_out_without_blocking_exit",
+      "fade_out_seconds": 0.8,
+      "map_open": "must_not_restart_departed_cue_or_DOCUMENT_MUSIC"
+    },
+    {
+      "semantic": "restore_saved_world",
+      "dev_event": "crossing.reenter",
+      "cue": "rahn_i.continuous",
+      "action": "restore_saved_cursor_and_consumed_state",
+      "fade_in_seconds": 0.4,
+      "replay_reward": false,
+      "if_no_audio_snapshot": "restore_from_scene.elapsed_music_seconds_if_available; otherwise stay silent_until_next_fresh_visit; do not fabricate cursor",
+      "outcome_or_stage_does_not_choose_new_music": true
+    }
+  ],
+  "all_paths_same_cues_and_gain": true,
+  "loop_import": {
+    "format": "AudioStreamWAV PCM16 stereo 48k",
+    "loop_mode": "forward",
+    "begin_frame": 0,
+    "end_frame": "per_file_exclusive_end; map to Godot end semantics and verify",
+    "native_sample_loop_required": true,
+    "no_finished_callback_replay": true,
+    "required_for_primary_cue": false,
+    "scope": "only future audition of inactive trial loop candidates"
+  },
+  "crossfade_law": "linear amplitude cos(out)/sin(in); current db tween differs",
+  "interrupt_restore": {
+    "persist": [
+      "cue",
+      "sample_cursor",
+      "music_consumed",
+      "outcome"
+    ],
+    "documents": "keep stream and cursor; optional -3dB duck; release .4s; never play DOCUMENT_MUSIC",
+    "pause": "preserve cursor and cue; consistent musical clock policy; never restart",
+    "load_during_motion": "same continuous cue at saved cursor regardless of route or motion stage",
+    "natural_end": "mark music_consumed and keep silence for remaining dwell; no finished callback repeat",
+    "rapid_exit": "crossing.depart cancels obsolete transitions and fades out .8s; do not wait before map"
+  },
+  "integration_gate": [
+    "DEV import and cursor/consumed handling required; event names now bound",
+    "whole-scene listening and balance still unverified; short trial loops not active"
+  ],
+  "fallback_if_short_inspection_loop_is_musically_bad": {
+    "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+    "start_seconds": 0,
+    "gain_db": -6.6,
+    "loop_enabled": false,
+    "policy": "one continuous original; natural end silence; keep across all path actions; fade out only on map exit",
+    "is_now_primary": true
+  },
+  "dev_contract": {
+    "path": "docs/v8/wall/RAHN_I/DEV.md",
+    "revision": 1,
+    "sha256": "e4951580d609632eeb031020bf72e2ad5b4bedac4b5a5b94e424d8683fc40031",
+    "signal": "crossing_event(event_id, payload)",
+    "route_payload": "route=golden/gray/other",
+    "other_motion_duration_seconds": 4.0,
+    "coordination_note": "continuous music; no 3-cue chase for short motion"
+  },
+  "primary_cue": {
+    "cue": "rahn_i.continuous",
+    "source": "Музыка/Фиолетовый/Murex and Cedar.wav",
+    "source_sha256": "c5b30e1b04c83f4cd8525ab41b230f2ca9633928ba7fc492223e51bdfcd2919f",
+    "output": "Музыка/Фиолетовый/Murex and Cedar.wav",
+    "output_kind": "unchanged_original_to_be_imported_by_DEV",
+    "suggested_runtime_path": "res://assets/audio/music/v8/rahn_i_murex.wav",
+    "source_start_seconds": 0.0,
+    "source_end_seconds": 223.96,
+    "gain_db": -6.6,
+    "fade_in_seconds": 1.5,
+    "loop_enabled": false,
+    "loop_points": null,
+    "restart_if_playing": false,
+    "natural_end": "silence_and_mark_consumed; no timed restart",
+    "musical_appropriateness": "provisional_not_listened",
+    "all_paths_same_cue_and_level": true
+  },
+  "events_that_do_not_change_cue": [
+    "inspect.rahn",
+    "inspect.drive",
+    "inspect.clutch",
+    "inspect.stops",
+    "inspect.haul",
+    "inspect.deck",
+    "golden.drive_restored",
+    "gray.clutch_released",
+    "gray.stops_fixed",
+    "other.drive_disengaged",
+    "other.boarding",
+    "other.boarded",
+    "other.landed",
+    "other.disembarking",
+    "golden.after",
+    "gray.after",
+    "other.after"
+  ],
+  "trial_family_policy": {
+    "enabled_by_default": false,
+    "purpose": "retain results of skill trial and playable audition, not the current scene soundtrack",
+    "inspect_loop": {
+      "period_seconds": 12.25,
+      "long_inspection_use": false,
+      "musical_loop_review": "not_listened",
+      "allowed_use": "isolated audition only; do not auto-enable for long inspection",
+      "promotion_requires": "human repeated-loop listening and actual scene balance check"
+    },
+    "motion_and_outro": "no automatic binding; cuts preserved; no new theme for 4-second travel",
+    "fallback": "primary unchanged full original; after 223.96 s silence; no blind loop or automatic restart"
+  }
+}

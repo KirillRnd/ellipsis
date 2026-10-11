@@ -74,7 +74,7 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 			if not expanded_wave_zone_cache.has(width_key):
 				var expanded := SafeZoneGeometry.expanded_zones(safe_zones, float(style["width"]) * 0.5)
 				expanded_wave_zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded)
-			var clipped := SafeZoneGeometry.clip_polyline(front_points, expanded_wave_zone_cache[width_key], color, int(wave["id"]))
+			var clipped := SafeZoneGeometry.clip_polyline(front_points, expanded_wave_zone_cache[width_key], color, int(wave["id"]), false)
 			for points in clipped["visible_segments"]:
 				wave_model.draw_polyline(points, style["color"], float(style["width"]), true)
 
@@ -98,10 +98,10 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 			append_same_color(resonance_model, resonance_id, groups, arena, phase)
 		else:
 			append_mixed(resonance_model, resonance_id, groups, arena, phase)
-		var resonance_commands := _standardize_resonance_strokes(resonance_model.seal())
+		var resonance_commands := _standardize_resonance_strokes(resonance_model.seal(), _unique_resonance_domains(groups), arena)
 		resonance_build_usec += Time.get_ticks_usec() - resonance_build_started_usec
 		var resonance_clip_started_usec := Time.get_ticks_usec()
-		commands.append_array(_clip_resonance_commands(resonance_commands, groups, safe_zones, arena))
+		commands.append_array(_clip_admitted_resonance_commands(resonance_commands, safe_zones))
 		resonance_clip_usec += Time.get_ticks_usec() - resonance_clip_started_usec
 	last_profile = {
 		"wave_usec": wave_render_usec,
@@ -111,9 +111,13 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 	return commands
 
 
-static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -> Array[Dictionary]:
+static func _standardize_resonance_strokes(source_commands: Array[Dictionary], domains: Variant = null, arena: Rect2 = Rect2()) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for command in source_commands:
+		# Domain admission depends on the figure, not its three brightness layers.
+		# Check the source command once without adding metadata to draw commands.
+		if domains != null and not bool(command.get("domain_admitted", false)) and not _resonance_figure_allowed(_command_figure_origin(command), domains, arena):
+			continue
 		var command_type := StringName(command.get("type", &""))
 		var is_stroke := command_type in [&"polyline", &"multiline", &"line", &"arc"]
 		if command_type == &"circle":
@@ -134,15 +138,23 @@ static func _standardize_resonance_strokes(source_commands: Array[Dictionary]) -
 	return result
 
 
+# Preserve the isolated clipper entry point used by existing geometry tests.
 static func _clip_resonance_commands(source_commands: Array[Dictionary], groups: Array, safe_zones: Array, arena: Rect2) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
+	var admitted: Array[Dictionary] = []
 	var domains := _unique_resonance_domains(groups)
+	for command in source_commands:
+		if bool(command.get("domain_admitted", false)) or _resonance_figure_allowed(_command_figure_origin(command), domains, arena):
+			admitted.append(command)
+	return _clip_admitted_resonance_commands(admitted, safe_zones)
+
+
+static func _clip_admitted_resonance_commands(source_commands: Array[Dictionary], safe_zones: Array) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	var zone_cache := {
 		0: SafeZoneGeometry.prepare_zones(safe_zones),
 	}
+	# Source figures were admitted before expanding their stroke layers.
 	for command in source_commands:
-		if not bool(command.get("domain_admitted", false)) and not _resonance_figure_allowed(_command_figure_origin(command), domains, arena):
-			continue
 		if safe_zones.is_empty():
 			result.append(command)
 			continue
@@ -288,7 +300,7 @@ static func _clip_polyline(points: PackedVector2Array, style: Dictionary, safe_z
 	if not zone_cache.has(width_key):
 		var expanded_zones := SafeZoneGeometry.expanded_zones(safe_zones, stroke_width * 0.5)
 		zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded_zones)
-	var clipped := SafeZoneGeometry.clip_polyline(points, zone_cache[width_key], Color(style["color"]))
+	var clipped := SafeZoneGeometry.clip_polyline(points, zone_cache[width_key], Color(style["color"]), -1, false)
 	for visible_points in clipped["visible_segments"]:
 		_append_clipped_polyline(result, visible_points, style)
 	if add_boundaries and float(style["width"]) <= 3.0:
@@ -306,7 +318,7 @@ static func _clip_multiline(points: PackedVector2Array, style: Dictionary, safe_
 	if not zone_cache.has(width_key):
 		var expanded_zones := SafeZoneGeometry.expanded_zones(safe_zones, stroke_width * 0.5)
 		zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded_zones)
-	var clipped := SafeZoneGeometry.clip_multiline(points, zone_cache[width_key], Color(style["color"]))
+	var clipped := SafeZoneGeometry.clip_multiline(points, zone_cache[width_key], Color(style["color"]), -1, false)
 	for visible_points in clipped["visible_segments"]:
 		_append_clipped_polyline(result, visible_points, style)
 	if add_boundaries and float(style["width"]) <= 3.0:

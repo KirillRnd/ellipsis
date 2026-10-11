@@ -1,0 +1,557 @@
+{
+  "format_version": 1,
+  "package": "ART01",
+  "status": "READY_FOR_REVIEW, NOT AUTHOR ACCEPTED",
+  "canvas": [
+    1280,
+    720
+  ],
+  "background_is_immutable_across_states": true,
+  "pivot_units": "pixels in prepared texture; all placements top-left unless actor ground pivot",
+  "assets": {
+    "platform": {
+      "file": "layers/platform.png",
+      "mask": "masks/platform_alpha.png",
+      "master": "masters/platform.png",
+      "source": "source/02_platform.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 45,
+        "top": 60,
+        "width": 1991,
+        "height": 675
+      },
+      "width": 430,
+      "height": 144,
+      "pivot_px": [
+        215,
+        79.2
+      ],
+      "purpose": "Единственная подвижная палуба; положение различает исходы.",
+      "unique_frames": 1,
+      "source_rotation_degrees": -11,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "guides": {
+      "file": "layers/guides.png",
+      "mask": "masks/guides_alpha.png",
+      "master": "masters/guides.png",
+      "source": "source/06_guides.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 12,
+        "top": 10,
+        "width": 2090,
+        "height": 727
+      },
+      "width": 380,
+      "height": 70,
+      "pivot_px": [
+        190,
+        35
+      ],
+      "purpose": "Неподвижные узкие направляющие; объясняют ход платформы и не дают пешей поверхности.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 11,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "drive": {
+      "file": "layers/drive.png",
+      "mask": "masks/drive_alpha.png",
+      "master": "masters/drive.png",
+      "source": "source/03_drive.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 45,
+        "top": 192,
+        "width": 1175,
+        "height": 935
+      },
+      "width": 155,
+      "height": 124,
+      "pivot_px": [
+        77.5,
+        114.08
+      ],
+      "purpose": "Резонаторный привод, общий для всех состояний.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 0,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "clamp_base": {
+      "file": "layers/clamp_base.png",
+      "mask": "masks/clamp_base_alpha.png",
+      "master": "masters/clamp_base.png",
+      "source": "source/04_clamp_parts.png",
+      "source_region": [
+        0,
+        0,
+        956,
+        823
+      ],
+      "trim_region_in_source_region": {
+        "left": 64,
+        "top": 136,
+        "width": 880,
+        "height": 623
+      },
+      "width": 96,
+      "height": 68,
+      "pivot_px": [
+        48,
+        61.2
+      ],
+      "purpose": "Неподвижная часть захвата у ближнего устоя.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 0,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "clamp_tongue": {
+      "file": "layers/clamp_tongue.png",
+      "mask": "masks/clamp_tongue_alpha.png",
+      "master": "masters/clamp_tongue.png",
+      "source": "source/04_clamp_parts.png",
+      "source_region": [
+        956,
+        0,
+        956,
+        823
+      ],
+      "trim_region_in_source_region": {
+        "left": 46,
+        "top": 354,
+        "width": 860,
+        "height": 343
+      },
+      "width": 82,
+      "height": 33,
+      "pivot_px": [
+        12.3,
+        19.8
+      ],
+      "purpose": "Отдельный запирающий язык; сдвиг показывает освобождение/фиксацию.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 0,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "brace": {
+      "file": "layers/brace.png",
+      "mask": "masks/brace_alpha.png",
+      "master": "masters/brace.png",
+      "source": "source/05_brace.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 280,
+        "top": 8,
+        "width": 1412,
+        "height": 869
+      },
+      "width": 220,
+      "height": 85,
+      "pivot_px": [
+        26.4,
+        77.35
+      ],
+      "purpose": "Материальная подпорка Серого исхода; закреплена на стенке ближнего устоя.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 20,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "colorless": {
+      "file": "layers/colorless.png",
+      "mask": "masks/colorless_alpha.png",
+      "master": "masters/colorless.png",
+      "source": "godot/assets/interlude/characters/colorless.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 6,
+        "top": 6,
+        "width": 559,
+        "height": 1313
+      },
+      "width": 90,
+      "height": 210,
+      "pivot_px": [
+        45.9,
+        207.06
+      ],
+      "purpose": "Существующая фигура Бесцветного, без зеркалирования/перерисовки.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 0,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "rahn": {
+      "file": "layers/rahn.png",
+      "mask": "masks/rahn_alpha.png",
+      "master": "masters/rahn.png",
+      "source": "godot/assets/interlude/characters/rahn.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 6,
+        "top": 6,
+        "width": 614,
+        "height": 1352
+      },
+      "width": 103,
+      "height": 225,
+      "pivot_px": [
+        47.38,
+        221.17
+      ],
+      "purpose": "Существующий живой Рахн с открытой верхней частью лица.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 0,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "drive_core": {
+      "file": "layers/drive_core.png",
+      "mask": "masks/drive_core_alpha.png",
+      "master": "masters/drive_core.png",
+      "source": "godot/assets/actors/resonator_crystal_base.png",
+      "source_region": null,
+      "trim_region_in_source_region": {
+        "left": 6,
+        "top": 6,
+        "width": 689,
+        "height": 934
+      },
+      "width": 27,
+      "height": 37,
+      "pivot_px": [
+        13.5,
+        34.04
+      ],
+      "purpose": "Существующий Фиолетовый кристалл для предметного оптического узла; не новый обязательный предмет.",
+      "unique_frames": 1,
+      "source_rotation_degrees": 0,
+      "resizing": "uniform, alpha preserved, Lanczos3, transparent margin"
+    },
+    "environment": {
+      "file": "layers/environment_1280x720.png",
+      "source": "source/01_environment.png",
+      "width": 1280,
+      "height": 720,
+      "pivot_px": [
+        0,
+        0
+      ],
+      "unique_frames": 1,
+      "purpose": "Неподвижные берега и русло; не содержит платформу и персонажей."
+    }
+  },
+  "layout": {
+    "drive": [
+      405,
+      278
+    ],
+    "core_offset": [
+      443,
+      281
+    ],
+    "core_seated": [
+      435,
+      281
+    ],
+    "clamp_base": [
+      486,
+      357
+    ],
+    "tongue_jammed": [
+      516,
+      381
+    ],
+    "tongue_released": [
+      456,
+      384
+    ],
+    "tongue_fixed": [
+      499,
+      380
+    ],
+    "guides": [
+      531,
+      365
+    ],
+    "brace": [
+      427,
+      437
+    ],
+    "platform_walk_polygon": [
+      [
+        82,
+        42
+      ],
+      [
+        411,
+        11
+      ],
+      [
+        359,
+        105
+      ],
+      [
+        16,
+        104
+      ]
+    ],
+    "near_bank_contact": [
+      558,
+      403
+    ],
+    "far_bank_contact": [
+      898,
+      379
+    ]
+  },
+  "ui": {
+    "top": [
+      0,
+      0,
+      1280,
+      80
+    ],
+    "dock": [
+      1108,
+      84,
+      156,
+      568
+    ],
+    "context": [
+      16,
+      662,
+      1248,
+      46
+    ],
+    "gameplay": [
+      16,
+      84,
+      1076,
+      568
+    ],
+    "source": "godot/scripts/ui/SceneUiContract.gd, uncommitted state read at ART01 start"
+  },
+  "states": {
+    "initial": {
+      "platform": [
+        230,
+        367
+      ],
+      "clamp": "jammed",
+      "brace": false,
+      "core": "offset",
+      "actors": [
+        [
+          155,
+          600
+        ],
+        [
+          290,
+          605
+        ]
+      ],
+      "label": "Заклинившая переправа"
+    },
+    "golden": {
+      "platform": [
+        486,
+        367
+      ],
+      "clamp": "released",
+      "brace": false,
+      "core": "seated",
+      "actors": [
+        [
+          917,
+          355
+        ],
+        [
+          1033,
+          397
+        ]
+      ],
+      "label": "Восстановлен штатный привод"
+    },
+    "gray": {
+      "platform": [
+        486,
+        367
+      ],
+      "clamp": "fixed",
+      "brace": true,
+      "core": "offset",
+      "actors": [
+        [
+          917,
+          355
+        ],
+        [
+          1033,
+          397
+        ]
+      ],
+      "label": "Расклинено и зафиксировано"
+    },
+    "other_boarding": {
+      "platform": [
+        230,
+        367
+      ],
+      "clamp": "released",
+      "brace": false,
+      "core": "offset",
+      "actors": [
+        [
+          380,
+          454
+        ],
+        [
+          485,
+          436
+        ]
+      ],
+      "label": "Посадка на подвижную часть"
+    },
+    "other_transit": {
+      "platform": [
+        552,
+        367
+      ],
+      "clamp": "released",
+      "brace": false,
+      "core": "offset",
+      "actors": [
+        [
+          702,
+          454
+        ],
+        [
+          807,
+          436
+        ]
+      ],
+      "label": "Транспортная часть в пути"
+    },
+    "other": {
+      "platform": [
+        650,
+        367
+      ],
+      "clamp": "jammed",
+      "brace": false,
+      "core": "offset",
+      "actors": [
+        [
+          917,
+          355
+        ],
+        [
+          1033,
+          397
+        ]
+      ],
+      "label": "Дальний берег достигнут, проход не открыт"
+    }
+  },
+  "depth_order": [
+    "environment",
+    "guides",
+    "brace (gray only)",
+    "platform",
+    "drive",
+    "drive_core",
+    "clamp_base",
+    "clamp_tongue",
+    "contact shadows",
+    "actors",
+    "HUD in game"
+  ],
+  "transitions": {
+    "golden": {
+      "platform_translation": [
+        [
+          230,
+          367
+        ],
+        [
+          486,
+          367
+        ]
+      ],
+      "clamp": "jammed -> released",
+      "core": "offset -> seated",
+      "note": "Suggested display changes only; puzzle inputs/events not authored."
+    },
+    "gray": {
+      "platform_translation": [
+        [
+          230,
+          367
+        ],
+        [
+          486,
+          367
+        ]
+      ],
+      "clamp": "jammed -> released -> fixed",
+      "brace_visible": true
+    },
+    "other": {
+      "platform_translation": [
+        [
+          230,
+          367
+        ],
+        [
+          552,
+          367
+        ],
+        [
+          650,
+          367
+        ]
+      ],
+      "actor_parent": "platform during transit; world after disembark",
+      "clamp": "released during transit; jammed stays at near bank at end",
+      "drive_repaired": false,
+      "crossing_open": false
+    }
+  },
+  "collision_proposal": {
+    "platform_walk_polygon": [
+      [
+        82,
+        42
+      ],
+      [
+        411,
+        11
+      ],
+      [
+        359,
+        105
+      ],
+      [
+        16,
+        104
+      ]
+    ],
+    "banks": "trace stable stone edges from background; not generated pixel alpha",
+    "mechanism_pick": "use exact alpha masks with existing highlight implementation after integration",
+    "note": "EXPLANATORY ONLY. No game collision, hit zones, save flags or gameplay implemented or verified."
+  },
+  "character_animations": {
+    "new_generation": false,
+    "used": "static interlude figures only",
+    "available_in_project": [
+      "godot/assets/actors/rahn/rahn_move_sheet.png",
+      "godot/assets/actors/rahn/rahn_action_sheet.png",
+      "godot/assets/actors/colorless/colorless_move_sheet.png"
+    ],
+    "note": "Not substituted into the adventure composition; no new actor sheet required."
+  },
+  "disclaimers": [
+    "Every preview is an offline layered composition, not a captured implemented scene.",
+    "New architecture and construction are proposals, not an author-approved design.",
+    "Duration, comfort, HUD interactions and three routes still require integration and human review."
+  ]
+}
