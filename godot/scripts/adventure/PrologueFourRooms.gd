@@ -120,6 +120,7 @@ func _ready() -> void:
 		settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
 		settings.debug_scene_navigation_requested.connect(_on_debug_scene_navigation_requested)
 		settings.bindings_changed.connect(_refresh_movement_hint)
+		settings.language_changed.connect(_refresh_arena_language)
 	_build_resonator_sets()
 	_restore_progress()
 	adventure.item_event.connect(_on_adventure_item_event)
@@ -1196,6 +1197,21 @@ func _set_arena_status(text: String) -> void:
 func _refresh_movement_hint() -> void:
 	if current_room != ROOM_ARENA_CYAN or not _arena_active or _arena_exit_open: return
 	_set_arena_status("Place Cyan, find an opening and hit the source with a short volley." if _language() == "en" else "Поставьте Голубой, найдите просвет и поразите источник коротким залпом.")
+
+
+func _refresh_arena_language(_language_value: String) -> void:
+	if not _arena_active: return
+	_configure_scene_ui()
+	_update_arena_hud()
+	if _arena_exit_open:
+		_set_arena_status("Trial complete. The passage at the top is open." if _language() == "en" else "Испытание завершено. Открыт проход сверху.")
+	elif current_room == ROOM_ARENA_CYAN:
+		_refresh_movement_hint()
+	elif current_room == ROOM_ASTARIM_BOSS and is_instance_valid(_astarim_boss) and _astarim_boss._pattern_phase != &"idle":
+		_on_astarim_pattern_changed(_astarim_boss._pattern_phase, _astarim_boss._pattern_cycle)
+	else:
+		var config := _arena_config(current_room)
+		_set_arena_status(String(config.get("objective_text_en" if _language() == "en" else "objective_text", _arena_instruction(current_room))))
 
 
 func _set_arena_feedback(text: String) -> void:

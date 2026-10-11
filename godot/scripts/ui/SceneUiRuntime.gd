@@ -146,6 +146,15 @@ func _refresh_context_text() -> void:
 		_context_label.text = _focus_context
 	else:
 		_context_label.text = _objective
+	var font_size := 13 if current_scene_id == "3.3" else 17
+	var text_width := _context_label.get_theme_font("font").get_string_size(_context_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var multiline := current_scene_id == "3.3" or text_width > SceneUiContract.CONTEXT_RECT.size.x - 32.0
+	_context_label.add_theme_font_size_override("font_size", font_size)
+	_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if multiline else TextServer.AUTOWRAP_OFF
+	_context_panel.position = Vector2(16, 646) if multiline else SceneUiContract.CONTEXT_RECT.position
+	_context_panel.size = Vector2(1248, 62) if multiline else SceneUiContract.CONTEXT_RECT.size
+	_context_label.position.y = 4 if multiline else 6
+	_context_label.size.y = 54 if multiline else 34
 
 
 func set_overlay_active(overlay_type: int, active: bool) -> void:

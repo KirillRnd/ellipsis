@@ -14,14 +14,14 @@ const KEY_SPACE_TEXTURE := preload("res://assets/ui/input_prompts/keyboard_space
 static func texture_for_action(action: StringName) -> Texture2D:
 	if not InputMap.has_action(action):
 		return null
-	for event in InputMap.action_get_events(action):
-		var texture := texture_for_event(event)
-		if texture != null:
-			return texture
-	return null
+	var events := InputMap.action_get_events(action)
+	return texture_for_event(events[0]) if not events.is_empty() else null
 
 
 static func texture_for_event(event: InputEvent) -> Texture2D:
+	# A plain key/mouse icon cannot represent a chord.
+	if event is InputEventWithModifiers and (event.ctrl_pressed or event.alt_pressed or event.shift_pressed or event.meta_pressed):
+		return null
 	if event is InputEventMouseButton:
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
@@ -44,3 +44,20 @@ static func texture_for_event(event: InputEvent) -> Texture2D:
 			KEY_SPACE:
 				return KEY_SPACE_TEXTURE
 	return null
+
+
+static func prompt_lines(text: String, width: float, font_size: int) -> Array[String]:
+	if text == "+": return ["+"]
+	var lines: Array[String] = []
+	var line := ""
+	var parts := text.split("+")
+	for i in range(parts.size()):
+		var candidate := parts[i] if line.is_empty() else line + "+" + parts[i]
+		var measured := candidate + ("+" if i < parts.size() - 1 else "")
+		if not line.is_empty() and ThemeDB.fallback_font.get_string_size(measured, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+			lines.append(line + "+")
+			line = parts[i]
+		else:
+			line = candidate
+	if not line.is_empty(): lines.append(line)
+	return lines

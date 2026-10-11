@@ -31,7 +31,10 @@ func _ready() -> void:
 	var settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
 		settings.bindings_changed.connect(_refresh_prompts)
-		settings.language_changed.connect(func(_language: String) -> void: _refresh_prompts())
+		settings.language_changed.connect(func(language: String) -> void:
+			_refresh_prompts()
+			set_language(language)
+		)
 	_refresh_prompts()
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:

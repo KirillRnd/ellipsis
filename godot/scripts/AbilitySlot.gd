@@ -79,15 +79,24 @@ func _draw() -> void:
 		draw_texture_rect(_item, item_rect, false, Color(1.0, 1.0, 1.0, 0.95 if _enabled else 0.34))
 
 	if not _prompt_text.is_empty():
-		draw_rect(Rect2(2.0, 1.0, 34.0, 30.0), Color(0.025, 0.03, 0.04, 0.96), true)
-		draw_rect(Rect2(2.0, 1.0, 34.0, 30.0), Color(0.82, 0.86, 0.92, 0.92), false, 1.0)
-		draw_string(ThemeDB.fallback_font, Vector2(3.0, 21.0), _prompt_text, HORIZONTAL_ALIGNMENT_CENTER, 32.0, 11, Color.WHITE)
+		var lines := _prompt_lines()
+		var wide := lines.size() > 1 or ThemeDB.fallback_font.get_string_size(_prompt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 32.0
+		var width := 88.0 if wide else 34.0
+		var height := lines.size() * 14.0 + 4.0 if wide else 30.0
+		draw_rect(Rect2(2.0, 1.0, width, height), Color(0.025, 0.03, 0.04, 0.96), true)
+		draw_rect(Rect2(2.0, 1.0, width, height), Color(0.82, 0.86, 0.92, 0.92), false, 1.0)
+		for i in range(lines.size()):
+			draw_string(ThemeDB.fallback_font, Vector2(3.0, 14.0 + i * 14.0 if wide else 21.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, width - 2.0, 11, Color.WHITE)
 	elif is_instance_valid(_prompt):
 		draw_texture_rect(_prompt, Rect2(2.0, 1.0, 30.0, 30.0), false)
 	if not _counter.is_empty():
+		var counter_y := 21.0
+		if not _prompt_text.is_empty() and (not _prompt_lines().is_empty()) and ThemeDB.fallback_font.get_string_size(_prompt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 32.0:
+			counter_y = _prompt_lines().size() * 14.0 + 22.0
+			draw_rect(Rect2(COUNTER_RECT.position.x, counter_y - 17.0, COUNTER_RECT.size.x, 21.0), Color(0.025, 0.03, 0.04, 0.96), true)
 		draw_string(
 			ThemeDB.fallback_font,
-			Vector2(COUNTER_RECT.position.x, 21.0),
+			Vector2(COUNTER_RECT.position.x, counter_y),
 			_counter,
 			HORIZONTAL_ALIGNMENT_RIGHT,
 			COUNTER_RECT.size.x,
@@ -113,6 +122,10 @@ func _draw() -> void:
 		CAPTION_FONT_SIZE,
 		Color(0.90, 0.92, 0.94) if _enabled else Color(0.45, 0.46, 0.49)
 	)
+
+
+func _prompt_lines() -> Array[String]:
+	return InputPromptCatalog.prompt_lines(_prompt_text, 84.0, 11)
 
 
 func _clockwise_fill_polygon(progress: float) -> PackedVector2Array:

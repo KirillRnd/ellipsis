@@ -27,6 +27,7 @@ func _ready() -> void:
 	var settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
 		settings.bindings_changed.connect(_on_bindings_changed)
+		settings.language_changed.connect(set_language)
 	visible = false
 
 
@@ -123,12 +124,21 @@ func _refresh_text() -> void:
 	var trio := _tutorial_id == "prologue.arena.trio"
 	var movement := bool(_config.get("movement_lesson", false))
 	if movement:
+		var volley := (get_node("/root/Settings") as SettingsMenu).get_action_short_text(&"resonator_volley")
+		if _language == "ru": volley = volley.replace("LMB", "ЛКМ").replace("RMB", "ПКМ")
+		_body.text = _body.text.replace("{volley}", volley)
 		_body.text += "\n\n" + PrologueTutorialCatalog.movement_hint(get_node("/root/Settings"), _language)
 		_body.add_theme_font_size_override("font_size", 19)
 	_diagram.scale = Vector2.ONE * (0.75 if trio else 1.0)
 	_diagram.position = Vector2(277, 78) if trio else Vector2(170, 78)
 	_body.position.y = 350 if trio else (392 if movement else 418)
 	_body.size.y = 188 if trio else (152 if movement else 112)
+	if movement:
+		var font_size := 19
+		while font_size > 15 and _body.get_line_count() * _body.get_theme_font("font").get_height(font_size) > 152.0:
+			font_size -= 1
+			_body.add_theme_font_size_override("font_size", font_size)
+		_body.size.y = 152
 	_footer.text = _localize({
 		"en": "/ ENTER — CONTINUE",
 		"ru": "/ ENTER — ПРОДОЛЖИТЬ",

@@ -256,16 +256,16 @@ func _draw_action_prompt(action: StringName, fallback: Texture2D, rect: Rect2) -
 	var text: String = settings.get_action_short_text(action)
 	draw_rect(rect, Color(0.025, 0.03, 0.04, 0.96), true)
 	draw_rect(rect, Color(0.88, 0.91, 0.96, 0.94), false, 2.0)
-	var font_size := 18 if text.length() <= 4 else 13
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(rect.position.x + 2.0, rect.get_center().y + font_size * 0.34),
-		text,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		rect.size.x - 4.0,
-		font_size,
-		Color.WHITE
-	)
+	var font_size := 18 if text.length() <= 4 else 10
+	var longest := 0.0
+	for part in text.split("+"):
+		longest = maxf(longest, ThemeDB.fallback_font.get_string_size(part + "+", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	if longest > rect.size.x - 4.0:
+		font_size = maxi(8, floori(font_size * (rect.size.x - 4.0) / longest))
+	var lines := INPUT_PROMPTS.prompt_lines(text, rect.size.x - 4.0, font_size)
+	var line_height := font_size + 2.0
+	for i in range(lines.size()):
+		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 2.0, rect.get_center().y - lines.size() * line_height * 0.5 + (i + 1) * line_height - 2.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 4.0, font_size, Color.WHITE)
 
 
 func _circle_intersections(

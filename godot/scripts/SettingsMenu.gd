@@ -1821,9 +1821,16 @@ func _event_text(event: InputEvent) -> String:
 
 
 func _short_event_text(event: InputEvent) -> String:
+	var modifiers: Array[String] = []
+	if event is InputEventWithModifiers:
+		if event.ctrl_pressed: modifiers.append("CTRL")
+		if event.alt_pressed: modifiers.append("ALT")
+		if event.shift_pressed: modifiers.append("SHIFT")
+		if event.meta_pressed: modifiers.append("WIN" if OS.get_name() == "Windows" else "CMD" if OS.get_name() == "macOS" else "META")
+	var prefix := "+".join(modifiers) + ("+" if not modifiers.is_empty() else "")
 	if event is InputEventKey:
 		var code: Key = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		return OS.get_keycode_string(code).to_upper()
+		return prefix + OS.get_keycode_string(code).to_upper()
 	if event is InputEventMouseButton:
 		var mouse_names := {
 			MOUSE_BUTTON_LEFT: "LMB",
@@ -1832,7 +1839,7 @@ func _short_event_text(event: InputEvent) -> String:
 			MOUSE_BUTTON_WHEEL_UP: "MW↑",
 			MOUSE_BUTTON_WHEEL_DOWN: "MW↓",
 		}
-		return mouse_names.get(event.button_index, "M%d" % event.button_index)
+		return prefix + mouse_names.get(event.button_index, "M%d" % event.button_index)
 	if event is InputEventJoypadButton:
 		return "J%d" % event.button_index
 	if event is InputEventJoypadMotion:

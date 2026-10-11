@@ -6,8 +6,8 @@ static func for_room(room_index: int) -> Dictionary:
 	match room_index:
 		3:
 			var card := _card("prologue.arena.cyan", "КОРОТКИЙ ЗАЛП",
-				"ЛКМ выпускает один фронт из всех установленных Резонаторов. Дождитесь просвета во Фиолетовой волне.",
-				"SHORT VOLLEY", "LMB releases one front from every placed Resonator. Wait for an opening in the Violet wave.", "cyan_front")
+				"{volley} выпускает один фронт из всех установленных Резонаторов. Дождитесь просвета во Фиолетовой волне.",
+				"SHORT VOLLEY", "{volley} releases one front from every placed Resonator. Wait for an opening in the Violet wave.", "cyan_front")
 			card["movement_lesson"] = true
 			return card
 		6:
