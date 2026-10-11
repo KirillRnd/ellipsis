@@ -3,6 +3,11 @@ extends RefCounted
 
 var _commands: Array[Dictionary] = []
 var _sealed := false
+var wave_texture := false
+var wave_texture_frequency := 0.72
+var _last_wave_points := PackedVector2Array()
+var _last_textured_points := PackedVector2Array()
+var _last_grain := PackedFloat32Array()
 
 
 func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null, batchable: bool = false, domain_admitted: bool = false) -> void:
@@ -15,6 +20,23 @@ func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0
 		"width": width,
 		"antialiased": antialiased,
 	}
+	if wave_texture:
+		if points != _last_wave_points:
+			_last_wave_points = points
+			_last_textured_points = PackedVector2Array()
+			_last_grain = PackedFloat32Array()
+			for i in range(1, points.size()):
+				var steps := maxi(1, ceili(points[i-1].distance_to(points[i]) / 4.0))
+				for step in range(steps): _last_textured_points.append(points[i-1].lerp(points[i], float(step)/steps))
+			if not points.is_empty(): _last_textured_points.append(points[-1])
+			for point in _last_textured_points:
+				_last_grain.append(0.82 + 0.32 * sin((point.x + point.y * 0.67) * wave_texture_frequency) * sin((point.x * 0.26 - point.y * 0.51) * wave_texture_frequency))
+		var colors := PackedColorArray()
+		for grain in _last_grain:
+			# Continuous grain: never alter the front geometry or punch alpha holes.
+			colors.append(Color(color.r * grain, color.g * grain, color.b * grain, color.a))
+		parameters["points"] = _last_textured_points
+		parameters["colors"] = colors
 	if batchable:
 		parameters["batchable"] = true
 	if domain_admitted:

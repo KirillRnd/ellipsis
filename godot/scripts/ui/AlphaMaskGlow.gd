@@ -8,26 +8,26 @@ uniform vec2 sample_uv = vec2(0.006, 0.006);
 uniform float pulse_amount = 0.18;
 uniform vec2 mask_inset_uv = vec2(0.0);
 
-float mask_alpha(sampler2D mask_texture, vec2 uv) {
+vec3 mask_coordinate(vec2 uv) {
 	vec2 mask_uv = (uv - mask_inset_uv) / (vec2(1.0) - 2.0 * mask_inset_uv);
 	if (any(lessThan(mask_uv, vec2(0.0))) || any(greaterThan(mask_uv, vec2(1.0)))) {
-		return 0.0;
+		return vec3(mask_uv, 0.0);
 	}
-	return texture(mask_texture, mask_uv).a;
+	return vec3(mask_uv, 1.0);
 }
 
 void fragment() {
-	float center = mask_alpha(TEXTURE, UV);
-	float right = mask_alpha(TEXTURE, UV + vec2(sample_uv.x, 0.0));
-	float left = mask_alpha(TEXTURE, UV + vec2(-sample_uv.x, 0.0));
-	float down = mask_alpha(TEXTURE, UV + vec2(0.0, sample_uv.y));
-	float up = mask_alpha(TEXTURE, UV + vec2(0.0, -sample_uv.y));
-	float down_right = mask_alpha(TEXTURE, UV + sample_uv);
-	float up_left = mask_alpha(TEXTURE, UV - sample_uv);
-	float down_left = mask_alpha(TEXTURE, UV + vec2(-sample_uv.x, sample_uv.y));
-	float up_right = mask_alpha(TEXTURE, UV + vec2(sample_uv.x, -sample_uv.y));
-	float outer = max(max(max(right, left), max(down, up)), max(max(down_right, up_left), max(down_left, up_right)));
-	float inner = min(min(min(right, left), min(down, up)), min(min(down_right, up_left), min(down_left, up_right)));
+	vec2 offsets[9] = vec2[9](vec2(0.0), vec2(sample_uv.x, 0.0), vec2(-sample_uv.x, 0.0), vec2(0.0, sample_uv.y), vec2(0.0, -sample_uv.y), sample_uv, -sample_uv, vec2(-sample_uv.x, sample_uv.y), vec2(sample_uv.x, -sample_uv.y));
+	vec3 mapped = mask_coordinate(UV);
+	float center = texture(TEXTURE, mapped.xy).a * mapped.z;
+	float outer = 0.0;
+	float inner = 1.0;
+	for (int i = 1; i < 9; i++) {
+		mapped = mask_coordinate(UV + offsets[i]);
+		float alpha = texture(TEXTURE, mapped.xy).a * mapped.z;
+		outer = max(outer, alpha);
+		inner = min(inner, alpha);
+	}
 	float edge = max(outer - center, center - inner);
 	float pulse = 1.0 - pulse_amount + pulse_amount * (0.5 + 0.5 * sin(TIME * 3.8));
 	COLOR = vec4(glow_color.rgb, glow_color.a * edge * pulse * 0.72);

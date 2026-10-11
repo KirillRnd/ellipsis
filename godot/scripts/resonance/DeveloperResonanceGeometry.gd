@@ -54,6 +54,8 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 	var front_cache: Dictionary = snapshot.get("front_points", {})
 	var wave_boundaries: Array[Dictionary] = []
 	for wave in snapshot.get("waves", []):
+		wave_model.wave_texture = StringName(wave.get("owner", &"neutral")) == &"enemy"
+		wave_model.wave_texture_frequency = 0.22
 		var color: Color = ResonanceCatalog.color_spec(wave["color_index"])["color"]
 		var front_points: PackedVector2Array = front_cache.get(int(wave["id"]), PackedVector2Array())
 		if front_points.is_empty():

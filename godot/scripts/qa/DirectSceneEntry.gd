@@ -19,9 +19,24 @@ var active_request := ""
 var active_stage := "boot"
 var draw_count := 0
 var capture_info: Dictionary = {}
+var _measuring := false
+var _measurement_last_usec := 0
+var _measurement_rows: Array[Dictionary] = []
 
 func _on_draw() -> void:
 	draw_count += 1
+	if _measuring:
+		var now := Time.get_ticks_usec()
+		if _measurement_last_usec > 0:
+			_measurement_rows.append({"wall_frame_usec":now-_measurement_last_usec,"process_usec":Performance.get_monitor(Performance.TIME_PROCESS)*1000000.0,"field_usec":game.resonance_field.last_timings_usec.duplicate(),"render_profile":DeveloperResonanceGeometry.last_profile.duplicate(),"waves":game.resonance_field._runtime.waves.size()})
+			var hit_motion: Array = []
+			for state in game._enemy_source_states:
+				var target = state.get("node")
+				if target is PrologueTrainingTarget and target._flash_left > 0.0 and is_instance_valid(target._sprite):
+					var base: Vector2 = ResonatorVisualCatalog.world_offset(target._sprite.texture).rotated(target._sprite.rotation) * (1.0 + target.pulse * 0.12)
+					hit_motion.append({"hp":target.hit_points,"active":target.active,"position":[target.position.x,target.position.y],"art_shift_x":target._sprite.position.x-base.x})
+			if not hit_motion.is_empty(): _measurement_rows[-1]["hit_motion"] = hit_motion
+		_measurement_last_usec = now
 
 func _trace(stage: String, extra: Dictionary = {}) -> void:
 	active_stage = stage
@@ -121,6 +136,7 @@ func _dispatch(id: String, request: Dictionary) -> void:
 				else: await create_timer(maxf(0.001,seconds),true).timeout
 			"checkpoint": error = _checkpoint(String(request.get("name","")))
 			"restore": error = await _restore(String(request.get("name","")))
+			"measure": error = await _measure(String(request.get("name","")),float(request.get("duration",20.0)))
 			"capture","status","stop": pass
 			_: error = "unknown command"
 		if error.is_empty(): action_state = "completed" if command != "capture" else "not_applicable"
@@ -345,6 +361,32 @@ func _capture(id: String) -> String:
 
 func _dialogue_active() -> bool:
 	return is_instance_valid(game) and (game.adventure.is_playable_dialogue_active() or game._scene_dialogue_overlay.is_active())
+
+func _measure(name: String, seconds: float) -> String:
+	if name.is_empty() or seconds < 0.5 or seconds > 30.0: return "Measurement requires name and duration 0.5..30 seconds"
+	DirAccess.make_dir_recursive_absolute(directory.path_join("measurements"))
+	_measurement_rows.clear()
+	_measurement_last_usec = 0
+	var initial := _status()
+	game.resonance_field.collect_timings = true
+	_measuring = true
+	await create_timer(seconds).timeout
+	_measuring = false
+	game.resonance_field.collect_timings = false
+	var intervals: Array[float] = []
+	for row in _measurement_rows: intervals.append(float(row["wall_frame_usec"]))
+	var total := 0.0
+	var slow := {"over_16_667_ms":0,"over_33_333_ms":0,"over_50_ms":0}
+	for interval in intervals:
+		total += interval
+		if interval > 16667: slow["over_16_667_ms"] += 1
+		if interval > 33333: slow["over_33_333_ms"] += 1
+		if interval > 50000: slow["over_50_ms"] += 1
+	intervals.sort()
+	if intervals.is_empty(): return "No rendered frame intervals collected"
+	var result := {"cpu":OS.get_processor_name(),"gpu":RenderingServer.get_video_adapter_name(),"renderer":RenderingServer.get_current_rendering_method(),"viewport":[1280,720],"intervals":intervals.size(),"observed_seconds":total/1000000.0,"fps":intervals.size()*1000000.0/total,"p50_ms":intervals[int((intervals.size()-1)*0.5)]/1000.0,"p95_ms":intervals[int((intervals.size()-1)*0.95)]/1000.0,"p99_ms":intervals[int((intervals.size()-1)*0.99)]/1000.0,"max_ms":intervals[-1]/1000.0,"slow_frames":slow,"initial":initial,"final":_status(),"rows":_measurement_rows}
+	_write("measurements/"+name+".json",result)
+	return ""
 
 func _status() -> Dictionary:
 	var data := {"version":VERSION,"session":config.get("session",""),"pid":OS.get_process_id(),"frame":frame_path,"preparation":preparation,"language":settings.current_language,"viewport":[1280,720],"profile":directory.path_join("profile"),"user_data":OS.get_user_data_dir(),"save_directory":progress.save_directory,"renderer":RenderingServer.get_current_rendering_method(),"checkpoint_kind":"durable_game_save_resume"}

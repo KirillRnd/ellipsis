@@ -13,6 +13,9 @@ static func draw(canvas: CanvasItem, commands: Array[Dictionary]) -> void:
 					bool(command["antialiased"])
 				)
 			&"polyline":
+				if command.has("colors"):
+					canvas.draw_polyline_colors(command["points"], command["colors"], float(command["width"]), bool(command["antialiased"]))
+					continue
 				canvas.draw_polyline(
 					command["points"],
 					command["color"],

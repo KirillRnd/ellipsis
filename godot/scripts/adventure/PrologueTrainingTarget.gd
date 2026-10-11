@@ -25,12 +25,14 @@ func configure(maximum: int, instance: ResonatorInstance, source_id: int, angle:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if is_instance_valid(_sprite) and _flash_left > 0.0:
+		_sprite.position.x += sin((0.24 - _flash_left) * TAU * 18.0) * 4.0 * (_flash_left / 0.24)
+	_flash_left = maxf(0.0, _flash_left - delta)
 	if not active:
 		_defeat_left = maxf(0.0, _defeat_left - delta)
 		modulate = Color(0.65, 0.55, 0.55, _defeat_left / DEFEAT_FADE)
 		if _defeat_left <= 0.0: visible = false
 		return
-	_flash_left = maxf(0.0, _flash_left - delta)
 	modulate = Color(1.0, 0.55, 0.45) if _flash_left > 0.0 else Color.WHITE
 
 
@@ -54,7 +56,7 @@ func take_damage(amount: int) -> void:
 	if not active:
 		return
 	hit_points = maxi(0, hit_points - amount)
-	_flash_left = 0.14
+	_flash_left = 0.24
 	hit_points_changed.emit(hit_points, max_hit_points)
 	queue_redraw()
 	if hit_points <= 0:

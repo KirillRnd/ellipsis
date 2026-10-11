@@ -59,6 +59,8 @@ var _last_danger_value := 0
 var _modifier_commands: Array[Dictionary] = []
 var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
 var _result_held := false
+var collect_timings := false
+var last_timings_usec: Dictionary = {}
 @onready var _audio: AudioRuntime = get_node_or_null("/root/Audio") as AudioRuntime
 
 
@@ -75,15 +77,21 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if _result_held: return
+	var started := Time.get_ticks_usec() if collect_timings else 0
 	_runtime.advance(delta, arena_rect)
 	_consume_runtime_events()
+	var simulated := Time.get_ticks_usec() if collect_timings else 0
 	_snapshot = _runtime.snapshot()
+	var snapshotted := Time.get_ticks_usec() if collect_timings else 0
 	_rebuild_render_model()
+	var modelled := Time.get_ticks_usec() if collect_timings else 0
 	_apply_target_damage()
 	if _result_held:
 		queue_redraw()
 		return
 	_apply_player_damage()
+	if collect_timings:
+		last_timings_usec = {"simulate":simulated-started,"snapshot":snapshotted-simulated,"render_model":modelled-snapshotted,"damage":Time.get_ticks_usec()-modelled}
 	queue_redraw()
 
 
