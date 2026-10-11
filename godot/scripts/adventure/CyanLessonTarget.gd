@@ -25,8 +25,3 @@ func _draw_health_bar(size: Vector2) -> void:
 	draw_rect(background,Color(0.02,0.015,0.025,0.85))
 	if not solved: draw_rect(background,Color(0.26,0.78,1.0,0.90))
 	draw_rect(background,Color(0.82,0.92,1.0,0.7),false,1.0)
-	if solved:
-		var color := Color(0.25,0.9,1.0) if state == &"activated" else Color(1.0,0.79,0.35)
-		var mark := Vector2(size.x*0.5,size.y*0.5)
-		draw_line(mark+Vector2(-8,0),mark+Vector2(-2,6),color,3.0,true)
-		draw_line(mark+Vector2(-2,6),mark+Vector2(10,-8),color,3.0,true)
