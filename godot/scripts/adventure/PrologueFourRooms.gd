@@ -119,6 +119,7 @@ func _ready() -> void:
 		settings.first_map_destination_selected.connect(_on_first_map_destination_selected)
 		settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
 		settings.debug_scene_navigation_requested.connect(_on_debug_scene_navigation_requested)
+		settings.bindings_changed.connect(_refresh_movement_hint)
 	_build_resonator_sets()
 	_restore_progress()
 	adventure.item_event.connect(_on_adventure_item_event)
@@ -800,6 +801,14 @@ func _start_arena(room_index: int) -> void:
 	var exit_config: Dictionary = config.get("exit", {})
 	_exit_gate.configure(exit_config.get("rect", ARENA_EXIT_RECT))
 	_exit_gate.set_open(false)
+	if room_index != ROOM_ASTARIM_BOSS and _progress().is_tutorial_completed(StringName("prologue.room.%d" % room_index)):
+		_arena_exit_open = true
+		_exit_gate.set_open(true)
+		player.controls_enabled = true
+		_set_arena_status("Trial complete. The passage at the top is open." if _language() == "en" else "Испытание завершено. Открыт проход сверху.")
+		_play_room_music(room_index)
+		_update_arena_hud()
+		return
 	if room_index == ROOM_ASTARIM_BOSS:
 		_create_astarim_boss(config.get("boss", {}))
 		var objective_key := "objective_text_en" if _language() == "en" else "objective_text"
@@ -1011,6 +1020,8 @@ func _evaluate_arena_completion() -> void:
 		_exit_gate.set_open(true)
 		_progress().mark_tutorial_completed(StringName("prologue.room.%d" % current_room))
 		_set_arena_status("Trial complete. The passage at the top is open." if _language() == "en" else "Испытание завершено. Открыт проход сверху.")
+		_save_progress()
+		_progress().commit_scene()
 
 
 func _update_trio_remaining(conditions: Dictionary, sources_down: bool) -> void:
@@ -1175,7 +1186,14 @@ func _build_arena_ui() -> void:
 func _set_arena_status(text: String) -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
+		if current_room == ROOM_ARENA_CYAN and _arena_active and not _arena_exit_open:
+			text += "  ·  " + PrologueTutorialCatalog.movement_hint(get_node("/root/Settings"), _language(), true)
 		scene_ui.set_context(text)
+
+
+func _refresh_movement_hint() -> void:
+	if current_room != ROOM_ARENA_CYAN or not _arena_active or _arena_exit_open: return
+	_set_arena_status("Place Cyan, find an opening and hit the source with a short volley." if _language() == "en" else "Поставьте Голубой, найдите просвет и поразите источник коротким залпом.")
 
 
 func _set_arena_feedback(text: String) -> void:

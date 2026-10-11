@@ -5,9 +5,11 @@ extends RefCounted
 static func for_room(room_index: int) -> Dictionary:
 	match room_index:
 		3:
-			return _card("prologue.arena.cyan", "КОРОТКИЙ ЗАЛП",
+			var card := _card("prologue.arena.cyan", "КОРОТКИЙ ЗАЛП",
 				"ЛКМ выпускает один фронт из всех установленных Резонаторов. Дождитесь просвета во Фиолетовой волне.",
 				"SHORT VOLLEY", "LMB releases one front from every placed Resonator. Wait for an opening in the Violet wave.", "cyan_front")
+			card["movement_lesson"] = true
+			return card
 		6:
 			return _card("prologue.arena.zg", "ЗЕЛЁНЫЙ И ГОЛУБОЙ",
 				"Совместите круг Голубого и спираль Зелёного у цели. Их реальное пересечение создаёт Резонанс З/Г.",
@@ -28,3 +30,12 @@ static func _card(id: String, ru_title: String, ru_body: String, en_title: Strin
 		"body": {"ru": ru_body, "en": en_body},
 		"diagram": diagram,
 	}
+
+
+static func movement_hint(settings: SettingsMenu, language: String, compact: bool = false) -> String:
+	var keys: Array[String] = []
+	for action in [&"move_up", &"move_down", &"move_left", &"move_right"]:
+		keys.append(settings.get_action_short_text(action))
+	if compact:
+		return ("Движение: ↑ %s · ↓ %s · ← %s · → %s" if language == "ru" else "Move: ↑ %s · ↓ %s · ← %s · → %s") % keys
+	return ("Бесцветный может ходить: вверх — %s, вниз — %s, влево — %s, вправо — %s. Нажмите эти клавиши, чтобы выйти из-под волны или подойти к проходу сверху." if language == "ru" else "Colorless can walk: up — %s, down — %s, left — %s, right — %s. Press these keys to move out of a wave or approach the passage at the top.") % keys

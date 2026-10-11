@@ -415,6 +415,8 @@ func _status() -> Dictionary:
 	data["cyan_phase"] = String(game._cyan_lesson_phase)
 	data["player_position"] = [game.player.position.x,game.player.position.y]
 	data["player_health"] = game.player.hit_points
+	var audio := root.get_node_or_null("Audio") as AudioRuntime
+	if audio != null: data["music"] = audio.music_playback_snapshot()
 	data["arena_exit_open"] = game._arena_exit_open
 	data["pry_bypasses"] = game._pry_bypass_count
 	data["pry_selected"] = game.adventure.is_prying_tool_selected()

@@ -26,7 +26,7 @@ func _ready() -> void:
 	_build_ui()
 	var settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(settings):
-		settings.bindings_changed.connect(_diagram.queue_redraw)
+		settings.bindings_changed.connect(_on_bindings_changed)
 	visible = false
 
 
@@ -121,14 +121,23 @@ func _refresh_text() -> void:
 	_body.text = _localize(_config.get("body", ""))
 	_body.add_theme_font_size_override("font_size", 17 if _tutorial_id == "prologue.arena.trio" else 21)
 	var trio := _tutorial_id == "prologue.arena.trio"
+	var movement := bool(_config.get("movement_lesson", false))
+	if movement:
+		_body.text += "\n\n" + PrologueTutorialCatalog.movement_hint(get_node("/root/Settings"), _language)
+		_body.add_theme_font_size_override("font_size", 19)
 	_diagram.scale = Vector2.ONE * (0.75 if trio else 1.0)
 	_diagram.position = Vector2(277, 78) if trio else Vector2(170, 78)
-	_body.position.y = 350 if trio else 418
-	_body.size.y = 188 if trio else 112
+	_body.position.y = 350 if trio else (392 if movement else 418)
+	_body.size.y = 188 if trio else (152 if movement else 112)
 	_footer.text = _localize({
 		"en": "/ ENTER — CONTINUE",
 		"ru": "/ ENTER — ПРОДОЛЖИТЬ",
 	})
+
+
+func _on_bindings_changed() -> void:
+	if _active: _refresh_text()
+	_diagram.queue_redraw()
 
 
 func _build_ui() -> void:

@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://audio/catalogs/main_music_catalog.tres" id="4_music_catalog"]
 
 [node name="Audio" type="Node"]
+process_mode = 3
 script = ExtResource("1_runtime")
 sfx_catalog = ExtResource("2_sfx")
 
