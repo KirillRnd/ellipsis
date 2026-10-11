@@ -291,6 +291,8 @@ func _consume_runtime_events() -> void:
 
 
 func _apply_target_damage() -> void:
+	# A lethal hit can clear the field from a synchronous defeat callback.
+	var resonance_groups: Dictionary = _snapshot.get("groups_by_type", {})
 	for target in _targets:
 		if not is_instance_valid(target) or not target.has_method("can_take_damage") or not target.can_take_damage():
 			continue
@@ -310,8 +312,8 @@ func _apply_target_damage() -> void:
 					target.take_damage(DIRECT_WAVE_DAMAGE)
 		if not target.can_take_resonance_damage():
 			continue
-		for resonance_id in _snapshot.get("groups_by_type", {}):
-			for group in _snapshot["groups_by_type"][resonance_id]:
+		for resonance_id in resonance_groups:
+			for group in resonance_groups[resonance_id]:
 				if not _group_can_damage_targets(group):
 					continue
 				var resonance_mark := "%s:%s" % [group["resonance_key"], target_id]

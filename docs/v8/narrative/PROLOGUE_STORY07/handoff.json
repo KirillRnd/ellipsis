@@ -1,0 +1,292 @@
+{
+  "package": "PROLOGUE_STORY07",
+  "revision": 1,
+  "date": "2026-10-11",
+  "status": "READY_FOR_INTEGRATION",
+  "frozen": true,
+  "author_review": "deferred_until_all_checkpoints",
+  "scope": {
+    "source_plan": "PROLOGUE_ROLE_GOALS.md / PROLOGUE_BATCH_PLAN.md",
+    "task_card": "not yet created",
+    "batch": "B10",
+    "checkpoints": [
+      "P24",
+      "P25",
+      "P26",
+      "P27"
+    ],
+    "scene_id": "4.3",
+    "room_index": 12,
+    "room_constant": "ROOM_LEGACY_BLUEPRINT",
+    "entry_event": "AstyrimBoss.defeated in room11",
+    "exit_event": "interface_document_closed(blueprint) in room12 -> room13"
+  },
+  "events": {
+    "prologue.legacy.loss": {
+      "actors": [
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory07.loss.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Учитель…",
+            "en": "Teacher…"
+          }
+        },
+        {
+          "id": "pstory07.loss.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Я ещё столько хотел у тебя спросить.",
+            "en": "There was still so much I wanted to ask you."
+          }
+        }
+      ]
+    },
+    "prologue.legacy.received": {
+      "actors": [
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory07.legacy.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Твои Резонаторы теперь со мной.",
+            "en": "Your Resonators are with me now."
+          }
+        },
+        {
+          "id": "pstory07.legacy.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Ты учил меня не повторять расстановку, а понимать причину.",
+            "en": "You taught me not to copy an arrangement, but to understand the cause."
+          }
+        },
+        {
+          "id": "pstory07.legacy.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Попробую сам.",
+            "en": "I'll try on my own."
+          }
+        }
+      ]
+    }
+  },
+  "id_note": "Text lookup/message IDs are new authored IDs, not new gameplay events. Use existing _colorless_dialogue presentation; no Astarim speech after defeat.",
+  "ui": {
+    "grant_notice": {
+      "ru": "Получены три Фиолетовых Резонатора Астарима.",
+      "en": "Received Astyrim's three Violet Resonators."
+    },
+    "blueprint_hint": {
+      "ru": "В Чертеже — три Фиолетовых Резонатора Астарима. Их можно расставить сейчас или закрыть Чертёж.",
+      "en": "The Blueprint holds Astyrim's three Violet Resonators. You can arrange them now or close the Blueprint."
+    },
+    "language": "Existing _language/current_language choice. Feedback and Blueprint hint use existing UI; no new panel."
+  },
+  "observed_sources": {
+    "defeat": "PrologueFourRooms._on_astarim_defeat_started clears waves/controls and starts last_tide; _on_astarim_defeated sets prologue.astarim_dead and deferred advances by exit.transition_room=12.",
+    "early_grant": "PrologueFourRooms._show_room(12) calls _receive_violet_legacy before presentation.",
+    "early_document": "PrologueFourRooms._show_blueprint_scene room12 calls require_blueprint_placement(false) and open_blueprint, then scene_dialogue(12).",
+    "close": "PrologueFourRooms._on_interface_document_closed: blueprint in _is_blueprint_room advances current_room+1.",
+    "optional_placement": "SettingsMenu.require_blueprint_placement -> BlueprintDocument.require_placement(false); document close allowed."
+  },
+  "sequence": [
+    {
+      "phase": "loss",
+      "condition": "accepted real AstyrimBoss.defeated; visible existing defeat result",
+      "lookup": "prologue.legacy.loss",
+      "action": "Retain existing ship/result before document; controls do not resume battle. No grant/map yet.",
+      "input": "Existing manual dialogue advance; no automatic skip or new arbitrary timer.",
+      "proposed_finish_action": "legacy_grant"
+    },
+    {
+      "phase": "received",
+      "condition": "loss finished and actual grant confirmed",
+      "action": "Call existing _receive_violet_legacy once; commit guard and inventory/layout snapshots; show one localized grant_notice.",
+      "lookup": "prologue.legacy.received",
+      "proposed_finish_action": "legacy_open_blueprint"
+    },
+    {
+      "phase": "blueprint",
+      "condition": "received dialogue finished",
+      "action": "Open existing Blueprint once, require_blueprint_placement(false), show blueprint_hint. Avoid generic scene_dialogue(12) replay.",
+      "mandatory_arrangement": false
+    },
+    {
+      "phase": "complete",
+      "condition": "actual Blueprint close in room12",
+      "action": "Existing transition room13. B12 map flow unchanged; no early map acquisition."
+    }
+  ],
+  "hooks": [
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd::_show_room",
+      "condition": "ROOM_LEGACY_BLUEPRINT=12",
+      "change": "Replace immediate grant/document with saved phase flow; all other rooms unchanged."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd::_show_scene_dialogue/_on_scene_dialogue_finished",
+      "change": "Use existing overlay with proposed finish actions legacy_grant and legacy_open_blueprint; these names need developer integration."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd::scene_dialogue(12)",
+      "change": "Replace 3 old lines with two scoped authored blocks; no monologue replay during document opening."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd::_on_interface_document_closed",
+      "condition": "blueprint, room12, phase blueprint",
+      "change": "Mark complete then use existing next room; repeated/early callback must not advance."
+    }
+  ],
+  "grant_contract": {
+    "source": "PrologueFourRooms._receive_violet_legacy / _build_resonator_sets / _available_blueprint_resonators",
+    "guard": "violet_legacy_acquired",
+    "flag": "prologue.violet_legacy_acquired",
+    "snapshots": [
+      "player.resonators",
+      "blueprint.resonators",
+      "blueprint.layout"
+    ],
+    "instances": [
+      {
+        "id": "player-violet-tyrian",
+        "variant": "tyrian",
+        "color_index": 0
+      },
+      {
+        "id": "player-violet-lissajous",
+        "variant": "lissajous",
+        "color_index": 0
+      },
+      {
+        "id": "player-violet-third",
+        "variant": "violet-sibling-3",
+        "color_index": 0
+      }
+    ],
+    "layout": "Initial actual grant clears vertex_instance_ids and preserves edge_item_ids; no subsequent opening/reload may repeat clearing.",
+    "training": "Temporary Cyan/Green/Yellow are not permanent reward; _available_blueprint_resonators returns permanent set after flag.",
+    "map_distinction": "Do not set prologue.legacy_acquired or unlock map early; this is separate later flow."
+  },
+  "persistence": {
+    "proposed_snapshot": "prologue.legacy.presentation",
+    "status": "new developer integration requirement, absent in inspected source",
+    "fields": [
+      "phase",
+      "dialogue_message_index",
+      "grant_notice_shown"
+    ],
+    "phases": [
+      "loss",
+      "received",
+      "blueprint",
+      "complete"
+    ],
+    "observed_gap": "Restore sets violet_legacy_acquired from story flag OR current_room>=12; after deferral room index alone cannot imply received inventory.",
+    "required": "Keep phase/guard/snapshots consistent, replay no completed stage, never speak received lines before inventory. Phase callbacks idempotent; no duplicate document.",
+    "old_save_policy": "Already received permanent set/flag without new phase migrates to Blueprint resume; preserve vertices and do not replay grant/grief or clear layout.",
+    "notice": "Only per actual new grant; never on reload/reopen.",
+    "partial_state": "Developer reconciles missing/partial inventories before received speech; do not hide gap through text."
+  },
+  "changes": [
+    {
+      "location": "PrologueFourRoomCatalog.scene_dialogue(12)",
+      "before": [
+        {
+          "ru": "Мне перешли Фиолетовые Резонаторы Астарима — полный комплект.",
+          "en": "Astyrim's Violet Resonators passed to me—the complete set."
+        },
+        {
+          "ru": "Он учил меня не повторять расстановку, а понимать причину. Значит, я сам решу, где им стоять.",
+          "en": "He taught me not to copy an arrangement, but to understand its cause. So I will decide where they belong."
+        },
+        {
+          "ru": "Не сейчас. Сначала закончу путь, который он не успел пройти.",
+          "en": "Not now. First I will finish the road he could not."
+        }
+      ],
+      "after_lookups": [
+        "prologue.legacy.loss",
+        "prologue.legacy.received"
+      ],
+      "note": "Meaning of understanding cause preserved; inventory-report phrasing and Not now removed."
+    },
+    {
+      "location": "room12 actual-grant feedback",
+      "before": null,
+      "after": "ui.grant_notice"
+    },
+    {
+      "location": "room12 Blueprint hint",
+      "after": "ui.blueprint_hint"
+    },
+    {
+      "location": "room12 existing grant/open-document calls",
+      "change": "Deferred to loss-finished and received-finished boundaries; writer has not edited product."
+    }
+  ],
+  "preserve": [
+    "STORY04/05/06",
+    "actual defeat conditions and existing visuals",
+    "colorless voice/phonemes/portrait",
+    "existing last_tide call and audio files",
+    "wave rules",
+    "permanent IDs and one-grant semantics",
+    "Blueprint optional arrangement",
+    "player vertices after grant and edge modifiers",
+    "room13 map and later travel"
+  ],
+  "voice": {
+    "id": "colorless",
+    "event": "dialogue.voice.colorless",
+    "speed": 35,
+    "step": 2
+  },
+  "commit_checkpoint": {
+    "protocol": "docs/v8/protocols/COMMIT_CHECKPOINTS.md",
+    "branch": "codex/v8",
+    "index_owner": "developer",
+    "files": [
+      "docs/v8/narrative/PROLOGUE_STORY07/TEXT.md",
+      "docs/v8/narrative/PROLOGUE_STORY07/handoff.json",
+      "docs/v8/wall/PROLOGUE/STORY07.md"
+    ],
+    "instruction": "Developer includes frozen revision in appropriate commit and records SHA; writer does not stage/commit concurrently."
+  },
+  "limits": {
+    "method": "targeted offline source reading and editorial handoff",
+    "product_changed": false,
+    "godot_started": false,
+    "tests_run": false,
+    "images_viewed": false,
+    "audio_listened": false,
+    "game_acceptance": "not performed by writer",
+    "global_goal": "active; B12 and synchronization remain"
+  }
+}

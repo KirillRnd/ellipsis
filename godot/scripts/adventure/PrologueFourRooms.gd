@@ -100,6 +100,10 @@ var _order_result_left := 0.0
 var _order_reaction_index := 0
 var _order_reaction_offset := 0
 var _order_result_presentation: Dictionary = {}
+var _legacy_phase: StringName = &""
+var _legacy_dialogue_index := 0
+var _legacy_dialogue_offset := 0
+var _legacy_grant_notice_shown := false
 
 
 func _ready() -> void:
@@ -136,6 +140,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if current_room == ROOM_LEGACY_BLUEPRINT and _legacy_phase in [&"loss", &"received"] and _scene_dialogue_overlay.is_active():
+		var index := _legacy_dialogue_offset + _scene_dialogue_overlay._message_index
+		if index != _legacy_dialogue_index:
+			_legacy_dialogue_index = index
+			_save_progress()
+			_progress().commit_scene()
 	if current_room == ROOM_ADVENTURE_YZ:
 		if _order_lesson_phase == &"result":
 			_order_result_left = maxf(0.0, _order_result_left - delta)
@@ -248,7 +258,8 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		if is_instance_valid(settings):
 			settings.unlock_blueprint()
 	if current_room == ROOM_LEGACY_BLUEPRINT:
-		_receive_violet_legacy()
+		if _legacy_phase.is_empty():
+			_legacy_phase = &"blueprint" if violet_legacy_acquired else &"loss"
 	room_changed.emit(current_room)
 	if save or _is_blueprint_room(current_room):
 		_save_progress()
@@ -257,6 +268,9 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		progress.commit_scene()
 	if current_room == ROOM_EPILOGUE and not legacy_acquired:
 		_show_astarim_map_scene()
+		return
+	if current_room == ROOM_LEGACY_BLUEPRINT:
+		_show_legacy_scene()
 		return
 	if _is_blueprint_room(current_room):
 		_show_blueprint_scene()
@@ -356,8 +370,41 @@ func _show_blueprint_scene() -> void:
 		if (is_instance_valid(settings) and settings._blueprint_lesson_complete()) or _progress().story_flag(&"prologue.first_blueprint_instruction_complete"):
 			return
 		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room), &"first_blueprint_instruction")
-	else:
+	elif current_room != ROOM_LEGACY_BLUEPRINT:
 		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room))
+
+
+func _show_legacy_scene() -> void:
+	if _legacy_phase == &"complete":
+		_show_room.call_deferred(ROOM_EPILOGUE)
+		return
+	if _legacy_phase == &"blueprint":
+		_show_blueprint_scene()
+		var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+		if scene_ui != null:
+			scene_ui.set_context(String(PrologueFourRoomCatalog.legacy_story()["ui"]["blueprint_hint"][_language()]))
+		return
+	_clear_arena_entities()
+	_arena_active = false
+	player.controls_enabled = false
+	resonance_field.clear_field()
+	arena.visible = false
+	_arena_hud_layer.visible = false
+	adventure.leave_playable_scene()
+	adventure.clear_scene()
+	adventure.set_background(PrologueFourRoomCatalog.FINAL_SHIP)
+	adventure.visible = true
+	_play_room_music(current_room)
+	_show_legacy_dialogue()
+
+
+func _show_legacy_dialogue(notice: bool = false) -> void:
+	var dialogue := PrologueFourRoomCatalog.legacy_dialogue(_legacy_phase)
+	dialogue["messages"] = dialogue["messages"].slice(_legacy_dialogue_index)
+	if notice:
+		dialogue["notice"] = PrologueFourRoomCatalog.legacy_story()["ui"]["grant_notice"]
+	_legacy_dialogue_offset = _legacy_dialogue_index
+	_show_scene_dialogue(dialogue, &"legacy_grant" if _legacy_phase == &"loss" else &"legacy_open_blueprint")
 
 
 func _show_astarim_map_scene() -> void:
@@ -384,7 +431,13 @@ func _show_astarim_map_scene() -> void:
 
 
 func _on_interface_document_closed(document_id: StringName) -> void:
-	if document_id == &"blueprint" and _is_blueprint_room(current_room):
+	if document_id == &"blueprint" and current_room == ROOM_LEGACY_BLUEPRINT:
+		if _legacy_phase != &"blueprint": return
+		_legacy_phase = &"complete"
+		_save_progress()
+		_progress().commit_scene()
+		_show_room(ROOM_EPILOGUE)
+	elif document_id == &"blueprint" and _is_blueprint_room(current_room):
 		_show_room(current_room + 1)
 	elif document_id == &"blueprint" and current_room == ROOM_ADVENTURE_YZ:
 		adventure.set_equipped_resonators(_equipped_resonators())
@@ -422,6 +475,23 @@ func _dismiss_scene_dialogue() -> void:
 func _on_scene_dialogue_finished() -> void:
 	var action := _scene_dialogue_finish_action
 	_scene_dialogue_finish_action = &""
+	if current_room == ROOM_LEGACY_BLUEPRINT:
+		if action == &"legacy_grant" and _legacy_phase == &"loss":
+			_receive_violet_legacy()
+			_legacy_phase = &"received"
+			_legacy_dialogue_index = 0
+			var show_notice := not _legacy_grant_notice_shown
+			_legacy_grant_notice_shown = true
+			_save_progress()
+			_progress().commit_scene()
+			_show_legacy_dialogue(show_notice)
+		elif action == &"legacy_open_blueprint" and _legacy_phase == &"received":
+			_legacy_phase = &"blueprint"
+			_legacy_dialogue_index = 0
+			_save_progress()
+			_progress().commit_scene()
+			_show_legacy_scene()
+		return
 	if action == &"first_blueprint_instruction":
 		_progress().set_story_flag(&"prologue.first_blueprint_instruction_complete", true)
 		_progress().commit_scene()
@@ -1019,7 +1089,9 @@ func _play_room_music(room_index: int) -> void:
 	if _audio == null:
 		return
 	var cue := &"prologue.sea_of_debris.salt_whitened_memory"
-	if _is_blueprint_room(room_index) or room_index == ROOM_EPILOGUE:
+	if room_index == ROOM_LEGACY_BLUEPRINT:
+		cue = &"prologue.mood.last_tide"
+	elif _is_blueprint_room(room_index) or room_index == ROOM_EPILOGUE:
 		cue = &"prologue.mood.salt_and_still_water"
 	elif room_index == ROOM_ASTARIM:
 		cue = &"prologue.mood.evening_blue"
@@ -1114,6 +1186,7 @@ func _save_progress() -> void:
 	progress.set_snapshot(&"prologue.zg_lesson",{"phase":String(_zg_lesson_phase),"result_left":_zg_result_left,"reaction_index":_zg_reaction_index,"presentation":_zg_result_presentation})
 	progress.set_snapshot(&"prologue.yellow_lesson", {"phase": String(_yellow_lesson_phase), "result_left": _yellow_result_left, "presentation": _yellow_result_presentation})
 	progress.set_snapshot(&"prologue.order_lesson", {"phase": String(_order_lesson_phase), "result_left": _order_result_left, "reaction_index": _order_reaction_index, "presentation": _order_result_presentation})
+	progress.set_snapshot(&"prologue.legacy.presentation", {"phase": String(_legacy_phase), "dialogue_message_index": _legacy_dialogue_index, "grant_notice_shown": _legacy_grant_notice_shown})
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
@@ -1164,7 +1237,16 @@ func _restore_progress() -> void:
 	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
-	violet_legacy_acquired = progress.story_flag(&"prologue.violet_legacy_acquired") or current_room >= ROOM_LEGACY_BLUEPRINT
+	var legacy_presentation := progress.snapshot(&"prologue.legacy.presentation")
+	_legacy_phase = StringName(legacy_presentation.get("phase", ""))
+	_legacy_dialogue_index = int(legacy_presentation.get("dialogue_message_index", 0))
+	_legacy_grant_notice_shown = bool(legacy_presentation.get("grant_notice_shown", false))
+	violet_legacy_acquired = progress.story_flag(&"prologue.violet_legacy_acquired") or _legacy_phase in [&"received", &"blueprint", &"complete"]
+	for entry in progress.snapshot(&"player.resonators").get("equipped", []):
+		if String(entry.get("instance_id", "")).begins_with("player-violet-"):
+			violet_legacy_acquired = true
+	if violet_legacy_acquired:
+		progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	legacy_acquired = progress.story_flag(&"prologue.legacy_acquired")
 	var world_snapshot := progress.snapshot(&"prologue.world")
 	if not world_snapshot.is_empty():

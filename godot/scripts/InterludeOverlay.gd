@@ -51,6 +51,7 @@ var _background: TextureRect
 var _left: TextureRect
 var _right: TextureRect
 var _speaker: Label
+var _notice: Label
 var _dialogue: Label
 var _counter: Label
 var _advance_prompt: TextureRect
@@ -105,6 +106,8 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_language = language
 	_messages = config.get("messages", [])
 	_message_index = 0
+	_notice.text = _localize(config.get("notice", ""))
+	_notice.visible = not _notice.text.is_empty()
 	var background_path := String(config.get("background", ""))
 	_background.texture = load(background_path) if not background_path.is_empty() else null
 	_set_portrait(_left, config.get("left", ""))
@@ -311,6 +314,14 @@ func _build_ui() -> void:
 	shade.color = Color(0.02, 0.025, 0.035, 0.16)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
+	_notice = Label.new()
+	_notice.position = Vector2(420, 78)
+	_notice.size = Vector2(700, 26)
+	_notice.add_theme_font_size_override("font_size", 17)
+	_notice.add_theme_color_override("font_color", Color(0.96, 0.88, 0.70))
+	_notice.add_theme_color_override("font_outline_color", Color(0.025, 0.02, 0.015, 0.95))
+	_notice.add_theme_constant_override("outline_size", 3)
+	root.add_child(_notice)
 
 	_left = _make_portrait(Vector2(20, PORTRAIT_TOP_Y), PORTRAIT_SIZE)
 	root.add_child(_left)

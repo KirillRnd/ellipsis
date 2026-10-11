@@ -1,0 +1,91 @@
+{
+  "package": "PROLOGUE_STORY07",
+  "revision": 1,
+  "events": {
+    "prologue.legacy.loss": {
+      "actors": [
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory07.loss.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Учитель…",
+            "en": "Teacher…"
+          }
+        },
+        {
+          "id": "pstory07.loss.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Я ещё столько хотел у тебя спросить.",
+            "en": "There was still so much I wanted to ask you."
+          }
+        }
+      ]
+    },
+    "prologue.legacy.received": {
+      "actors": [
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory07.legacy.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Твои Резонаторы теперь со мной.",
+            "en": "Your Resonators are with me now."
+          }
+        },
+        {
+          "id": "pstory07.legacy.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Ты учил меня не повторять расстановку, а понимать причину.",
+            "en": "You taught me not to copy an arrangement, but to understand the cause."
+          }
+        },
+        {
+          "id": "pstory07.legacy.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Попробую сам.",
+            "en": "I'll try on my own."
+          }
+        }
+      ]
+    }
+  },
+  "ui": {
+    "grant_notice": {
+      "ru": "Получены три Фиолетовых Резонатора Астарима.",
+      "en": "Received Astyrim's three Violet Resonators."
+    },
+    "blueprint_hint": {
+      "ru": "В Чертеже — три Фиолетовых Резонатора Астарима. Их можно расставить сейчас или закрыть Чертёж.",
+      "en": "The Blueprint holds Astyrim's three Violet Resonators. You can arrange them now or close the Blueprint."
+    },
+    "language": "Existing _language/current_language choice. Feedback and Blueprint hint use existing UI; no new panel."
+  }
+}

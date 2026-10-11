@@ -313,6 +313,7 @@ func set_input_suspended(suspended: bool) -> void:
 
 
 func _on_ui_visibility_changed() -> void:
+	if not is_inside_tree(): return
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if _input_suspended or (scene_ui != null and not scene_ui.ability_visible()):
 		cancel_directional_placement()

@@ -20,6 +20,23 @@ const WORKSHOP_STORY_PATH := "res://content/prologue_polish/dialogue.json"
 const CYAN_STORY_PATH := "res://content/prologue_polish/cyan_lesson.json"
 const TRIO_ORDER_STORY_PATH := "res://content/prologue_polish/trio_order.json"
 static var _trio_order_story: Dictionary = {}
+static var _legacy_story: Dictionary = {}
+
+
+static func legacy_story() -> Dictionary:
+	if _legacy_story.is_empty():
+		_legacy_story = JSON.parse_string(FileAccess.get_file_as_string("res://content/prologue_polish/legacy.json"))
+	return _legacy_story
+
+
+static func legacy_dialogue(phase: StringName) -> Dictionary:
+	var messages: Array[Dictionary] = []
+	for message in legacy_story()["events"]["prologue.legacy.loss" if phase == &"loss" else "prologue.legacy.received"]["messages"]:
+		messages.append(message)
+	var result := _colorless_dialogue(messages)
+	result["portrait_crop_fraction"] = 0.64
+	result["portrait_voices"] = ["colorless", ""]
+	return result
 
 static func trio_order_story() -> Dictionary:
 	if _trio_order_story.is_empty():
@@ -182,11 +199,7 @@ static func scene_dialogue(room_index: int) -> Dictionary:
 				_line("Не дай мне нарушить клятву. Защищайся и бей по мне.", "Do not let me break my oath. Defend yourself and strike me."),
 			])
 		12:
-			return _colorless_dialogue([
-				_colorless_line("Мне перешли Фиолетовые Резонаторы Астарима — полный комплект.", "Astyrim's Violet Resonators passed to me—the complete set."),
-				_colorless_line("Он учил меня не повторять расстановку, а понимать причину. Значит, я сам решу, где им стоять.", "He taught me not to copy an arrangement, but to understand its cause. So I will decide where they belong."),
-				_colorless_line("Не сейчас. Сначала закончу путь, который он не успел пройти.", "Not now. First I will finish the road he could not."),
-			])
+			return legacy_dialogue(&"loss")
 		13:
 			return _colorless_dialogue([
 				_colorless_line("Таши-Ло. Пема Норбу.", "Tashi-Lo. Pema Norbu."),
