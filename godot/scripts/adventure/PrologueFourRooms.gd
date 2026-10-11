@@ -54,6 +54,7 @@ var legacy_acquired := false
 var completed := false
 
 var _selected_slot := 0
+var _arena_pointer_position := Vector2(640, 360)
 var _arena_active := false
 var _arena_exit_open := false
 var _arena_short_launches := 0
@@ -185,30 +186,34 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _arena_active or (_tutorial_overlay != null and _tutorial_overlay.is_active()) or (_scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active()):
 		return
+	if event is InputEventMouseMotion:
+		_arena_pointer_position = event.position
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
 			_directional_aim_active = false
-			_set_arena_feedback("Установка отменена. FIFO не изменён.")
+			_set_arena_feedback("Placement cancelled. The queue is unchanged." if _language() == "en" else "Установка отменена. Очередь не изменена.")
 			get_viewport().set_input_as_handled()
 			return
-	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT:
+	if not event.is_action_pressed("place_resonator") and not event.is_action_released("place_resonator"):
 		return
 	var equipped := _equipped_resonators()
 	if equipped.is_empty():
 		return
 	var instance := equipped[_selected_slot]
 	var directional: bool = String(ResonanceCatalog.color_spec(instance.color_index)["geometry"]) == "line"
-	if event.pressed:
+	var pointer: Vector2 = event.position if event is InputEventMouseButton else _arena_pointer_position
+	if event.is_action_pressed("place_resonator"):
 		if directional:
 			_directional_aim_active = true
-			_directional_origin = resonance_field.snap_placement_position(event.position)
+			_directional_origin = resonance_field.snap_placement_position(pointer)
 		else:
-			_place_selected(event.position, 0.0)
+			_place_selected(pointer, 0.0)
 	else:
 		if not directional or not _directional_aim_active:
 			return
-		if not event.canceled:
-			var aim: Vector2 = event.position - _directional_origin
+		if not (event is InputEventMouseButton and event.canceled):
+			var aim: Vector2 = pointer - _directional_origin
 			_place_selected(_directional_origin, aim.angle() if aim.length_squared() > 16.0 else 0.0)
 		_directional_aim_active = false
 	get_viewport().set_input_as_handled()

@@ -39,6 +39,7 @@ var _ability_hud: AbilityHud
 var _volley_was_down := false
 var _volley_cooldown := 0.0
 var _volley_input_consumed := false
+var _volley_requires_release := false
 
 
 func _ready() -> void:
@@ -50,10 +51,17 @@ func _ready() -> void:
 	_resonance_field.queue_changed.connect(_on_queue_changed)
 	_build_playable_hud()
 	_set_playable_hud_visible(false)
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.contract_visibility_changed.connect(_on_ui_visibility_changed)
 
 
 func _process(delta: float) -> void:
 	if not _playable or _input_suspended:
+		return
+	if _volley_requires_release:
+		if not Input.is_action_pressed("resonator_volley"):
+			_volley_requires_release = false
 		return
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
 	_advance_volley_input(Input.is_action_pressed("resonator_volley") and not _volley_input_consumed)
@@ -220,7 +228,7 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 		_selected_slot = (_selected_slot + 1) % _equipped_resonators.size()
 		var next_instance := _equipped_resonators[_selected_slot]
 		var next_label: String = String(ResonanceCatalog.color_spec(next_instance.color_index)["ru"])
-		if _scene_id == &"prologue_03_cyan_adventure" and TranslationServer.get_locale().begins_with("en"):
+		if TranslationServer.get_locale().begins_with("en"):
 			_set_status("Instrument placed. Next in the Blueprint: %s." % ResonanceCatalog.color_spec(next_instance.color_index)["en"])
 		else:
 			_set_status("Резонатор установлен. Следующий по Чертежу: %s." % next_label)
@@ -300,6 +308,16 @@ func set_language(language: String) -> void:
 
 func set_input_suspended(suspended: bool) -> void:
 	_input_suspended = suspended
+	if suspended:
+		_on_ui_visibility_changed()
+
+
+func _on_ui_visibility_changed() -> void:
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if _input_suspended or (scene_ui != null and not scene_ui.ability_visible()):
+		cancel_directional_placement()
+		_advance_volley_input(false)
+		_volley_requires_release = true
 
 
 func presentation_overlay() -> InterludeOverlay:
@@ -340,16 +358,19 @@ func _handle_playable_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
 			cancel_directional_placement()
-			_set_status("Установка отменена. FIFO не изменён.")
+			_set_status("Placement cancelled. The queue is unchanged." if TranslationServer.get_locale().begins_with("en") else "Установка отменена. Очередь не изменена.")
 			get_viewport().set_input_as_handled()
 			return
-		if event.is_action_pressed("crossbar"):
-			if toggle_prying_tool():
-				_set_status("Prying Tool selected. LMB — use on an object. E — put away." if _scene_id == &"prologue_03_cyan_adventure" and TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана. ЛКМ — применить к предмету. E — убрать.")
-			else:
-				_set_status("Prying Tool put away. RMB places the next instrument in the Blueprint." if _scene_id == &"prologue_03_cyan_adventure" and TranslationServer.get_locale().begins_with("en") else "Ковырялка убрана. ПКМ ставит следующий прибор по Чертежу.")
-			get_viewport().set_input_as_handled()
-			return
+	if event.is_action_pressed("crossbar"):
+		if toggle_prying_tool():
+			_set_status(("Prying Tool selected. LMB uses it on an object; %s puts it away." if TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана. ЛКМ — применить к предмету; %s — убрать.") % _action_prompt(&"crossbar"))
+		else:
+			_set_status(("Prying Tool put away. %s places the next Blueprint instrument." if TranslationServer.get_locale().begins_with("en") else "Ковырялка убрана. %s ставит следующий прибор по Чертежу.") % _action_prompt(&"place_resonator"))
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("place_resonator") or event.is_action_released("place_resonator"):
+		_handle_place_button(event)
+		return
 	if not event is InputEventMouseButton:
 		return
 	_pointer_position = event.position
@@ -360,7 +381,7 @@ func _handle_playable_input(event: InputEvent) -> void:
 				_volley_input_consumed = true
 				apply_item_interaction(item.definition.item_id, &"pry" if _prying_mode else &"inspect")
 				get_viewport().set_input_as_handled()
-			else:
+			elif event.is_action_pressed("resonator_volley") and not _volley_requires_release:
 				_advance_volley_input(true)
 		else:
 			if not _volley_input_consumed:
@@ -384,26 +405,33 @@ func _advance_volley_input(volley_down: bool) -> void:
 	_volley_was_down = true
 
 
-func _handle_place_button(event: InputEventMouseButton) -> void:
+func _action_prompt(action: StringName) -> String:
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	var prompt := settings.get_action_short_text(action) if settings != null else "—"
+	return prompt.replace("RMB", "ПКМ").replace("LMB", "ЛКМ") if not TranslationServer.get_locale().begins_with("en") else prompt
+
+
+func _handle_place_button(event: InputEvent) -> void:
 	if _equipped_resonators.is_empty() or _prying_mode:
 		return
 	var instance := _equipped_resonators[_selected_slot]
 	var directional: bool = ResonanceCatalog.color_spec(instance.color_index)["geometry"] == "line"
-	if event.pressed:
+	var pointer: Vector2 = event.position if event is InputEventMouseButton else _pointer_position
+	if event.is_action_pressed("place_resonator"):
 		if directional:
 			_directional_aim_active = true
-			_directional_pointer_start = event.position
-			_directional_origin = ResonatorGameplayRules.snap_position(event.position, _resonance_field.placement_rect)
+			_directional_pointer_start = pointer
+			_directional_origin = ResonatorGameplayRules.snap_position(pointer, _resonance_field.placement_rect)
 		else:
-			place_selected_resonator(event.position)
+			place_selected_resonator(pointer)
 	else:
 		if not _directional_aim_active:
 			return
-		if event.canceled:
+		if event is InputEventMouseButton and event.canceled:
 			cancel_directional_placement()
 			get_viewport().set_input_as_handled()
 			return
-		var aim := event.position - _directional_pointer_start
+		var aim := pointer - _directional_pointer_start
 		if aim.length() >= DIRECTIONAL_DRAG_MIN:
 			place_selected_resonator(_directional_origin, aim.angle())
 		else:

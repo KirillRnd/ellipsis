@@ -4,6 +4,12 @@ extends CanvasLayer
 signal contract_visibility_changed
 
 const FEEDBACK_SECONDS := 2.0
+const PROLOGUE_TITLES_EN := {
+	"1.1": "ASTYRIM'S REST", "1.2": "CYAN BLUEPRINT", "1.3": "THE CIRCLE", "1.4": "ARENA 1",
+	"2.1": "GREEN BLUEPRINT", "2.2": "FIRST NATURAL RESONANCE", "2.3": "ARENA 2",
+	"3.1": "YELLOW BLUEPRINT", "3.2": "DIRECTIONAL FRONT", "3.3": "ARENA 3 · THE FULL TRIO",
+	"4.1": "BLUEPRINT AS CAUSE", "4.2": "ASTYRIM", "4.3": "ASTYRIM'S LEGACY", "4.4": "ASTYRIM'S MAP",
+}
 
 var current_scene_type := SceneUiContract.SceneType.MAIN_MENU
 var current_scene_id := "0.0"
@@ -65,8 +71,10 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	_scene_id_label.position = scene_id_rect.position
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
+	if TranslationServer.get_locale().begins_with("en") and scene_type in [SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA] and PROLOGUE_TITLES_EN.has(scene_id):
+		_scene_id_label.text = "%s · %s" % [scene_id, PROLOGUE_TITLES_EN[scene_id]]
 	_scene_id_label.add_theme_color_override("font_outline_color", Color(0.10,0.10,0.12,0.95))
-	_scene_id_label.add_theme_constant_override("outline_size", 4 if scene_id in ["1.3","1.4"] else 0)
+	_scene_id_label.add_theme_constant_override("outline_size", 4)
 	_objective = ""
 	_focus_context = ""
 	_feedback = ""
@@ -81,7 +89,7 @@ func set_player_health(current: int, maximum: int = 30) -> void:
 	var safe_maximum := maxi(1, maximum)
 	_player_health_bar.max_value = safe_maximum
 	_player_health_bar.value = clampi(current, 0, safe_maximum)
-	_player_health_label.text = "БЕСЦВЕТНЫЙ  %d/%d" % [maxi(0, current), safe_maximum]
+	_player_health_label.text = ("COLORLESS  %d/%d" if TranslationServer.get_locale().begins_with("en") else "БЕСЦВЕТНЫЙ  %d/%d") % [maxi(0, current), safe_maximum]
 
 
 func set_boss_health(name: String, current: int, maximum: int) -> void:
@@ -89,6 +97,8 @@ func set_boss_health(name: String, current: int, maximum: int) -> void:
 	_boss_health_bar.max_value = safe_maximum
 	_boss_health_bar.value = clampi(current, 0, safe_maximum)
 	_boss_health_label.text = "%s  %d/%d" % [name, maxi(0, current), safe_maximum]
+	if name == "АСТАРИМ" and TranslationServer.get_locale().begins_with("en"):
+		_boss_health_label.text = "ASTYRIM  %d/%d" % [maxi(0, current), safe_maximum]
 	_boss_present = true
 	_refresh_visibility()
 

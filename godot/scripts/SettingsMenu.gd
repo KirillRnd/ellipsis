@@ -285,6 +285,15 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not _rebinding_action.is_empty():
+		if _pending_input_event != null and not _pending_conflicts.is_empty():
+			if event is InputEventKey and event.pressed and not event.echo:
+				if event.keycode == KEY_ESCAPE:
+					_cancel_pending_binding()
+					get_viewport().set_input_as_handled()
+				elif event.keycode == KEY_ENTER:
+					_confirm_conflicting_binding()
+					get_viewport().set_input_as_handled()
+			return
 		if _try_capture_binding_event(event):
 			get_viewport().set_input_as_handled()
 		return
