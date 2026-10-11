@@ -51,6 +51,12 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	current_scene_id = scene_id
 	current_scene_title = scene_title
 	_profile = SceneUiContract.profile(scene_type)
+	_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if scene_id == "3.3" else TextServer.AUTOWRAP_OFF
+	_context_label.add_theme_font_size_override("font_size", 13 if scene_id == "3.3" else 17)
+	_context_panel.position = Vector2(16, 646) if scene_id == "3.3" else SceneUiContract.CONTEXT_RECT.position
+	_context_panel.size = Vector2(1248, 62) if scene_id == "3.3" else SceneUiContract.CONTEXT_RECT.size
+	_context_label.position.y = 4 if scene_id == "3.3" else 6
+	_context_label.size.y = 54 if scene_id == "3.3" else 34
 	var scene_id_rect := (
 		SceneUiContract.DEVELOPER_SCENE_ID_RECT
 		if scene_type == SceneUiContract.SceneType.DEVELOPER

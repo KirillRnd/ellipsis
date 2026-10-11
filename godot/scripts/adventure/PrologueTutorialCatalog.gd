@@ -13,9 +13,10 @@ static func for_room(room_index: int) -> Dictionary:
 				"Совместите круг Голубого и спираль Зелёного у цели. Их реальное пересечение создаёт Резонанс З/Г.",
 				"GREEN/CYAN", "Meet the Cyan circle and Green spiral at the target. Their actual intersection creates G/C Resonance.", "zg_resonance")
 		9:
-			return _card("prologue.arena.trio", "ЗАМЕНА FIFO",
-				"После трёх установок следующий ПКМ переносит выбранный Резонатор в конец очереди. Оранжевая вершина HUD показывает старейший прибор.",
-				"FIFO REPLACEMENT", "After three placements, the next RMB moves the selected Resonator to the back of the queue. The orange HUD vertex marks the oldest instrument.", "trio_fifo")
+			var tutorial: Dictionary = PrologueFourRoomCatalog.trio_order_story()["trio"]["tutorial"]
+			return _card("prologue.arena.trio", tutorial["title"]["ru"],
+				tutorial["body"]["ru"] + "\n\n" + tutorial["full_goal"]["ru"],
+				tutorial["title"]["en"], tutorial["body"]["en"] + "\n\n" + tutorial["full_goal"]["en"], "trio_fifo")
 		_:
 			return {}
 

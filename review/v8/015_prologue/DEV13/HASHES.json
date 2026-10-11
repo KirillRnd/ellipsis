@@ -1,0 +1,32 @@
+[
+  {
+    "file": "godot/scripts/adventure/PrologueFourRooms.gd",
+    "before": "11fd213f1ce3724f62f03d351bdeaf9c5a17d00e67035ab42867d4f8f5434442",
+    "after": "5d68628a0db5ad08376a5c651bb87b891ca6450ddb31561f3161c1f9af2a922f"
+  },
+  {
+    "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+    "before": "feca515970b6ae61198296d6165c622bd288349c0286405b5789c81486239175",
+    "after": "bff14658c2fddce9d83abe8e3fcc26fbc5a7529aed1faf35fe6733cab157d9f0"
+  },
+  {
+    "file": "godot/scripts/adventure/PrologueArenaCatalog.gd",
+    "before": "09f6a80c3c3f5d57584a198c116345d48817baa141912d5603e64b63f2307146",
+    "after": "47f9e81d96eb577f21db758dd4e6f77ed0a4444bfed482c1614ab0dafb51ab9a"
+  },
+  {
+    "file": "godot/scripts/adventure/PrologueTutorialCatalog.gd",
+    "before": "75905bba54a7d7e802419d7fb443958fd934d857a115fc580a36131102ebbbb0",
+    "after": "a74764371a42d119ca55db6d5b8cef2c301fbff3340a004a7285ae41b707300b"
+  },
+  {
+    "file": "godot/scripts/TutorialOverlay.gd",
+    "before": "2a92e84c0538a2322ece28043ed747a1e3e4936daa6b598065b2a9e9300d9e7c",
+    "after": "3f6ff4fb94e99989b6993c0ef45e2dcf526710c51841df101e2974632489f2ed"
+  },
+  {
+    "file": "godot/scripts/ui/SceneUiRuntime.gd",
+    "before": "d85624d269215a3300a11db8cf0fb2ec24ac6431d44cd3a633aefe19dd04e328",
+    "after": "da24babf8694403d11397886858a15581bd30a1e3d7409bcfdecba44ed7026a6"
+  }
+]

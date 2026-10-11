@@ -103,4 +103,9 @@ const PROFILES := {
 
 
 static func profile(room_index: int) -> Dictionary:
-	return (PROFILES.get(room_index, {}) as Dictionary).duplicate(true)
+	var result := (PROFILES.get(room_index, {}) as Dictionary).duplicate(true)
+	if room_index == 9:
+		var objective: Dictionary = PrologueFourRoomCatalog.trio_order_story()["trio"]["objective"]["text"]
+		result["objective_text"] = objective["ru"]
+		result["objective_text_en"] = objective["en"]
+	return result

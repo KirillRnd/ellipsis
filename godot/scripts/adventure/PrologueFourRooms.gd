@@ -641,7 +641,7 @@ func _start_arena(room_index: int) -> void:
 		_create_training_target(config.get("target", {}))
 		_spawn_purple_opposition(config.get("enemy_sources", []))
 		_set_arena_status(String(config.get("objective_text", _arena_instruction(room_index))))
-		if room_index == ROOM_ARENA_ZG and _language() == "en":
+		if room_index in [ROOM_ARENA_ZG, ROOM_ARENA_TRIO] and _language() == "en":
 			_set_arena_status(String(config["objective_text_en"]))
 		if room_index == ROOM_ARENA_CYAN and _language() == "en":
 			_set_arena_status("Place Cyan, find an opening and hit the source with a short volley.")
@@ -769,9 +769,13 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 		return false
 	_arena_placements += 1
 	if instance.color_index == int(_arena_config(current_room).get("required_directional_color", -1)):
-		_arena_directional_aim_satisfied = _directional_aim_reaches_target(position, angle)
+		_arena_directional_aim_satisfied = _directional_aim_reaches_target(resonance_field.snap_placement_position(position), angle)
 	_selected_slot = (_selected_slot + 1) % equipped.size()
-	_set_arena_feedback("%s установлен. FIFO обновлён." % ResonanceCatalog.color_spec(instance.color_index)["ru"])
+	if current_room == ROOM_ARENA_TRIO:
+		var text: Dictionary = PrologueFourRoomCatalog.trio_order_story()["trio"]["placement_feedback"]["text"]
+		_set_arena_feedback(String(text[_language()]))
+	else:
+		_set_arena_feedback("%s установлен. FIFO обновлён." % ResonanceCatalog.color_spec(instance.color_index)["ru"])
 	_update_arena_hud()
 	return true
 
@@ -829,12 +833,29 @@ func _evaluate_arena_completion() -> void:
 		&"zg_under_pressure":
 			passed = _arena_resonances.has(&"zg") and target_down
 		&"full_trio_fifo":
-			passed = colors.has(2) and colors.has(3) and colors.has(4) and _arena_directional_aim_satisfied and _arena_placements >= 4 and _arena_short_launches >= 1 and _arena_cascade_steps >= 1 and _arena_resonances.has(&"zg") and target_down
+			var conditions := {"colors": colors.has(2) and colors.has(3) and colors.has(4), "placements": _arena_placements >= 4, "direction": _arena_directional_aim_satisfied, "short": _arena_short_launches >= 1, "cascade": _arena_cascade_steps >= 1, "zg": _arena_resonances.has(&"zg")}
+			passed = target_down and not conditions.values().has(false)
+			if not passed:
+				_update_trio_remaining(conditions, target_down)
 	if passed:
 		_arena_exit_open = true
 		_exit_gate.set_open(true)
 		_progress().mark_tutorial_completed(StringName("prologue.room.%d" % current_room))
 		_set_arena_status("Trial complete. The passage at the top is open." if _language() == "en" else "Испытание завершено. Открыт проход сверху.")
+
+
+func _update_trio_remaining(conditions: Dictionary, sources_down: bool) -> void:
+	var texts: Dictionary = PrologueFourRoomCatalog.trio_order_story()["trio"]["remaining_context"]
+	var remaining := PackedStringArray()
+	for fragment in texts["fragments"]:
+		if not conditions[fragment["key"]]:
+			remaining.append(String(fragment["text"][_language()]).replace("{count}", str(_arena_placements)))
+	var template: String = texts["sources_destroyed" if sources_down else "sources_active"][_language()]
+	var message := template.replace("{список}", "; ".join(remaining)).replace("{list}", "; ".join(remaining))
+	if remaining.is_empty():
+		message = template.get_slice(". ", 0) + "."
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null: scene_ui.set_objective(message)
 
 
 func _on_crossbar_impact(origin: Vector2, direction: Vector2, is_oriented: bool) -> void:

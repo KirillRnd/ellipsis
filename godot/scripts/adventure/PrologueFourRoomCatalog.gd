@@ -18,6 +18,13 @@ const PURPLE_MAIN := preload("res://assets/actors/resonator_crystal_base.png")
 const WORKSHOP_TABLE := preload("res://scripts/adventure/WorkshopBlueprintTable.gd")
 const WORKSHOP_STORY_PATH := "res://content/prologue_polish/dialogue.json"
 const CYAN_STORY_PATH := "res://content/prologue_polish/cyan_lesson.json"
+const TRIO_ORDER_STORY_PATH := "res://content/prologue_polish/trio_order.json"
+static var _trio_order_story: Dictionary = {}
+
+static func trio_order_story() -> Dictionary:
+	if _trio_order_story.is_empty():
+		_trio_order_story = JSON.parse_string(FileAccess.get_file_as_string(TRIO_ORDER_STORY_PATH))
+	return _trio_order_story
 const CYAN_LESSON_TARGET := preload("res://scripts/adventure/CyanLessonTarget.gd")
 const CYAN_LESSON_MENTOR := preload("res://scripts/adventure/CyanLessonMentor.gd")
 

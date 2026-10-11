@@ -119,6 +119,12 @@ func _localize(value) -> String:
 func _refresh_text() -> void:
 	_title.text = _localize(_config.get("title", ""))
 	_body.text = _localize(_config.get("body", ""))
+	_body.add_theme_font_size_override("font_size", 17 if _tutorial_id == "prologue.arena.trio" else 21)
+	var trio := _tutorial_id == "prologue.arena.trio"
+	_diagram.scale = Vector2.ONE * (0.75 if trio else 1.0)
+	_diagram.position = Vector2(277, 78) if trio else Vector2(170, 78)
+	_body.position.y = 350 if trio else 418
+	_body.size.y = 188 if trio else 112
 	_footer.text = _localize({
 		"en": "/ ENTER — CONTINUE",
 		"ru": "/ ENTER — ПРОДОЛЖИТЬ",

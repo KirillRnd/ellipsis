@@ -1,0 +1,558 @@
+{
+  "package": "PROLOGUE_STORY06",
+  "revision": 1,
+  "date": "2026-10-11",
+  "status": "READY_FOR_INTEGRATION",
+  "frozen": true,
+  "author_review": "deferred_until_all_checkpoints",
+  "game_review": "not_performed_by_writer",
+  "scope": {
+    "B05": {
+      "scene_id": "3.3",
+      "room_index": 9,
+      "constant": "ROOM_ARENA_TRIO",
+      "checkpoints": [
+        "P15",
+        "P16"
+      ],
+      "objective": "full_trio_fifo"
+    },
+    "B06": {
+      "scene_id": "4.1",
+      "room_index": 10,
+      "constant": "ROOM_ADVENTURE_YZ",
+      "runtime_id": "prologue_11_blueprint_cause",
+      "checkpoints": [
+        "P17",
+        "P18"
+      ],
+      "item_id": "ordered_target",
+      "event_id": "yz_discovered"
+    }
+  },
+  "runtime_note": "Package text IDs are new lookup/message identifiers, not new gameplay events. Developer integrates only these scopes and records revision 1. Preserve existing STORY04/05 runtime content.",
+  "events": {
+    "prologue.order.entry": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory06.order.entry.1",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Тебе нужен Резонанс Жёлтого и Зелёного. На Чертеже Жёлтый должен идти сразу перед Зелёным.",
+            "en": "You need the Yellow and Green Resonance. In the Blueprint, Yellow must come immediately before Green."
+          }
+        },
+        {
+          "id": "pstory06.order.entry.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Переставлю, если нужно.",
+            "en": "I'll rearrange them if I need to."
+          }
+        },
+        {
+          "id": "pstory06.order.entry.3",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "А потом сведи их волны у мишени.",
+            "en": "Then bring their waves together at the target."
+          }
+        }
+      ]
+    },
+    "prologue.order.completion": {
+      "actors": [
+        "astarim",
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory06.order.success.1",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Порядок верен. Мишень ответила.",
+            "en": "The order is correct. The target responded."
+          }
+        },
+        {
+          "id": "pstory06.order.success.2",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Я так же разбирал руины. Один след ничего не говорил. Вместе они сложились в маршрут.",
+            "en": "I studied the ruins the same way. One trace said nothing. Together, they formed a route."
+          }
+        },
+        {
+          "id": "pstory06.order.success.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Кто-то шёл от города к городу.",
+            "en": "Someone went from city to city."
+          }
+        },
+        {
+          "id": "pstory06.order.success.4",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "И дошёл почти до Таши-Ло. Отнеси карту Пеме Норбу.",
+            "en": "And came close to Tashi-Lo. Take the map to Pema Norbu."
+          }
+        },
+        {
+          "id": "pstory06.order.success.5",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "А ты?",
+            "en": "And you?"
+          }
+        },
+        {
+          "id": "pstory06.order.success.6",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Я уже никуда не дойду.",
+            "en": "I am not going anywhere now."
+          }
+        }
+      ]
+    }
+  },
+  "trio": {
+    "preserve_dialogue": "PrologueFourRoomCatalog.scene_dialogue(9), all 3 RU/EN lines and voices; existing activate_arena finish_action",
+    "tutorial": {
+      "id": "prologue.arena.trio",
+      "source": "godot/scripts/adventure/PrologueTutorialCatalog.gd::for_room(9)",
+      "title": {
+        "ru": "ЗАМЕНА ПРИБОРА",
+        "en": "INSTRUMENT REPLACEMENT"
+      },
+      "body": {
+        "ru": "На поле помещаются три прибора. Когда все места заняты, следующая установка возвращает старейший прибор и ставит новый. В панели приборов отмечен тот, который вернётся следующим.",
+        "en": "The field holds three instruments. When all slots are occupied, the next placement returns the oldest instrument and places a new one. The instrument panel marks which one will return next."
+      },
+      "full_goal": {
+        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Направьте Жёлтый в центральную мишень; сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
+        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Aim Yellow at the central target; fire a short volley and a cascade, and create a Green and Cyan Resonance."
+      },
+      "integration": "Preserve existing tutorial frame and ID. Include full exercise requirements in current lesson presentation; no new panel."
+    },
+    "objective": {
+      "source": "godot/scripts/adventure/PrologueArenaCatalog.gd::PROFILES[9]",
+      "text": {
+        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Направьте Жёлтый в центральную мишень; сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
+        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Aim Yellow at the central target; fire a short volley and a cascade, and create a Green and Cyan Resonance."
+      },
+      "ru_field": "objective_text",
+      "proposed_en_field": "objective_text_en"
+    },
+    "remaining_context": {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd::_evaluate_arena_completion",
+      "destination": "_set_arena_status -> SceneUiRuntime.set_context",
+      "conditions_source": "Use the same current predicates as full_trio_fifo; no separate permanent checklist flags.",
+      "sources_active": {
+        "ru": "Уничтожьте три Фиолетовых источника. Осталось: {список}.",
+        "en": "Destroy all three Violet sources. Remaining: {list}."
+      },
+      "sources_destroyed": {
+        "ru": "Источники уничтожены. Осталось: {список}.",
+        "en": "The sources are destroyed. Remaining: {list}."
+      },
+      "joiner": "; ",
+      "fragments": [
+        {
+          "key": "colors",
+          "false_when": "!(colors.has(2) && colors.has(3) && colors.has(4))",
+          "text": {
+            "ru": "оставьте на поле Голубой, Зелёный и Жёлтый",
+            "en": "leave Cyan, Green and Yellow on the field"
+          },
+          "reversible": true
+        },
+        {
+          "key": "placements",
+          "false_when": "_arena_placements < 4",
+          "text": {
+            "ru": "сделайте ещё одну установку ({count}/4)",
+            "en": "make another placement ({count}/4)"
+          },
+          "count": "_arena_placements"
+        },
+        {
+          "key": "direction",
+          "false_when": "!_arena_directional_aim_satisfied",
+          "text": {
+            "ru": "направьте Жёлтый в центральную мишень",
+            "en": "aim Yellow at the central target"
+          },
+          "reversible": true
+        },
+        {
+          "key": "short",
+          "false_when": "_arena_short_launches < 1",
+          "text": {
+            "ru": "сделайте короткий залп",
+            "en": "fire a short volley"
+          }
+        },
+        {
+          "key": "cascade",
+          "false_when": "_arena_cascade_steps < 1",
+          "text": {
+            "ru": "сделайте каскад",
+            "en": "fire a cascade"
+          }
+        },
+        {
+          "key": "zg",
+          "false_when": "!_arena_resonances.has(zg)",
+          "text": {
+            "ru": "создайте Резонанс Зелёного и Голубого",
+            "en": "create a Green and Cyan Resonance"
+          }
+        }
+      ],
+      "empty_list": "If sources remain and all exercise conditions are true, show only Destroy all three Violet sources in current language. If sources down and list empty, existing success message and gate opening win; do not overwrite them.",
+      "update_points": [
+        "successful placement",
+        "current queue color changes/removal",
+        "Yellow direction changes",
+        "short volley success",
+        "cascade step success",
+        "zg collected",
+        "source active state changes",
+        "room restore/reload"
+      ]
+    },
+    "placement_feedback": {
+      "source": "PrologueFourRooms._place_selected",
+      "scope": "current_room==9 only",
+      "text": {
+        "ru": "Прибор установлен.",
+        "en": "Instrument placed."
+      },
+      "replacement_optional": {
+        "ru": "Старейший прибор возвращён. Новый установлен.",
+        "en": "The oldest instrument has returned. A new one is placed."
+      },
+      "replacement_condition": "Actual oldest queue source removed and new placement succeeded, not merely _arena_placements>=4."
+    },
+    "observed_completion": {
+      "source": "PrologueFourRooms._evaluate_arena_completion -> full_trio_fifo",
+      "predicate": "colors.has(2) && colors.has(3) && colors.has(4) && _arena_directional_aim_satisfied && _arena_placements>=4 && _arena_short_launches>=1 && _arena_cascade_steps>=1 && _arena_resonances.has(zg) && _all_enemy_sources_down()",
+      "direction_source": "_place_selected updates aim flag on each Yellow placement via _directional_aim_reaches_target: forward dot>0 and lateral distance<=target.hitbox_radius+18. Not a separate Yellow-hit counter.",
+      "sources": 3,
+      "source_nodes": "violet_center anchored to _arena_target, violet_west and violet_east; active false signifies defeated",
+      "count_caveat": "_arena_placements counts successful placements, not a certified oldest-source return event. Keep condition; do not claim mechanical evidence from count alone.",
+      "not_required": [
+        "specific fixed arrangement",
+        "mandatory attack strategy",
+        "Kovyrjalka use",
+        "Yellow wave actually hit (aim check is placement geometry)"
+      ],
+      "after_sources_destroyed": "All remaining exercises can be performed; use clear remaining context. Keep target node's coordinates available for aim check.",
+      "success_message": {
+        "ru": "Испытание завершено. Открыт проход сверху.",
+        "en": "Trial complete. The passage at the top is open."
+      },
+      "transition": "Existing upper gate, then existing transition to room 10; no immediate auto-advance."
+    },
+    "localization": "Add objective_text_en and use _language() for room9 selection. Dynamic fragments and placement feedback choose RU/EN. Leave B03/B04 and other rooms untouched."
+  },
+  "order": {
+    "entry": {
+      "source": "PrologueFourRoomCatalog.causality_entry_dialogue",
+      "lookup": "prologue.order.entry",
+      "uses": [
+        "room10 entry_dialogue",
+        "_astarim inspect payload"
+      ],
+      "show_condition": "Before accepted ordered_target success; repeat uses same neutral instruction, no assumed wrong saved layout."
+    },
+    "objective": {
+      "source": "PrologueFourRoomCatalog._blueprint_causality_room _base intro_text",
+      "text": {
+        "ru": "На Чертеже поставьте Жёлтый сразу перед Зелёным, затем сведите их волны у мишени.",
+        "en": "In the Blueprint, put Yellow immediately before Green, then bring their waves together at the target."
+      },
+      "integration": "Select current language at catalogue assembly; do not add mandatory fixed vertex order."
+    },
+    "document_closed": {
+      "source": "PrologueFourRooms._on_interface_document_closed",
+      "conditions": "document_id==blueprint && current_room==ROOM_ADVENTURE_YZ (10)",
+      "text": {
+        "ru": "Порядок Чертежа применён. Сведите волны Жёлтого и Зелёного у мишени.",
+        "en": "The Blueprint order is applied. Bring the Yellow and Green waves together at the target."
+      },
+      "integration": "Replace existing status after set_equipped_resonators. Blueprint closing is not lesson success; do not advance. Distinct from ROOM_LEGACY_BLUEPRINT=12."
+    },
+    "wrong_order": {
+      "source": "Adventure._on_resonance_contact",
+      "condition": "scene runtime ID prologue_11_blueprint_cause, item_id ordered_target, resonance_id yz, !_yellow_precedes_green()",
+      "text": {
+        "ru": "Резонанс возник, но порядок неверен. Откройте Чертёж: Жёлтый должен идти сразу перед Зелёным.",
+        "en": "The Resonance formed, but the order is wrong. Open the Blueprint: Yellow must come immediately before Green."
+      },
+      "integration": "Repair observed scene-ID mismatch first. Return before apply_resonance, activation, event or transition. Repeated failures keep target solvable."
+    },
+    "success": {
+      "source": "PrologueFourRoomCatalog._blueprint_causality_room -> ordered_target.effects.resonance.text",
+      "condition": "runtime_id prologue_11_blueprint_cause && item_id ordered_target && resonance_id yz && cyclic Yellow->Green predicate true && real contact accepted",
+      "text": {
+        "ru": "Резонанс Жёлтого и Зелёного достиг мишени. Порядок верен.",
+        "en": "The Yellow and Green Resonance reached the target. The order is correct."
+      },
+      "event": "yz_discovered",
+      "completion_lookup": "prologue.order.completion",
+      "completion_source": "completion_dialogue(yz_discovered,10) -> last_conversation -> causality_completion_dialogue",
+      "sequence": [
+        "Actual yz contact with correctly ordered queue",
+        "Visible activated target and localized success message",
+        "Existing completion dialogue with one new first reaction and all five old lines preserved",
+        "On playable_dialogue_finished advance room10 to room11",
+        "Existing integrated STORY04 entry in 4.2"
+      ],
+      "music": "Preserve prologue.mood.salt_and_still_water call on yz_discovered",
+      "no_new": [
+        "post-solve door",
+        "new map opening",
+        "new scene",
+        "new gesture"
+      ]
+    },
+    "cyclic_order": {
+      "source": "Adventure._yellow_precedes_green",
+      "predicate": "For each equipped index i, current.color_index==4 and equipped[(i+1)%size].color_index==3; size>=2.",
+      "allowed": "last->first is valid. Already valid saves can solve without rearrangement.",
+      "layout_chain": [
+        "SettingsMenu Blueprint drop -> _save_blueprint_layout -> blueprint_layout_changed",
+        "PrologueFourRooms._on_blueprint_layout_changed -> _equipped_resonators -> _ordered_by_blueprint",
+        "Adventure.set_equipped_resonators",
+        "interface_document_closed(blueprint) in room10 applies again"
+      ],
+      "mapping_caveat": "_ordered_by_blueprint reads saved vertex_instance_ids, skips missing unavailable IDs, then appends unlisted available instruments. Ensure visible Blueprint and actual equipped order agree; no writer-imposed fixed triplet."
+    },
+    "integration_gaps": [
+      {
+        "source": "PrologueFourRoomCatalog._blueprint_causality_room / Adventure._on_resonance_contact",
+        "fact": "Actual runtime ID is prologue_11_blueprint_cause but order gate compares prologue_13_blueprint_cause. Gate does not run for actual scene.",
+        "required": "Bind gate to actual room10 runtime ID/item and preserve cycle semantics. Product not repaired by writer."
+      },
+      {
+        "source": "PrologueFourRooms._complete_adventure_lesson",
+        "fact": "Existing generic reaction is deferred and _advance_after_praise is only an in-memory guard.",
+        "required": "Retain visible accepted result before portrait reaction and room change; persist outcome/reaction/transition phase as needed. No unseen-success praise on reload."
+      }
+    ],
+    "localization": "Choose RU/EN intro_text and effects.resonance.text in room10 catalogue. Choose RU/EN Blueprint-close status in PrologueFourRooms and wrong-order status in Adventure. Dialogue already provides bilingual text."
+  },
+  "changes": [
+    {
+      "location": "scene_dialogue(9)",
+      "kind": "preserve all"
+    },
+    {
+      "location": "PrologueTutorialCatalog.for_room(9).title",
+      "before": {
+        "ru": "ЗАМЕНА FIFO",
+        "en": "FIFO REPLACEMENT"
+      },
+      "after": {
+        "ru": "ЗАМЕНА ПРИБОРА",
+        "en": "INSTRUMENT REPLACEMENT"
+      }
+    },
+    {
+      "location": "PrologueTutorialCatalog.for_room(9).body",
+      "before": {
+        "ru": "После трёх установок следующий ПКМ переносит выбранный Резонатор в конец очереди. Оранжевая вершина HUD показывает старейший прибор.",
+        "en": "After three placements, the next RMB moves the selected Resonator to the back of the queue. The orange HUD vertex marks the oldest instrument."
+      },
+      "after": "trio.tutorial.body"
+    },
+    {
+      "location": "PROFILES[9].objective_text / proposed objective_text_en",
+      "before": {
+        "ru": "Удержите полную тройку, направьте Жёлтый и выполните замену FIFO.",
+        "en": null
+      },
+      "after": {
+        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Направьте Жёлтый в центральную мишень; сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
+        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Aim Yellow at the central target; fire a short volley and a cascade, and create a Green and Cyan Resonance."
+      }
+    },
+    {
+      "location": "room9 context on unmet conditions",
+      "before": "static incomplete objective",
+      "after": "trio.remaining_context"
+    },
+    {
+      "location": "room9 _place_selected feedback",
+      "before_ru": "%s установлен. FIFO обновлён.",
+      "after": "trio.placement_feedback"
+    },
+    {
+      "location": "causality_entry_dialogue",
+      "before": [
+        {
+          "ru": "Тебе нужен Резонанс Жёлтого и Зелёного. Но с таким порядком его не собрать.",
+          "en": "You need the Yellow and Green Resonance. This order cannot produce it."
+        },
+        {
+          "ru": "Значит, ошибка на Чертеже.",
+          "en": "Then the mistake is in the Blueprint."
+        },
+        {
+          "ru": "Наконец-то ты перестал винить поле.",
+          "en": "At last, you have stopped blaming the field."
+        }
+      ],
+      "after_lookup": "prologue.order.entry"
+    },
+    {
+      "location": "room10 intro_text",
+      "before": {
+        "ru": "Откройте Чертёж и добейтесь порядка, в котором Жёлтый следует перед Зелёным.",
+        "en": null
+      },
+      "after": {
+        "ru": "На Чертеже поставьте Жёлтый сразу перед Зелёным, затем сведите их волны у мишени.",
+        "en": "In the Blueprint, put Yellow immediately before Green, then bring their waves together at the target."
+      }
+    },
+    {
+      "location": "room10 Blueprint-close status",
+      "before": {
+        "ru": "Чертёж изменён. Новый порядок применяется немедленно.",
+        "en": null
+      },
+      "after": {
+        "ru": "Порядок Чертежа применён. Сведите волны Жёлтого и Зелёного у мишени.",
+        "en": "The Blueprint order is applied. Bring the Yellow and Green waves together at the target."
+      }
+    },
+    {
+      "location": "Adventure wrong-order status (scene-ID gate repair required)",
+      "before": {
+        "ru": "Резонанс Жёлтого и Зелёного возник, но порядок Чертежа неверен: Жёлтый должен идти непосредственно перед Зелёным.",
+        "en": null
+      },
+      "after": {
+        "ru": "Резонанс возник, но порядок неверен. Откройте Чертёж: Жёлтый должен идти сразу перед Зелёным.",
+        "en": "The Resonance formed, but the order is wrong. Open the Blueprint: Yellow must come immediately before Green."
+      }
+    },
+    {
+      "location": "ordered_target.effects.resonance.text",
+      "before": {
+        "ru": "Резонанс Жёлтого и Зелёного подтвердил новый порядок Чертежа.",
+        "en": null
+      },
+      "after": {
+        "ru": "Резонанс Жёлтого и Зелёного достиг мишени. Порядок верен.",
+        "en": "The Yellow and Green Resonance reached the target. The order is correct."
+      }
+    },
+    {
+      "location": "causality_completion_dialogue",
+      "kind": "prepend 1 new RU/EN astarim line; preserve 5 old lines exactly",
+      "new_line": {
+        "id": "pstory06.order.success.1",
+        "voice": "astarim",
+        "speaker": {
+          "ru": "АСТАРИМ",
+          "en": "ASTYRIM"
+        },
+        "text": {
+          "ru": "Порядок верен. Мишень ответила.",
+          "en": "The order is correct. The target responded."
+        }
+      }
+    }
+  ],
+  "preserve": [
+    "STORY04 and STORY05 frozen packages",
+    "B03/B04 direction controls",
+    "all voices and phoneme parameters",
+    "wave rules and shapes",
+    "existing cyclic last->first order",
+    "existing sources and victory mechanics",
+    "existing ruins/map dialogue in completion",
+    "existing music",
+    "4.2 dialogue already integrated",
+    "4.3 and map outside this scope"
+  ],
+  "voices": {
+    "astarim": {
+      "event": "dialogue.voice.astarim",
+      "speed": 28,
+      "step": 3
+    },
+    "colorless": {
+      "event": "dialogue.voice.colorless",
+      "speed": 35,
+      "step": 2
+    },
+    "policy": "preserve existing profile"
+  },
+  "commit_checkpoint": {
+    "protocol": "docs/v8/protocols/COMMIT_CHECKPOINTS.md",
+    "branch": "codex/v8",
+    "index_owner": "developer",
+    "revision": 1,
+    "files": [
+      "docs/v8/narrative/PROLOGUE_STORY06/TEXT.md",
+      "docs/v8/narrative/PROLOGUE_STORY06/handoff.json",
+      "docs/v8/wall/PROLOGUE/STORY06.md"
+    ],
+    "instruction": "Developer includes this frozen text revision in the appropriate local text/integration checkpoint, inspects staged scope and records SHA. Writer does not stage or commit concurrently. Previous blanket no-commit instructions are superseded."
+  },
+  "limits": {
+    "method": "targeted offline code reading and editorial handoff",
+    "product_changed": false,
+    "godot_started": false,
+    "tests_run": false,
+    "images_viewed": false,
+    "acceptance": "final author review only after all checkpoints",
+    "global_goal": "active; later B10/B12 writer portions remain"
+  }
+}
