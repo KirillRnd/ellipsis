@@ -15,6 +15,8 @@ var _defeat_left := 0.0
 
 func configure(maximum: int, instance: ResonatorInstance, source_id: int, angle: float = 0.0) -> void:
 	configure_instance(instance, source_id, angle)
+	if is_instance_valid(_sprite):
+		_sprite.material = CombatTargetFeedback.flash_material()
 	max_hit_points = maxi(1, maximum)
 	hit_points = max_hit_points
 	active = true
@@ -29,6 +31,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_sprite) and _flash_left > 0.0:
 		_sprite.position += CombatTargetFeedback.offset(_flash_left)
 	_flash_left = maxf(0.0, _flash_left - delta)
+	if is_instance_valid(_sprite):
+		CombatTargetFeedback.update_flash(_sprite.material as ShaderMaterial, _flash_left)
 	if not active:
 		_defeat_left = maxf(0.0, _defeat_left - delta)
 		modulate = CombatTargetFeedback.tint(_flash_left, true, _defeat_left)
