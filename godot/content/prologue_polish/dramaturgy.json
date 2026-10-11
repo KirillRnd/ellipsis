@@ -1,17 +1,11 @@
 {
   "schema_version": 1,
   "package": "PROLOGUE_STORY09",
-  "revision": 3,
-  "date": "2026-10-11",
-  "status": "READY_FOR_INTEGRATION",
+  "revision": 6,
+  "date": "2026-10-12",
+  "status": "READY_FOR_AUTHOR_REVIEW",
   "frozen": true,
-  "author_acceptance": "accepted",
-  "author_acceptance_record": {
-    "date": "2026-10-11",
-    "quote": "Принимаю",
-    "revision": 3,
-    "scope": "Author accepts the frozen revision3 narrative package. This is not a claim of product integration or game acceptance."
-  },
+  "author_acceptance": "pending",
   "scope": {
     "task": "docs/v8/tasks/PROLOGUE_STORY09_DRAMATURGY.md",
     "room_indices": [
@@ -49,7 +43,10 @@
     "end": "first MapDocument opening; existing first-selection contract preserved, next chapter outside scope",
     "supersedes": "Spoken dialogue from PROLOGUE_STORY02 through PROLOGUE_STORY08 and scoped catalogue defaults; retain their mechanical/UI contracts. No mutation of old frozen files.",
     "supersedes_revision_1": "Root revision1 and r2 remain frozen historical packages. Author accepted revision3 on 2026-10-11; revision3 supersedes their spoken text and starter ownership wording.",
-    "supersedes_revision_2": "Light author-directed polish: storyteller opening, explicit pry-tool hint, lightly offbeat Colorless with practical competence retained, measured teacher voice, closing intention to start at Astyrim's homeland, the Violet disc. Revision2 remains frozen in r2."
+    "supersedes_revision_2": "Light author-directed polish: storyteller opening, explicit pry-tool hint, lightly offbeat Colorless with practical competence retained, measured teacher voice, closing intention to start at Astyrim's homeland, the Violet disc. Revision2 remains frozen in r2.",
+    "supersedes_revision_3": "Author requested a new version of scenes4.1–4.3. This revision changes only the 5 blocks in these scenes. Other spoken blocks and all gameplay bindings remain identical to accepted revision3. Revision4 is pending, not accepted by approval of revision3.",
+    "supersedes_revision_4": "Author requested harsher forced death duel and fixed the entire4.3 to exactly4 supplied utterances. Only boss entry and legacy loss/received change fromr4. Other23 blocks retain exact speech, including4.1 and4.4. Version5 pending review.",
+    "supersedes_revision_5": "User requests new version: exact author9-line4.2;4-line4.3 loss then physical loot pickup at actual Astyrim death position then3 received utterances. Other24 spoken arrays identical to revision5 (loss unchanged); legacy spatial/event flow deliberately changes. Historical frozen versions retained."
   },
   "reference": {
     "path": "docs/v8/narrative/STORY03/SCENE.md",
@@ -92,7 +89,13 @@
       "date": "2026-10-11",
       "meaning": "Closing intent is to start with Astyrim's homeland, the Violet disc. Consistent with Lore1.0 Violet origin and opening route; no new destination or map transition."
     },
-    "pry_hint": "Astyrim's prohibition is a teacher's spoken preference, deliberately prompting curiosity. It does not remove, block or penalize the existing pry_bypass alternative; same target and same transitions."
+    "pry_hint": "Astyrim's prohibition is a teacher's spoken preference, deliberately prompting curiosity. It does not remove, block or penalize the existing pry_bypass alternative; same target and same transitions.",
+    "pema_proposal": {
+      "status": "pending_author_review",
+      "source": "Lore Bible1.0 §10.4 leaves office and personal history open; author's new request asks for explicit role/relationship.",
+      "proposed": "Pema Norbu is abbot of Tashi-Lo monastery and Astyrim's old friend. Teacher trusts him to understand the map and hear his pupil. No new political power, magical ability or map outcome claimed. Lore source file is not edited."
+    },
+    "duel_ceremony": "Exactly the author's9-line RU version. Full oath first from Astyrim; Colorless speaks its second clause at the end. No extra threats, refusal exchanges, final instruction or voluntary challenge acceptance appended."
   },
   "voices": {
     "astarim": {
@@ -107,13 +110,13 @@
     },
     "policy": "Retain current phonemes, pitch, speed multiplier, punctuation pauses, portraits, portrait_voices/crop. Only the text changes."
   },
-  "id_note": "Revision3 stable IDs use pstory09.r3.*. Ordinals are local to one block. Arrays have the same lengths and line roles as revision2.",
+  "id_note": "Revision6 stable IDs use pstory09.r6.*. All26 blocks nonempty. Exact author RU9-line boss introduction, exact4-line legacy loss, exact3-line received.",
   "integration_strategy": {
     "proposed_runtime_path": "res://content/prologue_polish/dramaturgy.json",
     "status": "proposed new text source; writer does not create the product file",
-    "instruction": "AFTER author acceptance, developer may copy this handoff to an isolated text source and add a scoped reader, or merge events via existing readers. Use each complete messages array and record STORY09 revision3. Do not append to earlier blocks.",
+    "instruction": "AFTER author acceptance, developer may copy this handoff to an isolated text source and add a scoped reader, or merge events via existing readers. Use each complete messages array and record STORY09 revision6. Do not append to earlier blocks.",
     "precedence": "This revision's spoken blocks replace previous authored blocks; UI/physics/state-machine changes already integrated remain authoritative. Avoid a stale fallback scene_dialogue(0/1/3/...) or double dispatch via both entry and inspect.",
-    "author_gate": "Author acceptance received on 2026-10-11: «Принимаю». Revision3 is READY_FOR_INTEGRATION; coordinator handles the developer handoff. Product integration and game acceptance are not claimed."
+    "author_gate": "Revision6 uses exact author-provided RU lines and explicitly requested physical pickup. READY_FOR_AUTHOR_REVIEW records new frozen package; no product integration claimed."
   },
   "events": {
     "workshop.enter": {
@@ -123,7 +126,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.workshop_enter.1",
+          "id": "pstory09.r6.workshop_enter.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -135,7 +138,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.2",
+          "id": "pstory09.r6.workshop_enter.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -147,7 +150,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.3",
+          "id": "pstory09.r6.workshop_enter.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -159,7 +162,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.4",
+          "id": "pstory09.r6.workshop_enter.4",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -171,7 +174,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.5",
+          "id": "pstory09.r6.workshop_enter.5",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -183,7 +186,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.6",
+          "id": "pstory09.r6.workshop_enter.6",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -195,7 +198,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.7",
+          "id": "pstory09.r6.workshop_enter.7",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -207,7 +210,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.8",
+          "id": "pstory09.r6.workshop_enter.8",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -219,7 +222,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_enter.9",
+          "id": "pstory09.r6.workshop_enter.9",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -239,7 +242,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.workshop_astarim.1",
+          "id": "pstory09.r6.workshop_astarim.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -251,7 +254,7 @@
           }
         },
         {
-          "id": "pstory09.r3.workshop_astarim.2",
+          "id": "pstory09.r6.workshop_astarim.2",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -271,7 +274,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.workshop_astarim_repeat.1",
+          "id": "pstory09.r6.workshop_astarim_repeat.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -291,7 +294,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_first_blueprint_entry.1",
+          "id": "pstory09.r6.prologue_first_blueprint_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -303,7 +306,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_first_blueprint_entry.2",
+          "id": "pstory09.r6.prologue_first_blueprint_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -315,7 +318,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_first_blueprint_entry.3",
+          "id": "pstory09.r6.prologue_first_blueprint_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -335,7 +338,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_cyan_entry.1",
+          "id": "pstory09.r6.prologue_cyan_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -347,7 +350,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_entry.2",
+          "id": "pstory09.r6.prologue_cyan_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -359,7 +362,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_entry.3",
+          "id": "pstory09.r6.prologue_cyan_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -379,7 +382,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_cyan_completion_wave.1",
+          "id": "pstory09.r6.prologue_cyan_completion_wave.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -391,7 +394,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_completion_wave.2",
+          "id": "pstory09.r6.prologue_cyan_completion_wave.2",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -411,7 +414,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_cyan_completion_pry.1",
+          "id": "pstory09.r6.prologue_cyan_completion_pry.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -423,7 +426,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_completion_pry.2",
+          "id": "pstory09.r6.prologue_cyan_completion_pry.2",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -435,7 +438,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_completion_pry.3",
+          "id": "pstory09.r6.prologue_cyan_completion_pry.3",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -455,7 +458,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_cyan_arena_entry.1",
+          "id": "pstory09.r6.prologue_cyan_arena_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -467,7 +470,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_arena_entry.2",
+          "id": "pstory09.r6.prologue_cyan_arena_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -479,7 +482,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_cyan_arena_entry.3",
+          "id": "pstory09.r6.prologue_cyan_arena_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -499,7 +502,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_green_blueprint_entry.1",
+          "id": "pstory09.r6.prologue_green_blueprint_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -511,7 +514,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_green_blueprint_entry.2",
+          "id": "pstory09.r6.prologue_green_blueprint_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -523,7 +526,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_green_blueprint_entry.3",
+          "id": "pstory09.r6.prologue_green_blueprint_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -543,7 +546,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_zg_entry.1",
+          "id": "pstory09.r6.prologue_zg_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -555,7 +558,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_entry.2",
+          "id": "pstory09.r6.prologue_zg_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -567,7 +570,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_entry.3",
+          "id": "pstory09.r6.prologue_zg_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -587,7 +590,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_zg_pry_distance.1",
+          "id": "pstory09.r6.prologue_zg_pry_distance.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -607,7 +610,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_zg_completion.1",
+          "id": "pstory09.r6.prologue_zg_completion.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -619,7 +622,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_completion.2",
+          "id": "pstory09.r6.prologue_zg_completion.2",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -631,7 +634,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_completion.3",
+          "id": "pstory09.r6.prologue_zg_completion.3",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -643,7 +646,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_completion.4",
+          "id": "pstory09.r6.prologue_zg_completion.4",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -663,7 +666,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_zg_arena_entry.1",
+          "id": "pstory09.r6.prologue_zg_arena_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -675,7 +678,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_arena_entry.2",
+          "id": "pstory09.r6.prologue_zg_arena_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -687,7 +690,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_zg_arena_entry.3",
+          "id": "pstory09.r6.prologue_zg_arena_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -707,7 +710,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_yellow_blueprint_entry.1",
+          "id": "pstory09.r6.prologue_yellow_blueprint_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -719,7 +722,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_yellow_blueprint_entry.2",
+          "id": "pstory09.r6.prologue_yellow_blueprint_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -731,7 +734,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_yellow_blueprint_entry.3",
+          "id": "pstory09.r6.prologue_yellow_blueprint_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -751,7 +754,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_yellow_entry.1",
+          "id": "pstory09.r6.prologue_yellow_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -763,7 +766,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_yellow_entry.2",
+          "id": "pstory09.r6.prologue_yellow_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -775,7 +778,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_yellow_entry.3",
+          "id": "pstory09.r6.prologue_yellow_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -795,7 +798,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_trio_entry.1",
+          "id": "pstory09.r6.prologue_trio_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -807,7 +810,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_trio_entry.2",
+          "id": "pstory09.r6.prologue_trio_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -819,7 +822,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_trio_entry.3",
+          "id": "pstory09.r6.prologue_trio_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -839,39 +842,39 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_order_entry.1",
+          "id": "pstory09.r6.prologue_order_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Последняя мишень требует Резонанса Жёлтого и Зелёного. На Чертеже Жёлтый должен идти сразу перед Зелёным; их волны должны встретиться у цели.",
-            "en": "The last target needs Yellow and Green Resonance. In the Blueprint, Yellow must come immediately before Green; their waves must meet at the target."
+            "ru": "Осталось одно упражнение. Здесь нужен Резонанс Жёлтого и Зелёного: на Чертеже Жёлтый сразу перед Зелёным, а встреча их волн — у мишени.",
+            "en": "One exercise remains. This needs Yellow and Green Resonance: Yellow immediately before Green in the Blueprint, and their waves meeting at the target."
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_entry.2",
+          "id": "pstory09.r6.prologue_order_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "А потом ты наконец дашь мне Фиолетовые?",
-            "en": "And then will you finally let me use Violet?"
+            "ru": "А после него — Фиолетовые?",
+            "en": "And after that—Violet?"
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_entry.3",
+          "id": "pstory09.r6.prologue_order_entry.3",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Потом нам надо поговорить. Сначала закончи здесь.",
-            "en": "Then we need to talk. Finish this first."
+            "ru": "После него я попрошу тебя о другом. Сначала закончи здесь.",
+            "en": "After that, I'll ask something else of you. Finish this first."
           }
         }
       ]
@@ -883,99 +886,171 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_order_completion.1",
+          "id": "pstory09.r6.prologue_order_completion.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "С этим ты справился. Теперь о том, что тебе предстоит дальше.",
-            "en": "You've managed that. Now, about what comes next."
+            "ru": "Урок окончен. Теперь выслушай меня, Бесцветный.",
+            "en": "The lesson is over. Now hear me out, Colorless."
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.2",
+          "id": "pstory09.r6.prologue_order_completion.2",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Я узнавал в обломках здания и отмечал на карте города, откуда они пришли.",
-            "en": "I recognized buildings in the debris and marked the cities they came from on a map."
+            "ru": "Я собирал на карте города, от которых сюда приходили обломки. Узнавал здания, сопоставлял находки.",
+            "en": "I marked the cities whose debris reached us on a map. I recognized buildings and compared what I found."
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.3",
+          "id": "pstory09.r6.prologue_order_completion.3",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Ты всё это время искал путь из Моря?",
-            "en": "All this time, were you looking for a way out of the Sea?"
+            "ru": "А я думал, ты просто любишь старые камни.",
+            "en": "And I thought you just liked old stones."
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.4",
+          "id": "pstory09.r6.prologue_order_completion.4",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Нашёл путь тех, кто разрушал города. Они двигались от одного к другому, почти до Таши-Ло.",
-            "en": "I found the route of those who destroyed the cities. They moved from one to the next, almost as far as Tashi-Lo."
+            "ru": "Я надеялся найти хотя бы один город, который ещё стоит. Но обломки складывались в путь разрушения: город за городом, почти до Таши-Ло.",
+            "en": "I hoped to find at least one city still standing. But the fragments traced a path of destruction: city after city, almost as far as Tashi-Lo."
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.5",
+          "id": "pstory09.r6.prologue_order_completion.5",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Там ещё есть кому показать карту?",
-            "en": "Is there still someone there we can show the map to?"
+            "ru": "Ты хочешь, чтобы я туда пошёл?",
+            "en": "You want me to go there?"
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.6",
+          "id": "pstory09.r6.prologue_order_completion.6",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Пеме Норбу. Он в монастыре Таши-Ло. Отнеси её ему.",
-            "en": "Pema Norbu. He's at the monastery in Tashi-Lo. Take it to him."
+            "ru": "Отнеси карту Пеме Норбу. Он настоятель монастыря Таши-Ло и мой старый друг.",
+            "en": "Take the map to Pema Norbu. He's the abbot of the monastery in Tashi-Lo, and an old friend of mine."
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.7",
+          "id": "pstory09.r6.prologue_order_completion.7",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Пойдём вместе. Ты расскажешь, что нашёл.",
-            "en": "Let's go together. You can tell him what you found."
+            "ru": "Он тоже собирает камни?",
+            "en": "Does he collect stones too?"
           }
         },
         {
-          "id": "pstory09.r3.prologue_order_completion.8",
+          "id": "pstory09.r6.prologue_order_completion.8",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Ты пойдёшь один. Я уже никуда не дойду.",
-            "en": "You'll go alone. I won't make it anywhere now."
+            "ru": "Он сумеет понять, что я нашёл. И не отмахнётся от тебя, когда ты назовёшь моё имя.",
+            "en": "He'll understand what I've found. And he won't turn you away when you tell him my name."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_order_completion.9",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Тогда лучше пойдём вместе. Ты расскажешь, а я понесу.",
+            "en": "Then we'd better go together. You can explain it, and I'll carry it."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_order_completion.10",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Тебе придётся говорить за меня.",
+            "en": "You'll have to speak for me."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_order_completion.11",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Я могу не то сказать.",
+            "en": "I might say the wrong thing."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_order_completion.12",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Покажешь карту. Остальное Пема спросит сам.",
+            "en": "Show him the map. Pema will ask what else he needs to know."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_order_completion.13",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Ты уже решил, что я пойду один.",
+            "en": "You've already decided I'll go alone."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_order_completion.14",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Да. Мой путь здесь закончился. Осталось исполнить клятву.",
+            "en": "Yes. My journey ends here. All that remains is to fulfill my oath."
           }
         }
       ]
@@ -987,91 +1062,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.1",
-          "voice": "colorless",
-          "speaker": {
-            "ru": "БЕСЦВЕТНЫЙ",
-            "en": "COLORLESS"
-          },
-          "text": {
-            "ru": "Ты только что учил меня. И сражался.",
-            "en": "You were teaching me just now. And fighting."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.2",
-          "voice": "astarim",
-          "speaker": {
-            "ru": "АСТАРИМ",
-            "en": "ASTYRIM"
-          },
-          "text": {
-            "ru": "Это я ещё умею. Я умер раньше, чем успел закончить твоё обучение.",
-            "en": "I can still do that. I died before I could finish teaching you."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.3",
-          "voice": "colorless",
-          "speaker": {
-            "ru": "БЕСЦВЕТНЫЙ",
-            "en": "COLORLESS"
-          },
-          "text": {
-            "ru": "Но ты помнишь меня.",
-            "en": "But you remember me."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.4",
-          "voice": "astarim",
-          "speaker": {
-            "ru": "АСТАРИМ",
-            "en": "ASTYRIM"
-          },
-          "text": {
-            "ru": "Сейчас — да. Потом под шлемом останется тот, кто умеет сражаться. Он уже не будет знать, с кем.",
-            "en": "For now, yes. Later, all that will remain beneath the helmet is someone who knows how to fight. He won't know whom he's fighting."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.5",
-          "voice": "colorless",
-          "speaker": {
-            "ru": "БЕСЦВЕТНЫЙ",
-            "en": "COLORLESS"
-          },
-          "text": {
-            "ru": "Тогда сними шлем. Пока ещё знаешь.",
-            "en": "Then take off the helmet. While you still know."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.6",
-          "voice": "astarim",
-          "speaker": {
-            "ru": "АСТАРИМ",
-            "en": "ASTYRIM"
-          },
-          "text": {
-            "ru": "Сначала закончу урок.",
-            "en": "First I'll finish the lesson."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.7",
-          "voice": "colorless",
-          "speaker": {
-            "ru": "БЕСЦВЕТНЫЙ",
-            "en": "COLORLESS"
-          },
-          "text": {
-            "ru": "Ты всё время говоришь: сначала. А я всё жду, когда ты дашь мне свои приборы.",
-            "en": "You keep saying 'first.' And I keep waiting for you to let me use your instruments."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.8",
+          "id": "pstory09.r6.prologue_astarim_battle_entry.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -1083,27 +1074,99 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.9",
-          "voice": "colorless",
-          "speaker": {
-            "ru": "БЕСЦВЕТНЫЙ",
-            "en": "COLORLESS"
-          },
-          "text": {
-            "ru": "Я хотел учиться у тебя. Не убивать.",
-            "en": "I wanted to learn from you. Not kill you."
-          }
-        },
-        {
-          "id": "pstory09.r3.prologue_astarim_battle_entry.10",
+          "id": "pstory09.r6.prologue_astarim_battle_entry.2",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
             "en": "ASTYRIM"
           },
           "text": {
-            "ru": "Тогда не жди, пока я перестану тебя узнавать. Защищайся и бей по мне. Помоги мне исполнить клятву.",
-            "en": "Then don't wait until I no longer recognize you. Defend yourself and strike me. Help me fulfill my oath."
+            "ru": "Сейчас мы будем сражаться насмерть. Перед таким поединком полагается произнести клятву. Я начну, ты закончишь. «Пока я жив, лицо моё открыто Потоку…»",
+            "en": "Now we will fight to the death. Before such a duel, the oath must be spoken. I'll begin, you finish. 'While I live, my face is open to the Stream…'"
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Насмерть? Ты же собирался меня учить.",
+            "en": "To the death? You were supposed to teach me."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.4",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Я и учу. Закончи фразу.",
+            "en": "I am teaching you. Finish the sentence."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.5",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Нет. Я не буду тебя убивать.",
+            "en": "No. I won't kill you."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.6",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Я уже мёртв, Бесцветный. Умер раньше, чем закончил твоё обучение. От меня остался только доспех. Скоро я забуду, кто ты такой.",
+            "en": "I'm already dead, Colorless. I died before I finished teaching you. All that's left of me is the armor. Soon I'll forget who you are."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.7",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Значит, твоя привычка носить шлем?..",
+            "en": "So, your habit of always wearing a helmet?.."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.8",
+          "voice": "astarim",
+          "speaker": {
+            "ru": "АСТАРИМ",
+            "en": "ASTYRIM"
+          },
+          "text": {
+            "ru": "Теперь ты понял. «Пока я жив, лицо моё открыто Потоку…»",
+            "en": "Now you understand. 'While I live, my face is open to the Stream…'"
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_astarim_battle_entry.9",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "А когда я умру, шлем мой достанется Эллипсу.",
+            "en": "And when I die, my helmet belongs to the Ellipse."
           }
         }
       ]
@@ -1114,39 +1177,51 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_legacy_loss.1",
+          "id": "pstory09.r6.prologue_legacy_loss.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Учитель?",
-            "en": "Teacher?"
+            "ru": "Ну вот. Теперь я умею убивать учителей.",
+            "en": "Well, there we are. Now I know how to kill teachers."
           }
         },
         {
-          "id": "pstory09.r3.prologue_legacy_loss.2",
+          "id": "pstory09.r6.prologue_legacy_loss.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Всё. Больше не надо сражаться.",
-            "en": "It's over. You don't have to fight anymore."
+            "ru": "Отличный урок. Особенно последняя часть.",
+            "en": "An excellent lesson. Especially the last part."
           }
         },
         {
-          "id": "pstory09.r3.prologue_legacy_loss.3",
+          "id": "pstory09.r6.prologue_legacy_loss.3",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Я здесь.",
-            "en": "I'm here."
+            "ru": "Я всё ждал, когда ты перестанешь давать мне задания. Дождался.",
+            "en": "I kept waiting for you to stop giving me assignments. Got my wish."
+          }
+        },
+        {
+          "id": "pstory09.r6.prologue_legacy_loss.4",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Ладно. Время побыть мародёром.",
+            "en": "All right. Time to be a looter."
           }
         }
       ]
@@ -1157,39 +1232,39 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_legacy_received.1",
+          "id": "pstory09.r6.prologue_legacy_received.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Вот и Фиолетовые.",
-            "en": "So here are the Violet ones."
+            "ru": "Три Фиолетовых. Теперь мои.",
+            "en": "Three Violet Resonators. Mine now."
           }
         },
         {
-          "id": "pstory09.r3.prologue_legacy_received.2",
+          "id": "pstory09.r6.prologue_legacy_received.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Я думал, ты будешь рядом, когда я их попробую.",
-            "en": "I thought you'd be here when I tried them."
+            "ru": "Столько раз просил их попробовать. Надо было точнее объяснить, чего я хочу.",
+            "en": "I asked to try them so many times. I should have been more specific about what I wanted."
           }
         },
         {
-          "id": "pstory09.r3.prologue_legacy_received.3",
+          "id": "pstory09.r6.prologue_legacy_received.3",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
             "en": "COLORLESS"
           },
           "text": {
-            "ru": "Теперь даже спросить не у кого.",
-            "en": "Now there's no one to ask."
+            "ru": "Ты бы сейчас сказал: сначала открой Чертёж.",
+            "en": "You'd tell me to open the Blueprint first."
           }
         }
       ]
@@ -1200,7 +1275,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_first_map_entry.1",
+          "id": "pstory09.r6.prologue_first_map_entry.1",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -1212,7 +1287,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_first_map_entry.2",
+          "id": "pstory09.r6.prologue_first_map_entry.2",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -1224,7 +1299,7 @@
           }
         },
         {
-          "id": "pstory09.r3.prologue_first_map_entry.3",
+          "id": "pstory09.r6.prologue_first_map_entry.3",
           "voice": "colorless",
           "speaker": {
             "ru": "БЕСЦВЕТНЫЙ",
@@ -1244,7 +1319,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_cyan_inspect.1",
+          "id": "pstory09.r6.prologue_cyan_inspect.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -1264,7 +1339,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_zg_inspect.1",
+          "id": "pstory09.r6.prologue_zg_inspect.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -1284,7 +1359,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_yellow_inspect.1",
+          "id": "pstory09.r6.prologue_yellow_inspect.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -1304,7 +1379,7 @@
       ],
       "messages": [
         {
-          "id": "pstory09.r3.prologue_order_inspect.1",
+          "id": "pstory09.r6.prologue_order_inspect.1",
           "voice": "astarim",
           "speaker": {
             "ru": "АСТАРИМ",
@@ -1532,10 +1607,10 @@
     {
       "lookup": "prologue.legacy.loss",
       "scene_id": "4.3",
-      "room_index": 12,
-      "source": "legacy_dialogue(loss); _show_legacy_dialogue",
+      "room_index": 11,
+      "source": "Proposed retained room11 after AstyrimBoss.defeated -> existing legacy_dialogue(loss); defer old _show_room(12) until collection",
       "condition": "Только действительный AstyrimBoss.defeated; существующий видимый результат смерти, фаза loss",
-      "after": "После ручного завершения — однократная выдача трёх Фиолетовых Резонаторов; Астарим не отвечает",
+      "after": "После четырёх реплик вернуть управление и разрешить подбор; НЕ выдавать наследство и НЕ переходить room12",
       "actual_event": "AstyrimBoss.defeated",
       "mode": "replace_whole_block",
       "presentation": "colorless_only"
@@ -1545,8 +1620,8 @@
       "scene_id": "4.3",
       "room_index": 12,
       "source": "legacy_dialogue(received); _show_legacy_dialogue",
-      "condition": "После законченного loss и фактической однократной выдачи трёх Фиолетовых Резонаторов Астарима",
-      "after": "После ручного завершения — существующий необязательный Чертёж; закрытие ведёт room13",
+      "condition": "Фактический подбор наследства и завершённая однократная выдача трёх Фиолетовых",
+      "after": "Три реплики -> legacy_open_blueprint; прежняя необязательная расстановка и выход room13",
       "mode": "replace_whole_block",
       "presentation": "colorless_only"
     },
@@ -1653,7 +1728,7 @@
     },
     "room12": {
       "placement_optional": true,
-      "instruction": "After loss -> actual single grant of three -> received -> optional Blueprint -> room13. Speech does not force a layout or defer a mandatory exercise."
+      "instruction": "Inheritance grant requires one actual collection on death arena after loss, followed by3 received utterances and optional arrangement. Closing Blueprint retains room13 route. No grant solely for finishing loss."
     }
   },
   "phase_flow": {
@@ -1661,8 +1736,8 @@
     "zg": "zg_discovered from resonance_target in room5 -> result -> reaction(index persisted) -> complete -> room6. Current snapshot prologue.zg_lesson.",
     "yellow": "yellow_solved from yellow_target in room8 -> result -> complete -> room9. No new reaction; current snapshot prologue.yellow_lesson.",
     "order": "yz_discovered from ordered_target in room10 after correct cyclic order -> result -> reaction(index persisted) -> complete -> room11. Current snapshot prologue.order_lesson; wrong contact has feedback only.",
-    "boss": "scene_dialogue(11) finish_action activate_arena -> real fight -> AstyrimBoss.defeat_started with existing feedback/visual/music -> AstyrimBoss.defeated -> room12 loss. No automatic defeat inferred from dialogue.",
-    "legacy": "prologue.legacy.presentation loss -> finish_action legacy_grant -> real guarded grant of THREE instruments -> received -> finish_action legacy_open_blueprint -> blueprint (placement optional) -> interface_document_closed(blueprint) in room12 -> complete/room13.",
+    "boss": "room11 intro9 utterances -> existing activate_arena -> real boss fight -> defeat_started result/visual/music -> defeated; capture/persist boss death world position before removal. Retain arena for legacy loss and pickup; defer old automatic room12 transition.",
+    "legacy": "real defeated in room11 -> create one legacy pickable at actual death position, visible but collection disabled during loss -> loss4 utterances -> enable player input/collection; no grant -> player physically collects pickable -> existing guarded grant of THREE instruments + existing grant notice -> room12 received3 utterances -> existing legacy_open_blueprint -> optional arrangement -> existing close -> complete/room13.",
     "first_map": "prologue.first_map.presentation entry -> finish_action open_first_map -> map_open -> existing first_map_destination_selected(rahn_crossing) -> selection_accepted -> complete. Opening is the end of this narrative package; preserve current single-transition machinery. document_closed(map) alone is not destination acceptance. No new next-chapter work."
   },
   "empty_dialogue_contracts": [
@@ -1933,13 +2008,13 @@
       "lissajous",
       "violet-sibling-3"
     ],
-    "instruction": "Preserve the existing three physical instances and current single-grant guards/snapshots. Do not reduce inventory to the obsolete lore count; no new culture/name invented for the third."
+    "instruction": "Preserve existing3 physical instrument IDs, inventory/layout safeguards and prologue.violet_legacy_acquired. Invoke grant only after physical pickup, not loss completion. No automatic duplicate grant or reduction to obsolete lore count."
   },
   "required_changes": [
     {
       "id": "s09.readers",
       "kind": "text_binding",
-      "instruction": "AFTER author acceptance: replace all 26 lookup blocks with the 83 bilingual messages at their specified dispatch locations. Keep entry/inspect split and phase callbacks; no additional stages."
+      "instruction": "AFTER author acceptance: replace all 26 lookup blocks with the 89 bilingual messages at their specified dispatch locations. Keep entry/inspect split and phase callbacks; no additional stages."
     },
     {
       "id": "s09.inspect",
@@ -1949,16 +2024,21 @@
     {
       "id": "s09.revision_resume",
       "kind": "save_compatibility",
-      "instruction": "AFTER author acceptance: save revision3/stable message ID in existing phase snapshots or use the explicit baseline maps. Preserve phase and all completed flags. Never replay target actions, grant, defeat or travel."
+      "instruction": "AFTER author acceptance: save revision6/stable message ID in existing phase snapshots or use the explicit baseline maps. Preserve phase and all completed flags. Never replay target actions, grant, defeat or travel."
     },
     {
       "id": "s09.current_owners",
       "kind": "visible_ownership_wording",
       "instruction": "AFTER author acceptance: replace ambiguous starter labels with starter_instrument_labels, retaining instance IDs and geometries. Use short name plus owner_note in existing item description, or combined where only one label is available. No new panel, inventory timer or return quest."
+    },
+    {
+      "id": "s09.physical_legacy",
+      "kind": "author_requested_event_change",
+      "instruction": "Connect legacy_pickup contract. Preserve actual death arena position, show one existing pickable, loss finish enables collection only, actual pickup grants3 once and moves to room12 received. Existing automatic loss->grant must be removed for new saves. Product change required; writer only provides this contract."
     }
   ],
   "resume_migration": {
-    "baseline": "Revision3: stable message ID. Pending revision2 phases: same lookup and ordinal, arrays unchanged; use revision2_indices where stored as integer. Revision1: revision1_indices. Older STORY03–08: indices. Never reset completed phases or replay actual events.",
+    "baseline": "Revision6 resumes stable IDs and persisted pickup phase/position. Older current-line semantic maps retained for loss/order. Old received never reverses awarded inventory or requires pickup. Finished phases stay finished.",
     "indices": {
       "prologue.zg_lesson": [
         0,
@@ -1971,18 +2051,14 @@
         1,
         3,
         5,
-        6,
-        7
+        8,
+        13
       ],
       "prologue.legacy.presentation.loss": [
         0,
-        1
-      ],
-      "prologue.legacy.presentation.received": [
-        0,
-        1,
         2
       ],
+      "prologue.legacy.presentation.received": [],
       "prologue.first_map.presentation.entry": [
         0,
         1,
@@ -1992,7 +2068,7 @@
     "snapshot_binding": "Exact existing snapshots: prologue.zg_lesson and prologue.order_lesson use reaction_index; prologue.legacy.presentation and prologue.first_map.presentation use dialogue_message_index plus phase. Dotted suffix loss/received/entry in indices selects phase within that snapshot, not another snapshot name. prologue.cyan_lesson currently stores outcome/phase/result_left and has NO message index: do not invent an old-index migration for Cyan.",
     "cyan_resume": "For an old incomplete Cyan reaction without a saved message position, preserve the accepted wave/pry outcome and restart only its short reaction, as current code does; never replay the actual target action. For STORY09 saves add current stable message ID/revision to that existing snapshot so future reload can resume that line. Do not reset result/complete phases.",
     "bounds": "If old index equals old array length in an incomplete phase, finish that phase using its existing callback once; do not clamp to last and replay. Completed/selection_accepted states retain existing destinations and transitions.",
-    "entry_dialogues": "Only pending entry/instruction phases get new text. Existing introduction/instruction-complete flags stay set. Do not restart completed tutorials just to expose the new revision. Preserve existing pending-entry behavior if an old entry has no revision-aware position. Do not reopen completed lessons for revision3.",
+    "entry_dialogues": "Preserve completed introductions and active/defeated fight flags. Pending revision5 boss current indices[0..19] -> revision6 [0,5,5,5,4,1,2,1,0,1,4,1,2,3,2,1,4,3,8,8]. Pending revision4 indices[0..17] -> [2,5,2,5,6,5,2,0,0,1,5,1,2,3,2,5,8,8]. Pending revision1–3 indices[0..9] -> [2,5,2,5,6,5,2,0,4,1]. Handle old array end before mapping. Do not append an activate instruction after author's final line; existing callback starts fight.",
     "boss": "No new victory condition, helmet-removal interaction or extra choice. The spoken request to remove the helmet is refused; existing defeat flow handles final death.",
     "revision1_indices": {
       "prologue.zg_lesson": [
@@ -2008,19 +2084,15 @@
         3,
         4,
         5,
-        6,
-        7
+        8,
+        13
       ],
       "prologue.legacy.presentation.loss": [
         0,
-        1,
+        2,
         2
       ],
-      "prologue.legacy.presentation.received": [
-        0,
-        1,
-        2
-      ],
+      "prologue.legacy.presentation.received": [],
       "prologue.first_map.presentation.entry": [
         0,
         1,
@@ -2042,50 +2114,151 @@
         3,
         4,
         5,
-        6,
-        7
+        8,
+        13
       ],
       "prologue.legacy.presentation.loss": [
         0,
-        1,
+        2,
         2
       ],
-      "prologue.legacy.presentation.received": [
-        0,
-        1,
-        2
-      ],
+      "prologue.legacy.presentation.received": [],
       "prologue.first_map.presentation.entry": [
         0,
         1,
         2
       ]
     },
-    "cyan_revision2": "Revision2 wave [0,1] -> revision3 [0,1]; pry [0,1,2] -> [0,1,2]. Use only if an actual saved message position exists. Otherwise preserve accepted outcome/phase and follow cyan_resume."
+    "cyan_revision2": "Revision2 wave [0,1] -> revision3 [0,1]; pry [0,1,2] -> [0,1,2]. Use only if an actual saved message position exists. Otherwise preserve accepted outcome/phase and follow cyan_resume.",
+    "revision3_indices": {
+      "prologue.zg_lesson": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "prologue.order_lesson": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        8,
+        13
+      ],
+      "prologue.legacy.presentation.loss": [
+        0,
+        2,
+        2
+      ],
+      "prologue.legacy.presentation.received": [],
+      "prologue.first_map.presentation.entry": [
+        0,
+        1,
+        2
+      ]
+    },
+    "revision4_indices": {
+      "prologue.zg_lesson": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "prologue.order_lesson": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "prologue.legacy.presentation.loss": [
+        0,
+        1,
+        2,
+        2,
+        2,
+        3
+      ],
+      "prologue.legacy.presentation.received": [],
+      "prologue.first_map.presentation.entry": [
+        0,
+        1,
+        2
+      ]
+    },
+    "empty_received": "Historical revision5 received has zero messages. If already granted but received callback incomplete, continue legacy_open_blueprint once; do not newly start3-line received just for text upgrade. Newly collected revision6 inheritance uses3 received messages. Completed phases stay completed.",
+    "revision5_indices": {
+      "prologue.zg_lesson": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "prologue.order_lesson": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "prologue.legacy.presentation.loss": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "prologue.legacy.presentation.received": [],
+      "prologue.first_map.presentation.entry": [
+        0,
+        1,
+        2
+      ]
+    },
+    "pickup_resume": "Store pending/collected flag and death world position with prologue.legacy.presentation. Reload of pending pickup recreates exactly one object at saved position; no boss fight replay. Restore control and pickup phase without replaying completed loss. Reload collected/received/blueprint/complete never respawns item or regrants. Already acquired Violet inventory/flag is authoritative. Never remove granted items to force new pickup. Old received/blueprint/complete skips new pickup. Old pending loss with no grant resumes loss then pickup; if no saved death position exists in old save, developer chooses a documented reachable legacy position without respawning living boss."
   },
   "presentation": {
     "method": "Static portraits with manual advance; Adventure actors hidden/restored by actors IDs; no body-language stage directions.",
     "results": "A real accepted target result stays visible before its reaction. Current result/reaction/complete timings and snapshots retained; not a new delay guessed from text length.",
-    "legacy": "Loss and received use Colorless portrait/voice only; existing ship background. No new teacher silhouette, ghost voice, pose or cutscene.",
+    "legacy": "Only Colorless after real defeat. Loss on preserved arena at actual death location, then player pickup, then received. No teacher ghost/voice, looting pose or corpse-search animation. Existing pickable visual/collection pattern is reused.",
     "map": "Entry talk before document. Map controls enabled after talk. Keep first-map destination handling and hidden/disabled X; no speech over the open map and no invented disc/color shortcut.",
-    "dramaturgy": "Existing static sprites/portraits. Requests for Violet instruments acquire a different meaning after actual defeat. No gesture, new pose, flashback, posthumous teacher voice or additional animation. Colorless's slight oddness is conversational logic and deadpan rationalization, not confusion or lack of practical skill. Astyrim speaks patiently. The crowbar has no voice or animation."
+    "dramaturgy": "4.2 nine exact author utterances. Entire4.3 seven utterances split4+3 by actual player collection. The looter line precedes physical approach/pickup; no auto grant at loss completion."
   },
   "validation": {
-    "writer": "Offline correspondence of all 83 RU/EN messages, unique IDs, exact oath, all room/binding coverage, unchanged mechanical flow/UI/grant; narrative tone and canon reading.",
+    "writer": "Offline exact-author RU9-line/4-line/3-line check; complete89 RU/EN correspondence; unique IDs;24 other blocks unchanged; exact oath; explicit reviewed product dependencies for physical pickup. No gameplay run.",
     "game": "Not run; product not edited; no game acceptance claimed.",
-    "author": "Accepted revision3 on 2026-10-11 by direct user message: «Принимаю»."
+    "author": "RU4.2 and RU4.3 supplied/selected by author. New pickup handoff prepared on request; product integration unverified."
   },
   "commit_checkpoint": {
     "owner": "developer",
     "thread_id": "01a12ba9-ec3d-7d33-8bee-8d61c16f0aed",
     "branch": "codex/v8",
     "files": [
-      "docs/v8/narrative/PROLOGUE_STORY09/r3/DRAMATURGY.md",
-      "docs/v8/narrative/PROLOGUE_STORY09/r3/TEXT.md",
-      "docs/v8/narrative/PROLOGUE_STORY09/r3/handoff.json",
+      "docs/v8/narrative/PROLOGUE_STORY09/r6/DRAMATURGY.md",
+      "docs/v8/narrative/PROLOGUE_STORY09/r6/TEXT.md",
+      "docs/v8/narrative/PROLOGUE_STORY09/r6/handoff.json",
       "docs/v8/wall/PROLOGUE/STORY09.md"
     ],
-    "instruction": "Author accepted revision3. Package is ready for coordinator handoff to the developer; developer owns product integration and commit. Writer ends this package without developer monitoring."
+    "instruction": "New revision6 narrative/event handoff. Coordinator handles developer integration of physical pickup; writer does not edit product or monitor developer."
   },
   "starter_instrument_labels": [
     {
@@ -2133,5 +2306,21 @@
         "en": "Yellow Resonator — borrowed from Raafa"
       }
     }
-  ]
+  ],
+  "legacy_pickup": {
+    "status": "proposed_integration_change_not_implemented",
+    "id": "prologue-astarim-legacy-pickup",
+    "contents": "The existing3 Violet instances from legacy_grant; not3 separate world pickups. Map mission remains unchanged.",
+    "spawn": "Actual AstyrimBoss.defeated in room11; persist boss global_position before arena cleanup. Same one world object at that point, not a predetermined ship/table location.",
+    "visible_from": "After actual final death result, through loss dialogue. Collection is disabled until all4 loss utterances finish.",
+    "collect": "Reuse existing game's physical pickable pattern: player enters pickup collection rectangle. No new menu, looting animation or separate corpse interaction.",
+    "existing_reference": "godot/scripts/dungeons/OldSluiceDungeon.gd::_create_pickups/_update_pickups; existing PICKUP_TEXTURE. This pattern exists there, not already integrated into prologue. Developer must connect it to inheritance grant, not old generic resonator availability effect.",
+    "loss_finish": "Proposed legacy_enable_pickup replaces loss legacy_grant finish action; return player control on retained death arena, without inventory grant or room transition.",
+    "pickup_finish": "Actual one-time accepted collection -> atomic guarded grant + record collected state -> remove pickup -> existing notice -> room12 received, not loss replay.",
+    "persistence": "Store pending/collected flag and death world position with prologue.legacy.presentation. Reload of pending pickup recreates exactly one object at saved position; no boss fight replay. Restore control and pickup phase without replaying completed loss. Reload collected/received/blueprint/complete never respawns item or regrants.",
+    "overlap": "If player overlaps at loss end, require leaving collection rect and re-entering before accepting pickup. Do not silently grant in dialogue completion frame. Persist this arming state if needed.",
+    "reachability": "Pickup must be reachable at saved death point. Arena retained with combat disabled. Reuse pickup collision shape; no new walls or hazard gate. If actor cleanup would destroy arena, defer it until pickup accepted.",
+    "old_saves": "Already acquired Violet inventory/flag is authoritative. Never remove granted items to force new pickup. Old received/blueprint/complete skips new pickup. Old pending loss with no grant resumes loss then pickup; if no saved death position exists in old save, developer chooses a documented reachable legacy position without respawning living boss.",
+    "snapshot_requirement": "Current PrologueFourRooms restore infers acquired from received/blueprint/complete. Add explicit pickup_pending phase and persist actual collected flag before switching received. pickup_pending must never be inferred as acquired. Existing old acquired states remain acquired."
+  }
 }

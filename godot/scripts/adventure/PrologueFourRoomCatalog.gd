@@ -45,13 +45,16 @@ static func starter_label(instance_id: String, language: String, combined: bool 
 static func resume_index(snapshot: Dictionary, event_id: String, old_index: int, map_key: String) -> int:
 	var messages: Array = story09()["events"][event_id]["messages"]
 	var revision := int(snapshot.get("story_revision", 0))
-	if revision == 3:
+	if revision == 6:
 		var stable := String(snapshot.get("story_message_id", ""))
 		for i in range(messages.size()):
 			if messages[i]["id"] == stable: return i
 		return clampi(old_index, 0, messages.size())
 	var migration: Dictionary = story09()["resume_migration"]
-	var table: Dictionary = migration["revision2_indices" if revision == 2 else "revision1_indices" if revision == 1 else "indices"]
+	if map_key == "prologue.boss.presentation":
+		var boss_indices: Array = [0,5,5,5,4,1,2,1,0,1,4,1,2,3,2,1,4,3,8,8] if revision == 5 else [2,5,2,5,6,5,2,0,0,1,5,1,2,3,2,5,8,8] if revision == 4 else [2,5,2,5,6,5,2,0,4,1]
+		return int(boss_indices[old_index]) if old_index >= 0 and old_index < boss_indices.size() else messages.size()
+	var table: Dictionary = migration.get("revision%d_indices" % revision, migration["indices"])
 	var indices: Array = table.get(map_key, [])
 	if map_key == "prologue.cyan_lesson":
 		if not snapshot.has("dialogue_message_index"): return 0

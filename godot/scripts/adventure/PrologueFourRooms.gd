@@ -33,6 +33,7 @@ const PURPLE_TYRIAN := preload("res://assets/prologue/resonators/resonator_purpl
 const PURPLE_LISSAJOUS := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 const ARENA_CATALOG := preload("res://scripts/adventure/PrologueArenaCatalog.gd")
 const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
+const LEGACY_PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
 
 @onready var adventure: Adventure = $Adventure
 @onready var arena: Arena = $Arena
@@ -106,6 +107,14 @@ var _legacy_phase: StringName = &""
 var _legacy_dialogue_index := 0
 var _legacy_dialogue_offset := 0
 var _legacy_grant_notice_shown := false
+var _legacy_death_position := Vector2(640, 240)
+var _legacy_player_position := Vector2(640, 560)
+var _legacy_pickup_collected := false
+var _legacy_pickup_armed := false
+var _legacy_pickup: Sprite2D
+var _boss_intro_index := 0
+var _boss_intro_offset := 0
+var _boss_intro_complete := false
 var _first_map_phase: StringName = &""
 var _first_map_index := 0
 var _first_map_offset := 0
@@ -161,6 +170,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if current_room == ROOM_ASTARIM_BOSS and _legacy_phase.is_empty() and _scene_dialogue_overlay.is_active():
+		var index := _boss_intro_offset + _scene_dialogue_overlay._message_index
+		if index != _boss_intro_index:
+			_boss_intro_index = index
+			_save_progress()
+			_progress().commit_scene()
 	_aim_preview.update_aim(_arena_active and _directional_aim_active and player.controls_enabled, _directional_origin, _arena_pointer_position, 4.01)
 	if current_room == ROOM_EPILOGUE and _first_map_phase == &"entry" and _scene_dialogue_overlay.is_active():
 		var index := _first_map_offset + _scene_dialogue_overlay._message_index
@@ -168,7 +183,7 @@ func _process(delta: float) -> void:
 			_first_map_index = index
 			_save_progress()
 			_progress().commit_scene()
-	if current_room == ROOM_LEGACY_BLUEPRINT and _legacy_phase in [&"loss", &"received"] and _scene_dialogue_overlay.is_active():
+	if current_room in [ROOM_ASTARIM_BOSS, ROOM_LEGACY_BLUEPRINT] and _legacy_phase in [&"loss", &"received"] and _scene_dialogue_overlay.is_active():
 		var index := _legacy_dialogue_offset + _scene_dialogue_overlay._message_index
 		if index != _legacy_dialogue_index:
 			_legacy_dialogue_index = index
@@ -211,6 +226,9 @@ func _process(delta: float) -> void:
 			_cyan_reaction_index = index
 			_save_progress()
 			_progress().commit_scene()
+	if current_room == ROOM_ASTARIM_BOSS and _legacy_phase == &"pickup_pending":
+		_update_legacy_pickup()
+		return
 	if not _arena_active:
 		return
 	if _scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active():
@@ -299,6 +317,8 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	if current_room == ROOM_LEGACY_BLUEPRINT:
 		if _legacy_phase.is_empty():
 			_legacy_phase = &"blueprint" if violet_legacy_acquired else &"loss"
+		if not violet_legacy_acquired and _legacy_phase in [&"loss", &"pickup_pending"]:
+			current_room = ROOM_ASTARIM_BOSS
 	room_changed.emit(current_room)
 	if save or _is_blueprint_room(current_room):
 		_save_progress()
@@ -310,6 +330,9 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		return
 	if current_room == ROOM_LEGACY_BLUEPRINT:
 		_show_legacy_scene()
+		return
+	if current_room == ROOM_ASTARIM_BOSS and _legacy_phase in [&"loss", &"pickup_pending"]:
+		_show_legacy_pickup_arena()
 		return
 	if _is_blueprint_room(current_room):
 		_show_blueprint_scene()
@@ -440,7 +463,74 @@ func _show_legacy_dialogue(notice: bool = false) -> void:
 	if notice:
 		dialogue["notice"] = PrologueFourRoomCatalog.legacy_story()["ui"]["grant_notice"]
 	_legacy_dialogue_offset = _legacy_dialogue_index
-	_show_scene_dialogue(dialogue, &"legacy_grant" if _legacy_phase == &"loss" else &"legacy_open_blueprint")
+	_show_scene_dialogue(dialogue, &"legacy_enable_pickup" if _legacy_phase == &"loss" else &"legacy_open_blueprint")
+
+
+func _show_legacy_pickup_arena() -> void:
+	_clear_arena_entities()
+	resonance_field.clear_field()
+	_arena_active = false
+	_directional_aim_active = false
+	_arena_exit_open = false
+	adventure.leave_playable_scene()
+	adventure.visible = false
+	var config := _arena_config(ROOM_ASTARIM_BOSS)
+	var geometry: Dictionary = config.get("geometry", {})
+	arena.configure_geometry(geometry.get("arena_rect", Arena.ARENA_RECT), bool(geometry.get("draw_guides", true)))
+	resonance_field.configure_geometry(geometry)
+	player.movement_bounds = geometry.get("player_bounds", PlayerController.ARENA_RECT)
+	player.dash_movement_bounds = geometry.get("dash_bounds", Rect2())
+	player.global_position = _legacy_player_position
+	player.crossbar_enabled = false
+	arena.set_background(String(config.get("background", "blue_guides")))
+	arena.visible = true
+	_arena_hud_layer.visible = false
+	_exit_gate.set_passage_active(false)
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.clear_boss_health()
+	_legacy_pickup = Sprite2D.new()
+	_legacy_pickup.name = "AstyrimLegacyPickup"
+	_legacy_pickup.texture = LEGACY_PICKUP_TEXTURE
+	_legacy_pickup.scale = Vector2.ONE * (64.0 / LEGACY_PICKUP_TEXTURE.get_height())
+	_legacy_pickup.z_index = 5
+	arena.add_child(_legacy_pickup)
+	_legacy_pickup.global_position = _legacy_death_position
+	player.controls_enabled = _legacy_phase == &"pickup_pending"
+	if _legacy_phase == &"loss":
+		_show_legacy_dialogue()
+	else:
+		_set_arena_status("Collect Astyrim's inheritance." if _language() == "en" else "Подберите наследство Астарима.")
+
+
+func _update_legacy_pickup() -> void:
+	if _legacy_pickup_collected or violet_legacy_acquired or not player.controls_enabled:
+		return
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	if get_tree().paused or (settings != null and (settings._is_open or settings._document_open)):
+		return
+	var inside := Rect2(_legacy_death_position - Vector2(27,27), Vector2(54,54)).has_point(player.global_position)
+	if not _legacy_pickup_armed:
+		if not inside:
+			_legacy_pickup_armed = true
+			_save_progress()
+			_progress().commit_scene()
+		return
+	if not inside:
+		return
+	_legacy_pickup_collected = true
+	_receive_violet_legacy()
+	_legacy_phase = &"received"
+	_legacy_dialogue_index = 0
+	var show_notice := not _legacy_grant_notice_shown
+	_legacy_grant_notice_shown = true
+	_save_progress()
+	_progress().commit_scene()
+	_show_room(ROOM_LEGACY_BLUEPRINT)
+	# Room entry already opens received; add the existing one-time grant notice.
+	if show_notice:
+		_dismiss_scene_dialogue()
+		_show_legacy_dialogue(true)
 
 
 func _show_astarim_map_scene() -> void:
@@ -540,20 +630,20 @@ func _dismiss_scene_dialogue() -> void:
 func _on_scene_dialogue_finished() -> void:
 	var action := _scene_dialogue_finish_action
 	_scene_dialogue_finish_action = &""
+	if action == &"legacy_enable_pickup" and _legacy_phase == &"loss":
+		_legacy_phase = &"pickup_pending"
+		_legacy_dialogue_index = 0
+		_legacy_pickup_armed = false
+		player.controls_enabled = true
+		_save_progress()
+		_progress().commit_scene()
+		_set_arena_status("Collect Astyrim's inheritance." if _language() == "en" else "Подберите наследство Астарима.")
+		return
 	if current_room == ROOM_EPILOGUE:
 		if action == &"open_first_map" and _first_map_phase == &"entry": _open_first_map()
 		return
 	if current_room == ROOM_LEGACY_BLUEPRINT:
-		if action == &"legacy_grant" and _legacy_phase == &"loss":
-			_receive_violet_legacy()
-			_legacy_phase = &"received"
-			_legacy_dialogue_index = 0
-			var show_notice := not _legacy_grant_notice_shown
-			_legacy_grant_notice_shown = true
-			_save_progress()
-			_progress().commit_scene()
-			_show_legacy_dialogue(show_notice)
-		elif action == &"legacy_open_blueprint" and _legacy_phase == &"received":
+		if action == &"legacy_open_blueprint" and _legacy_phase == &"received":
 			_legacy_phase = &"blueprint"
 			_legacy_dialogue_index = 0
 			_save_progress()
@@ -567,6 +657,9 @@ func _on_scene_dialogue_finished() -> void:
 		player.controls_enabled = true
 		if is_instance_valid(_astarim_boss):
 			_astarim_boss.combat_running = true
+			_boss_intro_complete = true
+			_save_progress()
+			_progress().commit_scene()
 		_show_tutorial_if_needed(current_room)
 
 
@@ -585,7 +678,7 @@ func _show_entry_dialogue(dialogue: Dictionary) -> void:
 
 func _local_dialogue_presentation(dialogue: Dictionary) -> Dictionary:
 	var result := dialogue.duplicate(true)
-	if current_room <= ROOM_ASTARIM_BOSS and not bool(result.get("right_is_item", false)):
+	if current_room <= ROOM_ASTARIM_BOSS and not (current_room == ROOM_ASTARIM_BOSS and not _legacy_phase.is_empty()) and not bool(result.get("right_is_item", false)):
 		result["portrait_crop_fraction"] = 0.64
 		result["portrait_voices"] = ["astarim", "colorless"]
 	return result
@@ -851,7 +944,11 @@ func _start_arena(room_index: int) -> void:
 			_set_arena_status("Place Cyan, find an opening and hit the source with a short volley.")
 	_play_room_music(room_index)
 	_update_arena_hud()
-	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(room_index), &"activate_arena")
+	var entry := PrologueFourRoomCatalog.scene_dialogue(room_index)
+	if room_index == ROOM_ASTARIM_BOSS:
+		entry["messages"] = [] if _boss_intro_complete else entry["messages"].slice(_boss_intro_index)
+		_boss_intro_offset = _boss_intro_index
+	_show_scene_dialogue(entry, &"activate_arena")
 
 
 func _create_training_target(config: Dictionary) -> void:
@@ -889,6 +986,9 @@ func _create_astarim_boss(config: Dictionary) -> void:
 
 
 func _clear_arena_entities() -> void:
+	if is_instance_valid(_legacy_pickup):
+		_legacy_pickup.queue_free()
+	_legacy_pickup = null
 	_clear_driven_crossbar()
 	if is_instance_valid(_arena_target):
 		_arena_target.queue_free()
@@ -1123,12 +1223,19 @@ func _on_astarim_pattern_changed(phase: StringName, _cycle: int) -> void:
 	_set_arena_status(String(messages[phase][0 if _language() == "ru" else 1]))
 
 
-func _on_astarim_defeated(_boss) -> void:
+func _on_astarim_defeated(boss) -> void:
 	if current_room != ROOM_ASTARIM_BOSS or not _arena_active: return
+	_legacy_death_position = boss.global_position
+	_legacy_player_position = player.global_position
+	_legacy_phase = &"loss"
+	_legacy_dialogue_index = 0
+	_legacy_pickup_collected = false
+	_legacy_pickup_armed = false
 	_arena_active = false
 	_progress().set_story_flag(&"prologue.astarim_dead")
-	var exit_config: Dictionary = _arena_config(ROOM_ASTARIM_BOSS).get("exit", {})
-	_show_room.call_deferred(int(exit_config.get("transition_room", ROOM_EPILOGUE)))
+	_save_progress()
+	_progress().commit_scene()
+	_show_legacy_pickup_arena.call_deferred()
 
 
 func _arena_instruction(room_index: int) -> String:
@@ -1303,7 +1410,7 @@ func _cyan_reaction_event() -> String:
 
 func _store_story_position(key: StringName, event_id: String, index: int) -> void:
 	var snapshot := _progress().snapshot(key)
-	snapshot["story_revision"] = 3
+	snapshot["story_revision"] = 6
 	snapshot["story_message_id"] = PrologueFourRoomCatalog.message_id(event_id, index)
 	if key == &"prologue.cyan_lesson": snapshot["dialogue_message_index"] = index
 	_progress().set_snapshot(key, snapshot)
@@ -1317,8 +1424,12 @@ func _save_progress() -> void:
 	progress.set_snapshot(&"prologue.zg_lesson",{"phase":String(_zg_lesson_phase),"result_left":_zg_result_left,"reaction_index":_zg_reaction_index,"presentation":_zg_result_presentation})
 	progress.set_snapshot(&"prologue.yellow_lesson", {"phase": String(_yellow_lesson_phase), "result_left": _yellow_result_left, "presentation": _yellow_result_presentation})
 	progress.set_snapshot(&"prologue.order_lesson", {"phase": String(_order_lesson_phase), "result_left": _order_result_left, "reaction_index": _order_reaction_index, "presentation": _order_result_presentation})
-	progress.set_snapshot(&"prologue.legacy.presentation", {"phase": String(_legacy_phase), "dialogue_message_index": _legacy_dialogue_index, "grant_notice_shown": _legacy_grant_notice_shown})
+	if current_room == ROOM_ASTARIM_BOSS and _legacy_phase in [&"loss", &"pickup_pending"]:
+		_legacy_player_position = player.global_position
+	progress.set_snapshot(&"prologue.legacy.presentation", {"phase": String(_legacy_phase), "dialogue_message_index": _legacy_dialogue_index, "grant_notice_shown": _legacy_grant_notice_shown, "death_position": [_legacy_death_position.x,_legacy_death_position.y], "player_position": [_legacy_player_position.x,_legacy_player_position.y], "pickup_collected": _legacy_pickup_collected, "pickup_armed": _legacy_pickup_armed})
 	progress.set_snapshot(&"prologue.first_map.presentation", {"phase": String(_first_map_phase), "dialogue_message_index": _first_map_index, "destination_id": String(_first_map_destination)})
+	progress.set_snapshot(&"prologue.boss.presentation", {"dialogue_message_index":_boss_intro_index, "complete":_boss_intro_complete})
+	_store_story_position(&"prologue.boss.presentation", "prologue.astarim.battle.entry", _boss_intro_index)
 	_store_story_position(&"prologue.cyan_lesson", _cyan_reaction_event(), _cyan_reaction_index)
 	_store_story_position(&"prologue.zg_lesson", "prologue.zg.completion", _zg_reaction_index)
 	_store_story_position(&"prologue.order_lesson", "prologue.order.completion", _order_reaction_index)
@@ -1376,14 +1487,31 @@ func _restore_progress() -> void:
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
 	var legacy_presentation := progress.snapshot(&"prologue.legacy.presentation")
+	var boss_intro := progress.snapshot(&"prologue.boss.presentation")
+	_boss_intro_complete = bool(boss_intro.get("complete", false)) or progress.is_tutorial_completed(&"prologue.arena.astarim")
+	_boss_intro_index = PrologueFourRoomCatalog.resume_index(boss_intro, "prologue.astarim.battle.entry", int(boss_intro.get("dialogue_message_index", 0)), "prologue.boss.presentation") if not boss_intro.is_empty() else 0
 	_legacy_phase = StringName(legacy_presentation.get("phase", ""))
+	if _legacy_phase.is_empty() and progress.story_flag(&"prologue.astarim_dead") and current_room in [ROOM_ASTARIM_BOSS, ROOM_LEGACY_BLUEPRINT]:
+		_legacy_phase = &"loss"
 	_legacy_dialogue_index = PrologueFourRoomCatalog.resume_index(legacy_presentation, "prologue.legacy.loss" if _legacy_phase == &"loss" else "prologue.legacy.received", int(legacy_presentation.get("dialogue_message_index", 0)), "prologue.legacy.presentation.loss" if _legacy_phase == &"loss" else "prologue.legacy.presentation.received")
 	_legacy_grant_notice_shown = bool(legacy_presentation.get("grant_notice_shown", false))
+	var death: Array = legacy_presentation.get("death_position", [640,240])
+	_legacy_death_position = Vector2(death[0],death[1])
+	var last_player: Array = legacy_presentation.get("player_position", [640,560])
+	_legacy_player_position = Vector2(last_player[0],last_player[1])
+	_legacy_pickup_collected = bool(legacy_presentation.get("pickup_collected", false))
+	_legacy_pickup_armed = bool(legacy_presentation.get("pickup_armed", false))
 	violet_legacy_acquired = progress.story_flag(&"prologue.violet_legacy_acquired") or _legacy_phase in [&"received", &"blueprint", &"complete"]
 	for entry in progress.snapshot(&"player.resonators").get("equipped", []):
 		if String(entry.get("instance_id", "")).begins_with("player-violet-"):
 			violet_legacy_acquired = true
 	if violet_legacy_acquired:
+		_legacy_pickup_collected = true
+		if current_room == ROOM_ASTARIM_BOSS and progress.story_flag(&"prologue.astarim_dead"):
+			current_room = ROOM_LEGACY_BLUEPRINT
+		if _legacy_phase in [&"loss", &"pickup_pending"]:
+			_legacy_phase = &"blueprint"
+			current_room = ROOM_LEGACY_BLUEPRINT
 		progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	legacy_acquired = progress.story_flag(&"prologue.legacy_acquired")
 	var first_map := progress.snapshot(&"prologue.first_map.presentation")
