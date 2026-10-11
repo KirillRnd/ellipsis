@@ -94,6 +94,11 @@ var _zg_result_presentation: Dictionary = {}
 var _yellow_lesson_phase: StringName = &""
 var _yellow_result_left := 0.0
 var _yellow_result_presentation: Dictionary = {}
+var _order_lesson_phase: StringName = &""
+var _order_result_left := 0.0
+var _order_reaction_index := 0
+var _order_reaction_offset := 0
+var _order_result_presentation: Dictionary = {}
 
 
 func _ready() -> void:
@@ -130,6 +135,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if current_room == ROOM_ADVENTURE_YZ:
+		if _order_lesson_phase == &"result":
+			_order_result_left = maxf(0.0, _order_result_left - delta)
+			if _order_result_left <= 0.0: _show_order_reaction()
+		elif _order_lesson_phase == &"reaction" and adventure.is_playable_dialogue_active():
+			var index := _order_reaction_offset + adventure.presentation_overlay()._message_index
+			if index != _order_reaction_index:
+				_order_reaction_index = index
+				_save_progress()
+				_progress().commit_scene()
 	if current_room == ROOM_ADVENTURE_YELLOW and _yellow_lesson_phase == &"result":
 		_yellow_result_left = maxf(0.0, _yellow_result_left - delta)
 		if _yellow_result_left <= 0.0:
@@ -260,6 +275,16 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		var authored_label := PrologueFourRoomCatalog.workshop_ui("table.hover", _language())
 		if not authored_label.is_empty(): adventure.item_by_id(&"blueprint_table").definition.label = authored_label
 	_play_room_music(current_room)
+	if current_room == ROOM_ADVENTURE_YZ and not _order_lesson_phase.is_empty():
+		adventure.set_input_suspended(true)
+		if _order_lesson_phase == &"complete":
+			_show_room.call_deferred(ROOM_ASTARIM_BOSS)
+		else:
+			if _audio != null: _audio.play_music(&"prologue.mood.salt_and_still_water")
+			adventure.resonance_field().restore_result_presentation(_order_result_presentation, _equipped_resonators())
+			adventure._set_status(String(adventure.item_by_id(&"ordered_target").definition.effects["resonance"]["text"]))
+			if _order_lesson_phase == &"reaction": _show_order_reaction.call_deferred()
+		return
 	if current_room == ROOM_ADVENTURE_YELLOW and not _yellow_lesson_phase.is_empty():
 		adventure.set_input_suspended(true)
 		if _yellow_lesson_phase == &"complete":
@@ -358,7 +383,7 @@ func _on_interface_document_closed(document_id: StringName) -> void:
 		_show_room(current_room + 1)
 	elif document_id == &"blueprint" and current_room == ROOM_ADVENTURE_YZ:
 		adventure.set_equipped_resonators(_equipped_resonators())
-		adventure._set_status("Чертёж изменён. Новый порядок применяется немедленно.")
+		adventure._set_status(String(PrologueFourRoomCatalog.trio_order_story()["order"]["document_closed"]["text"][_language()]))
 	elif document_id == &"map" and current_room == ROOM_EPILOGUE and not legacy_acquired:
 		_progress().set_story_flag(&"prologue.astarim_dead")
 		_acquire_astarim_legacy(false)
@@ -424,6 +449,17 @@ func _local_dialogue_presentation(dialogue: Dictionary) -> Dictionary:
 
 
 func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload: Dictionary) -> void:
+	if event_id == &"yz_discovered":
+		if current_room != ROOM_ADVENTURE_YZ or item_id != &"ordered_target" or not _order_lesson_phase.is_empty(): return
+		if _audio != null: _audio.play_music(&"prologue.mood.salt_and_still_water")
+		_order_lesson_phase = &"result"
+		_order_result_left = 1.5
+		_order_reaction_index = 0
+		_order_result_presentation = adventure.resonance_field().freeze_result_presentation()
+		adventure.set_input_suspended(true)
+		_save_progress()
+		_progress().commit_scene()
+		return
 	if event_id == &"yellow_solved":
 		if current_room != ROOM_ADVENTURE_YELLOW or item_id != &"yellow_target" or not _yellow_lesson_phase.is_empty(): return
 		_yellow_lesson_phase = &"result"
@@ -471,10 +507,6 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 			_pry_bypass_count += 1
 			_complete_adventure_lesson(&"pry_bypass")
 		&"cyan_solved":
-			_complete_adventure_lesson(event_id)
-		&"yz_discovered":
-			if _audio != null:
-				_audio.play_music(&"prologue.mood.salt_and_still_water")
 			_complete_adventure_lesson(event_id)
 		&"legacy_acquired":
 			_acquire_astarim_legacy(true)
@@ -548,6 +580,18 @@ func _show_zg_reaction() -> void:
 	adventure.show_playable_dialogue(_local_dialogue_presentation(dialogue), _language())
 
 
+func _show_order_reaction() -> void:
+	if current_room != ROOM_ADVENTURE_YZ or _order_lesson_phase.is_empty() or _order_lesson_phase == &"complete": return
+	_order_lesson_phase = &"reaction"
+	_order_reaction_offset = _order_reaction_index
+	_advance_after_praise = true
+	_save_progress()
+	_progress().commit_scene()
+	var dialogue := PrologueFourRoomCatalog.causality_completion_dialogue()
+	dialogue["messages"] = dialogue["messages"].slice(_order_reaction_index)
+	adventure.show_playable_dialogue(_local_dialogue_presentation(dialogue), _language())
+
+
 func _on_playable_dialogue_finished() -> void:
 	if _workshop_reply_active:
 		_workshop_reply_active = false
@@ -566,6 +610,11 @@ func _on_playable_dialogue_finished() -> void:
 	elif current_room == ROOM_ADVENTURE_ZG and _zg_lesson_phase == &"reaction":
 		_zg_lesson_phase = &"complete"
 		_zg_result_presentation.clear()
+		_save_progress()
+		_progress().commit_scene()
+	elif current_room == ROOM_ADVENTURE_YZ and _order_lesson_phase == &"reaction":
+		_order_lesson_phase = &"complete"
+		_order_result_presentation.clear()
 		_save_progress()
 		_progress().commit_scene()
 	_advance_after_praise = false
@@ -936,6 +985,8 @@ func _ordered_by_blueprint(available: Array[ResonatorInstance]) -> Array[Resonat
 		var instance_id := StringName(value)
 		if by_id.has(instance_id):
 			ordered.append(by_id[instance_id])
+	if current_room == ROOM_ADVENTURE_YZ:
+		return ordered
 	for instance in available:
 		if not ordered.has(instance):
 			ordered.append(instance)
@@ -1057,6 +1108,7 @@ func _save_progress() -> void:
 	progress.set_snapshot(&"prologue.cyan_lesson",{"outcome":String(_cyan_lesson_outcome),"phase":String(_cyan_lesson_phase),"result_left":_cyan_result_left})
 	progress.set_snapshot(&"prologue.zg_lesson",{"phase":String(_zg_lesson_phase),"result_left":_zg_result_left,"reaction_index":_zg_reaction_index,"presentation":_zg_result_presentation})
 	progress.set_snapshot(&"prologue.yellow_lesson", {"phase": String(_yellow_lesson_phase), "result_left": _yellow_result_left, "presentation": _yellow_result_presentation})
+	progress.set_snapshot(&"prologue.order_lesson", {"phase": String(_order_lesson_phase), "result_left": _order_result_left, "reaction_index": _order_reaction_index, "presentation": _order_result_presentation})
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
@@ -1099,6 +1151,11 @@ func _restore_progress() -> void:
 	_yellow_lesson_phase = StringName(yellow_lesson.get("phase", ""))
 	_yellow_result_left = float(yellow_lesson.get("result_left", 1.2))
 	_yellow_result_presentation = yellow_lesson.get("presentation", {}).duplicate(true)
+	var order_lesson := progress.snapshot(&"prologue.order_lesson")
+	_order_lesson_phase = StringName(order_lesson.get("phase", ""))
+	_order_result_left = float(order_lesson.get("result_left", 1.5))
+	_order_reaction_index = int(order_lesson.get("reaction_index", 0))
+	_order_result_presentation = order_lesson.get("presentation", {}).duplicate(true)
 	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW

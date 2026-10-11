@@ -198,21 +198,17 @@ static func scene_dialogue(room_index: int) -> Dictionary:
 
 
 static func causality_entry_dialogue() -> Dictionary:
-	return _dialogue([
-		_line("Тебе нужен Резонанс Жёлтого и Зелёного. Но с таким порядком его не собрать.", "You need the Yellow and Green Resonance. This order cannot produce it."),
-		_colorless_line("Значит, ошибка на Чертеже.", "Then the mistake is in the Blueprint."),
-		_line("Наконец-то ты перестал винить поле.", "At last, you have stopped blaming the field."),
-	])
+	return _order_story_dialogue("prologue.order.entry")
 
 
 static func causality_completion_dialogue() -> Dictionary:
-	return _dialogue([
-		_line("Я так же разбирал руины. Один след ничего не говорил. Вместе они сложились в маршрут.", "I studied the ruins the same way. One trace said nothing. Together, they formed a route."),
-		_colorless_line("Кто-то шёл от города к городу.", "Someone went from city to city."),
-		_line("И дошёл почти до Таши-Ло. Отнеси карту Пеме Норбу.", "And came close to Tashi-Lo. Take the map to Pema Norbu."),
-		_colorless_line("А ты?", "And you?"),
-		_line("Я уже никуда не дойду.", "I am not going anywhere now."),
-	])
+	return _order_story_dialogue("prologue.order.completion")
+
+
+static func _order_story_dialogue(event_id: String) -> Dictionary:
+	var messages: Array[Dictionary] = []
+	for message in trio_order_story()["events"][event_id]["messages"]: messages.append(message)
+	return _dialogue(messages)
 
 
 static func _quad(top_left: Vector2, top_right: Vector2, bottom_right: Vector2, bottom_left: Vector2) -> PackedVector2Array:
@@ -298,10 +294,12 @@ static func _yellow_adventure_room() -> Dictionary:
 
 static func _blueprint_causality_room() -> Dictionary:
 	var lesson := causality_entry_dialogue()
+	var language := "en" if TranslationServer.get_locale().begins_with("en") else "ru"
+	var order: Dictionary = trio_order_story()["order"]
 	return _base(&"prologue_11_blueprint_cause", "ЧЕРТЁЖ КАК ПРИЧИНА · 11/14", FINAL_SHIP,
-		"Откройте Чертёж и добейтесь порядка, в котором Жёлтый следует перед Зелёным.", [
+		order["objective"]["text"][language], [
 			_astarim(_quad(Vector2(250, 220), Vector2(355, 210), Vector2(420, 590), Vector2(215, 590)), lesson),
-			{"id": &"ordered_target", "label": "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "quad": _quad(Vector2(745, 290), Vector2(875, 290), Vector2(900, 465), Vector2(720, 465)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": "Резонанс Жёлтого и Зелёного подтвердил новый порядок Чертежа."}}},
+			{"id": &"ordered_target", "label": "YELLOW AND GREEN TARGET" if language == "en" else "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "quad": _quad(Vector2(745, 290), Vector2(875, 290), Vector2(900, 465), Vector2(720, 465)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": order["success"]["text"][language]}}},
 		], lesson)
 
 

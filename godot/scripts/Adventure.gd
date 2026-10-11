@@ -443,8 +443,9 @@ func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
 
 
 func _on_resonance_contact(item: AdventureItem, resonance_id: StringName, group: Dictionary) -> void:
-	if resonance_id == &"yz" and _scene_id == &"prologue_13_blueprint_cause" and not _yellow_precedes_green():
-		_set_status("Резонанс Жёлтого и Зелёного возник, но порядок Чертежа неверен: Жёлтый должен идти непосредственно перед Зелёным.")
+	if resonance_id == &"yz" and _scene_id == &"prologue_11_blueprint_cause" and item.definition.item_id == &"ordered_target" and not _yellow_precedes_green():
+		var language := "en" if TranslationServer.get_locale().begins_with("en") else "ru"
+		_set_status(String(PrologueFourRoomCatalog.trio_order_story()["order"]["wrong_order"]["text"][language]))
 		return
 	var edge_index := _resonance_field.edge_index_for_group(group)
 	var commands := _resonance_field.consume_adventure_event({
