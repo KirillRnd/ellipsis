@@ -6,17 +6,26 @@ shader_type canvas_item;
 uniform vec4 glow_color : source_color = vec4(0.48, 0.86, 1.0, 0.95);
 uniform vec2 sample_uv = vec2(0.006, 0.006);
 uniform float pulse_amount = 0.18;
+uniform vec2 mask_inset_uv = vec2(0.0);
+
+float mask_alpha(sampler2D mask_texture, vec2 uv) {
+	vec2 mask_uv = (uv - mask_inset_uv) / (vec2(1.0) - 2.0 * mask_inset_uv);
+	if (any(lessThan(mask_uv, vec2(0.0))) || any(greaterThan(mask_uv, vec2(1.0)))) {
+		return 0.0;
+	}
+	return texture(mask_texture, mask_uv).a;
+}
 
 void fragment() {
-	float center = texture(TEXTURE, UV).a;
-	float right = texture(TEXTURE, UV + vec2(sample_uv.x, 0.0)).a;
-	float left = texture(TEXTURE, UV + vec2(-sample_uv.x, 0.0)).a;
-	float down = texture(TEXTURE, UV + vec2(0.0, sample_uv.y)).a;
-	float up = texture(TEXTURE, UV + vec2(0.0, -sample_uv.y)).a;
-	float down_right = texture(TEXTURE, UV + sample_uv).a;
-	float up_left = texture(TEXTURE, UV - sample_uv).a;
-	float down_left = texture(TEXTURE, UV + vec2(-sample_uv.x, sample_uv.y)).a;
-	float up_right = texture(TEXTURE, UV + vec2(sample_uv.x, -sample_uv.y)).a;
+	float center = mask_alpha(TEXTURE, UV);
+	float right = mask_alpha(TEXTURE, UV + vec2(sample_uv.x, 0.0));
+	float left = mask_alpha(TEXTURE, UV + vec2(-sample_uv.x, 0.0));
+	float down = mask_alpha(TEXTURE, UV + vec2(0.0, sample_uv.y));
+	float up = mask_alpha(TEXTURE, UV + vec2(0.0, -sample_uv.y));
+	float down_right = mask_alpha(TEXTURE, UV + sample_uv);
+	float up_left = mask_alpha(TEXTURE, UV - sample_uv);
+	float down_left = mask_alpha(TEXTURE, UV + vec2(-sample_uv.x, sample_uv.y));
+	float up_right = mask_alpha(TEXTURE, UV + vec2(sample_uv.x, -sample_uv.y));
 	float outer = max(max(max(right, left), max(down, up)), max(max(down_right, up_left), max(down_left, up_right)));
 	float inner = min(min(min(right, left), min(down, up)), min(min(down_right, up_left), min(down_left, up_right)));
 	float edge = max(outer - center, center - inner);
@@ -26,6 +35,7 @@ void fragment() {
 """
 
 var _radius_pixels := 6.0
+var _mask_padding_pixels := 0.0
 
 
 func _init() -> void:
@@ -53,6 +63,12 @@ func set_glow_active(active: bool) -> void:
 	visible = active and texture != null
 
 
+func set_mask_padding(pixels: float) -> void:
+	_mask_padding_pixels = maxf(0.0, pixels)
+	stretch_mode = TextureRect.STRETCH_SCALE if pixels > 0.0 else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_refresh_sample_uv()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_refresh_sample_uv()
@@ -65,3 +81,4 @@ func _refresh_sample_uv() -> void:
 		"sample_uv",
 		Vector2(_radius_pixels / size.x, _radius_pixels / size.y),
 	)
+	(material as ShaderMaterial).set_shader_parameter("mask_inset_uv", Vector2(_mask_padding_pixels / size.x, _mask_padding_pixels / size.y))

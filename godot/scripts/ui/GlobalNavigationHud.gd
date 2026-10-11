@@ -28,25 +28,44 @@ func build(root: Control, style_factory: Callable) -> void:
 	blueprint_button = _document_button("BlueprintButton", style_factory)
 	_apply_rect(blueprint_button, SceneUiContract.BLUEPRINT_BUTTON_RECT)
 	blueprint_button.icon = BLUEPRINT_SCROLL_TEXTURE
-	# A scroll on pale scenery must read as an available document before hover.
-	blueprint_button.flat = false
-	blueprint_button.add_theme_constant_override("icon_max_width", 68)
-	for state in ["normal", "hover", "pressed"]:
-		var style := blueprint_button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
-		style.bg_color = Color(0.075, 0.060, 0.044, 0.95) if state == "normal" else Color(0.16, 0.12, 0.07, 0.98)
-		style.border_color = Color(0.72, 0.60, 0.36, 0.95)
-		style.content_margin_bottom = 19.0
-		blueprint_button.add_theme_stylebox_override(state, style)
+	# Keep Button for input, but draw its artwork with explicit shared geometry.
+	# Native icon layout depends on theme margins and cannot align an alpha overlay.
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		blueprint_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		blueprint_button.add_theme_color_override("icon_%s_color" % state, Color.TRANSPARENT)
+	var image_size := BLUEPRINT_SCROLL_TEXTURE.get_size()
+	image_size *= minf(76.0 / image_size.x, 44.0 / image_size.y)
+	var image_rect := Rect2((Vector2(84, 52) - image_size) * 0.5, image_size)
+	var shadow = ALPHA_MASK_GLOW_SCRIPT.new()
+	shadow.name = "ScrollSilhouetteShadow"
+	_apply_rect(shadow, image_rect.grow(4.0))
+	shadow.set_mask_padding(4.0)
+	shadow.configure(BLUEPRINT_SCROLL_TEXTURE, Color(0.015, 0.012, 0.01, 1.0), 3.0, 0.0)
+	shadow.set_glow_active(true)
+	blueprint_button.add_child(shadow)
+	var artwork := TextureRect.new()
+	artwork.name = "ScrollArtwork"
+	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	artwork.texture = BLUEPRINT_SCROLL_TEXTURE
+	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_apply_rect(artwork, image_rect)
+	blueprint_button.add_child(artwork)
 	blueprint_glow = _attach_document_glow(blueprint_button, BLUEPRINT_SCROLL_TEXTURE)
-	blueprint_glow.offset_bottom = -19.0
+	blueprint_glow.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_apply_rect(blueprint_glow, image_rect.grow(4.0))
+	blueprint_glow.set_mask_padding(4.0)
+	blueprint_glow.configure(BLUEPRINT_SCROLL_TEXTURE, Color(1.0, 0.91, 0.62, 0.95), 1.5, 0.0)
 	blueprint_caption = Label.new()
 	blueprint_caption.name = "BlueprintCaption"
 	blueprint_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blueprint_caption.position = Vector2(2, 44)
+	blueprint_caption.position = Vector2(2, 48)
 	blueprint_caption.size = Vector2(80, 18)
 	blueprint_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	blueprint_caption.add_theme_font_size_override("font_size", 12)
+	blueprint_caption.add_theme_font_size_override("font_size", 13)
 	blueprint_caption.add_theme_color_override("font_color", Color(0.96, 0.88, 0.70))
+	blueprint_caption.add_theme_color_override("font_outline_color", Color(0.025, 0.02, 0.015, 0.95))
+	blueprint_caption.add_theme_constant_override("outline_size", 3)
 	blueprint_button.add_child(blueprint_caption)
 	root.add_child(blueprint_button)
 
