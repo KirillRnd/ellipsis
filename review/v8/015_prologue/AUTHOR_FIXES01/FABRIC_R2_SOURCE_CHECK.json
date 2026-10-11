@@ -1,0 +1,72 @@
+{
+  "revision": "ART03_PASSAGE_FRESH_R2_FABRIC_20261011_FINAL",
+  "frozen": true,
+  "author_acceptance": "ACCEPTED: user accepted sprites; exact runtime size and position delegated to developer",
+  "assets": [
+    {
+      "state": "CLOSED",
+      "sha256": "80335cd1131c8049cc0fa47354dcf5fb4890deb167302cb44fca42edaa8f64fe",
+      "canvas": [
+        1161,
+        612
+      ],
+      "mode": "RGBA",
+      "alpha_bounds": [
+        126,
+        33,
+        1037,
+        532
+      ],
+      "runtime_identical": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "state": "OPEN",
+      "sha256": "b7561dabaab1ba0a2dc172be174aa608c5dfed343f32a580033b186d5bcfd97f",
+      "canvas": [
+        1161,
+        612
+      ],
+      "mode": "RGBA",
+      "alpha_bounds": [
+        116,
+        34,
+        1046,
+        590
+      ],
+      "runtime_identical": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "developer_placement": {
+    "world_anchor": [
+      640,
+      60
+    ],
+    "source_anchor": [
+      580.5,
+      306
+    ],
+    "source_corridor": 400,
+    "uniform_scale": 0.2,
+    "canvas_world": [
+      232.2,
+      122.4
+    ],
+    "threshold_world": [
+      640,
+      103.6
+    ],
+    "collision_unchanged": true
+  }
+}

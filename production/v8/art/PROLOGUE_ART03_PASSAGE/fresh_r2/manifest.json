@@ -1,0 +1,195 @@
+{
+  "revision": "ART03_PASSAGE_FRESH_R2_FABRIC_20261011_FINAL",
+  "status": "READY_FOR_INTEGRATION",
+  "frozen": true,
+  "selected_revision": "fresh_r2",
+  "author_acceptance": "ACCEPTED: user accepted sprites; exact runtime size and position delegated to developer",
+  "supersedes": {
+    "revision": "ART03_PASSAGE_FRESH_R1_20261011_FINAL",
+    "status": "REJECTED_BY_AUTHOR_DO_NOT_INTEGRATE",
+    "reason": "Should be a tent entrance/drawn fabric, not a sluice",
+    "preserved": true
+  },
+  "assets": [
+    {
+      "state": "CLOSED",
+      "path": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r2/closed.png",
+      "sha256": "80335cd1131c8049cc0fa47354dcf5fb4890deb167302cb44fca42edaa8f64fe",
+      "bytes": 821997,
+      "canvas": [
+        1161,
+        612
+      ],
+      "mode": "RGBA",
+      "alpha_bounds_exclusive": [
+        126,
+        33,
+        1037,
+        532
+      ],
+      "alpha_ge_128_bounds_exclusive": [
+        129,
+        36,
+        1034,
+        531
+      ],
+      "transparent_pixels": 386794,
+      "partial_alpha_pixels": 323327,
+      "opaque_pixels": 411,
+      "anchor_px": [
+        580.5,
+        306
+      ],
+      "ground_contact_px": [
+        580.5,
+        524
+      ],
+      "source_clear_corridor_width_px": 400,
+      "recommended_uniform_scale": 0.2,
+      "preview": "review/v8/015_prologue/ART03_PASSAGE_FRESH/r2_closed.jpg",
+      "offline_composition": "review/v8/015_prologue/ART03_PASSAGE_FRESH/r2_offline_training_closed.jpg"
+    },
+    {
+      "state": "OPEN",
+      "path": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r2/open.png",
+      "sha256": "b7561dabaab1ba0a2dc172be174aa608c5dfed343f32a580033b186d5bcfd97f",
+      "bytes": 829171,
+      "canvas": [
+        1161,
+        612
+      ],
+      "mode": "RGBA",
+      "alpha_bounds_exclusive": [
+        116,
+        34,
+        1046,
+        590
+      ],
+      "alpha_ge_128_bounds_exclusive": [
+        119,
+        36,
+        1043,
+        528
+      ],
+      "transparent_pixels": 344849,
+      "partial_alpha_pixels": 365101,
+      "opaque_pixels": 582,
+      "anchor_px": [
+        580.5,
+        306
+      ],
+      "ground_contact_px": [
+        580.5,
+        524
+      ],
+      "source_clear_corridor_width_px": 400,
+      "recommended_uniform_scale": 0.2,
+      "preview": "review/v8/015_prologue/ART03_PASSAGE_FRESH/r2_open.jpg",
+      "offline_composition": "review/v8/015_prologue/ART03_PASSAGE_FRESH/r2_offline_training_open.jpg"
+    }
+  ],
+  "runtime_contract": {
+    "world_anchor": [
+      640,
+      60
+    ],
+    "source_clear_corridor_width_px": 400,
+    "uniform_scale": 0.2,
+    "nominal_world_canvas_size": [
+      232.2,
+      122.4
+    ],
+    "ground_contact_world": [
+      640,
+      103.6
+    ],
+    "door_rect": [
+      600,
+      60,
+      80,
+      26
+    ],
+    "trigger_rect": [
+      600,
+      90,
+      80,
+      38
+    ],
+    "geometry_change": false,
+    "centered": true,
+    "light_baked_in_rgba": true,
+    "shader_required": false,
+    "prologue_only_scenes": [
+      "1.4",
+      "2.3",
+      "3.3"
+    ],
+    "scene_4_2": "boss_defeat; no gate",
+    "placement_and_scale_status": "REFERENCE_ONLY; exact size and position chosen by developer per author acceptance"
+  },
+  "developer_note": "Author accepted fresh_r2 sprites and explicitly delegated exact runtime size and position to developer. All artist anchor/scale/world placement values are reference-only offline mockup data, not binding integration requirements. Keep common canvas/alignment between CLOSED and OPEN, preserve existing gameplay/exit mechanics, and use baked light without adding a light shader.",
+  "normalization": {
+    "generated_sources": {
+      "closed": [
+        1729,
+        910
+      ],
+      "open": [
+        1727,
+        911
+      ]
+    },
+    "final_common_canvas": [
+      1161,
+      612
+    ],
+    "filter": "Lanczos",
+    "alpha_cutoff_closed": 8,
+    "alpha_cutoff_open": 2,
+    "after_resize_cutoff": 2,
+    "procedural_artwork": false
+  },
+  "provenance": {
+    "tool": "built-in imagegen",
+    "prompts": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r2/PROMPTS.json",
+    "closed_source": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r2/generated_closed.png",
+    "open_source": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r2/generated_open.png",
+    "reference": "godot/assets/arena/prologue_training_bg.png",
+    "reference_sha256": "87adf1d5ae56bb31e59702c269b2e8b072fa3c7c30f8c208a93b3b6c447f30c5",
+    "open_input": "production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r2/closed.png",
+    "style": "Actual arena beige patched tent canvas, overhead watercolor and ink"
+  },
+  "evidence": {
+    "type": "OFFLINE_COMPOSITION_NOT_GAMEPLAY",
+    "canvas": [
+      1280,
+      720
+    ],
+    "sprite_rounded_size": [
+      232,
+      122
+    ],
+    "sprite_paste": [
+      524,
+      -1
+    ],
+    "note": "Canvas top is partly outside frame but all nonzero artwork starts at y>=5.6; no visible tent/light clipping. Sprite2D should use exact0.2 uniform scale.",
+    "background": "godot/assets/arena/prologue_training_bg.png",
+    "jpeg_quality": 85,
+    "jpeg_subsampling": "4:4:4",
+    "neutral_rgb": [
+      232,
+      227,
+      217
+    ],
+    "checks": "review/v8/015_prologue/ART03_PASSAGE_FRESH/r2_CHECKS.json"
+  },
+  "scope": "Only fresh_r2, ART03_PASSAGE_FRESH review and fresh wall; no runtime/Godot import/arena/Git changes.",
+  "author_decision_date_local": "2026-10-11",
+  "integration_authority": {
+    "exact_size": "developer",
+    "exact_position": "developer",
+    "artist_mockup_values": "reference_only_not_binding",
+    "sprites_frozen": true
+  }
+}

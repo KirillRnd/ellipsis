@@ -154,7 +154,9 @@ func _ready() -> void:
 	add_child(_scene_dialogue_overlay)
 	_scene_dialogue_overlay.layer = 1500
 	_exit_gate = preload("res://scenes/ExitGate.tscn").instantiate() as ExitGate
-	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 450.0, Vector2(580.5,212))
+	# Fabric corridor is 400 source pixels: draw it at the existing 80px exit.
+	# The shared root and physical walls retain their original transform.
+	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 400.0, Vector2(580.5,306))
 	arena.add_child(_exit_gate)
 	_show_room(current_room, false)
 

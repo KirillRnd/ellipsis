@@ -1,0 +1,135 @@
+{
+  "action_state": "completed",
+  "capture": {
+    "attempted": true,
+    "draw_count": 3632,
+    "elapsed_msec": 50,
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/art03_fabric_r2/captures/68d16b48fd1d4076aaf0962637193de3.jpg",
+    "fresh": true,
+    "process_frames": 3627,
+    "timeout_msec": 2000
+  },
+  "error": "",
+  "id": "68d16b48fd1d4076aaf0962637193de3",
+  "ok": true,
+  "status": {
+    "active_request": "68d16b48fd1d4076aaf0962637193de3",
+    "active_stage": "capture_saved",
+    "arena_exit_open": true,
+    "blueprint_cards": [
+      {
+        "center": [
+          886.0,
+          226.0
+        ],
+        "id": "prologue-green-celtic"
+      }
+    ],
+    "blueprint_vertices": [
+      [
+        392.859741210938,
+        145.901107788086
+      ],
+      [
+        221.4853515625,
+        442.224029541016
+      ],
+      [
+        564.234130859375,
+        442.224029541016
+      ]
+    ],
+    "capture_format": "jpeg",
+    "capture_quality": 0.85,
+    "checkpoint_kind": "durable_game_save_resume",
+    "controls_available": false,
+    "cursor": {
+      "compact": true,
+      "opacity": 1.0,
+      "prying": false,
+      "size": [
+        54.0,
+        54.0
+      ]
+    },
+    "cyan_outcome": "",
+    "cyan_phase": "",
+    "dialogue": true,
+    "dialogue_index": 0,
+    "dialogue_message": {
+      "id": "pstory09.r3.prologue_green_blueprint_entry.1",
+      "speaker": {
+        "en": "ASTYRIM",
+        "ru": "АСТАРИМ"
+      },
+      "text": {
+        "en": "I borrowed the Green one from Henevi. Its wave follows a spiral. Put it in the second vertex.",
+        "ru": "Зелёный я одолжил у Хеневи. Его волна идёт по спирали. Поставь его во вторую вершину."
+      },
+      "voice": "astarim"
+    },
+    "directional_aim": false,
+    "document": "blueprint",
+    "draw_count": 3632,
+    "equipped": [
+      {
+        "color": 2,
+        "id": "prologue-cyan-babylon"
+      },
+      {
+        "color": 3,
+        "id": "prologue-green-celtic"
+      }
+    ],
+    "frame": "D:/Games/ellipsis/tools/qa/sessions/art03_fabric_r2/captures/68d16b48fd1d4076aaf0962637193de3.jpg",
+    "items": [],
+    "language": "ru",
+    "last_successful_frame": "D:/Games/ellipsis/tools/qa/sessions/art03_fabric_r2/captures/68d16b48fd1d4076aaf0962637193de3.jpg",
+    "layout": {
+      "edge_item_ids": [
+        "",
+        "",
+        ""
+      ],
+      "vertex_instance_ids": [
+        "prologue-cyan-babylon",
+        "",
+        ""
+      ]
+    },
+    "menu": false,
+    "music": {
+      "consumed": false,
+      "cue": "prologue.mood.salt_and_still_water",
+      "cursor_seconds": 0.322666674852371
+    },
+    "paused": true,
+    "pid": 28516,
+    "placed_count": 0,
+    "player_health": 30,
+    "player_position": [
+      640.0,
+      124.5439453125
+    ],
+    "preparation": "service_prepared_unsolved_entry:introduction_dismissed_by_input",
+    "process_frames": 3627,
+    "profile": "D:/Games/ellipsis/tools/qa/sessions/art03_fabric_r2/profile",
+    "pry_bypasses": 0,
+    "pry_selected": false,
+    "qa_busy": true,
+    "renderer": "gl_compatibility",
+    "room_index": 4,
+    "save_directory": "D:/Games/ellipsis/tools/qa/sessions/art03_fabric_r2/saves",
+    "scene": "2.1",
+    "session": "art03_fabric_r2",
+    "tutorial": false,
+    "user_data": "D:/Games/ellipsis/tools/qa/sessions/art03_fabric_r2/profile/Godot/app_userdata/Ellipse",
+    "version": "qa-entry-3",
+    "viewport": [
+      1280,
+      720
+    ],
+    "window_mode": 0
+  },
+  "utc_unix": 1791749330.224
+}

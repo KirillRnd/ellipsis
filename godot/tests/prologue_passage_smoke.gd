@@ -35,7 +35,10 @@ func run() -> void:
 		check(gate.global_position == Vector2(640,60), "anchor unchanged " + str(room))
 		var drawing := gate._passage_visual
 		check(drawing != null and drawing.texture.resource_path == "res://assets/prologue/passage/closed.png", "new CLOSED " + str(room))
-		check(is_equal_approx(drawing.global_scale.x, 80.0/450.0), "artist exact drawing scale")
+		check(drawing.texture.get_size() == Vector2(1161,612), "accepted fabric canvas")
+		check(is_equal_approx(drawing.global_scale.x, 0.2), "developer fabric drawing scale")
+		check(drawing.global_position == Vector2(640,60), "common fabric alignment")
+		check(drawing.to_global(Vector2(0,218)).is_equal_approx(Vector2(640,103.6)), "fabric threshold within exit trigger")
 		check(drawing.material == null and gate.material == null, "no passage shader")
 		var collision_before := wall_geometry(gate)
 		gate.set_open(true)
