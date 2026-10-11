@@ -1,0 +1,419 @@
+extends SceneTree
+## Explicit --script development entry; never loaded by the ordinary game.
+const VERSION := "qa-entry-3"
+const CAPTURE_JPEG_QUALITY := 0.85
+const CAPTURE_TIMEOUT_MSEC := 2000
+const IDS := ["1.1","1.2","1.3","1.4","2.1","2.2","2.3","3.1","3.2","3.3","4.1","4.2","4.3","4.4"]
+const SCENE := preload("res://scenes/PrologueFourRooms.tscn")
+var directory := ""
+var config: Dictionary = {}
+var game: PrologueFourRooms
+var settings: SettingsMenu
+var progress: ProgressState
+var busy := true
+var frame_path := ""
+var preparation := ""
+var held_keys: Dictionary = {}
+var held_actions: Dictionary = {}
+var active_request := ""
+var active_stage := "boot"
+var draw_count := 0
+var capture_info: Dictionary = {}
+
+func _on_draw() -> void:
+	draw_count += 1
+
+func _trace(stage: String, extra: Dictionary = {}) -> void:
+	active_stage = stage
+	var data := {"stage":stage,"request":active_request,"ticks_msec":Time.get_ticks_msec(),"utc_unix":Time.get_unix_time_from_system(),"process_frames":Engine.get_process_frames(),"draw_count":draw_count,"window_mode":DisplayServer.window_get_mode()}
+	data.merge(extra)
+	_write("diagnostic.json",data)
+	var file := FileAccess.open(directory.path_join("trace.jsonl"),FileAccess.READ_WRITE)
+	if file == null: file = FileAccess.open(directory.path_join("trace.jsonl"),FileAccess.WRITE)
+	if file != null:
+		file.seek_end()
+		file.store_line(JSON.stringify(data))
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() != 2 or args[0] != "--qa-session":
+		push_error("DirectSceneEntry requires -- --qa-session <session directory>")
+		quit(2)
+		return
+	directory = args[1].simplify_path()
+	RenderingServer.frame_post_draw.connect(_on_draw)
+	# QA only: processing continues while the native window is not drawable.
+	OS.low_processor_usage_mode = false
+	_boot.call_deferred()
+
+func _boot() -> void:
+	config = _read(directory.path_join("config.json"))
+	if config.get("version", "") != VERSION:
+		_write("ready.json", {"ok":false,"error":"invalid session config"})
+		quit(2)
+		return
+	settings = root.get_node("Settings") as SettingsMenu
+	progress = root.get_node("Progress") as ProgressState
+	progress.save_directory = directory.path_join("saves")
+	DirAccess.make_dir_recursive_absolute(progress.save_directory)
+	progress.create_slot(1)
+	settings.set_language(String(config.get("language","ru")))
+	var error := await _goto(String(config.get("scene","")),String(config.get("preset","entry")))
+	if not error.is_empty():
+		_write("ready.json", {"ok":false,"error":error})
+		quit(2)
+		return
+	error = await _capture("ready")
+	_write("ready.json", _reply("start",error))
+	busy = false
+	if not error.is_empty(): quit(2)
+
+func _process(_delta: float) -> bool:
+	if not directory.is_empty() and is_instance_valid(progress):
+		var names := DirAccess.get_files_at(directory.path_join("requests"))
+		names.sort()
+		for name in names:
+			if not name.ends_with(".json"): continue
+			var id := name.trim_suffix(".json")
+			if FileAccess.file_exists(directory.path_join("responses").path_join(name)): continue
+			# A receipt is created BEFORE dispatch. An interrupted request is never replayed.
+			if FileAccess.file_exists(directory.path_join("receipts").path_join(name)): continue
+			var request := _read(directory.path_join("requests").path_join(name))
+			var command := String(request.get("command",""))
+			if command in ["status","stop"]:
+				# Diagnostics/termination are out of band; gameplay actions stay serialized.
+				_write("receipts/"+name,{"id":id,"state":"diagnostic_dispatch","pid":OS.get_process_id()})
+				var error := ""
+				if request.get("id","") != id: error = "request ID mismatch"
+				elif float(request.get("expires_unix",0)) < Time.get_unix_time_from_system(): error = "request expired; no action dispatched"
+				_write("responses/"+name,_reply(id,error,"not_applicable",false))
+				if command == "stop" and error.is_empty():
+					_release_inputs()
+					if not active_request.is_empty():
+						_write("receipts/"+active_request+".json",{"id":active_request,"state":"interrupted_by_stop_do_not_repeat","stage":active_stage})
+					quit()
+				return false
+				continue
+			if busy: continue
+			busy = true
+			_write("receipts/"+name,{"id":id,"state":"dispatched","pid":OS.get_process_id()})
+			_dispatch.call_deferred(id,request)
+			break
+	return false
+
+func _dispatch(id: String, request: Dictionary) -> void:
+	var error := ""
+	var command := String(request.get("command",""))
+	active_request = id
+	var action_state := "not_dispatched"
+	_trace("dispatch",{"command":command})
+	if request.get("id","") != id: error = "request ID mismatch"
+	elif float(request.get("expires_unix",0)) < Time.get_unix_time_from_system(): error = "request expired; no action dispatched"
+	else:
+		action_state = "dispatched_no_repeat"
+		match command:
+			"goto": error = await _goto(String(request.get("scene","")),String(request.get("preset","entry")))
+			"click","hover","drag": error = await _pointer(command,request)
+			"key","action": error = await _button(command,request)
+			"wait":
+				var seconds := float(request.get("duration",0.2))
+				if seconds < 0 or seconds > 30: error = "duration must be 0..30 seconds"
+				else: await create_timer(maxf(0.001,seconds),true).timeout
+			"checkpoint": error = _checkpoint(String(request.get("name","")))
+			"restore": error = await _restore(String(request.get("name","")))
+			"capture","status","stop": pass
+			_: error = "unknown command"
+		if error.is_empty(): action_state = "completed" if command != "capture" else "not_applicable"
+	_trace("action_finished",{"action_state":action_state,"action_error":error})
+	_write("receipts/"+id+".json",{"id":id,"state":action_state,"pid":OS.get_process_id(),"stage":"action_finished"})
+	var attempted_capture := error.is_empty()
+	if attempted_capture: error = await _capture(id)
+	_write("responses/"+id+".json",_reply(id,error,action_state,attempted_capture))
+	_trace("response_written",{"error":error,"action_state":action_state})
+	active_request = ""
+	active_stage = "idle"
+	busy = false
+	if command == "stop" and error.is_empty():
+		_release_inputs()
+		settings._dismiss_interface_for_debug_navigation()
+		if is_instance_valid(game):
+			game.queue_free()
+			await _frames(4)
+		(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
+		await _frames(4)
+		quit()
+
+func _goto(scene_id: String, preset: String) -> String:
+	if not scene_id in IDS: return "unknown scene ID: "+scene_id
+	if not preset in ["entry","interactive"]: return "preset must be entry or interactive"
+	_release_inputs()
+	await _discard_game()
+	var index := IDS.find(scene_id)
+	progress.reset_for_new_game(false)
+	progress.set_progress_value(&"prologue.room",index)
+	progress.set_progress_value(&"prologue.layout_version",PrologueFourRooms.PROLOGUE_LAYOUT_VERSION)
+	# Only prerequisites/inventory are seeded; the selected lesson's outcome is unsolved.
+	var vertices := ["","",""]
+	if index >= 1: progress.set_story_flag(&"prologue.cyan_acquired")
+	if index >= 2: vertices[0] = "prologue-cyan-babylon"
+	if index >= 4: progress.set_story_flag(&"prologue.green_acquired")
+	if index >= 5: vertices[1] = "prologue-green-celtic"
+	if index >= 7: progress.set_story_flag(&"prologue.yellow_acquired")
+	if index >= 8: vertices[2] = "prologue-yellow-helios"
+	if index >= 12:
+		progress.set_story_flag(&"prologue.violet_legacy_acquired")
+		vertices = ["player-violet-tyrian","player-violet-lissajous","player-violet-third"] if index == 13 else ["","",""]
+	progress.set_snapshot(&"blueprint.layout",{"vertex_instance_ids":vertices,"edge_item_ids":["","",""]})
+	progress.commit_scene()
+	preparation = "ordinary_initial_entry" if index == 0 else "service_prepared_unsolved_entry"
+	await _instantiate_game()
+	if preset == "interactive":
+		# Same Enter events a player uses; no direct completion/overlay methods.
+		for attempt in range(120):
+			if not _dialogue_active() and not game._tutorial_overlay.is_active(): break
+			await _key_event(KEY_ENTER,true)
+			await _key_event(KEY_ENTER,false)
+		if _dialogue_active() or game._tutorial_overlay.is_active(): return "could not finish introduction through input"
+		preparation += ":introduction_dismissed_by_input"
+	await _frames(3)
+	return ""
+
+func _discard_game() -> void:
+	settings._dismiss_interface_for_debug_navigation()
+	paused = false
+	if is_instance_valid(game):
+		game.queue_free()
+		await _frames(4)
+
+func _instantiate_game() -> void:
+	game = SCENE.instantiate() as PrologueFourRooms
+	game.perform_scene_transition = false
+	root.add_child(game)
+	await _frames(8)
+
+func _pointer(command: String, request: Dictionary) -> String:
+	var point := Vector2(float(request.get("x",-1)),float(request.get("y",-1)))
+	var target := Vector2(float(request.get("to_x",-1)),float(request.get("to_y",-1)))
+	if not SceneUiContract.VIEW_RECT.has_point(point): return "pointer outside 1280x720 viewport"
+	if command == "drag" and not SceneUiContract.VIEW_RECT.has_point(target): return "drag target outside viewport"
+	var button := MOUSE_BUTTON_LEFT if request.get("button","left") == "left" else MOUSE_BUTTON_RIGHT
+	await _motion(point,0)
+	if command == "hover": return ""
+	await _mouse(point,button,true)
+	if command == "drag":
+		var seconds := float(request.get("duration",0.2))
+		if seconds < 0 or seconds > 30:
+			await _mouse(point,button,false)
+			return "duration must be 0..30 seconds"
+		var count := maxi(2,int(seconds*30))
+		for step in range(1,count+1):
+			await _motion(point.lerp(target,float(step)/count),MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT)
+		point = target
+	await _mouse(point,button,false)
+	await _frames(3)
+	return ""
+
+func _button(command: String, request: Dictionary) -> String:
+	var phase := String(request.get("phase","tap"))
+	var seconds := float(request.get("duration",0.1))
+	if not phase in ["tap","down","up","hold"]: return "phase must be tap/down/up/hold"
+	if seconds < 0 or seconds > 30: return "duration must be 0..30 seconds"
+	var name := String(request.get("key" if command == "key" else "action",""))
+	var code := OS.find_keycode_from_string(name) if command == "key" else 0
+	if command == "key" and code == 0: return "unknown key: "+name
+	if command == "action" and not InputMap.has_action(name): return "unknown action: "+name
+	if command == "key":
+		await _key_event(code,phase != "up")
+	else:
+		await _action_event(name,phase != "up")
+	if phase in ["tap","hold"]:
+		if phase == "hold": await create_timer(maxf(0.001,seconds),true).timeout
+		if command == "key": await _key_event(code,false)
+		else: await _action_event(name,false)
+	await _frames(3)
+	return ""
+
+func _motion(point: Vector2, mask: int) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = root.get_screen_transform()*point
+	event.global_position = event.position
+	event.button_mask = mask
+	Input.parse_input_event(event)
+	await _frames(2)
+
+func _mouse(point: Vector2, button: int, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = root.get_screen_transform()*point
+	event.global_position = event.position
+	event.button_index = button
+	event.pressed = down
+	Input.parse_input_event(event)
+	await _frames(2)
+
+func _key_event(code: int, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+	if down: held_keys[code] = true
+	else: held_keys.erase(code)
+	await _frames(2)
+
+func _action_event(action: String, down: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = down
+	Input.parse_input_event(event)
+	if down: held_actions[action] = true
+	else: held_actions.erase(action)
+	await _frames(2)
+
+func _release_inputs() -> void:
+	for code in held_keys:
+		var event := InputEventKey.new()
+		event.keycode = int(code)
+		Input.parse_input_event(event)
+	for name in held_actions:
+		var event := InputEventAction.new()
+		event.action = name
+		Input.parse_input_event(event)
+	held_keys.clear()
+	held_actions.clear()
+
+func _checkpoint(name: String) -> String:
+	if not _valid_name(name): return "checkpoint name must contain only letters, digits, _ or - (1..48)"
+	var path := directory.path_join("checkpoints").path_join(name+".bin")
+	if FileAccess.file_exists(path): return "checkpoint exists; choose a new name"
+	game._save_progress()
+	progress.commit_scene()
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if file == null: return "cannot write checkpoint"
+	file.store_var({"version":VERSION,"progress":progress.serialize(),"language":settings.current_language,"preparation":preparation,"kind":"durable_game_save_resume"})
+	file.close()
+	return ""
+
+func _restore(name: String) -> String:
+	if not _valid_name(name): return "invalid checkpoint name"
+	var file := FileAccess.open(directory.path_join("checkpoints").path_join(name+".bin"),FileAccess.READ)
+	if file == null: return "checkpoint not found in this session"
+	var data = file.get_var(false)
+	file.close()
+	if not data is Dictionary or data.get("version","") != VERSION: return "invalid checkpoint format"
+	_release_inputs()
+	await _discard_game()
+	progress.restore(data["progress"],true)
+	settings.set_language(data["language"])
+	preparation = String(data["preparation"])+":checkpoint_resume"
+	await _instantiate_game()
+	return ""
+
+func _valid_name(name: String) -> bool:
+	if name.is_empty() or name.length() > 48: return false
+	for character in name:
+		if not character in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-": return false
+	return true
+
+func _capture(id: String) -> String:
+	capture_info = {"attempted":true,"fresh":false,"frame":"","timeout_msec":CAPTURE_TIMEOUT_MSEC}
+	var started := Time.get_ticks_msec()
+	_trace("capture_settle")
+	await _frames(3)
+	var before := draw_count
+	_trace("capture_draw",{"before_draw_count":before})
+	# Test-only sentinel suppresses our explicit draw to exercise a real no-draw timeout.
+	if not FileAccess.file_exists(directory.path_join("test_suppress_capture_draw")):
+		RenderingServer.force_draw(false)
+	while draw_count <= before:
+		if Time.get_ticks_msec()-started >= CAPTURE_TIMEOUT_MSEC:
+			capture_info["elapsed_msec"] = Time.get_ticks_msec()-started
+			_trace("capture_timeout")
+			return "capture timed out; action state is separate; do not repeat input"
+		await process_frame
+	capture_info["draw_count"] = draw_count
+	capture_info["process_frames"] = Engine.get_process_frames()
+	capture_info["elapsed_msec"] = Time.get_ticks_msec()-started
+	var image := root.get_texture().get_image()
+	if image == null or image.get_size() != Vector2i(1280,720): return "viewport capture is not 1280x720"
+	var path := directory.path_join("captures").path_join(id+".jpg")
+	var error := image.save_jpg(path,CAPTURE_JPEG_QUALITY)
+	if error != OK: return "JPEG write failed: "+str(error)
+	frame_path = path
+	capture_info["fresh"] = true
+	capture_info["frame"] = path
+	_trace("capture_saved",{"frame":path})
+	return ""
+
+func _dialogue_active() -> bool:
+	return is_instance_valid(game) and (game.adventure.is_playable_dialogue_active() or game._scene_dialogue_overlay.is_active())
+
+func _status() -> Dictionary:
+	var data := {"version":VERSION,"session":config.get("session",""),"pid":OS.get_process_id(),"frame":frame_path,"preparation":preparation,"language":settings.current_language,"viewport":[1280,720],"profile":directory.path_join("profile"),"user_data":OS.get_user_data_dir(),"save_directory":progress.save_directory,"renderer":RenderingServer.get_current_rendering_method(),"checkpoint_kind":"durable_game_save_resume"}
+	if not is_instance_valid(game): return data
+	data["capture_format"] = "jpeg"
+	data["capture_quality"] = CAPTURE_JPEG_QUALITY
+	data["scene"] = SceneUiContract.prologue_scene_id(game.current_room)
+	data["room_index"] = game.current_room
+	data["dialogue"] = _dialogue_active()
+	data["tutorial"] = game._tutorial_overlay.is_active()
+	data["document"] = String(settings._open_document_id) if settings._document_open else ""
+	data["menu"] = settings._is_open
+	data["paused"] = paused
+	data["qa_busy"] = busy
+	data["active_request"] = active_request
+	data["active_stage"] = active_stage
+	data["window_mode"] = DisplayServer.window_get_mode()
+	data["process_frames"] = Engine.get_process_frames()
+	data["draw_count"] = draw_count
+	var overlay := game._scene_dialogue_overlay if game._scene_dialogue_overlay.is_active() else game.adventure.presentation_overlay()
+	if is_instance_valid(overlay):
+		data["dialogue_index"] = overlay._message_index
+		data["dialogue_message"] = overlay._messages[overlay._message_index] if overlay.is_active() and overlay._message_index < overlay._messages.size() else {}
+	data["controls_available"] = not _dialogue_active() and not data["tutorial"] and not settings._document_open and not settings._is_open and (game.player.controls_enabled if game._arena_active else not game.adventure._input_suspended)
+	data["cyan_outcome"] = String(game._cyan_lesson_outcome)
+	data["cyan_phase"] = String(game._cyan_lesson_phase)
+	data["player_position"] = [game.player.position.x,game.player.position.y]
+	data["player_health"] = game.player.hit_points
+	data["arena_exit_open"] = game._arena_exit_open
+	data["pry_bypasses"] = game._pry_bypass_count
+	data["pry_selected"] = game.adventure.is_prying_tool_selected()
+	data["placed_count"] = game.resonance_field.placed_count() if game._arena_active else game.adventure.resonance_field().placed_count()
+	data["items"] = []
+	if game.adventure.visible:
+		for item in game.adventure.adventure_items():
+			var center: Vector2 = item.current_rect().get_center()
+			data["items"].append({"id":String(item.definition.item_id),"state":String(item.state),"center":[center.x,center.y],"visible":item.visible})
+	data["equipped"] = []
+	for item in game._equipped_resonators(): data["equipped"].append({"id":String(item.resonator_instance_id),"color":item.color_index})
+	data["layout"] = progress.snapshot(&"blueprint.layout")
+	if settings._document_open and settings._open_document_id == &"blueprint":
+		data["blueprint_vertices"] = []
+		for point in settings._blueprint_vertex_positions(): data["blueprint_vertices"].append([point.x,point.y])
+		data["blueprint_cards"] = []
+		for card in settings._blueprint_card_entries:
+			var center: Vector2 = (card["rect"] as Rect2).get_center()
+			data["blueprint_cards"].append({"id":String(card.get("entry",{}).get("instance_id","")),"center":[center.x,center.y]})
+	return data
+
+func _reply(id: String, error: String, action_state: String = "not_applicable", attempted_capture: bool = true) -> Dictionary:
+	var state := _status()
+	state["last_successful_frame"] = frame_path
+	state["frame"] = String(capture_info.get("frame","")) if attempted_capture and error.is_empty() else ""
+	return {"id":id,"ok":error.is_empty(),"error":error,"action_state":action_state,"capture":capture_info.duplicate() if attempted_capture else {"attempted":false,"fresh":false,"frame":""},"status":state,"utc_unix":Time.get_unix_time_from_system()}
+
+func _frames(count: int) -> void:
+	var deadline := Time.get_ticks_msec()+CAPTURE_TIMEOUT_MSEC
+	for index in range(count):
+		await process_frame
+		if Time.get_ticks_msec() >= deadline: return
+
+func _read(path: String) -> Dictionary:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+func _write(relative: String, data: Dictionary) -> void:
+	var path := directory.path_join(relative)
+	var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
+	if file == null: return
+	file.store_string(JSON.stringify(data,"\t"))
+	file.close()
+	DirAccess.rename_absolute(path+".tmp",path)
