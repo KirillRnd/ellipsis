@@ -1,0 +1,9 @@
+{
+  "test": "story09_resume_smoke.gd",
+  "passed": true,
+  "exit_code": 0,
+  "timeout": false,
+  "seconds": 3.897,
+  "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_001333_330_smoke\\story09_resume_smoke.log",
+  "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_001333_330_smoke\\story09_resume_smoke_profile"
+}
