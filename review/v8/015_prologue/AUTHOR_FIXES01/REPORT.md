@@ -41,3 +41,5 @@ story09_binding_smoke PASS (20261011_224040_725_smoke): runtime==frozen,26/83, �
 ## Единственная зависимость / stop
 
 R08 ждёт выбранную frozen fresh_r1/fresh_r2 с HANDOFF.md/manifest.json READY_FOR_INTEGRATION нового художника, стена ART03_PASSAGE_FRESH.md. Старые r1/r2 не интегрируются. Арены/сцены сохранены. Цель не завершена до интеграции арта. G01/G02 сняты из этого объёма, не выполнены.
+
+R10 закреплён8059372. На stop независимого пакета fresh_r1 ещё без open.png/HANDOFF/READY-manifest. Обязательная интеграция R08 не объявлена выполненной. Общий dirty checkout сохранён; чужая миграция JPEG/геометрия/перестановка кнопок не включены.

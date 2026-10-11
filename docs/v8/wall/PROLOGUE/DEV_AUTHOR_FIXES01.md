@@ -16,6 +16,8 @@
 
 [REPORT](../../../../review/v8/015_prologue/AUTHOR_FIXES01/REPORT.md). R00: dd616d1. SHA следующих пакетов добавляются после локальной фиксации. Старые сцены/арены сохраняются. G01/G02 вне очереди. R08 принимает только frozen fresh_r1/fresh_r2 по ART03_PASSAGE_FRESH.md, старые r1/r2 исключены.
 
-R01–R07/R09:79e1d42. STORY09r3: docs/v8/narrative/PROLOGUE_STORY09/r3/{TEXT.md,DRAMATURGY.md,handoff.json}, runtime content/prologue_polish/dramaturgy.json без литературной правки;26/83 и реальные pry/reaction/restore подтверждены. Проверки миграции и ordinary-menu resume PASS; см.REPORT.
+R01–R07/R09:79e1d42. R10:8059372. STORY09r3: docs/v8/narrative/PROLOGUE_STORY09/r3/{TEXT.md,DRAMATURGY.md,handoff.json}, runtime content/prologue_polish/dramaturgy.json без литературной правки;26/83 и реальные pry/reaction/restore подтверждены. Проверки миграции и ordinary-menu resume PASS; см.REPORT.
 
 Единственная оставшаяся зависимость R08 — готовая fresh-передача художника. Не использован незавершённый closed.png/старые r1/r2; новых чатов/QA/субагентов нет. Цель активна до интеграции. Все собственные игровые сессии штатно остановлены, чужих процессов не касался.
+
+STOP независимого пакета: fresh_r1 сейчас содержит BRIEF/closed/generated_closed/PROMPTS/package, но нет HANDOFF/manifest READY и open.png. Нужна выбранная frozen revision нового художника; интеграция и адресная проверка R08 остаются обязательными. Никакого ожидания промежуточного разрешения/возврата G01/G02.
