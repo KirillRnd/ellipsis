@@ -21,6 +21,22 @@ const CYAN_STORY_PATH := "res://content/prologue_polish/cyan_lesson.json"
 const TRIO_ORDER_STORY_PATH := "res://content/prologue_polish/trio_order.json"
 static var _trio_order_story: Dictionary = {}
 static var _legacy_story: Dictionary = {}
+static var _first_map_story: Dictionary = {}
+
+
+static func first_map_story() -> Dictionary:
+	if _first_map_story.is_empty():
+		_first_map_story = JSON.parse_string(FileAccess.get_file_as_string("res://content/prologue_polish/first_map.json"))
+	return _first_map_story
+
+
+static func first_map_dialogue() -> Dictionary:
+	var messages: Array[Dictionary] = []
+	for message in first_map_story()["events"]["prologue.first_map.entry"]["messages"]: messages.append(message)
+	var result := _colorless_dialogue(messages)
+	result["portrait_crop_fraction"] = 0.64
+	result["portrait_voices"] = ["colorless", ""]
+	return result
 
 
 static func legacy_story() -> Dictionary:
@@ -201,11 +217,7 @@ static func scene_dialogue(room_index: int) -> Dictionary:
 		12:
 			return legacy_dialogue(&"loss")
 		13:
-			return _colorless_dialogue([
-				_colorless_line("Таши-Ло. Пема Норбу.", "Tashi-Lo. Pema Norbu."),
-				_colorless_line("Вот и первый путь без тебя, учитель.", "My first road without you, teacher."),
-				_colorless_line("Ладно. Начнём с синего диска.", "All right. We begin with the blue disc."),
-			])
+			return first_map_dialogue()
 		_:
 			return {}
 

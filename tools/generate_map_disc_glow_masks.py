@@ -40,6 +40,13 @@ BLUE_SHEET_SILHOUETTE = [
     (531, 709), (522, 707), (519, 695), (518, 677), (520, 659),
     (524, 641), (532, 622), (541, 606), (551, 593), (560, 586),
 ]
+VIOLET_SHEET_SILHOUETTE = [
+    (875, 594), (895, 588), (915, 583), (924, 582), (934, 589),
+    (943, 604), (954, 625), (963, 649), (968, 674), (970, 697),
+    (967, 711), (965, 714), (947, 720), (930, 727), (915, 733),
+    (907, 727), (904, 716), (896, 708), (890, 686), (883, 665),
+    (878, 646), (872, 626), (873, 608),
+]
 
 ELLIPSE_A = 6.0
 ELLIPSE_B = math.sqrt(27.0)
@@ -168,7 +175,7 @@ def render_masks(preset: str, output_dir: Path) -> list[Image.Image]:
         image = Image.new("RGBA", IMAGE_SIZE, (0, 0, 0, 0))
         alpha = Image.new("L", IMAGE_SIZE, 0)
         ImageDraw.Draw(alpha).polygon(
-            BLUE_SHEET_SILHOUETTE if index == 11 else disc_silhouette(index, preset, map_center, map_scale),
+            BLUE_SHEET_SILHOUETTE if index == 11 else VIOLET_SHEET_SILHOUETTE if index == 13 else disc_silhouette(index, preset, map_center, map_scale),
             fill=255,
         )
         image.putalpha(alpha)

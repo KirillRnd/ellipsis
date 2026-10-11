@@ -7,6 +7,7 @@ signal document_closed(document_id: StringName)
 signal blueprint_layout_changed(vertex_instance_ids: Array[StringName])
 signal blueprint_modifiers_changed(edge_item_ids: Array[StringName])
 signal map_destination_selected(destination_id: StringName, destination: Dictionary)
+signal first_map_destination_selected(destination_id: StringName, destination: Dictionary)
 signal debug_scene_navigation_requested(direction: int)
 
 
@@ -104,6 +105,11 @@ const BLUEPRINT_SLOT_TEXTURE_RADIUS := 49.0
 const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
+const FIRST_MAP_DESTINATION := {
+	"id": &"rahn_crossing", "disc_id": &"violet",
+	"target_scene": "res://scenes/RahnCrossing.tscn", "entry_point": &"near_bank",
+	"name": {"ru": "ПЕРЕПРАВА", "en": "CROSSING"}, "unlocked": true,
+}
 const DOCUMENT_MUSIC := &"prologue.mood.salt_and_still_water"
 
 # A continuous scene score keeps its cursor while interface documents pause play.
@@ -205,6 +211,8 @@ var _document_sheet: TextureRect
 var _map_target_highlight
 var _map_hover_highlight
 var _map_hover_disc_id: StringName = &""
+var _first_map_required := false
+var _document_close_button: Button
 var _map_target_required: bool:
 	get: return _document_host.map.target_required
 	set(value): _document_host.map.target_required = value
@@ -428,6 +436,11 @@ func open_map() -> void:
 func require_map_target(required: bool) -> void:
 	_document_host.map.target_required = required
 	_refresh_map_target_highlight()
+
+
+func require_first_map_destination(required: bool) -> void:
+	_first_map_required = required
+	require_map_target(required)
 
 
 func close_document() -> void:
@@ -792,6 +805,7 @@ func _build_document_ui(root: Control) -> void:
 
 	var close_button := Button.new()
 	close_button.name = "CloseDocumentButton"
+	_document_close_button = close_button
 	close_button.text = "×"
 	close_button.anchor_left = 1.0
 	close_button.anchor_right = 1.0
@@ -816,6 +830,7 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	_tree_was_paused = get_tree().paused
 	get_tree().paused = true
 	_document_host.open(document_id)
+	_document_close_button.visible = not (document_id == &"map" and _map_target_required)
 	_clear_map_hover()
 	_document_title.text = title
 	_document_sheet.texture = texture
@@ -842,6 +857,16 @@ func _handle_map_pointer(event: InputEvent) -> bool:
 		return not _map_hover_disc_id.is_empty()
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed:
 		return false
+	if _first_map_required:
+		if _document_host.map.disc_at_point(event.position, _document_rendered_rect()) != &"violet":
+			return false
+		var first_destination: Dictionary = FIRST_MAP_DESTINATION.duplicate(true)
+		_first_map_required = false
+		_map_target_required = false
+		close_document()
+		# Prologue owns completion; free-travel listeners must not run as well.
+		first_map_destination_selected.emit(&"rahn_crossing", first_destination)
+		return true
 	var destination_id: StringName = _document_host.map.destination_at_point(
 		event.position,
 		_document_rendered_rect(),
@@ -914,7 +939,7 @@ func _refresh_map_target_highlight() -> void:
 	var active := _document_open and _open_document_id == &"map" and (_map_target_required or navigable)
 	var completed := bool(state.get("completed", false)) and not _map_target_required
 	_map_target_highlight.configure(
-		_document_host.map.target_glow_mask(),
+		_document_host.map.disc_glow_mask(&"violet") if _first_map_required else _document_host.map.target_glow_mask(),
 		Color(0.58, 0.64, 0.70, 0.52) if completed else Color(0.52, 0.82, 1.0, 0.92),
 		1.4 if completed else 4.5,
 	)
@@ -941,7 +966,10 @@ func _refresh_map_hover(pointer: Vector2) -> void:
 	var rendered_rect := _document_rendered_rect()
 	var disc_id: StringName = _document_host.map.disc_at_point(pointer, rendered_rect)
 	var destination_id: StringName = _document_host.map.destination_for_disc(disc_id)
-	if not (_map_target_required and disc_id == MapDocument.TARGET_DISC_ID):
+	if _first_map_required:
+		if disc_id != &"violet": disc_id = &""
+		else: destination_id = &"rahn_crossing"
+	elif not (_map_target_required and disc_id == MapDocument.TARGET_DISC_ID):
 		if destination_id.is_empty() or not bool(_document_host.map.destination_state(destination_id, _progress()).get("unlocked", false)):
 			disc_id = &""
 	if disc_id == _map_hover_disc_id:
@@ -949,6 +977,8 @@ func _refresh_map_hover(pointer: Vector2) -> void:
 	_map_hover_disc_id = disc_id
 	if disc_id.is_empty():
 		_map_hover_highlight.set_glow_active(false)
+		if _first_map_required:
+			_set_blueprint_hint("Выберите подсвеченный диск на карте, чтобы продолжить путь." if current_language == "ru" else "Select the highlighted disc on the map to continue your journey.")
 		return
 	_map_hover_highlight.configure(
 		_document_host.map.disc_glow_mask(disc_id),
@@ -960,6 +990,9 @@ func _refresh_map_hover(pointer: Vector2) -> void:
 	_map_hover_highlight.size = rendered_rect.size
 	_map_hover_highlight.set_glow_active(true)
 	if not destination_id.is_empty():
+		if _first_map_required:
+			_set_blueprint_hint("ПЕРЕПРАВА · продолжить путь" if current_language == "ru" else "CROSSING · continue the journey")
+			return
 		var state: Dictionary = _document_host.map.destination_state(destination_id, _progress())
 		var suffix := " · завершено" if bool(state.get("completed", false)) else " · есть незавершённое"
 		if current_language != "ru":
@@ -974,6 +1007,7 @@ func _clear_map_hover() -> void:
 
 
 func _dismiss_interface_for_debug_navigation() -> void:
+	_first_map_required = false
 	var was_open := _document_open or _is_open
 	if not was_open:
 		return

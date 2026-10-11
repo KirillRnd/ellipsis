@@ -71,7 +71,7 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	_scene_id_label.position = scene_id_rect.position
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
-	if TranslationServer.get_locale().begins_with("en") and scene_type in [SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA] and PROLOGUE_TITLES_EN.has(scene_id):
+	if TranslationServer.get_locale().begins_with("en") and PROLOGUE_TITLES_EN.has(scene_id):
 		_scene_id_label.text = "%s · %s" % [scene_id, PROLOGUE_TITLES_EN[scene_id]]
 	_scene_id_label.add_theme_color_override("font_outline_color", Color(0.10,0.10,0.12,0.95))
 	_scene_id_label.add_theme_constant_override("outline_size", 4)

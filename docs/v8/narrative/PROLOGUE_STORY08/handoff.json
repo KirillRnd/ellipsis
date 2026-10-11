@@ -1,0 +1,235 @@
+{
+  "package": "PROLOGUE_STORY08",
+  "revision": 1,
+  "date": "2026-10-11",
+  "status": "READY_FOR_INTEGRATION",
+  "frozen": true,
+  "author_review": "deferred_until_all_checkpoints",
+  "scope": {
+    "source": "PROLOGUE_ROLE_GOALS.md / PROLOGUE_BATCH_PLAN.md",
+    "task_card": "not yet created",
+    "batch": "B12",
+    "checkpoints": [
+      "P28",
+      "P31",
+      "P32"
+    ],
+    "scene_id": "4.4",
+    "room_index": 13,
+    "room_constant": "ROOM_EPILOGUE",
+    "document_id": "map"
+  },
+  "events": {
+    "prologue.first_map.entry": {
+      "actors": [
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory08.entry.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Карту надо отнести Пеме Норбу. В Таши-Ло.",
+            "en": "I need to take the map to Pema Norbu. In Tashi-Lo."
+          }
+        },
+        {
+          "id": "pstory08.entry.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Вот и первый путь без тебя, учитель.",
+            "en": "My first road without you, teacher."
+          }
+        },
+        {
+          "id": "pstory08.entry.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Сначала доберусь до людей. Узнаю дорогу.",
+            "en": "First I'll reach other people. Find out the way."
+          }
+        }
+      ]
+    }
+  },
+  "id_note": "Authored text keys and message IDs are new package identifiers; no new gameplay signal asserted.",
+  "hooks": [
+    {
+      "source": "godot/scripts/adventure/PrologueFourRoomCatalog.gd::scene_dialogue(13)",
+      "lookup": "prologue.first_map.entry",
+      "condition": "first map sequence after room12 legacy presentation/Blueprint close completed",
+      "instruction": "Existing Colorless portrait/voice only."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd::_show_astarim_map_scene",
+      "instruction": "Show entry dialogue before opening map, not over it. No map input during dialogue. Existing inventory must already be received; do not regrant as display side effect."
+    },
+    {
+      "source": "godot/scripts/adventure/PrologueFourRooms.gd::_on_scene_dialogue_finished",
+      "proposed_finish_action": "open_first_map",
+      "instruction": "New integration action: after entry finishes, settings.unlock_map, require_map_target(true), open_map, then localized context. Preserve other actions."
+    },
+    {
+      "source": "godot/scripts/SettingsMenu.gd::close_document / map handler",
+      "instruction": "Keep first-selection close lock; hide existing X while required target pending. Normal reopened completed map remains closable."
+    }
+  ],
+  "map_context": {
+    "destination": "SceneUiRuntime.set_context",
+    "before": {
+      "ru": "Нажмите на подсвеченный синий диск.",
+      "en": null
+    },
+    "after": {
+      "ru": "Выберите подсвеченный диск на карте, чтобы продолжить путь.",
+      "en": "Select the highlighted disc on the map to continue your journey."
+    },
+    "language": "Use existing _language(); display text, not lookup key."
+  },
+  "observed": {
+    "opening": "PrologueFourRooms currently unlocks/requires/opens map and sets RU context BEFORE scene_dialogue(13).",
+    "close_lock": "SettingsMenu.close_document returns without close when map and _map_target_required. Active no-op X must not remain.",
+    "selection_order": "SettingsMenu map input resolves destination_at_point, clears _map_target_required, calls close_document -> document_closed(map), THEN emits map_destination_selected(destination_id,destination).",
+    "finish_listener": "PrologueFourRooms document_closed(map) in room13 and !legacy_acquired calls _acquire_astarim_legacy(false) and _finish_prologue.",
+    "travel_listener": "GameSession listens to map_destination_selected -> open_destination or change_scene_to_file; can initiate second travel after prologue finish.",
+    "completion": "_finish_prologue sets prologue.completed, session_location rahn_crossing/near_bank/rahn_crossing, commits, emits completion signals and deferred changes to completion_scene_path; default res://scenes/RahnCrossing.tscn.",
+    "route_mismatch": {
+      "source": "MapDocument TARGET_DISC_ID/DESTINATIONS vs PrologueFourRooms._finish_prologue",
+      "first_disc": "blue",
+      "first_destination": "old_sluice",
+      "first_target_scene": "res://main.tscn",
+      "prologue_completion_scene": "res://scenes/RahnCrossing.tscn",
+      "other_existing_destination": {
+        "id": "violet_arrival",
+        "disc_id": "violet",
+        "target_scene": "res://scenes/RahnCrossing.tscn",
+        "unlock": "prologue.completed"
+      },
+      "world_next_scene_source": "docs/v8/scenes/RAHN_I.md: Rahn meeting before Violet hub."
+    }
+  },
+  "required_developer_resolution": {
+    "route": "Agree actual highlighted target, accepted destination and single prologue completion route using existing chapter route. Text removes Blue-first promise but does not repair mismatched IDs. No new world route or map art.",
+    "single_transition": "Accept one actual required-target selection, persist it, then one completion/transition. First map selection must not also invoke unrelated GameSession travel.",
+    "selection_gate": "Pending first-map target must match accepted required target, not merely any nonempty unlocked destination. X, Escape, empty click and dialogue advance are not selection.",
+    "close_button": "Hide existing document X while first target required; ordinary completed-map reopen restores standard close availability.",
+    "dependency": "If route-ID correction occurs in another technical portion, explicitly record dependency; do not mark P28/P32 complete by dialogue alone."
+  },
+  "persistence": {
+    "proposed_snapshot": "prologue.first_map.presentation",
+    "status": "new developer integration field, absent in inspected source",
+    "phases": [
+      "entry",
+      "map_open",
+      "selection_accepted",
+      "complete"
+    ],
+    "required": [
+      "No map opening from room13 number alone before entry completes",
+      "Resume open map without replaying grief/legacy/grant",
+      "Persist accepted destination and corresponding prologue flags/session location",
+      "Do not restore first-map required state after completed selection",
+      "Callbacks idempotent; one document and one transition"
+    ],
+    "existing_flags": [
+      "prologue.completed",
+      "prologue.legacy_acquired",
+      "prologue.violet_legacy_acquired"
+    ],
+    "caveat": "_map_target_required is document state, not persisted proof of destination acceptance. Map document_closed alone is insufficient evidence."
+  },
+  "changes": [
+    {
+      "location": "scene_dialogue(13).messages[0].text",
+      "before": {
+        "ru": "Таши-Ло. Пема Норбу.",
+        "en": "Tashi-Lo. Pema Norbu."
+      },
+      "after": {
+        "ru": "Карту надо отнести Пеме Норбу. В Таши-Ло.",
+        "en": "I need to take the map to Pema Norbu. In Tashi-Lo."
+      }
+    },
+    {
+      "location": "scene_dialogue(13).messages[1]",
+      "kind": "preserve exact RU/EN and voice"
+    },
+    {
+      "location": "scene_dialogue(13).messages[2].text",
+      "before": {
+        "ru": "Ладно. Начнём с синего диска.",
+        "en": "All right. We begin with the blue disc."
+      },
+      "after": {
+        "ru": "Сначала доберусь до людей. Узнаю дорогу.",
+        "en": "First I'll reach other people. Find out the way."
+      }
+    },
+    {
+      "location": "_show_astarim_map_scene context",
+      "before": {
+        "ru": "Нажмите на подсвеченный синий диск.",
+        "en": null
+      },
+      "after": {
+        "ru": "Выберите подсвеченный диск на карте, чтобы продолжить путь.",
+        "en": "Select the highlighted disc on the map to continue your journey."
+      }
+    },
+    {
+      "location": "_show_astarim_map_scene dialogue/document ordering",
+      "kind": "existing entry before map; developer integrates finish action"
+    },
+    {
+      "location": "first-map X and accepted-selection callbacks",
+      "kind": "developer requirements; writer has not modified product"
+    }
+  ],
+  "preserve": [
+    "STORY04/05/06/07 frozen revisions",
+    "Colorless portrait/voice/phonemes",
+    "legacy permanent set and one-grant semantics",
+    "existing map artwork/masks (P29/P30 separate)",
+    "chapter route and world geography",
+    "music/assets",
+    "free map travel after prologue (outside scope)",
+    "other rooms and existing completion invariants"
+  ],
+  "voice": {
+    "id": "colorless",
+    "event": "dialogue.voice.colorless",
+    "speed": 35,
+    "step": 2
+  },
+  "commit_checkpoint": {
+    "protocol": "docs/v8/protocols/COMMIT_CHECKPOINTS.md",
+    "branch": "codex/v8",
+    "index_owner": "developer",
+    "files": [
+      "docs/v8/narrative/PROLOGUE_STORY08/TEXT.md",
+      "docs/v8/narrative/PROLOGUE_STORY08/handoff.json",
+      "docs/v8/wall/PROLOGUE/STORY08.md"
+    ],
+    "instruction": "Developer records revision1 in appropriate commit and reports SHA; writer does not stage concurrently."
+  },
+  "limits": {
+    "product_changed": false,
+    "godot_started": false,
+    "tests_run": false,
+    "images_viewed": false,
+    "author_acceptance": "final review pending",
+    "global_goal": "All planned writer portions now handed off; integration/commit/condition synchronization remains unproven and goal active."
+  }
+}

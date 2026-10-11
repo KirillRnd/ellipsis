@@ -72,7 +72,30 @@ func build(root: Control, style_factory: Callable) -> void:
 	map_button = _document_button("MapButton", style_factory)
 	_apply_rect(map_button, SceneUiContract.MAP_BUTTON_RECT)
 	map_button.icon = MAP_SCROLL_TEXTURE
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		map_button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		map_button.add_theme_color_override("icon_%s_color" % state, Color.TRANSPARENT)
+	var map_size := MAP_SCROLL_TEXTURE.get_size()
+	map_size *= minf(76.0 / map_size.x, 44.0 / map_size.y)
+	var map_rect := Rect2((Vector2(84, 52) - map_size) * 0.5, map_size)
+	var map_shadow = ALPHA_MASK_GLOW_SCRIPT.new()
+	_apply_rect(map_shadow, map_rect.grow(4.0))
+	map_shadow.set_mask_padding(4.0)
+	map_shadow.configure(MAP_SCROLL_TEXTURE, Color(0.015, 0.012, 0.01, 1.0), 3.0, 0.0)
+	map_shadow.set_glow_active(true)
+	map_button.add_child(map_shadow)
+	var map_artwork := TextureRect.new()
+	map_artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_artwork.texture = MAP_SCROLL_TEXTURE
+	map_artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_apply_rect(map_artwork, map_rect)
+	map_button.add_child(map_artwork)
 	map_glow = _attach_document_glow(map_button, MAP_SCROLL_TEXTURE)
+	map_glow.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_apply_rect(map_glow, map_rect.grow(4.0))
+	map_glow.set_mask_padding(4.0)
+	map_glow.configure(MAP_SCROLL_TEXTURE, Color(1.0, 0.91, 0.62, 0.95), 1.5, 0.0)
 	root.add_child(map_button)
 	set_language("ru")
 

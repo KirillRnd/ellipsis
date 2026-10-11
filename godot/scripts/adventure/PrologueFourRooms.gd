@@ -104,6 +104,10 @@ var _legacy_phase: StringName = &""
 var _legacy_dialogue_index := 0
 var _legacy_dialogue_offset := 0
 var _legacy_grant_notice_shown := false
+var _first_map_phase: StringName = &""
+var _first_map_index := 0
+var _first_map_offset := 0
+var _first_map_destination: StringName = &""
 
 
 func _ready() -> void:
@@ -112,6 +116,7 @@ func _ready() -> void:
 	if is_instance_valid(settings):
 		settings.set_menu_button_visible(true)
 		settings.document_closed.connect(_on_interface_document_closed)
+		settings.first_map_destination_selected.connect(_on_first_map_destination_selected)
 		settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
 		settings.debug_scene_navigation_requested.connect(_on_debug_scene_navigation_requested)
 	_build_resonator_sets()
@@ -140,6 +145,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if current_room == ROOM_EPILOGUE and _first_map_phase == &"entry" and _scene_dialogue_overlay.is_active():
+		var index := _first_map_offset + _scene_dialogue_overlay._message_index
+		if index != _first_map_index:
+			_first_map_index = index
+			_save_progress()
+			_progress().commit_scene()
 	if current_room == ROOM_LEGACY_BLUEPRINT and _legacy_phase in [&"loss", &"received"] and _scene_dialogue_overlay.is_active():
 		var index := _legacy_dialogue_offset + _scene_dialogue_overlay._message_index
 		if index != _legacy_dialogue_index:
@@ -409,7 +420,8 @@ func _show_legacy_dialogue(notice: bool = false) -> void:
 
 func _show_astarim_map_scene() -> void:
 	if not violet_legacy_acquired:
-		_receive_violet_legacy()
+		_show_room.call_deferred(ROOM_LEGACY_BLUEPRINT)
+		return
 	_clear_arena_entities()
 	_arena_active = false
 	player.controls_enabled = false
@@ -417,17 +429,47 @@ func _show_astarim_map_scene() -> void:
 	arena.visible = false
 	_arena_hud_layer.visible = false
 	adventure.leave_playable_scene()
-	adventure.visible = false
+	adventure.clear_scene()
+	adventure.set_background(PrologueFourRoomCatalog.FINAL_SHIP)
+	adventure.visible = true
 	_play_room_music(ROOM_EPILOGUE)
+	if _first_map_phase in [&"selection_accepted", &"complete"]:
+		if _first_map_phase == &"selection_accepted": _finish_prologue()
+		return
+	if _first_map_phase == &"map_open":
+		_open_first_map()
+		return
+	_first_map_phase = &"entry"
+	_first_map_offset = _first_map_index
+	_save_progress()
+	_progress().commit_scene()
+	var dialogue := PrologueFourRoomCatalog.first_map_dialogue()
+	dialogue["messages"] = dialogue["messages"].slice(_first_map_index)
+	_show_scene_dialogue(dialogue, &"open_first_map")
+
+
+func _open_first_map() -> void:
+	_first_map_phase = &"map_open"
+	_save_progress()
+	_progress().commit_scene()
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu
 	if is_instance_valid(settings):
 		settings.unlock_map()
-		settings.require_map_target(true)
+		settings.require_first_map_destination(true)
 		settings.open_map()
 		var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 		if scene_ui != null:
-			scene_ui.set_context("Нажмите на подсвеченный синий диск.")
-	_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(ROOM_EPILOGUE))
+			scene_ui.set_context(String(PrologueFourRoomCatalog.first_map_story()["map_context"]["after"][_language()]))
+
+
+func _on_first_map_destination_selected(destination_id: StringName, _destination: Dictionary) -> void:
+	if current_room != ROOM_EPILOGUE or _first_map_phase != &"map_open" or destination_id != &"rahn_crossing": return
+	_first_map_destination = destination_id
+	_first_map_phase = &"selection_accepted"
+	_acquire_astarim_legacy(false)
+	_save_progress()
+	_progress().commit_scene()
+	_finish_prologue()
 
 
 func _on_interface_document_closed(document_id: StringName) -> void:
@@ -442,10 +484,6 @@ func _on_interface_document_closed(document_id: StringName) -> void:
 	elif document_id == &"blueprint" and current_room == ROOM_ADVENTURE_YZ:
 		adventure.set_equipped_resonators(_equipped_resonators())
 		adventure._set_status(String(PrologueFourRoomCatalog.trio_order_story()["order"]["document_closed"]["text"][_language()]))
-	elif document_id == &"map" and current_room == ROOM_EPILOGUE and not legacy_acquired:
-		_progress().set_story_flag(&"prologue.astarim_dead")
-		_acquire_astarim_legacy(false)
-		_finish_prologue()
 
 
 func _on_debug_scene_navigation_requested(direction: int) -> void:
@@ -458,6 +496,7 @@ func _on_debug_scene_navigation_requested(direction: int) -> void:
 
 func _show_scene_dialogue(dialogue: Dictionary, finish_action: StringName = &"") -> void:
 	_scene_dialogue_finish_action = finish_action
+	_scene_dialogue_overlay.allow_input_over_settings = current_room != ROOM_EPILOGUE
 	if dialogue.is_empty():
 		_on_scene_dialogue_finished()
 		return
@@ -475,6 +514,9 @@ func _dismiss_scene_dialogue() -> void:
 func _on_scene_dialogue_finished() -> void:
 	var action := _scene_dialogue_finish_action
 	_scene_dialogue_finish_action = &""
+	if current_room == ROOM_EPILOGUE:
+		if action == &"open_first_map" and _first_map_phase == &"entry": _open_first_map()
+		return
 	if current_room == ROOM_LEGACY_BLUEPRINT:
 		if action == &"legacy_grant" and _legacy_phase == &"loss":
 			_receive_violet_legacy()
@@ -1187,6 +1229,7 @@ func _save_progress() -> void:
 	progress.set_snapshot(&"prologue.yellow_lesson", {"phase": String(_yellow_lesson_phase), "result_left": _yellow_result_left, "presentation": _yellow_result_presentation})
 	progress.set_snapshot(&"prologue.order_lesson", {"phase": String(_order_lesson_phase), "result_left": _order_result_left, "reaction_index": _order_reaction_index, "presentation": _order_result_presentation})
 	progress.set_snapshot(&"prologue.legacy.presentation", {"phase": String(_legacy_phase), "dialogue_message_index": _legacy_dialogue_index, "grant_notice_shown": _legacy_grant_notice_shown})
+	progress.set_snapshot(&"prologue.first_map.presentation", {"phase": String(_first_map_phase), "dialogue_message_index": _first_map_index, "destination_id": String(_first_map_destination)})
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
@@ -1248,6 +1291,12 @@ func _restore_progress() -> void:
 	if violet_legacy_acquired:
 		progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	legacy_acquired = progress.story_flag(&"prologue.legacy_acquired")
+	var first_map := progress.snapshot(&"prologue.first_map.presentation")
+	_first_map_phase = StringName(first_map.get("phase", ""))
+	_first_map_index = int(first_map.get("dialogue_message_index", 0))
+	_first_map_destination = StringName(first_map.get("destination_id", ""))
+	completed = progress.story_flag(&"prologue.completed")
+	if completed: _first_map_phase = &"complete"
 	var world_snapshot := progress.snapshot(&"prologue.world")
 	if not world_snapshot.is_empty():
 		shared_world_state.restore(world_snapshot)
@@ -1272,8 +1321,12 @@ func _resonator_snapshot(resonators: Array[ResonatorInstance]) -> Dictionary:
 
 
 func _finish_prologue() -> void:
+	if completed: return
+	if _first_map_phase != &"selection_accepted" or _first_map_destination != &"rahn_crossing": return
 	completed = true
+	_first_map_phase = &"complete"
 	var progress := _progress()
+	_save_progress()
 	progress.set_story_flag(&"prologue.completed")
 	progress.set_session_location(&"rahn_crossing", &"near_bank", &"rahn_crossing")
 	progress.set_progress_value(&"prologue.room", ROOM_EPILOGUE)

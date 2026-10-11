@@ -1,0 +1,61 @@
+{
+  "revision": 1,
+  "events": {
+    "prologue.first_map.entry": {
+      "actors": [
+        "colorless"
+      ],
+      "messages": [
+        {
+          "id": "pstory08.entry.1",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Карту надо отнести Пеме Норбу. В Таши-Ло.",
+            "en": "I need to take the map to Pema Norbu. In Tashi-Lo."
+          }
+        },
+        {
+          "id": "pstory08.entry.2",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Вот и первый путь без тебя, учитель.",
+            "en": "My first road without you, teacher."
+          }
+        },
+        {
+          "id": "pstory08.entry.3",
+          "voice": "colorless",
+          "speaker": {
+            "ru": "БЕСЦВЕТНЫЙ",
+            "en": "COLORLESS"
+          },
+          "text": {
+            "ru": "Сначала доберусь до людей. Узнаю дорогу.",
+            "en": "First I'll reach other people. Find out the way."
+          }
+        }
+      ]
+    }
+  },
+  "map_context": {
+    "destination": "SceneUiRuntime.set_context",
+    "before": {
+      "ru": "Нажмите на подсвеченный синий диск.",
+      "en": null
+    },
+    "after": {
+      "ru": "Выберите подсвеченный диск на карте, чтобы продолжить путь.",
+      "en": "Select the highlighted disc on the map to continue your journey."
+    },
+    "language": "Use existing _language(); display text, not lookup key."
+  },
+  "package": "PROLOGUE_STORY08"
+}
