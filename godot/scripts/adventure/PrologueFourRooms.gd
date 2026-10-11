@@ -442,7 +442,7 @@ func _show_entry_dialogue(dialogue: Dictionary) -> void:
 
 func _local_dialogue_presentation(dialogue: Dictionary) -> Dictionary:
 	var result := dialogue.duplicate(true)
-	if current_room <= ROOM_ARENA_CYAN:
+	if current_room <= ROOM_ASTARIM_BOSS and not bool(result.get("right_is_item", false)):
 		result["portrait_crop_fraction"] = 0.64
 		result["portrait_voices"] = ["astarim", "colorless"]
 	return result

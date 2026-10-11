@@ -181,6 +181,10 @@ func ability_visible() -> bool:
 	return bool(_profile.get("show_ability", false)) and not settings_active and not modal_text_active
 
 
+func navigation_documents_visible() -> bool:
+	return not bool(_overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false)) and not bool(_overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false))
+
+
 func _refresh_visibility() -> void:
 	var settings_active := bool(_overlay_states.get(SceneUiContract.OverlayType.SETTINGS, false))
 	var modal_text_active := (
@@ -188,8 +192,8 @@ func _refresh_visibility() -> void:
 		or bool(_overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false))
 	)
 	_scene_id_label.visible = bool(_profile.get("show_scene_id", true))
-	var health_visible := bool(_profile.get("show_player_health", false)) and not settings_active
-	if current_scene_id in ["1.1", "1.2", "1.3", "1.4"] and (modal_text_active or current_scene_id in ["1.1","1.3"]):
+	var health_visible := bool(_profile.get("show_player_health", false)) and not settings_active and not modal_text_active
+	if current_scene_id in ["1.1", "1.3"]:
 		health_visible = false
 	_player_health_bar.visible = health_visible
 	_player_health_label.visible = health_visible

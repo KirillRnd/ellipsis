@@ -268,6 +268,9 @@ func _ready() -> void:
 	_settings_runtime.initialize(REBINDABLE_ACTIONS)
 	_build_ui()
 	_progress().interface_documents_changed.connect(_on_interface_documents_changed)
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.contract_visibility_changed.connect(_refresh_interface_buttons)
 	_apply_saved_settings()
 	_refresh_text()
 
@@ -1485,12 +1488,14 @@ func _set_blueprint_hint(text: String) -> void:
 
 func _refresh_interface_buttons() -> void:
 	var show_buttons := _menu_button_enabled and not _is_open and not _document_open
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	var show_documents := show_buttons and (scene_ui == null or scene_ui.navigation_documents_visible())
 	if is_instance_valid(_menu_button):
 		_menu_button.visible = show_buttons
 	if is_instance_valid(_blueprint_button):
-		_blueprint_button.visible = show_buttons and _progress().is_blueprint_unlocked()
+		_blueprint_button.visible = show_documents and _progress().is_blueprint_unlocked()
 	if is_instance_valid(_map_button):
-		_map_button.visible = show_buttons and _progress().is_map_unlocked()
+		_map_button.visible = show_documents and _progress().is_map_unlocked()
 
 
 func _on_interface_documents_changed(_blueprint_unlocked: bool, _map_unlocked: bool) -> void:

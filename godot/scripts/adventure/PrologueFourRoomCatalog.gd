@@ -271,7 +271,7 @@ static func _cyan_green_resonance_room() -> Dictionary:
 	var english := TranslationServer.get_locale().begins_with("en")
 	return _base(&"prologue_06_zg", "ПЕРВЫЙ ЕСТЕСТВЕННЫЙ РЕЗОНАНС · 6/14", TRAINING_GROUND,
 		"Place the Cyan and Green Resonators so their waves meet at the target." if english else "Поставьте Голубой и Зелёный Резонаторы так, чтобы их волны встретились у мишени.", [
-			_astarim(_quad(Vector2(275, 205), Vector2(370, 195), Vector2(425, 530), Vector2(240, 530)), lesson),
+			_astarim(_quad(Vector2(275, 105), Vector2(370, 95), Vector2(425, 430), Vector2(240, 430)), lesson),
 			{"id": &"resonance_target", "label": "DISTANT TARGET" if english else "УДАЛЁННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(750, 275), Vector2(865, 275), Vector2(885, 430), Vector2(730, 430)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"zg", "resonance_text": "Круг и спираль стали самостоятельной фигурой.", "unavailable_text": "The target is beyond the Prying Tool's reach." if english else "Мишень находится вне досягаемости Ковырялки.", "effects": {"resonance": {"event": &"zg_discovered", "text": "The Green and Cyan Resonance reached the target." if english else "Резонанс Зелёного и Голубого достиг мишени."}}},
 		], lesson)
 
@@ -287,7 +287,7 @@ static func _yellow_adventure_room() -> Dictionary:
 		volley = volley.replace("RMB", "ПКМ").replace("LMB", "ЛКМ")
 	return _base(&"prologue_09_yellow", "НАПРАВЛЕННЫЙ ФРОНТ · 9/14", TRAINING_GROUND,
 		("Hold %s, drag to aim, then release to place Yellow. A click leaves placement unchanged. %s fires." % [placement, volley]) if english else ("Удерживайте %s, поведите в нужную сторону и отпустите — Жёлтый установлен. Клик не меняет расстановку. %s — выпуск." % [placement, volley]), [
-			_astarim(_quad(Vector2(280, 205), Vector2(375, 195), Vector2(430, 535), Vector2(245, 535)), lesson),
+			_astarim(_quad(Vector2(280, 105), Vector2(375, 95), Vector2(430, 435), Vector2(245, 435)), lesson),
 			{"id": &"yellow_target", "label": "DIRECTIONAL TARGET" if english else "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(785, 305), Vector2(915, 305), Vector2(935, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 4, "inspect_text": "The target responds to the straight front." if english else "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "The straight front reached the target." if english else "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
 		], lesson)
 
@@ -298,7 +298,7 @@ static func _blueprint_causality_room() -> Dictionary:
 	var order: Dictionary = trio_order_story()["order"]
 	return _base(&"prologue_11_blueprint_cause", "ЧЕРТЁЖ КАК ПРИЧИНА · 11/14", FINAL_SHIP,
 		order["objective"]["text"][language], [
-			_astarim(_quad(Vector2(250, 220), Vector2(355, 210), Vector2(420, 590), Vector2(215, 590)), lesson),
+			_astarim(_quad(Vector2(350, 90), Vector2(455, 80), Vector2(520, 460), Vector2(315, 460)), lesson),
 			{"id": &"ordered_target", "label": "YELLOW AND GREEN TARGET" if language == "en" else "МИШЕНЬ ЖЁЛТОГО И ЗЕЛЁНОГО", "kind": &"mechanism", "quad": _quad(Vector2(745, 290), Vector2(875, 290), Vector2(900, 465), Vector2(720, 465)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_resonance": &"yz", "resonance_text": "Прямой фронт и спираль сложились в Резонанс Жёлтого и Зелёного.", "effects": {"resonance": {"event": &"yz_discovered", "text": order["success"]["text"][language]}}},
 		], lesson)
 

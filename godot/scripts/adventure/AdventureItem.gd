@@ -231,7 +231,7 @@ func _draw_health_bar(size: Vector2) -> void:
 func _draw_ground_shadow(size: Vector2) -> void:
 	if not definition.grounded:
 		return
-	var center := Vector2(size.x * 0.5, size.y * 0.92)
+	var center := Vector2(size.x * 0.5, size.y - 2.0)
 	var radius := Vector2(size.x * 0.30, maxf(4.0, size.y * 0.035))
 	var shadow := PackedVector2Array()
 	for index in range(24):
@@ -272,7 +272,10 @@ func _contained_texture_rect(texture: Texture2D, bounds_size: Vector2) -> Rect2:
 		return Rect2(Vector2.ZERO, bounds_size)
 	var scale_factor := minf(bounds_size.x / texture_size.x, bounds_size.y / texture_size.y)
 	var draw_size := texture_size * scale_factor
-	return Rect2((bounds_size - draw_size) * 0.5, draw_size)
+	var origin := (bounds_size - draw_size) * 0.5
+	if definition.grounded:
+		origin.y = bounds_size.y - draw_size.y
+	return Rect2(origin, draw_size)
 
 
 func _draw_door(size: Vector2, fill: Color, outline: Color) -> void:
