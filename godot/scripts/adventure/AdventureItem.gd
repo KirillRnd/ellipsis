@@ -14,7 +14,6 @@ var last_resonance_impact := 1.0
 var _sprite_outline: Node2D
 var _target_hit_left := 0.0
 var _target_defeat_left := 0.0
-var _feedback_sprite: Sprite2D
 
 
 func _process(delta: float) -> void:
@@ -39,11 +38,6 @@ func configure(
 	visible = initial_visible
 	_sprite_outline = ADVENTURE_SPRITE_OUTLINE_SCRIPT.new()
 	add_child(_sprite_outline)
-	if definition.health_bar:
-		_feedback_sprite = Sprite2D.new()
-		_feedback_sprite.centered = false
-		_feedback_sprite.material = CombatTargetFeedback.flash_material()
-		add_child(_feedback_sprite)
 	_sync_state_geometry()
 	queue_redraw()
 
@@ -218,14 +212,7 @@ func _draw() -> void:
 		if definition.health_bar:
 			texture_rect.position += CombatTargetFeedback.offset(_target_hit_left)
 			tint = CombatTargetFeedback.tint(_target_hit_left, state in [&"activated", &"broken"], _target_defeat_left)
-		if is_instance_valid(_feedback_sprite):
-			_feedback_sprite.texture = active_texture
-			_feedback_sprite.position = texture_rect.position
-			_feedback_sprite.scale = texture_rect.size / active_texture.get_size()
-			_feedback_sprite.modulate = tint
-			CombatTargetFeedback.update_flash(_feedback_sprite.material as ShaderMaterial, _target_hit_left)
-		else:
-			draw_texture_rect(active_texture, texture_rect, false, tint)
+		draw_texture_rect(active_texture, texture_rect, false, tint)
 		if hovered and definition.kind == &"door":
 			_draw_hover_outline(size, outline)
 		_draw_health_bar(size)
