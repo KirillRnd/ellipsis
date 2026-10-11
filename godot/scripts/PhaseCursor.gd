@@ -172,4 +172,7 @@ func _update_visual_position() -> void:
 
 func _is_document_open() -> bool:
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu
-	return is_instance_valid(settings) and settings._document_open
+	if is_instance_valid(settings) and (settings._document_open or settings._is_open):
+		return true
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	return scene_ui != null and (bool(scene_ui._overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false)) or bool(scene_ui._overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false)))

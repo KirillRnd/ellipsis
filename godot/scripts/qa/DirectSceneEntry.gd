@@ -421,6 +421,10 @@ func _status() -> Dictionary:
 	data["arena_exit_open"] = game._arena_exit_open
 	data["pry_bypasses"] = game._pry_bypass_count
 	data["pry_selected"] = game.adventure.is_prying_tool_selected()
+	data["directional_aim"] = game._directional_aim_active if game._arena_active else game.adventure._directional_aim_active
+	var cursor := get_first_node_in_group("phase_cursor") as PhaseCursor
+	if cursor != null:
+		data["cursor"] = {"compact": cursor._document_cursor_active, "prying": cursor.is_prying_tool_active(), "size": [cursor._visual.size.x, cursor._visual.size.y], "opacity": cursor._visual.modulate.a}
 	data["placed_count"] = game.resonance_field.placed_count() if game._arena_active else game.adventure.resonance_field().placed_count()
 	if is_instance_valid(game._astarim_boss):
 		var boss := game._astarim_boss

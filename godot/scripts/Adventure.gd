@@ -705,6 +705,10 @@ func _on_overlay_finished() -> void:
 	_overlay_mode = &""
 	if completed_mode == &"playable_dialogue":
 		_restore_dialogue_hidden_items()
+		# The NPC press opened the overlay, so its mouse release may have been
+		# consumed while input was suspended. Do not retain that click forever.
+		_volley_input_consumed = false
+		_volley_requires_release = true
 		_input_suspended = false
 		_resonance_field.process_mode = Node.PROCESS_MODE_INHERIT
 		_set_playable_hud_visible(true)
