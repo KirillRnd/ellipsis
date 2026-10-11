@@ -1,0 +1,47 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+prologue_arena_profiles_smoke: PASS
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://scripts/ui/AlphaMaskGlow.gd:49)
+       [1] build (res://scripts/ui/GlobalNavigationHud.gd:40)
+       [2] _build_ui (res://scripts/SettingsMenu.gd:602)
+       [3] _ready (res://scripts/SettingsMenu.gd:277)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://scripts/ui/AlphaMaskGlow.gd:49)
+       [1] _attach_document_glow (res://scripts/ui/GlobalNavigationHud.gd:122)
+       [2] build (res://scripts/ui/GlobalNavigationHud.gd:54)
+       [3] _build_ui (res://scripts/SettingsMenu.gd:602)
+       [4] _ready (res://scripts/SettingsMenu.gd:277)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://scripts/ui/AlphaMaskGlow.gd:49)
+       [1] build (res://scripts/ui/GlobalNavigationHud.gd:82)
+       [2] _build_ui (res://scripts/SettingsMenu.gd:602)
+       [3] _ready (res://scripts/SettingsMenu.gd:277)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://scripts/ui/AlphaMaskGlow.gd:49)
+       [1] _attach_document_glow (res://scripts/ui/GlobalNavigationHud.gd:122)
+       [2] build (res://scripts/ui/GlobalNavigationHud.gd:94)
+       [3] _build_ui (res://scripts/SettingsMenu.gd:602)
+       [4] _ready (res://scripts/SettingsMenu.gd:277)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://scripts/ui/AlphaMaskGlow.gd:49)
+       [1] _build_document_ui (res://scripts/SettingsMenu.gd:780)
+       [2] _build_ui (res://scripts/SettingsMenu.gd:725)
+       [3] _ready (res://scripts/SettingsMenu.gd:277)
+ERROR: Condition "!actions.custom_samplers.has(function->arguments[j].tex_builtin)" is true. Continuing.
+   at: _dump_node_code (servers/rendering/shader_compiler.cpp:1329)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://scripts/ui/AlphaMaskGlow.gd:49)
+       [1] _build_document_ui (res://scripts/SettingsMenu.gd:786)
+       [2] _build_ui (res://scripts/SettingsMenu.gd:725)
+       [3] _ready (res://scripts/SettingsMenu.gd:277)

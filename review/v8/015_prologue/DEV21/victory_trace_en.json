@@ -1,0 +1,730 @@
+[
+  {
+    "waves": 9,
+    "health": 30,
+    "scene": "4.2",
+    "boss": {
+      "beat": 8.25999999999998,
+      "cycle": 0,
+      "defeated": false,
+      "health": 70,
+      "phase": "volley",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 2
+    }
+  },
+  {
+    "waves": 9,
+    "health": 30,
+    "scene": "4.2",
+    "boss": {
+      "beat": 8.63999999999998,
+      "cycle": 0,
+      "defeated": false,
+      "health": 70,
+      "phase": "volley",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 2
+    }
+  },
+  {
+    "waves": 14,
+    "health": 30,
+    "scene": "4.2",
+    "boss": {
+      "beat": 9.01999999999997,
+      "cycle": 0,
+      "defeated": false,
+      "health": 70,
+      "phase": "volley",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 14,
+    "health": 30,
+    "scene": "4.2",
+    "boss": {
+      "beat": 9.41999999999997,
+      "cycle": 0,
+      "defeated": false,
+      "health": 69,
+      "phase": "volley",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 16,
+    "health": 30,
+    "scene": "4.2",
+    "boss": {
+      "beat": 9.77999999999998,
+      "cycle": 0,
+      "defeated": false,
+      "health": 69,
+      "phase": "volley",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 13,
+    "health": 29,
+    "scene": "4.2",
+    "boss": {
+      "beat": 10.26,
+      "cycle": 0,
+      "defeated": false,
+      "health": 69,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 13,
+    "health": 29,
+    "scene": "4.2",
+    "boss": {
+      "beat": 10.74,
+      "cycle": 0,
+      "defeated": false,
+      "health": 68,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 14,
+    "health": 29,
+    "scene": "4.2",
+    "boss": {
+      "beat": 11.14,
+      "cycle": 0,
+      "defeated": false,
+      "health": 68,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 29,
+    "scene": "4.2",
+    "boss": {
+      "beat": 11.6400000000001,
+      "cycle": 0,
+      "defeated": false,
+      "health": 67,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 12,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 12.1000000000001,
+      "cycle": 0,
+      "defeated": false,
+      "health": 67,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 9,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 12.5000000000001,
+      "cycle": 0,
+      "defeated": false,
+      "health": 66,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 12.9200000000001,
+      "cycle": 0,
+      "defeated": false,
+      "health": 66,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 10,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 13.3800000000002,
+      "cycle": 0,
+      "defeated": false,
+      "health": 66,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 10,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 13.8200000000002,
+      "cycle": 0,
+      "defeated": false,
+      "health": 65,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 14.1800000000002,
+      "cycle": 0,
+      "defeated": false,
+      "health": 65,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 14.6200000000002,
+      "cycle": 0,
+      "defeated": false,
+      "health": 64,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 15.0200000000002,
+      "cycle": 0,
+      "defeated": false,
+      "health": 64,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 15.4400000000003,
+      "cycle": 0,
+      "defeated": false,
+      "health": 64,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 15.8400000000003,
+      "cycle": 0,
+      "defeated": false,
+      "health": 63,
+      "phase": "recovery",
+      "placements": 3,
+      "position": [
+        435.844116210938,
+        251.873123168945
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 16.2800000000003,
+      "cycle": 1,
+      "defeated": false,
+      "health": 62,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        468.243713378906,
+        251.674911499023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 16.6400000000003,
+      "cycle": 1,
+      "defeated": false,
+      "health": 62,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        507.123229980469,
+        251.437057495117
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 17.0800000000003,
+      "cycle": 1,
+      "defeated": false,
+      "health": 53,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        554.642639160156,
+        251.146347045898
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 17.5800000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 35,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        608.641967773438,
+        250.815994262695
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 12,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 18.0600000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 34,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        660.481323242188,
+        250.49885559082
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 18.4800000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 34,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        705.840759277344,
+        250.221343994141
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 18.8600000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 28,
+      "phase": "reposition",
+      "placements": 3,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 19.2800000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 26,
+      "phase": "placement",
+      "placements": 4,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 19.6400000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 26,
+      "phase": "placement",
+      "placements": 4,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 12,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 20.0600000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 13,
+      "phase": "placement",
+      "placements": 5,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 20.6200000000004,
+      "cycle": 1,
+      "defeated": false,
+      "health": 12,
+      "phase": "placement",
+      "placements": 5,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 12,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.0800000000003,
+      "cycle": 1,
+      "defeated": false,
+      "health": 5,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.4800000000003,
+      "cycle": 1,
+      "defeated": false,
+      "health": 4,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.8400000000003,
+      "cycle": 1,
+      "defeated": false,
+      "health": 4,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 3,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.9200000000003,
+      "cycle": 1,
+      "defeated": true,
+      "health": 0,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 0,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.9200000000003,
+      "cycle": 1,
+      "defeated": true,
+      "health": 0,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 0,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.9200000000003,
+      "cycle": 1,
+      "defeated": true,
+      "health": 0,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 0,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.9200000000003,
+      "cycle": 1,
+      "defeated": true,
+      "health": 0,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 0,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": 11,
+    "health": 28,
+    "scene": "4.2",
+    "boss": {
+      "beat": 21.9200000000003,
+      "cycle": 1,
+      "defeated": true,
+      "health": 0,
+      "phase": "placement",
+      "placements": 6,
+      "position": [
+        736.080383300781,
+        250.036239624023
+      ],
+      "sources": 0,
+      "volleys": 3
+    }
+  },
+  {
+    "waves": null,
+    "health": 28,
+    "scene": "4.3",
+    "boss": null
+  }
+]

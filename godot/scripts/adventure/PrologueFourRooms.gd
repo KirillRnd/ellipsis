@@ -192,6 +192,7 @@ func _process(delta: float) -> void:
 		return
 	if _scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active():
 		return
+	if not player.controls_enabled: return
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
 	if current_room != ROOM_ASTARIM_BOSS:
 		_advance_purple_opposition(delta)
@@ -205,7 +206,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _arena_active or (_tutorial_overlay != null and _tutorial_overlay.is_active()) or (_scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active()):
+	if not _arena_active or not player.controls_enabled or (_tutorial_overlay != null and _tutorial_overlay.is_active()) or (_scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active()):
 		return
 	if event is InputEventMouseMotion:
 		_arena_pointer_position = event.position
@@ -843,6 +844,7 @@ func _create_astarim_boss(config: Dictionary) -> void:
 	_astarim_boss.hit_points_changed.connect(_on_boss_hp_changed)
 	_astarim_boss.defeat_started.connect(_on_astarim_defeat_started)
 	_astarim_boss.defeated.connect(_on_astarim_defeated)
+	_astarim_boss.pattern_changed.connect(_on_astarim_pattern_changed)
 	arena.add_child(_astarim_boss)
 	_astarim_boss.combat_running = false
 	resonance_field.set_targets([_astarim_boss])
@@ -1064,13 +1066,26 @@ func _on_player_hit_points_changed(current: int) -> void:
 
 func _on_astarim_defeat_started(_boss) -> void:
 	_set_arena_status("Astyrim is defeated. His waves are fading." if _language() == "en" else "Астарим побеждён. Его волны затихают.")
-	resonance_field.clear_waves()
+	resonance_field.hold_result_presentation()
 	player.controls_enabled = false
 	if _audio != null:
 		_audio.play_music(&"prologue.mood.last_tide", 1.2)
 
 
+func _on_astarim_pattern_changed(phase: StringName, _cycle: int) -> void:
+	var messages := {
+		&"reposition": ["Астарим переходит на другой фланг. Подготовьте свои приборы.", "Astyrim moves to the other flank. Prepare your devices."],
+		&"placement": ["Астарим ставит тройку перед собой. Залп ещё не начался.", "Astyrim places three devices ahead of him. The volley has not begun."],
+		&"windup": ["Приборы готовы. Отойдите от тройки перед залпом.", "Devices ready. Move away from the trio before the volley."],
+		&"volley": ["Три Фиолетовых залпа. Уклонитесь или ответьте из просвета.", "Three Violet volleys. Dodge or counter from an opening."],
+		&"recovery": ["Пауза Астарима: его приборы молчат. Ответьте своим залпом.", "Astyrim pauses: his devices are silent. Answer with your own volley."],
+	}
+	_set_arena_status(String(messages[phase][0 if _language() == "ru" else 1]))
+
+
 func _on_astarim_defeated(_boss) -> void:
+	if current_room != ROOM_ASTARIM_BOSS or not _arena_active: return
+	_arena_active = false
 	_progress().set_story_flag(&"prologue.astarim_dead")
 	var exit_config: Dictionary = _arena_config(ROOM_ASTARIM_BOSS).get("exit", {})
 	_show_room.call_deferred(int(exit_config.get("transition_room", ROOM_EPILOGUE)))

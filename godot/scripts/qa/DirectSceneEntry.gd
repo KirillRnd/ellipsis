@@ -377,6 +377,10 @@ func _status() -> Dictionary:
 	data["pry_bypasses"] = game._pry_bypass_count
 	data["pry_selected"] = game.adventure.is_prying_tool_selected()
 	data["placed_count"] = game.resonance_field.placed_count() if game._arena_active else game.adventure.resonance_field().placed_count()
+	if is_instance_valid(game._astarim_boss):
+		var boss := game._astarim_boss
+		data["boss"] = {"phase":String(boss._pattern_phase), "cycle":boss._pattern_cycle, "beat":boss._combat_metronome.beat(), "position":[boss.position.x,boss.position.y], "health":boss.hit_points, "sources":boss._resonators.size(), "placements":boss._placement_count, "volleys":boss._volleys_fired, "defeated":boss._defeated}
+		data["waves"] = game.resonance_field._runtime.waves.size()
 	data["items"] = []
 	if game.adventure.visible:
 		for item in game.adventure.adventure_items():

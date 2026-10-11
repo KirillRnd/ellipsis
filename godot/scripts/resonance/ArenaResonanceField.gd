@@ -58,6 +58,7 @@ var _player_resonance_damage_marks: Dictionary = {}
 var _last_danger_value := 0
 var _modifier_commands: Array[Dictionary] = []
 var _blueprint_vertex_ids: Array[StringName] = [&"", &"", &""]
+var _result_held := false
 @onready var _audio: AudioRuntime = get_node_or_null("/root/Audio") as AudioRuntime
 
 
@@ -73,11 +74,15 @@ func _exit_tree() -> void:
 
 
 func _process(delta: float) -> void:
+	if _result_held: return
 	_runtime.advance(delta, arena_rect)
 	_consume_runtime_events()
 	_snapshot = _runtime.snapshot()
 	_rebuild_render_model()
 	_apply_target_damage()
+	if _result_held:
+		queue_redraw()
+		return
 	_apply_player_damage()
 	queue_redraw()
 
@@ -200,6 +205,7 @@ func clear_waves() -> void:
 
 
 func clear_field() -> void:
+	_result_held = false
 	for source in _sources:
 		if is_instance_valid(source):
 			source.queue_free()
@@ -224,6 +230,11 @@ func clear_field() -> void:
 
 func placed_count() -> int:
 	return _placement_queue.size()
+
+
+func hold_result_presentation() -> void:
+	# Keep the last actual contact visible, with no further damage or wave age.
+	_result_held = true
 
 
 func queue_entries() -> Array[Dictionary]:
