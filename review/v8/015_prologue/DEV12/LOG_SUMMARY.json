@@ -1,0 +1,22 @@
+[
+  {
+    "session": "dev12_baseline",
+    "errors": 0
+  },
+  {
+    "session": "dev12_ru",
+    "errors": 5
+  },
+  {
+    "session": "dev12_ru_fixed",
+    "errors": 0
+  },
+  {
+    "session": "dev12_restore",
+    "errors": 0
+  },
+  {
+    "session": "dev12_en",
+    "errors": 0
+  }
+]

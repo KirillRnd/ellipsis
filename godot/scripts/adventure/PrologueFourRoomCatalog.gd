@@ -285,7 +285,7 @@ static func _yellow_adventure_room() -> Dictionary:
 	return _base(&"prologue_09_yellow", "НАПРАВЛЕННЫЙ ФРОНТ · 9/14", TRAINING_GROUND,
 		("Hold %s, drag to aim, then release to place Yellow. A click leaves placement unchanged. %s fires." % [placement, volley]) if english else ("Удерживайте %s, поведите в нужную сторону и отпустите — Жёлтый установлен. Клик не меняет расстановку. %s — выпуск." % [placement, volley]), [
 			_astarim(_quad(Vector2(280, 205), Vector2(375, 195), Vector2(430, 535), Vector2(245, 535)), lesson),
-			{"id": &"yellow_target", "label": "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(785, 305), Vector2(915, 305), Vector2(935, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 4, "inspect_text": "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
+			{"id": &"yellow_target", "label": "DIRECTIONAL TARGET" if english else "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(785, 305), Vector2(915, 305), Vector2(935, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 4, "inspect_text": "The target responds to the straight front." if english else "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "The straight front reached the target." if english else "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
 		], lesson)
 
 

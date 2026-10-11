@@ -1,0 +1,12 @@
+[
+  {
+    "file": "godot/scripts/adventure/PrologueFourRooms.gd",
+    "sha256": "11fd213f1ce3724f62f03d351bdeaf9c5a17d00e67035ab42867d4f8f5434442",
+    "before": "6b5595507540486fb06f42e08e323f0c32284d06434071dc25288b2069c2bb8d"
+  },
+  {
+    "file": "godot/scripts/adventure/PrologueFourRoomCatalog.gd",
+    "sha256": "feca515970b6ae61198296d6165c622bd288349c0286405b5789c81486239175",
+    "before": "d79dd3b10c289d7ac5e21e89f83fe7ba1d32868f81db41648f265558c693fb57"
+  }
+]

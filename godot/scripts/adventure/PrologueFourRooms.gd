@@ -91,6 +91,9 @@ var _zg_result_left := 0.0
 var _zg_reaction_index := 0
 var _zg_reaction_offset := 0
 var _zg_result_presentation: Dictionary = {}
+var _yellow_lesson_phase: StringName = &""
+var _yellow_result_left := 0.0
+var _yellow_result_presentation: Dictionary = {}
 
 
 func _ready() -> void:
@@ -127,6 +130,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if current_room == ROOM_ADVENTURE_YELLOW and _yellow_lesson_phase == &"result":
+		_yellow_result_left = maxf(0.0, _yellow_result_left - delta)
+		if _yellow_result_left <= 0.0:
+			_yellow_lesson_phase = &"complete"
+			_yellow_result_presentation.clear()
+			_save_progress()
+			_progress().commit_scene()
+			_show_room.call_deferred(ROOM_ARENA_TRIO)
 	if current_room == ROOM_ADVENTURE_ZG:
 		if _zg_lesson_phase == &"result":
 			_zg_result_left = maxf(0.0, _zg_result_left - delta)
@@ -249,6 +260,14 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		var authored_label := PrologueFourRoomCatalog.workshop_ui("table.hover", _language())
 		if not authored_label.is_empty(): adventure.item_by_id(&"blueprint_table").definition.label = authored_label
 	_play_room_music(current_room)
+	if current_room == ROOM_ADVENTURE_YELLOW and not _yellow_lesson_phase.is_empty():
+		adventure.set_input_suspended(true)
+		if _yellow_lesson_phase == &"complete":
+			_show_room.call_deferred(ROOM_ARENA_TRIO)
+		else:
+			adventure.resonance_field().restore_result_presentation(_yellow_result_presentation, _equipped_resonators())
+			adventure._set_status(String(adventure.item_by_id(&"yellow_target").definition.effects["wave"]["text"]))
+		return
 	if current_room == ROOM_ADVENTURE_CYAN and not _cyan_lesson_outcome.is_empty():
 		adventure.set_input_suspended(true)
 		if _cyan_lesson_phase == &"complete": _show_room.call_deferred(ROOM_ARENA_CYAN)
@@ -405,6 +424,15 @@ func _local_dialogue_presentation(dialogue: Dictionary) -> Dictionary:
 
 
 func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload: Dictionary) -> void:
+	if event_id == &"yellow_solved":
+		if current_room != ROOM_ADVENTURE_YELLOW or item_id != &"yellow_target" or not _yellow_lesson_phase.is_empty(): return
+		_yellow_lesson_phase = &"result"
+		_yellow_result_left = 1.2
+		_yellow_result_presentation = adventure.resonance_field().freeze_result_presentation()
+		adventure.set_input_suspended(true)
+		_save_progress()
+		_progress().commit_scene()
+		return
 	if event_id == &"zg_discovered":
 		if current_room != ROOM_ADVENTURE_ZG or item_id != &"resonance_target" or not _zg_lesson_phase.is_empty(): return
 		if _audio != null:
@@ -442,7 +470,7 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 		&"pry_bypass":
 			_pry_bypass_count += 1
 			_complete_adventure_lesson(&"pry_bypass")
-		&"cyan_solved", &"yellow_solved":
+		&"cyan_solved":
 			_complete_adventure_lesson(event_id)
 		&"yz_discovered":
 			if _audio != null:
@@ -1007,6 +1035,7 @@ func _save_progress() -> void:
 	progress.set_progress_value(&"prologue.pry_bypasses", _pry_bypass_count)
 	progress.set_snapshot(&"prologue.cyan_lesson",{"outcome":String(_cyan_lesson_outcome),"phase":String(_cyan_lesson_phase),"result_left":_cyan_result_left})
 	progress.set_snapshot(&"prologue.zg_lesson",{"phase":String(_zg_lesson_phase),"result_left":_zg_result_left,"reaction_index":_zg_reaction_index,"presentation":_zg_result_presentation})
+	progress.set_snapshot(&"prologue.yellow_lesson", {"phase": String(_yellow_lesson_phase), "result_left": _yellow_result_left, "presentation": _yellow_result_presentation})
 	progress.set_story_flag(&"prologue.yellow_acquired", yellow_acquired)
 	progress.set_story_flag(&"prologue.green_acquired", green_acquired)
 	progress.set_story_flag(&"prologue.cyan_acquired", cyan_acquired)
@@ -1045,6 +1074,10 @@ func _restore_progress() -> void:
 	_zg_result_left = float(zg_lesson.get("result_left",1.5))
 	_zg_reaction_index = int(zg_lesson.get("reaction_index",0))
 	_zg_result_presentation = zg_lesson.get("presentation",{}).duplicate(true)
+	var yellow_lesson := progress.snapshot(&"prologue.yellow_lesson")
+	_yellow_lesson_phase = StringName(yellow_lesson.get("phase", ""))
+	_yellow_result_left = float(yellow_lesson.get("result_left", 1.2))
+	_yellow_result_presentation = yellow_lesson.get("presentation", {}).duplicate(true)
 	cyan_acquired = progress.story_flag(&"prologue.cyan_acquired") or current_room >= ROOM_BLUEPRINT_CYAN
 	green_acquired = progress.story_flag(&"prologue.green_acquired") or current_room >= ROOM_BLUEPRINT_GREEN
 	yellow_acquired = progress.story_flag(&"prologue.yellow_acquired") or current_room >= ROOM_BLUEPRINT_YELLOW
