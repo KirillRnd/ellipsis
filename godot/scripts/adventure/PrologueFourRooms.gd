@@ -1158,7 +1158,9 @@ func _play_room_music(room_index: int) -> void:
 	if _audio == null:
 		return
 	var cue := &"prologue.sea_of_debris.salt_whitened_memory"
-	if room_index == ROOM_LEGACY_BLUEPRINT:
+	if room_index == ROOM_EPILOGUE and completed:
+		cue = &"prologue.mood.celestial_archipelago"
+	elif room_index == ROOM_LEGACY_BLUEPRINT:
 		cue = &"prologue.mood.last_tide"
 	elif _is_blueprint_room(room_index) or room_index == ROOM_EPILOGUE:
 		cue = &"prologue.mood.salt_and_still_water"

@@ -94,6 +94,7 @@ func _process(_delta: float) -> bool:
 			# A receipt is created BEFORE dispatch. An interrupted request is never replayed.
 			if FileAccess.file_exists(directory.path_join("receipts").path_join(name)): continue
 			var request := _read(directory.path_join("requests").path_join(name))
+			if request.is_empty(): continue # No receipt/action until a complete request can be read.
 			var command := String(request.get("command",""))
 			if command in ["status","stop"]:
 				# Diagnostics/termination are out of band; gameplay actions stay serialized.
@@ -470,7 +471,11 @@ func _frames(count: int) -> void:
 		if Time.get_ticks_msec() >= deadline: return
 
 func _read(path: String) -> Dictionary:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var source := FileAccess.get_file_as_string(path)
+	if source.is_empty(): return {}
+	var parser := JSON.new()
+	if parser.parse(source) != OK: return {}
+	var data = parser.data
 	return data if data is Dictionary else {}
 
 func _write(relative: String, data: Dictionary) -> void:
