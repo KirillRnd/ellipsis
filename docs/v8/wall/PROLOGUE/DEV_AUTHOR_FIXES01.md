@@ -20,4 +20,6 @@ R01–R07/R09:79e1d42. R10:8059372. STORY09r3: docs/v8/narrative/PROLOGUE_STORY0
 
 R08: интегрирована READY/frozen ART03_PASSAGE_FRESH_R1_20261011_FINAL из production/v8/art/PROLOGUE_ART03_PASSAGE/fresh_r1/{HANDOFF.md,manifest.json,closed.png,open.png}; источник ART03_PASSAGE_FRESH.md. Runtime-копии точны; CLOSED/OPEN со своей нарисованной подсветкой без шейдера. Отрисовка80/450, прежняя физика80/360, anchor/trigger сохранены; арены не менялись. Старые r1/r2 исключены.
 
+R08 и финальные исправления:2cb76be. Промежуточный документальный checkpoint:38f63bb. Все продуктовые пакеты локально закреплены.
+
 prologue_passage_smoke PASS225300_543 (все три комнаты/геометрия/Old Sluice). Реальные RU/EN бой→OPEN→W→2.1, JPEG в REPORT. После исправления выхода visibility-сигнала финальная игровая сессия exit0/без ERROR. story09_resume PASS225337_006 и announcement_resume PASS225303_826. Все собственные сессии штатно остановлены. Новых чатов/QA-циклов/субагентов нет. Остатка/зависимостей нет; полный новый проход/авторская приёмка не заявлены. Только локальная фиксация, без push.
