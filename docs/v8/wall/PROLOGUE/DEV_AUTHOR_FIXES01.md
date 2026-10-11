@@ -35,3 +35,5 @@ PASS prologue_passage_smoke230739_865: все1.4/2.3/3.3, canvas/scale/alignment
 PASS prologue_passage_smoke231422_198 во всех трёх комнатах. Реальная fabric_large_175: move_up закрыт→y271.67; обычный бой→OPEN; move_up→2.1, затем exit0/forced=false/без ERROR. CLOSED/OPEN JPEG и действия в REPORT.
 
 Финальный расширенный prologue_passage_smoke PASS231629_798: физика/рисунок прохода выключены вне трёх gate-арен, включая босса и документы; невидимых препятствий нет.
+
+Локальный коммит увеличения/привязки/коллизий:63ffa4d.
