@@ -19,7 +19,7 @@ const TEXT := {
 	"developer_room": {"ru": "КОМНАТА РАЗРАБОТЧИКА", "en": "DEVELOPER ROOM"},
 	"settings": {"ru": "НАСТРОЙКИ", "en": "SETTINGS"},
 	"quit": {"ru": "ВЫХОД", "en": "QUIT"},
-	"version": {"ru": "ВЕРСИЯ 7.0", "en": "VERSION 7.0"},
+	"version": {"ru": "ВЕРСИЯ %s", "en": "VERSION %s"},
 }
 
 var _settings
@@ -215,7 +215,10 @@ func _refresh_text(_language: String = "") -> void:
 		return
 	var language := _language()
 	_title.text = TEXT["title"][language]
-	_version.text = TEXT["version"][language]
+	var release_version := String(ProjectSettings.get_setting("application/config/version", ""))
+	if release_version.get_slice_count(".") == 3 and release_version.ends_with(".0"):
+		release_version = release_version.trim_suffix(".0")
+	_version.text = TEXT["version"][language] % release_version
 	_profiles_title.text = TEXT["profiles"][language]
 	_play.text = TEXT["play"][language]
 	_developer_room.text = TEXT["developer_room"][language]
