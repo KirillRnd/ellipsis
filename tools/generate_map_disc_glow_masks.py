@@ -29,6 +29,18 @@ CAMERA_PRESETS = {
 REGISTRATION_REFERENCE_PRESET = "v7"
 DEFAULT_CAMERA_PRESET = "v4"
 
+# Traced from the accepted 1443x826 sheet, rather than a projected cylinder.
+# This is the first-map destination: its painted rim is asymmetric and does
+# not coincide with the synthetic camera silhouette at the lower/right edge.
+BLUE_SHEET_SILHOUETTE = [
+    (568, 582), (578, 581), (595, 587), (610, 591), (613, 599),
+    (620, 594), (624, 598), (628, 613), (627, 632), (628, 644),
+    (622, 659), (619, 676), (611, 694), (602, 708), (591, 715),
+    (580, 720), (570, 723), (563, 722), (559, 716), (548, 714),
+    (531, 709), (522, 707), (519, 695), (518, 677), (520, 659),
+    (524, 641), (532, 622), (541, 606), (551, 593), (560, 586),
+]
+
 ELLIPSE_A = 6.0
 ELLIPSE_B = math.sqrt(27.0)
 DISC_OUTER_RADIUS = 0.82
@@ -156,7 +168,7 @@ def render_masks(preset: str, output_dir: Path) -> list[Image.Image]:
         image = Image.new("RGBA", IMAGE_SIZE, (0, 0, 0, 0))
         alpha = Image.new("L", IMAGE_SIZE, 0)
         ImageDraw.Draw(alpha).polygon(
-            disc_silhouette(index, preset, map_center, map_scale),
+            BLUE_SHEET_SILHOUETTE if index == 11 else disc_silhouette(index, preset, map_center, map_scale),
             fill=255,
         )
         image.putalpha(alpha)
