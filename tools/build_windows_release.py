@@ -87,6 +87,8 @@ def main() -> None:
     common = [str(engine), "--headless", "--path", project]
     run("import", common + ["--editor", "--quit"])
     checks = ["v8_suppression_equivalence", "scene_ui_contract", "story09_binding", "story09_resume", "prologue_announcement_resume", "main_menu"]
+    if (source / "godot/tests/trio_no_aim_smoke.gd").is_file():
+        checks.append("trio_no_aim")
     for check in checks:
         run(check, common + ["--script", f"res://tests/{check}_smoke.gd"], 120)
         if "PASS" not in (logs / f"{check}.log").read_text(encoding="utf-8"):
