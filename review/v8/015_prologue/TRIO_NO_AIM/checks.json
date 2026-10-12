@@ -1,0 +1,9 @@
+{
+  "test": "trio_no_aim_smoke.gd",
+  "passed": true,
+  "exit_code": 0,
+  "timeout": false,
+  "seconds": 3.63,
+  "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_082956_678_smoke\\trio_no_aim_smoke.log",
+  "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_082956_678_smoke\\trio_no_aim_smoke_profile"
+}

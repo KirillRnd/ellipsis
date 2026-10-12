@@ -1,0 +1,26 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+ERROR: 1.4 uses the Old Sluice top-center gate
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/prologue_arena_profiles_smoke.gd:52)
+ERROR: 1.4 uses the Old Sluice top-center trigger
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/prologue_arena_profiles_smoke.gd:52)
+ERROR: 2.3 uses the Old Sluice top-center gate
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/prologue_arena_profiles_smoke.gd:52)
+ERROR: 2.3 uses the Old Sluice top-center trigger
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/prologue_arena_profiles_smoke.gd:52)
+ERROR: 3.3 uses the Old Sluice top-center gate
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/prologue_arena_profiles_smoke.gd:52)
+ERROR: 3.3 uses the Old Sluice top-center trigger
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _init (res://tests/prologue_arena_profiles_smoke.gd:52)

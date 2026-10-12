@@ -1,0 +1,9 @@
+{
+  "test": "prologue_arena_profiles_smoke.gd",
+  "passed": false,
+  "exit_code": 1,
+  "timeout": false,
+  "seconds": 0.719,
+  "log": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_083000_385_smoke\\prologue_arena_profiles_smoke.log",
+  "profile": "D:\\Games\\ellipsis\\build\\v8_checks\\20261012_083000_385_smoke\\prologue_arena_profiles_smoke_profile"
+}
