@@ -61,7 +61,6 @@ var _arena_exit_open := false
 var _arena_short_launches := 0
 var _arena_cascade_steps := 0
 var _arena_placements := 0
-var _arena_directional_aim_satisfied := false
 var _arena_resonances: Dictionary = {}
 var _volley_was_down := false
 var _volley_cooldown := 0.0
@@ -907,7 +906,6 @@ func _start_arena(room_index: int) -> void:
 	_arena_short_launches = 0
 	_arena_cascade_steps = 0
 	_arena_placements = 0
-	_arena_directional_aim_satisfied = false
 	_arena_resonances.clear()
 	_selected_slot = 0
 	_volley_was_down = Input.is_action_pressed("resonator_volley")
@@ -1085,8 +1083,6 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 	if not resonance_field.place(instance, position, angle):
 		return false
 	_arena_placements += 1
-	if instance.color_index == int(_arena_config(current_room).get("required_directional_color", -1)):
-		_arena_directional_aim_satisfied = _directional_aim_reaches_target(resonance_field.snap_placement_position(position), angle)
 	_selected_slot = (_selected_slot + 1) % equipped.size()
 	if current_room == ROOM_ARENA_TRIO:
 		var text: Dictionary = PrologueFourRoomCatalog.trio_order_story()["trio"]["placement_feedback"]["text"]
@@ -1096,15 +1092,6 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 		_set_arena_feedback(("%s placed. FIFO updated." % names["en"]) if _language() == "en" else ("%s установлен. FIFO обновлён." % names["ru"]))
 	_update_arena_hud()
 	return true
-
-
-func _directional_aim_reaches_target(origin: Vector2, angle: float) -> bool:
-	if not is_instance_valid(_arena_target):
-		return false
-	var to_target := _arena_target.global_position - origin
-	var direction := Vector2.RIGHT.rotated(angle)
-	var hitbox_radius := float(_arena_target.get_hitbox_radius()) + 18.0
-	return to_target.dot(direction) > 0.0 and absf(to_target.cross(direction)) <= hitbox_radius
 
 
 func _all_enemy_sources_down() -> bool:
@@ -1151,7 +1138,7 @@ func _evaluate_arena_completion() -> void:
 		&"zg_under_pressure":
 			passed = _arena_resonances.has(&"zg") and target_down
 		&"full_trio_fifo":
-			var conditions := {"colors": colors.has(2) and colors.has(3) and colors.has(4), "placements": _arena_placements >= 4, "direction": _arena_directional_aim_satisfied, "short": _arena_short_launches >= 1, "cascade": _arena_cascade_steps >= 1, "zg": _arena_resonances.has(&"zg")}
+			var conditions := {"colors": colors.has(2) and colors.has(3) and colors.has(4), "placements": _arena_placements >= 4, "short": _arena_short_launches >= 1, "cascade": _arena_cascade_steps >= 1, "zg": _arena_resonances.has(&"zg")}
 			passed = target_down and not conditions.values().has(false)
 			if not passed:
 				_update_trio_remaining(conditions, target_down)

@@ -37,7 +37,7 @@ func _init() -> void:
 	check(signatures.size() == 4, "all four Arena profiles have distinct geometry and lesson signatures")
 
 	var duel: Dictionary = ARENA_CATALOG.profile(11)
-	check(int(ARENA_CATALOG.profile(9).get("required_directional_color", -1)) == 4, "3.3 requires a correctly aimed Yellow front")
+	check(not ARENA_CATALOG.profile(9).has("required_directional_color"), "3.3 has no Yellow aiming completion condition")
 	var boss: Dictionary = duel["boss"]
 	check(Vector2(boss["position"]).distance_to(SceneUiContract.ARENA_RECT.get_center()) < 90.0, "4.2 composes Astarim near the playfield center")
 	check((boss.get("initial_phase_beats", []) as Array).size() == 4, "4.2 defines the initial FIFO and volley phases in beats")

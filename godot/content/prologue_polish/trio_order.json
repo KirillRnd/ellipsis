@@ -171,16 +171,16 @@
         "en": "The field holds three instruments. When all slots are occupied, the next placement returns the oldest instrument and places a new one. The instrument panel marks which one will return next."
       },
       "full_goal": {
-        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Направьте Жёлтый в центральную мишень; сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
-        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Aim Yellow at the central target; fire a short volley and a cascade, and create a Green and Cyan Resonance."
+        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
+        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Fire a short volley and a cascade, and create a Green and Cyan Resonance."
       },
       "integration": "Preserve existing tutorial frame and ID. Include full exercise requirements in current lesson presentation; no new panel."
     },
     "objective": {
       "source": "godot/scripts/adventure/PrologueArenaCatalog.gd::PROFILES[9]",
       "text": {
-        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Направьте Жёлтый в центральную мишень; сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
-        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Aim Yellow at the central target; fire a short volley and a cascade, and create a Green and Cyan Resonance."
+        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
+        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Fire a short volley and a cascade, and create a Green and Cyan Resonance."
       },
       "ru_field": "objective_text",
       "proposed_en_field": "objective_text_en"
@@ -216,15 +216,6 @@
             "en": "make another placement ({count}/4)"
           },
           "count": "_arena_placements"
-        },
-        {
-          "key": "direction",
-          "false_when": "!_arena_directional_aim_satisfied",
-          "text": {
-            "ru": "направьте Жёлтый в центральную мишень",
-            "en": "aim Yellow at the central target"
-          },
-          "reversible": true
         },
         {
           "key": "short",
@@ -278,8 +269,8 @@
     },
     "observed_completion": {
       "source": "PrologueFourRooms._evaluate_arena_completion -> full_trio_fifo",
-      "predicate": "colors.has(2) && colors.has(3) && colors.has(4) && _arena_directional_aim_satisfied && _arena_placements>=4 && _arena_short_launches>=1 && _arena_cascade_steps>=1 && _arena_resonances.has(zg) && _all_enemy_sources_down()",
-      "direction_source": "_place_selected updates aim flag on each Yellow placement via _directional_aim_reaches_target: forward dot>0 and lateral distance<=target.hitbox_radius+18. Not a separate Yellow-hit counter.",
+      "predicate": "colors.has(2) && colors.has(3) && colors.has(4) && _arena_placements>=4 && _arena_short_launches>=1 && _arena_cascade_steps>=1 && _arena_resonances.has(zg) && _all_enemy_sources_down()",
+      "direction_source": "Author removed Yellow aiming from arena3.3 completion on12 October2026. Placement direction still controls its emitted wave.",
       "sources": 3,
       "source_nodes": "violet_center anchored to _arena_target, violet_west and violet_east; active false signifies defeated",
       "count_caveat": "_arena_placements counts successful placements, not a certified oldest-source return event. Keep condition; do not claim mechanical evidence from count alone.",
@@ -416,8 +407,8 @@
         "en": null
       },
       "after": {
-        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Направьте Жёлтый в центральную мишень; сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
-        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Aim Yellow at the central target; fire a short volley and a cascade, and create a Green and Cyan Resonance."
+        "ru": "Уничтожьте три Фиолетовых источника. Сделайте хотя бы четыре установки и оставьте на поле Голубой, Зелёный и Жёлтый. Сделайте короткий залп и каскад, создайте Резонанс Зелёного и Голубого.",
+        "en": "Destroy all three Violet sources. Make at least four placements and leave Cyan, Green and Yellow on the field. Fire a short volley and a cascade, and create a Green and Cyan Resonance."
       }
     },
     {

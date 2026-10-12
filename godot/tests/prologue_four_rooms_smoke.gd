@@ -194,7 +194,7 @@ func _run() -> void:
 	p._place_selected(Vector2(600, 390), 0.0)
 	var yellow_origin := Vector2(780, 410)
 	p._place_selected(yellow_origin, (p._arena_target.global_position - yellow_origin).angle())
-	check(p._arena_directional_aim_satisfied, "Arena #3 requires Yellow to be aimed through the central target")
+	check(p.resonance_field.placed_count() == 3, "Arena #3 retains its three instruments without an aiming condition")
 	fire_short(p)
 	fire_cascade(p)
 	p._arena_resonances[&"zg"] = true
