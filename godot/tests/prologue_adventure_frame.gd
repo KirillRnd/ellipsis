@@ -74,9 +74,18 @@ func _visit(index: int, progress: ProgressState) -> void:
 	var mentor := adventure.item_by_id(&"astarim")
 	await click(mentor.center_position())
 	check(adventure.is_playable_dialogue_active(), label + " mentor click")
+	var overlay := adventure.presentation_overlay()
+	check(overlay._surface.get_global_rect() == expected, label + " conversation clipped to field")
+	check(hud.is_visible_in_tree() == (index != 0), label + " tool dock unchanged during dialogue")
 	await drain()
 	check(mentor.visible, label + " mentor restored")
 	if index == 0:
+		for down in [true, false]:
+			var e := InputEventAction.new()
+			e.action = &"crossbar"
+			e.pressed = down
+			root.push_input(e, true)
+		check(not adventure.is_prying_tool_selected(), "1.1 tools remain unavailable")
 		await hover(Vector2(430,382))
 		check(adventure.item_by_id(&"blueprint_table").hovered, "1.1 upper paper contour")
 		await click(Vector2(430,382))
@@ -89,6 +98,15 @@ func _visit(index: int, progress: ProgressState) -> void:
 		check(queue.size() == 1 and point.distance_to(queue[0].position) < 0.01, label + " right-click stays under pointer")
 		check(not queue.is_empty() and queue[0].instance == equipped[0], label + " expected instrument placed")
 		_check_icon(hud, equipped[1 % equipped.size()], label)
+		var salvos := []
+		adventure.resonance_field().volley_fired.connect(func(_fronts): salvos.append(true))
+		await click(Vector2(1186, 378))
+		await click(Vector2(591, 700))
+		check(salvos.is_empty(), label + " no volley on dock or margin")
+		if index == 2:
+			await frames(32)
+			await click(Vector2(584, 289))
+			check(salvos.size() == 1, "1.3 field click still fires")
 		if equipped.size() > 1:
 			await _right_click(Vector2(670, 331))
 			_check_icon(hud, equipped[2 % equipped.size()], label)

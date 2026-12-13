@@ -151,8 +151,15 @@ func redraw_hud() -> void:
 	clear(self)
 	var m = host.model
 	var rm: Dictionary = m.room()
-	if rm.kind=="zoom" or rm.id=="secret":
-		button(self,Rect2(579,19,161,45),"←   Отойти",host.move.bind(rm.routes[0].to),true,17)
+	if host.is_detail():
+		var leave := button(self, Rect2(568, 10, 188, 60), "←   Отойти", host.leave_detail, true, 21)
+		leave.name = "LeaveDetail"
+		leave.add_theme_stylebox_override("normal", skin(GOLD, LIGHT))
+		leave.add_theme_stylebox_override("hover", skin(LIGHT, GOLD))
+		leave.add_theme_color_override("font_color", INK)
+		leave.add_theme_color_override("font_hover_color", INK)
+	elif host.speech.visible:
+		text(self,Rect2(562,8,198,60),"Esc  ·  выйти из беседы",14,SOFT,true)
 	elif rm.id=="exit":
 		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,true,15)
 	else:
@@ -203,13 +210,16 @@ func point_menu(x: Dictionary) -> void:
 	for number in m.goals_for(x.id):
 		if number in ["21","22","24","25","26","30","31","32","33"] and m.need_goal(number).is_empty():
 			entries.append([m.choice(number).label,host.choose.bind(number),true])
-	var h := mini(650,165+entries.size()*46)
+	var field := SceneUiContract.GAMEPLAY_RECT
+	var h := mini(int(field.size.y),165+entries.size()*46)
 	var w := 497
 	var p: Vector2 = host.canvas.marker(x)
-	var pos := Vector2(p.x+40 if p.x<585 else p.x-w-40,clampf(p.y-h*0.5,35,685-h))
+	var pos := Vector2(p.x+40 if p.x<field.get_center().x else p.x-w-40, p.y-h*0.5)
+	pos = pos.clamp(field.position, field.end - Vector2(w,h))
 	var outside := Button.new()
 	outside.flat = true
-	outside.size = size
+	outside.position = field.position
+	outside.size = field.size
 	outside.focus_mode = FOCUS_NONE
 	outside.pressed.connect(host.close_page)
 	layer.add_child(outside)
@@ -252,6 +262,9 @@ func bag() -> void:
 	image(root,Rect2(614,76,210,157),host.good(selection))
 	text(root,Rect2(526,245,395,54),selection,22,GOLD,true)
 	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
+	if host.speech.visible:
+		text(root,Rect2(532,420,382,80),"Вещи можно применить после разговора.",16,SOFT)
+		return
 	if not combining.is_empty():
 		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
 		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),false)

@@ -2,9 +2,10 @@ extends Control
 ## Painted plates remain untouched. Light, actors, pickups, stateful mechanisms,
 ## hover shapes and travelling wave fronts share the same 1280×720 transform.
 const Aftermath := preload("res://scripts/chapter/TrialAftermath.gd")
+const Cast := preload("res://scripts/chapter/ChapterCast.gd")
 const FIGURES := {
 	"vh.01":"cron", "vh.02":"irvel", "vh.03":"warn", "stores.05":"merchant",
-	"port.03":"porter", "port.04":"cart", "gates.01":"guard", "gates.05":"lamp",
+	"port.04":"cart", "gates.01":"guard", "gates.05":"lamp",
 	"court.01":"orum", "court.04":"stretcher", "hub.01":"cron", "hub.02":"tiu",
 	"treasure.01":"chest", "sea.01":"winch", "sea.02":"buoy", "siege.02":"fence",
 	"sluice.02":"receiver", "sluice.03":"winch", "war.07":"fence", "varn.01":"warn",
@@ -24,6 +25,7 @@ var factor: Vector2
 var loaded := {}
 var exits := {}
 var look_at := ""
+var contact := ""
 var hint := false
 var clock := 0.0
 var arrival := 0.0
@@ -32,6 +34,7 @@ var slide := 0.0
 var settling := 0.0
 var outcome := ""
 var trip := -1.0
+var speech_in_frame := false
 
 static func box(a: Array) -> Rect2:
 	return Rect2(a[0],a[1],a[2],a[3])
@@ -53,6 +56,7 @@ func show_room(next: Dictionary) -> void:
 	rect = box(rm.art)
 	factor = rect.size / point(rm.size)
 	look_at = ""
+	contact = ""
 	hint = false
 	clock = 0.0
 	settling = 0.0
@@ -79,30 +83,35 @@ func refresh() -> void:
 	var path: String = art.backgrounds[rm.id]
 	if rm.id in ["song","cat"] and not outcome.is_empty():
 		path = CHANGE+rm.id+outcome+".png"
+		if rm.id=="song" and outcome=="12": path = CHANGE+"song12_pilot.png"
 	if rm.id=="camp" and not outcome.is_empty():
 		path = CHANGE+"camp_after.png"
 	base = texture(path)
 	queue_redraw()
 
-func conversation_plate() -> Texture2D:
-	if rm.id=="ferry": return texture(CHANGE+"empty.png")
-	if rm.id=="camp": return texture(CHANGE+"camp_after.png")
-	if rm.id=="line": return texture(art.backgrounds.after)
-	return base
-
 func visible_speech() -> bool:
 	return is_instance_valid(host.speech) and host.speech.visible
+
+func in_dialogue(key: String) -> bool:
+	return visible_speech() and Cast.NAMES.get(key, key) in host.speech.participants
 
 func texture(path: String) -> Texture2D:
 	if not loaded.has(path):
 		loaded[path] = load(path)
 	return loaded[path]
 
+func contact_name(p: Vector2) -> String:
+	var actor := Cast.actor_at(rm.id,p)
+	return "" if actor.is_empty() else Cast.NAMES.get(actor[0],actor[0])
+
 func target_at(p: Vector2) -> String:
 	if not Rect2(position,size).has_point(p):
 		return ""
 	if rm.id=="ferry" and ferry_rect().grow(4).has_point(p):
 		if p.x<527 or p.y<395: return "ferry.05"
+	if rm.id=="ferry" and Rect2(702,462,42,27).has_point(p): return "ferry.03"
+	var actor := Cast.target(rm.id,p)
+	if actor!="": return actor
 	for key in exits:
 		if Geometry2D.is_point_in_polygon(p,exits[key]):
 			return key
@@ -122,6 +131,9 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	settling += delta
+	if visible_speech()!=speech_in_frame:
+		speech_in_frame = visible_speech()
+		queue_redraw()
 	if rm.id in ["zoom-01","vh"] and host.model.did("glass") and slide<1.0:
 		slide = minf(1,slide+delta/.35)
 		queue_redraw()
@@ -148,12 +160,8 @@ func _draw() -> void:
 		draw_texture_rect(base,Rect2(0,0,1280,720),false)
 		return
 	draw_set_transform(-position)
-	draw_texture_rect(base,rect,false)
+	Cast.draw_set(self,visible_speech())
 	if rm.id=="ferry":
-		if trip>=0:
-			paint_crossing()
-			draw_set_transform(Vector2.ZERO)
-			return
 		paint_ferry()
 	if rm.id=="camp" and outcome!="": paint_open_gate()
 	if rm.id=="camp": paint_cradle()
@@ -169,7 +177,10 @@ func _draw() -> void:
 	paint_taken()
 	paint_points()
 	paint_consequences()
-	if not visible_speech():
+	if trip>=0:
+		# Fade the fully composed embarkation, including crank and boat.
+		paint_crossing()
+	elif not visible_speech():
 		paint_focus()
 		draw_set_transform(Vector2.ZERO)
 		host.waves.paint(self,position)
@@ -198,7 +209,10 @@ func icon(image: Texture2D, p: Vector2, extent: Vector2, angle := 0.0, tint := C
 
 func paint_layers() -> void:
 	for layer in art.layers.get(rm.id,[]):
-		if layer.id=="camp-letter" and host.model.taken("Запечатанное письмо"):
+		# Handheld pieces have occlusions cut for the fingers of the actor.
+		if visible_speech() and layer.id in ["song-hawser","war-relief","war-bronze","line-map"]:
+			continue
+		if layer.id=="camp-letter" and (host.model.taken("Запечатанное письмо") or visible_speech() or outcome!=""):
 			continue
 		if layer.id=="song-hawser" and outcome!="":
 			continue
@@ -206,6 +220,18 @@ func paint_layers() -> void:
 			continue
 		var light: Array = layer.light
 		var b := scaled(layer.rect)
+		if layer.id=="song-hawser":
+			# Terminate the far strand at the ship's mooring, inside the rail.
+			var source := Rect2(0,0,842,layer.rect[3])
+			b.size.x = source.size.x * factor.x
+			draw_texture_rect_region(texture(layer.path),b,source,Color(light[0],light[1],light[2]))
+			continue
+		if layer.id=="ferry-winch" and visible_speech():
+			# The original sprite has two gaps for Rahn's hands.
+			var a := b.position+Vector2(300,42)*factor
+			var z := b.position+Vector2(396,32)*factor
+			draw_line(a,z,Color("3b281f"),13,true)
+			draw_line(a-Vector2(0,3),z-Vector2(0,3),Color("76523e"),4,true)
 		if layer.id=="lev-balance" and outcome=="08":
 			b.position.y += 6
 		draw_texture_rect(texture(layer.path),b,false,Color(light[0],light[1],light[2]))
@@ -235,11 +261,22 @@ func floor_tile(dest: Rect2, source: Vector2) -> void:
 		var uv := Rect2((source-Vector2.ONE*pad)/factor,area.size/factor)
 		draw_texture_rect_region(base,Rect2(rect.position+area.position,area.size),uv,Color(1,1,1,1.0-pad*.34))
 
+func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -> void:
+	var dims := image.get_size() * height / image.get_height()
+	draw_set_transform(feet-position,0,Vector2(1,.19))
+	draw_circle(Vector2.ZERO,dims.x*.39,Color("2212254a"))
+	draw_set_transform(-position)
+	var dest := Rect2(feet-Vector2(dims.x*.5,dims.y),dims)
+	if mirror: dest.size.x *= -1
+	draw_texture_rect(image,dest,false)
+
 func paint_points() -> void:
 	var m = host.model
+	Cast.draw_company(self)
 	for x in rm.items:
 		var p := marker(x)
 		var b := box(x.hit)
+		if visible_speech() and x.id in ["war.04","war.05","song.05","song.06","line.06"]: continue
 		if x.id in ["vh.01","vh.02","vh.03","hub.01","hub.02","camp.03","ferry.04","song.04"]: continue
 		if x.id=="gates.01":
 			# The two guards are on the far side of the door.
@@ -259,7 +296,7 @@ func paint_points() -> void:
 			if art.items.has(x.name):
 				icon(texture(art.items[x.name]),p,b.size)
 		if FIGURES.has(x.id):
-			if visible_speech() and x.group=="2.3": continue
+			if in_dialogue(FIGURES[x.id]): continue
 			if m.absent(x.id): continue
 			if x.id=="return.01":
 				var feet := p + Vector2(0,122)
@@ -270,9 +307,10 @@ func paint_points() -> void:
 				continue
 			if x.id=="fight.01" and not m.did("rescue") and "fight" not in m.s.cleared: continue
 			if x.id=="war.07" and outcome=="30": continue
-			if x.id=="port.03":
-				figure("porter",Vector2(710,374),Vector2(67,154))
-				figure("porter",Vector2(662,358),Vector2(50,119),Color("cebabe"),true)
+			if x.id=="stores.05":
+				figure("merchant",p,b.size,Color.WHITE,true)
+				foreground([Vector2(471,249),Vector2(505,244),Vector2(516,245),Vector2(517,253),
+					Vector2(528,252),Vector2(543,263),Vector2(543,295),Vector2(470,291)],850)
 				continue
 			if x.id=="court.05" and outcome=="": continue
 			if x.id=="gates.02" and not m.did("tray"): continue
@@ -306,20 +344,19 @@ func foreground(vertices: Array, width: float) -> void:
 	draw_polygon(polygon,PackedColorArray([Color.WHITE]),uv,base)
 
 func paint_workshop() -> void:
-	if visible_speech(): return
 	var m = host.model
 	if rm.id=="vh":
-		if not m.absent("vh.01"): figure("cron",Vector2(490,347),Vector2(124,210))
-		figure("irvel",Vector2(356,377),Vector2(120,226))
-		if not m.absent("vh.03"): figure("warn",Vector2(710,383),Vector2(124,231))
+		if not m.absent("vh.01") and not in_dialogue("cron"): figure("cron",Vector2(488,368),Vector2(126,242))
+		if not in_dialogue("irvel"): figure("irvel",Vector2(356,377),Vector2(120,226))
+		if not m.absent("vh.03") and not in_dialogue("warn"): figure("warn",Vector2(710,383),Vector2(124,231))
 		foreground([Vector2(160,297),Vector2(249,250),Vector2(499,249),Vector2(568,297),
 			Vector2(568,317),Vector2(160,317)],760)
 		# The instrument projects above the rear edge.
 		foreground([Vector2(279,242),Vector2(321,242),Vector2(321,265),Vector2(279,265)],760)
 		foreground([Vector2(438,232),Vector2(452,232),Vector2(452,257),Vector2(438,257)],760)
 	else:
-		if not m.absent("hub.01"): figure("cron",Vector2(90,379),Vector2(111,211))
-		figure("tiu",Vector2(446,342),Vector2(105,192))
+		if not m.absent("hub.01") and not in_dialogue("cron"): figure("cron",Vector2(90,379),Vector2(111,211))
+		if not in_dialogue("tiu"): figure("tiu",Vector2(446,342),Vector2(105,192))
 		foreground([Vector2(159,181),Vector2(245,174),Vector2(265,172),Vector2(295,173),
 			Vector2(295,226),Vector2(160,232)],670)
 
@@ -353,7 +390,7 @@ func paint_ferry() -> void:
 		Vector2(245,348),Vector2(260,353),Vector2(261,368),Vector2(275,369),Vector2(275,395),
 		Vector2(284,393),Vector2(285,367),Vector2(277,359),Vector2(276,351),Vector2(283,346),
 		Vector2(297,343),Vector2(312,345),Vector2(326,352),Vector2(327,358),Vector2(320,365),
-		Vector2(316,383),Vector2(338,395),Vector2(359,442),Vector2(157,444)],760)
+		Vector2(316,383),Vector2(338,395),Vector2(355,406),Vector2(355,433),Vector2(157,444)],760)
 	if outcome=="04":
 		# A physical stop at the ratchet, well below Rahn's hands.
 		draw_line(Vector2(710,588),Vector2(762,545),Color("372b22"),10,true)
@@ -481,20 +518,25 @@ func paint_consequences() -> void:
 		"ferry":
 			var y := 588
 			figure("receiver",Vector2(667,y),Vector2(68,51))
-			if outcome=="03" or m.did("lit"):
-				for dx in [-8,12]:
-					draw_circle(Vector2(667+dx,y-1),5,Color("ffe7b0"))
-			elif outcome=="" and "ferry.02" in host.waves.feedback:
-				draw_circle(Vector2(659,y-1),5,Color("ffe7b0"))
+			# One window shines at rest. The second follows the actual receiver.
+			for i in 2:
+				var lens := Vector2(665+i*20,y+2-i*3)
+				if i==0 or outcome=="03" or m.did("lit"):
+					draw_circle(lens,11,Color("f7c46944"))
+					draw_circle(lens,6,Color("f7b653"))
+					draw_circle(lens,4,Color("fff0b2"))
+				else:
+					draw_circle(lens,6,Color("26122f"))
+					draw_circle(lens-Vector2(2,2),1.5,Color("826688"))
 		"shore":
 			match res.get("ferry",""):
 				"03":
 					for x in [142,195]: figure("lamp",Vector2(x,342),Vector2(28,48))
-				"04": figure("rope",Vector2(290,566),Vector2(105,54))
 				"05": figure("ferry",Vector2(49,589),Vector2(201,85))
 		"port":
 			match res.get("lev",""):
-				"07": figure("merchant",Vector2(316,436),Vector2(68,143))
+				"07":
+					if not in_dialogue("merchant"): figure("merchant",Vector2(316,436),Vector2(68,143))
 				"08": figure("chest",Vector2(381,504),Vector2(63,49))
 				"09": figure("letter",Vector2(385,513),Vector2(44,34))
 		"vout":
@@ -555,6 +597,9 @@ func paint_focus() -> void:
 	for x in rm.items:
 		if x.id!=look_at and not hint: continue
 		var p := marker(x)
+		if not contact.is_empty() and x.id==look_at and not hint:
+			var actor := Cast.actor_at(rm.id,host.pointer)
+			if not actor.is_empty() and actor[1]==x.id: p=actor[2].get_center()
 		var col := Color("fff0bd")
 		draw_arc(p,11,0,TAU,32,Color("392515bd"),4,true)
 		draw_arc(p,11,0,TAU,32,col,1.7,true)

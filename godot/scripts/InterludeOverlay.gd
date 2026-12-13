@@ -53,6 +53,8 @@ var _right: TextureRect
 var _speaker: Label
 var _notice: Label
 var _dialogue: Label
+var _surface: Control
+var _in_field := false
 var _counter: Label
 var _advance_prompt: TextureRect
 var _advance_label: Label
@@ -86,8 +88,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
-	if scene_ui != null:
-		scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, false)
+	if _active and scene_ui != null:
+		scene_ui.set_interlude(false)
 
 
 func _process(delta: float) -> void:
@@ -117,6 +119,7 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_set_portrait(_right, config.get("right", ""))
 	_portrait_voices = config.get("portrait_voices", [])
 	_left.modulate = Color.WHITE
+	_left.flip_h = config.get("left_flip_h", false)
 	_right.modulate = Color.WHITE
 	_left.position = Vector2(20, PORTRAIT_TOP_Y)
 	_left.size = Vector2(580,610)
@@ -133,8 +136,16 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_active = not _messages.is_empty()
 	visible = _active
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	_in_field = config.get("in_field", false)
+	var rect := SceneUiContract.VIEW_RECT
+	if _in_field:
+		rect = SceneUiContract.PLAYFIELD_RECT if scene_ui != null and scene_ui.current_scene_id == "1.1" else SceneUiContract.GAMEPLAY_RECT
+		_left.position = Vector2(32, 24)
+		_right.position = Vector2(rect.size.x - _right.size.x - 32, 24)
+	_surface.position = rect.position
+	_surface.size = rect.size
 	if scene_ui != null:
-		scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, _active)
+		scene_ui.set_interlude(_active, _in_field)
 	if _active:
 		_show_message()
 	else:
@@ -161,7 +172,7 @@ func finish() -> void:
 	visible = false
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
-		scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, false)
+		scene_ui.set_interlude(false)
 	finished.emit()
 
 
@@ -193,7 +204,13 @@ func set_language(language: String) -> void:
 		_show_message()
 
 
+func contains_pointer(point: Vector2) -> bool:
+	return _surface.get_global_rect().has_point(point)
+
+
 func _input(event: InputEvent) -> void:
+	if _in_field and event is InputEventMouse and not contains_pointer(transform.affine_inverse() * event.position):
+		return
 	if not _active:
 		return
 	var settings := get_node_or_null("/root/Settings")
@@ -219,6 +236,7 @@ func _input(event: InputEvent) -> void:
 
 func _show_message() -> void:
 	var message: Dictionary = _messages[_message_index]
+	_right.flip_h = message.get("right_flip_h", false)
 	if message.has("right_portrait"):
 		_set_portrait(_right, message.right_portrait)
 		_portrait_voices = message.portrait_voices
@@ -240,8 +258,7 @@ func _show_message() -> void:
 	if String(message.get("voice", "")) == "astarim" or _resolve_speaker_voice(message.get("speaker", "")) == &"astarim":
 		_speaker.add_theme_color_override("font_color", Color("c5a0f2"))
 	_counter.text = "%d / %d" % [_message_index + 1, _messages.size()]
-	if _answer_count or message.has("answers"):
-		_set_answers(message.get("answers", []), int(message.get("selected", 0)))
+	_set_answers(message.get("answers", []), int(message.get("selected", 0)))
 
 
 # Ветвление остаётся у сценария. Ответы занимают ту же панель и тот же
@@ -249,12 +266,17 @@ func _show_message() -> void:
 func _set_answers(values: Array, selected: int) -> void:
 	_answer_count = values.size()
 	var extra := maxi(0, _answer_count - 3) * 31
-	_panel.position = SceneUiContract.INTERLUDE_PANEL_RECT.position - Vector2(0, extra)
-	_panel.size = SceneUiContract.INTERLUDE_PANEL_RECT.size + Vector2(0, extra)
+	var rect := SceneUiContract.INTERLUDE_PANEL_RECT
+	if _in_field:
+		rect.position = Vector2(12, _surface.size.y - rect.size.y - 10)
+		rect.size.x = _surface.size.x - 24
+	_panel.position = rect.position - Vector2(0, extra)
+	_panel.size = rect.size + Vector2(0, extra)
 	_dialogue.visible = values.is_empty()
-	_counter.position.y = 145 + extra
-	_advance_prompt.position.y = 140 + extra
-	_advance_label.position.y = 145 + extra
+	_dialogue.size.x = rect.size.x - 52
+	_counter.position = Vector2(rect.size.x - 296, 145 + extra)
+	_advance_prompt.position = Vector2(rect.size.x - 162, 140 + extra)
+	_advance_label.position = Vector2(rect.size.x - 130, 145 + extra)
 	while _answers.size() < _answer_count:
 		var label := Label.new()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -264,6 +286,7 @@ func _set_answers(values: Array, selected: int) -> void:
 		_panel.add_child(label)
 		_answers.append(label)
 	for i in _answers.size():
+		_answers[i].size.x = rect.size.x - 52
 		_answers[i].visible = i < _answer_count
 		if i < _answer_count: _answers[i].text = "%d.  %s" % [i + 1, values[i]]
 	if _answer_count:
@@ -365,7 +388,10 @@ func _set_portrait(target: TextureRect, source) -> void:
 
 func _build_ui() -> void:
 	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_surface = root
+	root.size = SceneUiContract.VIEW_RECT.size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.clip_contents = true
 	add_child(root)
 
 	_background = TextureRect.new()

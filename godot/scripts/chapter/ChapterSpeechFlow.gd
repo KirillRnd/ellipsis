@@ -352,6 +352,14 @@ func _safe() -> bool:
 	return model.did("rescue") and "fight" in s.cleared
 
 
+func address(point: String, who: String) -> Array:
+	# Several people can share one point. Use the existing lines of the
+	# person addressed without applying the action on the object beside them.
+	if point == "town.04" and who == "Писец" and model.did("latch") and not s.results.has("court"):
+		return _reply("town-stop/2")
+	return contact(point, "", "do", "")
+
+
 func contact(point: String, number: String, verb: String, item: String) -> Array:
 	if not number.is_empty():
 		return outcome(number)
@@ -391,8 +399,10 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if model.taken("Вставка из ниши"): return _reply("secret-back/2")
 			return _talk("secret-back") + (_reply("secret-back/0") if "vh.06" in s.saw or heard("vh-irvel/1") else [])
 		"port.01", "port.02":
-			if not r.has("lev"):
-				if point == "port.02" and model.has(THREAD) and not look: return _reply("port-first/1")
+			if r.has("lev") or look: return []
+			if point == "port.01" or model.has(THREAD): return _reply("port-first/1")
+		"port.04":
+			if not r.has("lev") and not look:
 				return _talk("port-again" if "sea" in s.cleared else "port-first")
 		"port.03":
 			if r.has("song") or look: return []

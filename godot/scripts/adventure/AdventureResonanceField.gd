@@ -70,10 +70,17 @@ func set_items(items: Array[AdventureItem]) -> void:
 	_items = items.duplicate()
 
 
+## In Adventure only the footprint of the instrument limits its centre.
+## Directional aiming, restored positions and emitted waves use the same point.
+func placement_position(pointer_position: Vector2) -> Vector2:
+	var usable := placement_rect.grow(-ResonatorGameplayRules.PLACEMENT_MARGIN)
+	return pointer_position.clamp(usable.position, usable.end)
+
+
 func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: float = 0.0) -> bool:
-	var position := ResonatorGameplayRules.snap_position(pointer_position, placement_rect)
-	if not placement_rect.grow(-ResonatorGameplayRules.PLACEMENT_MARGIN).has_point(position):
+	if not placement_rect.has_point(pointer_position):
 		return false
+	var position := placement_position(pointer_position)
 	var previous := _placement_queue.remove_instance(instance.resonator_instance_id)
 	if not previous.is_empty():
 		_remove_source_for_entry(previous)
@@ -167,7 +174,8 @@ func restore_result_presentation(presentation: Dictionary, instances: Array[Reso
 		for instance in instances:
 			if String(instance.resonator_instance_id) != String(saved["instance_id"]):
 				continue
-			place(instance, Vector2(saved["position"]), float(saved["front_angle"]))
+			if not place(instance, Vector2(saved["position"]), float(saved["front_angle"])):
+				continue
 			var source := _sources.back() as GameplayResonator
 			source.pulse = float(saved.get("pulse",0.0))
 			source._process(0.0)

@@ -43,7 +43,6 @@ var deferred_hits := []
 var _paused_field := false
 var ui := Interface.new()
 var pages := Control.new()
-var dialogue_back := TextureRect.new()
 var note := HINT
 var mode := ""
 var overlay := ""
@@ -88,13 +87,6 @@ func _ready() -> void:
 	add_child(snd)
 	canvas.bind(self)
 	add_child(canvas)
-	dialogue_back.size = Vector2(1280,720)
-	dialogue_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dialogue_back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	dialogue_back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	dialogue_back.hide()
-	add_child(dialogue_back)
-	add_child(PhaseCursor.new())
 	canvas.add_child(adventure)
 	waves.bind(adventure)
 	adventure.resonance_field().volley_fired.connect(_emitted)
@@ -105,8 +97,12 @@ func _ready() -> void:
 	add_child(pages)
 	ui.layer = pages
 	add_child(speech)
+	# Godot dispatches input in reverse tree order. The cursor must see the
+	# pointer before speech consumes an answer or a turn of the page.
+	add_child(PhaseCursor.new())
 	speech.setup(model.data,model,adventure)
 	speech.changed.connect(_story_changed)
+	speech.cast_changed.connect(canvas.queue_redraw)
 	speech.finished.connect(_speech_end)
 	speech.ending_requested.connect(ending)
 	show_room("",not qa_interactive)
@@ -167,12 +163,11 @@ func _update_modal() -> void:
 	_paused_field = paused_field
 	adventure.resonance_field().set_process(not paused_field)
 	adventure.visible = not paused_field
-	if speech.visible and not dialogue_back.visible:
-		dialogue_back.texture = canvas.conversation_plate()
-	dialogue_back.visible = speech.visible
-	adventure.get_node("PlayableHud").visible = not paused_field or overlay=="point"
-	ui.visible = not modal and not speech.visible and canvas.trip<0 and not trial_pending
-	scene_ui.visible = not modal and not speech.visible and canvas.trip<0 and not trial_pending
+	speech.set_panel_open(modal or settings.is_open())
+	var show_hud := not modal and canvas.trip < 0 and (not trial_pending or speech.visible)
+	adventure.get_node("PlayableHud").visible = show_hud
+	ui.visible = show_hud
+	scene_ui.visible = show_hud
 
 func sync() -> void:
 	if active_id==model.s.room:
@@ -240,7 +235,7 @@ func close_page() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func document(key: String) -> void:
-	if speech.visible or is_instance_valid(trial) or canvas.trip>=0: return
+	if is_instance_valid(trial) or canvas.trip>=0: return
 	if overlay==key:
 		close_page()
 		return
@@ -272,6 +267,7 @@ func document(key: String) -> void:
 			world.closed.connect(close_page)
 			world.travel.connect(travel)
 			world.sound.connect(snd.cue)
+			world.read_only = speech.visible
 			world.open_map(model)
 		"plan": ui.plan()
 		"menu","ending": ui.menu(key=="ending")
@@ -422,6 +418,18 @@ func act(id: String, verb: String, item: String="") -> void:
 				return
 	sync()
 
+func is_detail() -> bool:
+	return model.room().kind == "zoom" or active_id == "secret"
+
+func leave_detail() -> void:
+	if not is_detail(): return
+	var source := active_id
+	if speech.visible: speech.skip()
+	if active_id != source: return
+	var target: String = model.room().routes[0].to
+	if source == "secret" and model.s.get("detail_from","") == "iout": target = "iout"
+	move(target)
+
 func move(to: String) -> void:
 	if canvas.trip>=0: return
 	close_page()
@@ -502,18 +510,21 @@ func _process(delta: float) -> void:
 		if active and waves.rays.is_empty() and waves.contacts==0:
 			tell("Одно окно вспыхнуло и погасло." if waves.partial.has("ferry.02") else "Волна погасла.")
 	var hover := canvas.target_at(pointer)
-	adventure.set_field_pointer(pointer if hover=="" and mode=="" else Vector2(-1,-1))
+	var contact := canvas.contact_name(pointer)
 	var show_note := pointer.distance_to(last_action_pointer)<6
 	if not show_note and last_action_pointer!=Vector2(-1,-1):
 		last_action_pointer = Vector2(-1,-1)
 		canvas.look_at = ""
-	if hover!=canvas.look_at:
+	if hover!=canvas.look_at or contact!=canvas.contact:
 		canvas.look_at=hover
+		canvas.contact=contact
 		canvas.queue_redraw()
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover!="" else Input.CURSOR_ARROW)
 		var desc := ""
 		if hover in canvas.exits:
 			desc = ui.exit_label(hover)
+		elif contact!="":
+			desc = contact
 		elif hover!="":
 			desc = ui.object_label(model._point(hover))
 		if mode=="pry": desc="Ковырялка    ·    "+desc
@@ -523,8 +534,10 @@ func _process(delta: float) -> void:
 func _input(e: InputEvent) -> void:
 	if is_node_ready() and (e.is_action_released("resonator_volley") or (e is InputEventKey and not e.pressed and e.keycode==KEY_SPACE)):
 		adventure.set_volley_down(false)
-	if not is_node_ready() or settings.is_open() or is_instance_valid(trial) or speech.visible:
+	if not is_node_ready() or settings.is_open() or is_instance_valid(trial):
 		return
+	if speech.visible and overlay == "":
+		if not (e is InputEventKey and e.pressed and e.keycode in [KEY_I,KEY_J,KEY_M,KEY_B]): return
 	if canvas.trip>=0:
 		get_viewport().set_input_as_handled()
 		return
@@ -547,7 +560,7 @@ func _input(e: InputEvent) -> void:
 				armed=""
 				tell(HINT)
 				ui.redraw_hud()
-			elif model.room().kind=="zoom" or active_id=="secret": move(model.room().routes[0].to)
+			elif is_detail(): leave_detail()
 			else: document("menu")
 		elif overlay in ["book","map"]:
 			if overlay=="book" and e.keycode==KEY_J: close_page()
@@ -586,6 +599,8 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 				act(id,"do")
 			elif id=="stores.05" and not speech.proposals(id).is_empty():
 				discuss(id)
+			elif speech.address(id, canvas.contact_name(p)):
+				sync()
 			elif not ui.has_action(x):
 				act(id,"look")
 			else:

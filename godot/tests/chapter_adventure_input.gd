@@ -63,7 +63,7 @@ func held(central: bool) -> bool:
 		click(p,MOUSE_BUTTON_RIGHT)
 	check(field.placed_count()==3,"all instruments placed with RMB")
 	var entries := field.queue_entries()
-	check(entries[0].position == ResonatorGameplayRules.snap_position(Vector2(246,284),field.placement_rect),"placement grid")
+	check(entries[0].position == Vector2(246,284),"free Adventure placement")
 	for entry in entries:
 		var texture := ResonatorVisualCatalog.texture_for_instance(entry.instance)
 		check(texture!=null,"instrument has tangible art")
@@ -138,6 +138,11 @@ func visit_closeups() -> bool:
 			if child is Button and "Отойти" in child.text: back=child
 		check(back!=null and back.is_visible_in_tree(),"visible return on "+id)
 		if back==null: return false
+		check(back.get_global_rect() == Rect2(568, 10, 188, 60), "stable exit area on "+id)
+		if id == "zoom-02":
+			click(host.canvas.point(host.model._point("zoom-02.03").target))
+			await process_frame
+			check(host.overlay=="point", "scale popover is open")
 		click(back.get_global_rect().get_center())
 		await process_frame
 		check(host.active_id==data.rooms[id].routes[0].to,"return by visible button on "+id)
@@ -145,11 +150,87 @@ func visit_closeups() -> bool:
 		await process_frame
 	return true
 
+func conversation_controls() -> void:
+	host = CHAPTER.instantiate()
+	host.qa_room = "port"
+	root.add_child(host)
+	await process_frame
+	await process_frame
+	var speech = host.speech
+	var panel = speech._overlay
+	check(speech.visible and panel.visible, "harbour conversation appears")
+	check(panel._right.texture != null, "harbour speaker has a figure")
+	check(host.canvas.in_dialogue("Разносчик") and not host.canvas.in_dialogue("Грузчик"), "dockhands stay in the background without duplicating the speaker")
+	check(host.scene_ui.ability_visible() and host.adventure.get_node("PlayableHud").visible, "tools still displayed")
+	check(host.scene_ui.visible and host.ui.is_visible_in_tree(), "navigation still displayed")
+	check(SceneUiContract.GAMEPLAY_RECT.encloses(panel._panel.get_global_rect()), "dialogue inside the art")
+	for actor in speech.VOICES:
+		check(speech._face(actor)!=null,"portrait for "+actor)
+	var before: Dictionary = host.model.s.speech.duplicate(true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(283, 514)
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	await process_frame
+	var cursor := get_first_node_in_group("phase_cursor") as PhaseCursor
+	check(cursor.get_world_position() == motion.position, "cursor follows movement inside dialogue")
+	for doc in ["menu", "book", "map", "bag", "plan"]:
+		var x: int = {"menu":1194, "book":900, "map":990, "bag":810, "plan":1080}[doc]
+		click(Vector2(x,36))
+		await process_frame
+		check(host.overlay==doc and not panel.visible and speech.visible,doc+" opens over dialogue")
+		key(KEY_ESCAPE)
+		await process_frame
+		check(host.overlay=="" and panel.visible and speech.visible,doc+" restores dialogue")
+		check(host.model.s.get("speech",{})==before,doc+" keeps current line")
+	click(Vector2(1185,385))
+	await process_frame
+	check(host.model.s.get("speech",{})==before and not host.adventure.is_prying_tool_selected(),"tool strip does not choose dialogue or use tool")
+	key(KEY_ESCAPE)
+	await process_frame
+	click(Vector2(790, 313))
+	await process_frame
+	check(speech.visible and speech._partner=="Красильщик", "window addresses the dyer, not the cart")
+	check(host.canvas.in_dialogue("Красильщик") and not host.canvas.in_dialogue("Разносчик"), "driver back at the cart during dyer conversation")
+	check(not host.model.has("Выцветшая нить"), "talking does not take the thread")
+	key(KEY_ESCAPE)
+	await process_frame
+	click(Vector2(445, 416))
+	await process_frame
+	check(speech.visible and speech._partner=="Разносчик", "cart driver keeps his own topics")
+	check(not speech._options.is_empty(), "driver offers a choice")
+	if speech.visible and not speech._options.is_empty():
+		var selection: Dictionary = host.model.s.speech.duplicate(true)
+		key(KEY_J)
+		await process_frame
+		check(host.overlay=="book" and not panel.visible, "journal opens during choice")
+		key(KEY_ESCAPE)
+		await process_frame
+		check(host.model.s.speech==selection and panel.visible, "journal keeps choice pending")
+		click(panel.answer_rect(0).get_center())
+		await process_frame
+		check(speech._current.get("mark")=="port-first/0", "click answer after resuming")
+	host.queue_free()
+	await process_frame
+	host = CHAPTER.instantiate()
+	host.qa_room = "zoom-02"
+	root.add_child(host)
+	await process_frame
+	await process_frame
+	check(host.speech.visible, "conversation at the scales")
+	click(Vector2(662,40))
+	await process_frame
+	check(host.active_id=="stores", "leave the scales while talking")
+	host.queue_free()
+	await process_frame
+
+
 func _run() -> void:
 	root.get_node("Progress").persistence_enabled = false
 	for central in [false,true]:
 		check(await held(central)==true,"held test completed")
 	check(await visit_closeups()==true,"all return tests completed")
+	await conversation_controls()
 	var audio := root.get_node("Audio") as AudioRuntime
 	audio.stop_all_sfx()
 	audio.stop_music(0.0)

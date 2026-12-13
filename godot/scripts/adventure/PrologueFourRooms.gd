@@ -385,6 +385,8 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		for state in item.get("state_rects", {}):
 			item["state_rects"][state] = projection * Rect2(item["state_rects"][state])
 	config["ui_id"] = SceneUiContract.prologue_scene_id(current_room)
+	config["field_rect"] = _adventure_window.get_rect()
+	config["tools_available"] = current_room != ROOM_ASTARIM
 	adventure.configure_playable_scene(config, _equipped_resonators(), shared_world_state)
 	if current_room == ROOM_ASTARIM:
 		var authored_hint := PrologueFourRoomCatalog.workshop_ui("workshop.idle", _language())

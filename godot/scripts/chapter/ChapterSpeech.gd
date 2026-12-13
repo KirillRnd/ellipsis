@@ -4,8 +4,10 @@ extends Control
 
 signal finished
 signal changed
+signal cast_changed
 signal ending_requested
 
+const Locals := preload("res://scripts/chapter/LocalPortraits.gd")
 const Flow := preload("res://scripts/chapter/ChapterSpeechFlow.gd")
 const HERO := "Бесцветный"
 const VOICES := {
@@ -39,6 +41,7 @@ var _duck: AudioEffectAmplify
 var _fade: Tween
 var _cast: Dictionary
 var _portraits := {}
+var participants: Array[String] = []
 var _partner := ""
 var _speaker := ""
 var _queue := []
@@ -46,13 +49,14 @@ var _current := {}
 var _options := []
 var _index := 0
 var _selected := 0
+var _panel_open := false
 
 
 func _ready() -> void:
 	hide()
 	name = "ChapterSpeech"
 	size = Vector2(1280, 720)
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	_settings = get_node_or_null("/root/Settings")
@@ -82,6 +86,11 @@ func start(point_id: String, number := "", verb := "do", item := "") -> bool:
 	return _begin(flow.contact(point_id, number, verb, item))
 
 
+func address(point_id: String, who: String) -> bool:
+	if visible or who.is_empty(): return false
+	return _begin(flow.address(point_id, who))
+
+
 func start_room(room_id: String) -> bool:
 	if visible: return false
 	var saved: Dictionary = flow.s.get("speech", {})
@@ -109,6 +118,7 @@ func _remember() -> void:
 func _begin(parts: Array, saved := {}) -> bool:
 	if parts.is_empty(): return false
 	_queue = parts
+	participants.clear()
 	_partner = saved.get("partner", "")
 	if not _next(saved): return false
 	show()
@@ -148,7 +158,7 @@ func _voice(who: String) -> StringName:
 
 func _face(who: String) -> Texture2D:
 	var asset: String = FACES.get(who, "")
-	if asset.is_empty(): return null
+	if asset.is_empty(): return Locals.portrait(who)
 	if who == "Крон" and flow.s.room in ["return", "exit"]:
 		asset = "res://chapter/changes/cron_after.png"
 	if not _portraits.has(asset):
@@ -173,6 +183,14 @@ func _line_text(row: Array, i: int) -> String:
 	return sentence
 
 
+func _actor_ids() -> Array:
+	var actors := ["colorless"]
+	for who in participants:
+		var id: String = FACES.get(who, who)
+		actors.append(id.get_file().get_basename())
+	return actors
+
+
 func _present() -> void:
 	_stop_voice()
 	var messages := []
@@ -191,13 +209,15 @@ func _present() -> void:
 		var row: Array = rows[i]
 		var who: String = row[0]
 		if who != HERO: right = who
+		if not right.is_empty() and right not in participants:
+			participants.append(right)
 		var art := _face(right)
 		var message := {
 			"speaker": "" if who == "Титр" else who, "voice": _voice(who),
 			"text": _line_text(row, i) if _options.is_empty() else "",
 			"right_portrait": InterludeOverlay.crop_portrait(art, .64) if art != null else null,
 			"portrait_voices": [&"colorless", _voice(right)], "silent": who == "Титр",
-			"partner": right
+			"right_flip_h": Locals.faces_right(right), "partner": right
 		}
 		if not _options.is_empty():
 			var answers := []
@@ -205,8 +225,9 @@ func _present() -> void:
 			message.answers = answers
 			message.selected = _selected
 		messages.append(message)
-	var config := {"left": _face(HERO), "portrait_crop_fraction": .64,
-		"actors": ["colorless", "rahn", "cron", "tiu", "warn", "irvel", "orum", "knight"],
+	cast_changed.emit()
+	var config := {"in_field": true, "left": _face(HERO), "left_flip_h": true, "portrait_crop_fraction": .64,
+		"actors": _actor_ids(),
 		"messages": messages, "start_index": _index}
 	# Adventure приостанавливает взаимодействия один раз на всю беседу.
 	# У ветвления меняются только сообщения в уже открытом InterludeOverlay.
@@ -316,16 +337,26 @@ func _exit_tree() -> void:
 		if is_instance_valid(_overlay): _overlay.set_process_input(true)
 
 
+func set_panel_open(open: bool) -> void:
+	if not visible or open == _panel_open: return
+	_panel_open = open
+	_overlay.visible = not open
+	_overlay.set_process(not open)
+
+
 func _input(event: InputEvent) -> void:
-	if not visible: return
+	if not visible or _panel_open: return
+	if event is InputEventKey and event.keycode in [KEY_J, KEY_M, KEY_B, KEY_I]: return
 	if _settings != null and (_settings.is_open() or _settings.is_menu_button_pointer_event(event)): return
 	if event is InputEventMouse:
 		var local: Vector2 = _overlay.transform.affine_inverse() * event.position
+		if not _overlay.contains_pointer(local): return
 		var hit := _option_at(local)
 		if hit >= 0 and _selected != hit:
 			_selected = hit
 			_remember()
 			_overlay.highlight_answer(_selected)
+		if event is InputEventMouseMotion: return
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				if _options.is_empty(): advance()

@@ -157,6 +157,7 @@ func blocked(to: String) -> String:
 func _arrive(to: String, withdrew := false) -> String:
 	begin_volley()
 	var returning: bool = to in s.seen
+	if to == "secret": s.detail_from = s.room
 	s.room = to
 	_add(s.seen, to)
 	if to == "ferry" and not taken(JOURNAL):

@@ -12,6 +12,7 @@ const PROLOGUE_TITLES_EN := {
 }
 
 var current_scene_type := SceneUiContract.SceneType.MAIN_MENU
+var _field_dialogue := false
 var current_scene_id := "0.0"
 var current_scene_title := "ГЛАВНОЕ МЕНЮ"
 
@@ -190,26 +191,25 @@ func scene_profile() -> Dictionary:
 	return _profile.duplicate(true)
 
 
+func set_interlude(active: bool, in_field := false) -> void:
+	_field_dialogue = active and in_field
+	set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, active)
+
+
 func ability_visible() -> bool:
-	if current_scene_id == "1.1": return false
-	var settings_active := bool(_overlay_states.get(SceneUiContract.OverlayType.SETTINGS, false))
-	var modal_text_active := (
-		bool(_overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false))
-		or bool(_overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false))
-	)
-	return bool(_profile.get("show_ability", false)) and not settings_active and not modal_text_active
+	return current_scene_id != "1.1" and bool(_profile.get("show_ability", false)) \
+		and not bool(_overlay_states.get(SceneUiContract.OverlayType.SETTINGS, false)) \
+		and navigation_documents_visible()
 
 
 func navigation_documents_visible() -> bool:
-	return not bool(_overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false)) and not bool(_overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false))
+	var full_screen := not _field_dialogue and bool(_overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false))
+	return not full_screen and not bool(_overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false))
 
 
 func _refresh_visibility() -> void:
 	var settings_active := bool(_overlay_states.get(SceneUiContract.OverlayType.SETTINGS, false))
-	var modal_text_active := (
-		bool(_overlay_states.get(SceneUiContract.OverlayType.INTERLUDE, false))
-		or bool(_overlay_states.get(SceneUiContract.OverlayType.TUTORIAL, false))
-	)
+	var modal_text_active := not navigation_documents_visible()
 	_scene_id_label.visible = bool(_profile.get("show_scene_id", true))
 	var health_visible := bool(_profile.get("show_player_health", false)) and not settings_active and not modal_text_active
 	if current_scene_id in ["1.1", "1.3"]:
@@ -224,7 +224,7 @@ func _refresh_visibility() -> void:
 	)
 	_boss_health_bar.visible = boss_visible
 	_boss_health_label.visible = boss_visible
-	_context_panel.visible = bool(_profile.get("show_context", false)) and not modal_text_active and not settings_active
+	_context_panel.visible = not _field_dialogue and bool(_profile.get("show_context", false)) and not modal_text_active and not settings_active
 	_debug_root.visible = SceneUiContract.show_debug_guides()
 	contract_visibility_changed.emit()
 

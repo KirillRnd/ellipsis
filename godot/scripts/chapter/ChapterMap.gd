@@ -37,6 +37,7 @@ var _tabs := []
 var _hover_close := false
 var _ink_font: SystemFont
 var _settings: Node
+var read_only := false
 var _sent := false
 
 
@@ -117,7 +118,7 @@ func _select(id: String) -> void:
 
 
 func _choose(id: String) -> void:
-	if id.is_empty() or not model.destinations().has(id): return
+	if read_only or id.is_empty() or not model.destinations().has(id): return
 	_sent = true
 	sound.emit("travel")
 	travel.emit(id)
@@ -159,6 +160,7 @@ func _input(event: InputEvent) -> void:
 
 
 func message() -> String:
+	if read_only: return "Сейчас идёт разговор. Отправиться в путь можно после него."
 	if not selected.is_empty() and model.destinations().has(selected): return STOPS[selected]
 	if model.s.results.has("song") and not model.did("landed"):
 		return "Мы уже отчалили. Другую дорогу выберу на берегу."

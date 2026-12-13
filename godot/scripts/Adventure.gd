@@ -18,6 +18,7 @@ const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 @onready var _layered_sprites: Node2D = $LayeredSprites
 
 var _interlude_overlay: InterludeOverlay
+var _aim_preview: Node2D
 var _interactive_sprites: Array[Dictionary] = []
 var _items: Array[AdventureItem] = []
 var _items_by_id: Dictionary = {}
@@ -33,6 +34,8 @@ var _directional_origin := Vector2.ZERO
 var _directional_pointer_start := Vector2.ZERO
 const DIRECTIONAL_DRAG_MIN := 12.0
 var _input_suspended := false
+var _field_rect := SceneUiContract.VIEW_RECT
+var _tools_available := true
 var _overlay_mode: StringName = &""
 var _dialogue_hidden_visibility: Dictionary = {}
 var _ability_hud: AbilityHud
@@ -67,6 +70,7 @@ func _process(delta: float) -> void:
 	_aim_preview.update_aim(_playable and not _input_suspended and _directional_aim_active, _directional_origin, _directional_origin + _pointer_position - _directional_pointer_start, DIRECTIONAL_DRAG_MIN)
 	if not _playable or _input_suspended:
 		return
+	if not _tools_available: return
 	var down := _routed_down if routed_input else Input.is_action_pressed("resonator_volley")
 	if _volley_requires_release:
 		if not down:
@@ -76,12 +80,6 @@ func _process(delta: float) -> void:
 	# loses up to one frame per shot, noticeably drifting on a long volley.
 	_volley_cooldown = maxf(-delta if _volley_was_down else 0.0, _volley_cooldown - delta)
 	_advance_volley_input(down and not _volley_input_consumed)
-
-
-func set_field_pointer(point: Vector2) -> void:
-	if _pointer_position != point:
-		_pointer_position = point
-		queue_redraw()
 
 
 func set_volley_down(down: bool) -> void:
@@ -123,7 +121,6 @@ func clear_scene() -> void:
 	_placeholder_background.visible = true
 	_playable = false
 	_set_playable_hud_visible(false)
-	queue_redraw()
 
 
 func configure_playable_scene(
@@ -133,6 +130,8 @@ func configure_playable_scene(
 ) -> void:
 	clear_scene()
 	_scene_id = StringName(config.get("id", "adventure"))
+	_field_rect = config.get("field_rect", SceneUiContract.VIEW_RECT)
+	_tools_available = config.get("tools_available", true)
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.configure(
@@ -183,7 +182,6 @@ func configure_playable_scene(
 	_set_objective(String(config.get("intro_text", "Осмотрите сцену или разместите Резонаторы.")))
 	_refresh_selection_hud()
 	_update_hover()
-	queue_redraw()
 
 
 func leave_playable_scene() -> void:
@@ -198,7 +196,6 @@ func leave_playable_scene() -> void:
 	_volley_was_down = false
 	_volley_input_consumed = false
 	_set_playable_hud_visible(false)
-	queue_redraw()
 
 
 func world_state() -> AdventureWorldState:
@@ -221,7 +218,6 @@ func set_equipped_resonators(equipped_resonators: Array[ResonatorInstance]) -> v
 	_equipped_resonators = equipped_resonators.duplicate()
 	_selected_slot = clampi(_selected_slot, 0, maxi(0, _equipped_resonators.size() - 1))
 	_refresh_selection_hud()
-	queue_redraw()
 
 
 func select_resonator_slot(slot_index: int) -> void:
@@ -251,11 +247,10 @@ func is_prying_tool_selected() -> bool:
 func cancel_directional_placement() -> void:
 	_directional_aim_active = false
 	if is_instance_valid(_aim_preview): _aim_preview.hide()
-	queue_redraw()
 
 
 func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bool:
-	if _equipped_resonators.is_empty() or _prying_mode:
+	if not _tools_available or _equipped_resonators.is_empty() or _prying_mode:
 		return false
 	var placed := _resonance_field.place(_equipped_resonators[_selected_slot], position, front_angle)
 	if placed:
@@ -267,7 +262,6 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 		else:
 			_set_status("Резонатор установлен. Следующий по Чертежу: %s." % next_label)
 		_refresh_selection_hud()
-		queue_redraw()
 	return placed
 
 
@@ -325,8 +319,8 @@ func show_playable_dialogue(config: Dictionary, language: String) -> void:
 	_input_suspended = true
 	_overlay_mode = &"playable_dialogue"
 	_resonance_field.process_mode = Node.PROCESS_MODE_DISABLED
-	_set_playable_hud_visible(false)
-	_interlude_overlay.show_interlude(config, language)
+	_set_playable_hud_visible(true)
+	_interlude_overlay.show_interlude(config.merged({"in_field": true}, true), language)
 
 
 func is_playable_dialogue_active() -> bool:
@@ -360,6 +354,14 @@ func presentation_overlay() -> InterludeOverlay:
 	return _interlude_overlay
 
 
+func _input(event: InputEvent) -> void:
+	# The held action is polled every beat, even if a GUI control takes the
+	# original press. A press outside the artwork must never start a series.
+	if not _playable or routed_input or not event is InputEventMouseButton: return
+	if event.is_action_pressed("resonator_volley") and not _field_rect.has_point(event.position):
+		_volley_requires_release = true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if routed_input or not visible:
 		return
@@ -386,10 +388,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_playable_input(event: InputEvent) -> void:
 	if _input_suspended:
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouse:
 		_pointer_position = event.position
+	if event is InputEventMouseMotion:
 		_update_hover()
-		queue_redraw()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
@@ -397,7 +399,10 @@ func _handle_playable_input(event: InputEvent) -> void:
 			_set_status("Placement cancelled. The queue is unchanged." if TranslationServer.get_locale().begins_with("en") else "Установка отменена. Очередь не изменена.")
 			get_viewport().set_input_as_handled()
 			return
+	if event is InputEventMouseButton and event.pressed and not _field_rect.has_point(event.position):
+		return
 	if event.is_action_pressed("crossbar"):
+		if not _tools_available: return
 		if toggle_prying_tool():
 			_set_status(("Prying Tool selected. LMB uses it on an object; %s puts it away." if TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана. ЛКМ — применить к предмету; %s — убрать.") % _action_prompt(&"crossbar"))
 		else:
@@ -409,7 +414,6 @@ func _handle_playable_input(event: InputEvent) -> void:
 		return
 	if not event is InputEventMouseButton:
 		return
-	_pointer_position = event.position
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			var item := _top_item_at(_pointer_position)
@@ -417,14 +421,12 @@ func _handle_playable_input(event: InputEvent) -> void:
 				_volley_input_consumed = true
 				apply_item_interaction(item.definition.item_id, &"pry" if _prying_mode else &"inspect")
 				get_viewport().set_input_as_handled()
-			elif event.is_action_pressed("resonator_volley") and not _volley_requires_release:
+			elif _tools_available and event.is_action_pressed("resonator_volley") and not _volley_requires_release:
 				_advance_volley_input(true)
 		else:
 			if not _volley_input_consumed:
 				_advance_volley_input(false)
 			_volley_input_consumed = false
-	elif event.is_action_pressed("place_resonator") or event.is_action_released("place_resonator"):
-		_handle_place_button(event)
 
 
 func _advance_volley_input(volley_down: bool) -> void:
@@ -448,18 +450,19 @@ func _action_prompt(action: StringName) -> String:
 
 
 func _handle_place_button(event: InputEvent) -> void:
-	if _equipped_resonators.is_empty() or _prying_mode:
+	if not _tools_available or _equipped_resonators.is_empty() or _prying_mode:
 		return
 	var instance := _equipped_resonators[_selected_slot]
 	var directional: bool = ResonanceCatalog.color_spec(instance.color_index)["geometry"] == "line"
-	var pointer: Vector2 = event.position if event is InputEventMouseButton else _pointer_position
 	if event.is_action_pressed("place_resonator"):
+		if not _resonance_field.placement_rect.has_point(_pointer_position):
+			return
 		if directional:
 			_directional_aim_active = true
-			_directional_pointer_start = pointer
-			_directional_origin = ResonatorGameplayRules.snap_position(pointer, _resonance_field.placement_rect)
+			_directional_pointer_start = _pointer_position
+			_directional_origin = _resonance_field.placement_position(_pointer_position)
 		else:
-			place_selected_resonator(pointer)
+			place_selected_resonator(_pointer_position)
 	else:
 		if not _directional_aim_active:
 			return
@@ -467,14 +470,13 @@ func _handle_place_button(event: InputEvent) -> void:
 			cancel_directional_placement()
 			get_viewport().set_input_as_handled()
 			return
-		var aim := pointer - _directional_pointer_start
+		var aim := _pointer_position - _directional_pointer_start
 		if aim.length() >= DIRECTIONAL_DRAG_MIN:
 			place_selected_resonator(_directional_origin, aim.angle())
 		else:
 			_set_status("Hold the placement button, drag to aim, then release. A click leaves placement unchanged." if TranslationServer.get_locale().begins_with("en") else "Удерживайте кнопку установки, поведите в нужную сторону и отпустите. Клик не меняет расстановку.")
 		_directional_aim_active = false
 	get_viewport().set_input_as_handled()
-	queue_redraw()
 
 
 func _top_item_at(point: Vector2) -> AdventureItem:
@@ -659,7 +661,6 @@ func _set_prying_mode(active: bool) -> void:
 	if is_instance_valid(phase_cursor) and phase_cursor.has_method("set_prying_tool_active"):
 		phase_cursor.set_prying_tool_active(active)
 	_refresh_selection_hud()
-	queue_redraw()
 
 
 func _set_status(text: String) -> void:
@@ -719,19 +720,6 @@ func _refresh_selection_hud() -> void:
 		limit,
 	)
 	_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
-
-
-var _aim_preview: Node2D
-
-func _draw() -> void:
-	if not _playable or _prying_mode or _input_suspended or _equipped_resonators.is_empty():
-		return
-	var instance := _equipped_resonators[_selected_slot]
-	var color: Color = ResonanceCatalog.color_spec(instance.color_index)["color"]
-	if not _resonance_field.placement_rect.has_point(_pointer_position): return
-	var preview := ResonatorGameplayRules.snap_position(_pointer_position, _resonance_field.placement_rect)
-	draw_circle(preview, 22.0, Color(color, 0.10))
-	draw_arc(preview, 22.0, 0.0, TAU, 32, Color(color, 0.72), 2.0, true)
 
 
 func _on_overlay_finished() -> void:
