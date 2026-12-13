@@ -15,7 +15,7 @@ const LEAVE := [
 	"ferry-journal/0", "ferry-journal/1", "vh-table/2", "vh-cron/2",
 	"gates-parley/3", "song-seats/2", "B04/3", "B11/2", "B21/3", "B22/0", "B29/0"
 ]
-# Direct transitions must still go through the scene's ordinary route checks.
+# Даже если путь выбран в диалоге, доступность перехода проверит сама сцена.
 const TRAVEL := {
 	"port-again/0": "stores", "town-return/0": "iout", "B03/2": "cat",
 	"B05/2": "zoom-07", "B08/2": "district", "B14/2": "cat",
@@ -25,7 +25,8 @@ const TRAVEL := {
 }
 const AFTER_AT := {
 	"bench-visit/1": "zoom-02", "lev-mouth/2": "lev", "song-seats/3": "stores",
-	"secret-back/1": "iout", "B09/2": "war", "B19/0": "hub"
+	"secret-back/1": "iout", "B09/2": "war", "B19/0": "hub",
+	"siege-gallery/1": "zoom-04", "B02/4": "zoom-07", "town-return/0": "iout"
 }
 const CONTACT := {
 	"vh.01": "vh-cron", "vh.03": "vh-varn", "zoom-01.02": "bench-visit",
@@ -63,6 +64,30 @@ func mark(key: String) -> void:
 		s.spoken.append(key)
 
 
+func spoken_line(key: String, index: int, original: String) -> String:
+	# Меняются только реплики, зависящие от того, что уже сделал игрок.
+	match key:
+		"story03-ferry/0":
+			if index == 1: return "Погоди. Второе окошко даже не мигнуло."
+		"bench-visit/1":
+			if index == 1: return "А ползунок у тебя на сколько ушёл?"
+			if index == 3: return "Ты полоску переверни. Видишь?"
+		"town-stop/2":
+			if index == 0: return "Два огонька у меня, два внизу. Клянусь, они у меня оба горели!"
+		"lev-mouth/1":
+			if not model.has("Костяная чека"): return "Теперь зубец не выскочит."
+		"B18":
+			if not model.did("mirror"):
+				if index == 1: return "Тут же темно."
+				if index == 2: return "А шлем у тебя белый."
+		"B14":
+			if model.did("plumb") and model.did("wedge"):
+				if index == 1: return "Виден. До клина как раз в ладонь было."
+				if index == 2: return "А теперь?"
+				if index == 3: return "На месте. Руку убирай."
+	return original
+
+
 func _part(key: String, rows: Array) -> Array:
 	return [] if rows.is_empty() or heard(key) else [{"mark": key, "lines": rows}]
 
@@ -85,12 +110,39 @@ func _reply(key: String, repeat := false) -> Array:
 	var rows: Array = c.lines.duplicate()
 	if not AFTER_AT.has(key) and not _later(c.number):
 		rows.append_array(c.after)
-	return _part("" if repeat else key, rows)
+	var parts := _part("" if repeat else key, rows)
+	if repeat and not parts.is_empty(): parts[0].again = key
+	return parts
+
+
+func _valid_option(key: String) -> bool:
+	var id := key.get_slice("/", 0)
+	var number := key.get_slice("/", 1)
+	return dialogs.has(id) and number.is_valid_int() and int(number) >= 0 and int(number) < dialogs[id].choices.size()
+
+
+func resume(parts: Array) -> Array:
+	# В сохранении только ключи. Для текущей фразы заново читаем текст из данных главы.
+	var restored := []
+	for part in parts:
+		if not part is Dictionary: return []
+		if part.has("mark"):
+			var key: String = part.get("again", part.mark)
+			if key.begins_with("after/"):
+				var ref := key.trim_prefix("after/")
+				if AFTER_AT.has(ref): restored.append_array(_part(key, _option(ref).after))
+				elif data.goals.has(ref): restored.append_array(_part(key, model.choice(ref).after))
+			elif dialogs.has(key): restored.append_array(_talk(key, false, false))
+			elif _valid_option(key): restored.append_array(_reply(key, key in REPEATABLE))
+		elif dialogs.has(part.get("ask", "")) or data.rooms.has(part.get("travel", "")):
+			restored.append(part)
+		elif part.has("journal") or part.has("ending") or part.has("boss"):
+			restored.append(part)
+	return restored
 
 
 func _later(n: String) -> bool:
-	# Cargo, the voyage, the siege, the river, the vault, and the frontier
-	# have a second scene where the people affected can actually be heard.
+	# Эту часть диалога услышит игрок, когда впервые дойдёт до места последствий.
 	return n in ["07", "08", "09", "11", "12", "13", "14", "15", "16",
 		"21", "22", "23", "24", "25", "26", "31", "32", "33"]
 
@@ -121,6 +173,8 @@ func opening(room: String) -> Array:
 		if _later(n) and data.goals[n].witness == room:
 			parts.append_array(_part("after/" + n, model.choice(n).after))
 	for key in AFTER_AT:
+		if key in ["siege-gallery/1", "B02/4"]: continue
+		if key == "lev-mouth/2" and not model.taken("Серебро"): continue
 		if AFTER_AT[key] == room and heard(key):
 			parts.append_array(_part("after/" + key, _option(key).after))
 	match room:
@@ -266,6 +320,9 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if point == "gates.06" or item == LETTER or not look: return _talk("gates-tray")
 		"zoom-04.04":
 			if item == "Петля от щита": return _reply("siege-gallery/1")
+		"zoom-04.06":
+			if heard("siege-gallery/1") and model.has("Вставка из галереи"):
+				return _part("after/siege-gallery/1", _option("siege-gallery/1").after)
 		"town.04", "town.06":
 			if model.has(ORDER): return _talk("town-return")
 			if not r.has("court"): return _talk("town-stop")
@@ -291,6 +348,9 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 		"river.01", "river.06":
 			if r.has("river"): return _talk("B07")
 			if item == NEEDLE: return _reply("B04/2")
+		"zoom-07.03":
+			if item == "Зубчатый сектор" and heard("B02/4"):
+				return _part("after/B02/4", _option("B02/4").after)
 		"sluice.03":
 			if not model.did("sluiceOpen") or r.has("river"): return []
 		"war.01", "war.02", "war.03":
@@ -306,7 +366,9 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 		"cat.01", "cat.06":
 			if r.has("cat"):
 				if item == "Мерка" or heard("B16"): return _talk("B16")
-				if model.has("Мерка") and not look: return _talk("B16")
+				if model.has("Мерка") and not look:
+					_act("cat.01", "use", "Мерка")
+					return _talk("B16")
 				return []
 		"vault.01", "vault.02":
 			if r.has("cat"): return []
@@ -338,10 +400,11 @@ func options(id: String) -> Array:
 		var key := id + "/" + str(i)
 		if _available(key):
 			choices.append({"key": key, "text": _option(key).label})
-	# Both ways to sail may have been reconstructed. Never commit to the
-	# first one just because it happened to appear first in the script.
+	# Если игрок восстановил и песню, и курс, предлагаем оба решения.
 	if id == "song-chorus" and _available("song-course/0"):
 		choices.append({"key": "song-course/0", "text": _option("song-course/0").label})
+	if id == "B05" and _available("B06/0"):
+		choices.insert(2, {"key": "B06/0", "text": _option("B06/0").label})
 	return choices
 
 
@@ -397,7 +460,7 @@ func _available(key: String) -> bool:
 		"B07/2": return model.has("Свинцовая пломба")
 		"B08/0", "B08/1": return model.did("war.01")
 		"B09/0": return not model.taken(PLATE) and "traces" in s.cleared
-		"B09/1": return model.has("Ткань с вышитым знаком") and model.has("Восковая лепёшка") and "traces" in s.cleared
+		"B09/1": return not model.taken(WAX) and model.has("Ткань с вышитым знаком") and model.has("Восковая лепёшка") and "traces" in s.cleared
 		"B09/2": return heard("B10/3")
 		"B10/0": return model.has(PLATE)
 		"B10/1": return model.has("Щепа с краской") and model.has("Ткань с вышитым знаком")
@@ -416,7 +479,7 @@ func _available(key: String) -> bool:
 		"B24/0": return model.has(PEG) and model.did("track")
 		"B27/0": return heard("vh-cron/0")
 		"B28/1": return heard("after/B19/0")
-		# There is no substitute for positioning a resonator and firing it.
+		# Эти ответы доступны только после реального залпа или работы Ковырялкой.
 		"secret-back/1", "lev-mouth/2", "gates-parley/2", "B03/0": return false
 	return true
 
@@ -495,8 +558,6 @@ func answer(key: String) -> Array:
 			_act("cat.03", "take")
 			if not model.taken("Деревянная пята"): _act("cat.05", "take")
 			_act("cat.02", "use", "Мерка")
-		"B16/0", "B16/1":
-			if model.has("Мерка"): _act("cat.01", "use", "Мерка")
 		"B19/0": _act("varn.02", "take")
 		"B21/3": _act("line.06", "take")
 		"B22/1": _act("line.05")

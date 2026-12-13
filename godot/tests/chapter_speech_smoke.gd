@@ -65,6 +65,8 @@ func _run() -> void:
 	_scenes()
 	_outcomes()
 	_conditions()
+	_checkpoint()
+	_responses()
 	_close()
 	var missing := []
 	for id in data.dialogs:
@@ -103,6 +105,14 @@ func _key(code: Key) -> void:
 	key.keycode = code
 	key.pressed = true
 	root.push_input(key)
+
+
+func _click_answer(i: int) -> void:
+	var mouse := InputEventMouseButton.new()
+	mouse.position = speech._choice_rect(i).get_center()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.pressed = true
+	root.push_input(mouse, true)
 
 
 func _finish_lines() -> void:
@@ -252,3 +262,84 @@ func _conditions() -> void:
 	_key(KEY_2)
 	_finish_lines()
 	_check(events == ["end"], "отправление")
+
+
+func _reload() -> void:
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(model.s))
+	_check(not JSON.stringify(saved.speech).contains("lines"), "в сохранении только ключи диалогов")
+	speech.skip()
+	events.clear()
+	model.restore(saved)
+	_check(speech.start_room(model.s.room), "восстановление диалога в " + model.s.room)
+
+
+func _checkpoint() -> void:
+	_at("bank")
+	model.move("ferry")
+	speech.start_room("ferry")
+	for i in range(12): speech.advance()
+	_reload()
+	_check(speech._index == 6 and speech._speaker == "Рахн", "восстановлена текущая фраза")
+	_finish_lines()
+	_key(KEY_DOWN)
+	_reload()
+	_check(speech._selected == 1 and speech._options[1].key == "ferry-journal/1", "восстановлен выбранный ответ")
+	_click_answer(0)
+	_reload()
+	_finish_lines()
+	_check(events == ["book"] and not model.s.has("speech"), "продолжение после реплики и очистка")
+	for n in ["", "", "05"]:
+		model.act("ferry.01", "do")
+		_check(speech.start("ferry.01", n), "разговор об обходе")
+		_finish_lines()
+	_check(model.s.room == "shore" and model.s.results.ferry == "05", "пешком")
+	_at("camp")
+	model.act("camp.02", "take")
+	model.move("gates")
+	speech.start("gates.06")
+	_finish_lines()
+	_click_answer(0)
+	_reload()
+	_finish_lines()
+	_check(not model.has("Запечатанное письмо") and model.s.results.camp == "14", "одно письмо после загрузки")
+
+
+func _responses() -> void:
+	_at("hub")
+	model.s.saw.append("district.01")
+	model.act("hub.02", "do")
+	for key in ["B02/1", "B02/2", "B02/3"]:
+		speech.flow.answer(key)
+		_check(model.error.is_empty() and model.s.room == "hub", "стойка Тиу " + key)
+	for thing in ["Латунный язычок", "Футляр от стекла", "Короткая цепочка"]:
+		_check(model.has(thing), "подарок Тиу " + thing)
+	model.s.room = "river"
+	model.s.done.append("calibrated")
+	speech.flow.answer("B04/2")
+	_check(model.did("gauge") and speech.flow._available("B07/0") and not speech.flow._available("B07/1"), "запомнен язычок")
+	_at("line")
+	model.act("line.05", "look")
+	speech.start("line.05", "", "look")
+	_finish_lines()
+	_key(KEY_ESCAPE)
+	_check(not model.did("race_start") and events.is_empty(), "отмена у старта")
+	speech.start("line.05", "", "look")
+	_click_answer(1)
+	_finish_lines()
+	_check(model.did("race_start") and events == ["race"], "пуск только по выбору")
+	_at("sluice")
+	model.s.cleared.append("sluice")
+	model.s.done.append("sluiceOpen")
+	speech.start("sluice.03")
+	_finish_lines()
+	_check(speech._options[2].key == "B06/0", "все затворы")
+	_click_answer(2)
+	_finish_lines()
+	_check(model.s.results.get("river") == "26" and not model.did("gauge"), "один исход на Шлюзе")
+	_at("cat")
+	model.act("cat.01", "do")
+	speech.flow.answer("B13/0")
+	_check(model.has("Мерка") and model.has("Деревянная пята"), "мерка")
+	model.s.results.cat = "31"
+	speech.start("cat.01")
+	_check(not model.has("Мерка"), "возврат мерки")

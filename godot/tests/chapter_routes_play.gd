@@ -1,0 +1,241 @@
+extends SceneTree
+## tools/godot.cmd --headless --fixed-fps 60 --path godot --script res://tests/chapter_routes_play.gd
+## Ввод в настоящей Chapter.tscn. Проверяется стык с испытаниями, а не их прохождение.
+## Испытание запускается кнопкой. После запуска передаётся только сигнал completed.
+## Бой, трассу и ввод внутри арен проверяет chapter_trial_input.gd.
+
+const SCENE := preload("res://scenes/Chapter.tscn")
+const Routes := preload("res://tests/chapter_state_smoke.gd")
+var host
+var progress: ProgressState
+var route_index := 0
+var token := ""
+var clicks := 0
+var starts := 0
+var volleys := 0
+var failed := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	progress = root.get_node("Progress") as ProgressState
+	progress.persistence_enabled = false
+	for index in Routes.ROUTES.size():
+		route_index = index
+		progress.reset_for_new_game(false)
+		host = SCENE.instantiate()
+		root.add_child(host)
+		await process_frame
+		if await _play(Routes.ROUTES[index]) != true:
+			failed += 1
+		host.queue_free()
+		await process_frame
+		await process_frame
+	await create_timer(.8).timeout
+	print("chapter_routes_play: %d clicks, %d volleys, %d trial starts, %d failed routes" % [
+		clicks, volleys, starts, failed,
+	])
+	quit(1 if failed else 0)
+
+
+func _fail(reason: String) -> bool:
+	push_error("route %d, %s / %s: %s. Scene: %s / %s. Decisions: %s" % [
+		route_index + 1, host.active_id, token, reason, host.overlay, host.note, host.model.s.results,
+	])
+	return false
+
+
+func _click(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = pos
+	motion.global_position = pos
+	root.push_input(motion, true)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = pos
+		event.global_position = pos
+		event.button_index = button
+		event.pressed = down
+		root.push_input(event, true)
+	clicks += 1
+	await process_frame
+
+
+func _press(layer: Control, method: String, args: Array = []) -> bool:
+	for candidate in layer.find_children("*", "Button", true, false):
+		var button := candidate as Button
+		for link in button.pressed.get_connections():
+			var callback: Callable = link.callable
+			if callback.get_method() != method or callback.get_bound_arguments() != args:
+				continue
+			var center := button.get_global_rect().get_center()
+			if not button.is_visible_in_tree() or button.disabled or not root.get_visible_rect().has_point(center):
+				return _fail("inaccessible button %s %s" % [method, args])
+			await _click(center)
+			return true
+	return _fail("no button %s %s" % [method, args])
+
+
+func _field(id: String, marker: Array, hit: Array) -> bool:
+	var p := Vector2(marker[0], marker[1])
+	# Вытянутые и вогнутые области могут не включать центр прямоугольника.
+	if host.canvas.target_at(p) != id:
+		for x in range(int(hit[0]) + 3, int(hit[0] + hit[2]), 5):
+			for y in range(int(hit[1]) + 3, int(hit[1] + hit[3]), 5):
+				var sample := Vector2(x, y)
+				if host.canvas.target_at(sample) == id:
+					p = sample
+					break
+			if host.canvas.target_at(p) == id:
+				break
+	if host.canvas.target_at(p) != id:
+		return _fail("no hit area for " + id)
+	await _click(p)
+	return true
+
+
+func _settled() -> bool:
+	for frame in 2400:
+		if host.speech.visible:
+			host.speech.skip()
+		if not host.speech.visible and host.canvas.trip < 0 and host.waves.rays.is_empty():
+			return true
+		await process_frame
+	return _fail("timeout waiting for speech, crossing or volley")
+
+
+func _travel(to: String) -> bool:
+	for door in host.model.room().routes:
+		if door.to != to:
+			continue
+		if not await _field(to, door.pin, door.hit):
+			return false
+		if not await _settled():
+			return false
+		if host.active_id != to or host.model.s.room != to:
+			return _fail("did not reach " + to)
+		return true
+	return _fail("no route to " + to)
+
+
+func _trial() -> bool:
+	if not await _press(host.ui, "begin_trial"):
+		return false
+	if not is_instance_valid(host.trial) or host.trial.room != host.active_id or not host.trial._active:
+		return _fail("trial did not start")
+	starts += 1
+	host.trial.completed.emit()
+	await process_frame
+	await process_frame
+	if is_instance_valid(host.trial) or host.active_id not in host.model.s.cleared:
+		return _fail("completion did not return to the room")
+	return await _settled()
+
+
+func _fire(x: Dictionary, pair: bool) -> bool:
+	if not await _press(host.pages, "tool", ["place"]):
+		return false
+	if host.mode != "place":
+		return _fail("placement mode not enabled")
+	var q := Vector2(x.target[0], x.target[1])
+	# Точки на окружности в один такт. После подбора Синий появляется
+	# в третьей вершине, поэтому для смешанной и синей пар ставим всю тройку.
+	var count := 1
+	if pair:
+		count = 3 if "С" in x.pair else 2
+	var offsets := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP]
+	for i in count:
+		await _click(q + offsets[i] * 72, MOUSE_BUTTON_RIGHT)
+		if host.waves.balls.size() != i + 1:
+			return _fail("resonator placement %d" % (i + 1))
+	if not await _press(host.ui, "tool", ["fire"]):
+		return false
+	if host.waves.rays.is_empty():
+		return _fail("no travelling wave")
+	if not await _settled():
+		return false
+	if x.id not in host.model.s.get("lit_points", []):
+		return _fail("wave did not reach " + x.id)
+	volleys += 1
+	return true
+
+
+func _choice(number: String) -> bool:
+	if host.overlay == "point":
+		return await _press(host.pages, "choose", [number])
+	# У складских запасов разговор с купцом открывается сразу после осмотра.
+	var speech = host.speech
+	for _i in 80:
+		if not speech.visible or not speech._options.is_empty():
+			break
+		speech.advance()
+	for i in speech._options.size():
+		if speech._options[i].text == host.model.choice(number).label:
+			await _click(speech._choice_rect(i).get_center())
+			return true
+	return _fail("no decision in menu or speech: " + number)
+
+
+func _interaction(step: String) -> bool:
+	var idx := int(step[0] if step[0].is_valid_int() else step[1]) - 1
+	var x: Dictionary = host.model.room().items[idx]
+	if not await _field(x.id, x.target, x.hit):
+		return false
+	if step[0] in ["z", "w"]:
+		return await _fire(x, step[0] == "z")
+	var value := step.substr(2).replace("_", " ")
+	if step[1] == "#":
+		if not await _choice(value):
+			return false
+		if value not in host.model.s.results.values():
+			return _fail("decision rejected: " + value)
+	elif host.overlay == "point":
+		var verb: String = "use" if step[1] == ":" else Routes.VERBS[step[0]]
+		if not await _press(host.pages, "act", [x.id, verb, value]):
+			return false
+	elif step[0] != "l":
+		return _fail("point menu missing: " + x.id)
+	if not await _settled():
+		return false
+	if not host.model.error.is_empty() or x.id not in host.model.s.saw:
+		return _fail("action rejected: " + x.id + " " + host.model.error)
+	if step[0] == "t" and not host.model.has(x.name):
+		return _fail("item missing: " + x.name)
+	return true
+
+
+func _play(route: String) -> bool:
+	var steps := route.split(" ", false)
+	for i in steps.size():
+		token = steps[i]
+		if token == "boss":
+			if not await _trial():
+				return false
+		elif host.model.data.rooms.has(token):
+			if not await _travel(token):
+				return false
+			var next: String = steps[i + 1] if i + 1 < steps.size() else ""
+			var withdrawing := token == "battle" and next == "line"
+			if host.model.room().kind == "arena" and token != "varn" and not withdrawing and token not in host.model.s.cleared:
+				if not await _trial():
+					return false
+		elif not await _interaction(token):
+			return false
+		if host.overlay != "" or host.model.s.room != host.active_id:
+			return _fail("unclosed overlay or stale room")
+		if progress.snapshot(host.SNAPSHOT).get("results") != host.model.s.results:
+			return _fail("progress did not retain the choice")
+	var s: Dictionary = host.model.s
+	if s.room != "exit" or s.results.values() != Routes.EXPECTED[route_index] or s.witnessed != Routes.EXPECTED[route_index]:
+		return _fail("different outcome or missing consequence")
+	if s.seen.size() != Routes.ROOM_COUNTS[route_index]:
+		return _fail("different number of visited rooms")
+	if not await _press(host.ui, "ending"):
+		return false
+	if host.overlay != "ending" or not progress.story_flag(&"chapter1.completed"):
+		return _fail("ending unavailable")
+	print("Gameplay route %d: %s, %d rooms" % [route_index + 1, s.results.values(), s.seen.size()])
+	return true

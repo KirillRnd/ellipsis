@@ -25,8 +25,8 @@ const VOICES := {
 	"Хозяин второго дома": &"irvel", "Каменщик": &"varn", "Проводник": &"tiu"
 }
 const CHARS := "res://chapter/portraits/"
-# Source rectangles are pixels of the original full portrait, not a rescaled
-# copy. Only a speaker's framed bust is needed over the room illustration.
+const TOWNSPEOPLE := "res://chapter/people/locals.png"
+# Кадрируем прямо в движке. Координаты указаны в пикселях исходного PNG.
 const FACES := {
 	"Бесцветный": [InterludeCatalog.COLORLESS, Rect2(0, 0, 571, 571), "dedcce"],
 	"Крон": [InterludeCatalog.CRON, Rect2(133, 0, 742, 742), "a8d7f6"],
@@ -36,6 +36,9 @@ const FACES := {
 	"Ирвель": [CHARS + "irvel.png", Rect2(160, 122, 876, 876), "b7da9a"],
 	"Орум": [CHARS + "orum.png", Rect2(46, 60, 866, 866), "f7dca6"],
 	"Тиу": [CHARS + "tiu.png", Rect2(147, 42, 776, 776), "b4deff"],
+	"Купец": [TOWNSPEOPLE, Rect2(1140, 0, 244, 244), "ddbbef"],
+	"Носильщик": [TOWNSPEOPLE, Rect2(152, 512, 281, 281), "eac28c"],
+	"Начальник дозора": [TOWNSPEOPLE, Rect2(620, 512, 242, 242), "eecdad"],
 	"Рыцарь Двух Фонарей": [CHARS + "golden_knight.png", Rect2(168, 30, 802, 802), "ffe69b"]
 }
 const PANEL := Color("121822fa")
@@ -99,7 +102,28 @@ func start(point_id: String, number := "", verb := "do", item := "") -> bool:
 
 func start_room(room_id: String) -> bool:
 	if visible: return false
+	var saved: Dictionary = flow.s.get("speech", {})
+	flow.s.erase("speech")
+	if saved.get("room") == room_id:
+		var parts := flow.resume(saved.get("parts", []))
+		if _begin(parts):
+			if _current.has("lines"):
+				_index = clampi(int(saved.get("index", 0)), 0, _current.lines.size() - 1)
+				_line()
+			elif not _options.is_empty():
+				_selected = clampi(int(saved.get("selected", 0)), 0, _options.size() - 1)
+				_remember()
+			return true
 	return _begin(flow.opening(room_id))
+
+
+func _remember() -> void:
+	var parts := []
+	for part in [_current] + _queue:
+		var token: Dictionary = part.duplicate()
+		token.erase("lines")
+		parts.append(token)
+	flow.s.speech = {"room": flow.s.room, "parts": parts, "index": _index, "selected": _selected}
 
 
 func _begin(parts: Array) -> bool:
@@ -125,11 +149,15 @@ func _next() -> bool:
 		if _current.has("ask"):
 			_options = flow.options(_current.ask)
 			if _options.is_empty(): continue
-			_options.append({"key": "", "text": "Отойти"})
+			var last: String = _options.back().key
+			if last not in ["vh-table/2", "B11/2", "B21/3"]:
+				var leave := "Отойти" if _queue.is_empty() else "Дальше"
+				_options.append({"key": "", "text": leave})
 			_selected = 0
 			_speaker = HERO
 			_text.hide()
 			_stop_voice()
+			_remember()
 			queue_redraw()
 			return true
 		_finish(_current)
@@ -142,7 +170,7 @@ func _line() -> void:
 	_stop_voice()
 	var row: Array = _current.lines[_index]
 	_speaker = row[0]
-	var sentence: String = row[1]
+	var sentence := flow.spoken_line(_current.mark, _index, row[1])
 	if "{время_круга}" in sentence:
 		var elapsed := float(flow.s.get("race_time", 0.0))
 		if elapsed > 0.0:
@@ -160,6 +188,7 @@ func _line() -> void:
 	_text.size = Vector2(_text_width(), 106)
 	_text.text = sentence
 	_text.visible_characters = 0
+	_remember()
 	queue_redraw()
 
 
@@ -202,14 +231,14 @@ func _select(i: int) -> void:
 	if not key.is_empty():
 		var follow := flow.answer(key)
 		_queue = follow + _queue
-		changed.emit()
+		if key == "gates-parley/3": _queue = follow
 	_next()
+	if not key.is_empty() and visible: changed.emit()
 
 
 func skip() -> void:
 	if not visible: return
-	# Esc skips lines, never chooses a reply. A committed travel or battle
-	# request still fires, so the player cannot get stuck in a chosen route.
+	# Esc не выбирает ответ. Если переход уже выбран, он состоится и при пропуске реплик.
 	var event := {}
 	for part in [_current] + _queue:
 		if part.has("mark"):
@@ -221,6 +250,7 @@ func skip() -> void:
 
 
 func _finish(event := {}) -> void:
+	flow.s.erase("speech")
 	hide()
 	_stop_voice()
 	_duck_music(false)
@@ -278,6 +308,7 @@ func _input(event: InputEvent) -> void:
 		var hit := _option_at(local)
 		if hit >= 0 and _selected != hit:
 			_selected = hit
+			_remember()
 			queue_redraw()
 		if event is InputEventMouseButton and event.pressed:
 			if event.button_index == MOUSE_BUTTON_LEFT:
@@ -293,6 +324,7 @@ func _input(event: InputEvent) -> void:
 				if not _options.is_empty():
 					var dir := -1 if event.keycode == KEY_UP or event.shift_pressed else 1
 					_selected = posmod(_selected + dir, _options.size())
+					_remember()
 					queue_redraw()
 			_:
 				if event.keycode >= KEY_1 and event.keycode <= KEY_9:

@@ -1,0 +1,324 @@
+extends Control
+
+const INK := Color("141a26")
+const PANEL := Color("1d2534")
+const EDGE := Color("69614f")
+const GOLD := Color("efce8c")
+const LIGHT := Color("f5eddb")
+const SOFT := Color("bfcbda")
+const DISCS := {"violet":"Фиолетовый", "indigo":"Сине-фиолетовый", "blue":"Синий"}
+const TINT := {"violet":Color("deb3ff"),"indigo":Color("bbbaff"),"blue":Color("8dcfff")}
+const INSERTS := ["Вставка Крона","Вставка из ниши","Вставка из галереи","Вставка Варна"]
+const EFFECTS := [
+	"Пара волн срабатывает и при небольшом опоздании одной из них.",
+	"У границы поля волна отражается и возвращается с другой стороны прибора.",
+	"Перенесённый прибор даёт ещё один залп с прежнего места.",
+	"Все волны достигают предела и идут обратно. Ритм сохраняется."
+]
+
+const ACTIONS := {
+	"district.01":"Проверить щиток", "district.04":"Отметить риску в Журнале",
+	"ferry.02":"Проверить оба окошка", "ferry.03":"Рассмотреть паз", "ferry.05":"Приглядеться к причалу",
+	"vh.05":"Подойти к стенду", "zoom-01.03":"Проверить риску", "zoom-01.04":"Сверить интервал",
+	"zoom-01.05":"Проверить ход ползунка", "secret.01":"Зарисовать пересечение",
+	"lev.02":"Сравнить вес", "lev.03":"Посмотреть изнанку", "lev.05":"Сверить сумму",
+	"stores.04":"Совместить зарубки", "zoom-02.03":"Взвесить порожнюю подвеску",
+	"treasure.01":"Добраться до груза", "zoom-03.04":"Проверить ход салазок",
+	"zoom-03.05":"Проверить натяжение", "zoom-03.06":"Осмотреть паз", "port.04":"Узнать цену",
+	"song.03":"Выйти с кормчими", "sea.01":"Повернуть в просвет", "sea.02":"Проследить за буем",
+	"camp.04":"Повернуть заслонку", "gates.02":"Показать письмо", "gates.03":"Проследить провод",
+	"gates.06":"Потянуть лоток", "siege.01":"Наклониться к воротку", "siege.02":"Перейти мосток",
+	"zoom-04.03":"Провернуть на зуб", "zoom-04.04":"Дотянуться до скобы", "zoom-04.05":"Прислушаться",
+	"town.01":"Потянуть крышку", "town.02":"Проследить насечки", "town.04":"Спросить о свёртках",
+	"town.05":"Свериться с рисунком", "town.06":"Позвать караульного", "court.04":"Перенести правителя в кресло",
+	"court.05":"Забрать распоряжение", "zoom-05.03":"Сравнить оттиски", "iout.02":"Свериться с Журналом",
+	"hub.04":"Отойти в сторону", "zoom-06.04":"Опустить шток", "zoom-06.05":"Развести губки тисков",
+	"river.02":"Записать уровень воды", "river.06":"Проверить указатель", "sluice.01":"Проверить ход затвора",
+	"sluice.02":"Выбрать место для пары", "sluice.03":"Выставить тяги", "zoom-07.03":"Открыть крышку",
+	"war.02":"Посмотреть обороты", "war.03":"Сравнить прориси", "war.07":"Проверить прямой спуск",
+	"traces.01":"Спуститься к опоре", "zoom-08.04":"Повернуть доску", "zoom-08.05":"Смести песок",
+	"cat.02":"Очистить кромку", "cat.04":"Проследить крепления", "vault.01":"Сравнить высоту опор",
+	"vault.02":"Проверить натяжение", "zoom-09.01":"Смести крошку", "zoom-09.04":"Подвести образец",
+	"zoom-09.05":"Сверить по отвесу", "varn.03":"Заглянуть в окно", "zoom-10.03":"Стукнуть дважды",
+	"zoom-10.04":"Проследить луч", "zoom-10.05":"Повернуть стекло", "road.02":"Сравнить позиции",
+	"line.04":"Наметить путь отхода", "battle.01":"Подать знак к отходу", "battle.03":"Выставить рейку",
+	"battle.04":"Подвести тягу", "race.01":"Сверить направление", "recogn.02":"Повернуть в руке",
+	"fight.03":"Сдвинуть заслонку", "fight.04":"Проверить ход цепи"
+}
+
+var host
+var footer: Label
+var layer: Control
+var selection := ""
+var page := 0
+var info := ""
+
+func setup(owner_node) -> void:
+	host = owner_node
+	size = Vector2(1280,720)
+	mouse_filter = MOUSE_FILTER_IGNORE
+
+static func skin(fill: Color, edge: Color, radius:=5) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.set_border_width_all(1)
+	s.border_color = edge
+	s.set_corner_radius_all(radius)
+	return s
+
+func panel(parent: Control, rect: Rect2, fill:=PANEL, border:=EDGE) -> Panel:
+	var c := Panel.new()
+	c.position = rect.position
+	c.size = rect.size
+	c.add_theme_stylebox_override("panel",skin(fill,border))
+	parent.add_child(c)
+	return c
+
+func text(parent: Control, rect: Rect2, caption: String, px:=17, color:=LIGHT, centered:=false) -> Label:
+	var l := Label.new()
+	l.text = caption
+	l.add_theme_color_override("font_color",color)
+	l.add_theme_font_size_override("font_size",px)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.position = rect.position
+	l.size = rect.size
+	l.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+func image(parent: Control, rect: Rect2, tex: Texture2D) -> void:
+	var img := TextureRect.new()
+	img.texture = tex
+	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	img.position = rect.position
+	img.size = rect.size
+	img.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(img)
+
+func button(parent: Control, rect: Rect2, label: String, cb: Callable, active:=false, px:=16) -> Button:
+	var b := Button.new()
+	b.position = rect.position
+	b.size = rect.size
+	b.text = label
+	b.clip_text = true
+	b.add_theme_font_size_override("font_size",px)
+	b.add_theme_stylebox_override("normal",skin(Color("57432f") if active else PANEL,GOLD if active else EDGE))
+	b.add_theme_stylebox_override("hover",skin(Color("38475a"),GOLD))
+	b.add_theme_stylebox_override("pressed",skin(INK,GOLD))
+	b.add_theme_color_override("font_color",GOLD if active else LIGHT)
+	b.add_theme_color_override("font_hover_color",Color.WHITE)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	return b
+
+func clear(parent: Control) -> void:
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
+func redraw_hud() -> void:
+	clear(self)
+	var m = host.model
+	var rm: Dictionary = m.room()
+	var c: Color = TINT[rm.disc]
+	text(self,Rect2(18,3,565,27),DISCS[rm.disc]+" диск   /   "+rm.name,18,c)
+	panel(self,Rect2(16,38,544,32),Color("802f35"),Color("be6762"))
+	text(self,Rect2(16,38,544,32),"БЕСЦВЕТНЫЙ     30 / 30",15,LIGHT,true)
+	if rm.kind=="arena" and rm.id not in m.s.cleared:
+		button(self,Rect2(573,12,174,55),"Начать испытание",host.begin_trial,true,15)
+	elif rm.id=="exit":
+		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,true)
+	else:
+		text(self,Rect2(568,8,186,60),"Tab  ·  осмотреться",14,SOFT,true)
+	for i in 4:
+		if i==1 and not m.has("Журнал"): continue
+		var doc: String = ["bag","book","map","plan"][i]
+		var b := button(self,Rect2(768+i*90,8,84,64),"",host.document.bind(doc))
+		image(b,Rect2(13,1,58,40),host.icons[doc])
+		text(b,Rect2(1,39,82,22),["Сумка","Журнал","Карта","Чертёж"][i],13,LIGHT,true)
+	button(self,Rect2(1130,16,134,46),"Меню",host.document.bind("menu"))
+	panel(self,Rect2(1108,84,156,568),Color("141a25"),Color("524935"))
+	var tri: Array = m.s.tri
+	var v := [Vector2(1186,125),Vector2(1145,194),Vector2(1227,194)]
+	var outline := Line2D.new()
+	outline.points = PackedVector2Array([v[0],v[1],v[2],v[0]])
+	outline.width = 2
+	outline.default_color = EDGE
+	add_child(outline)
+	for i in 3:
+		var p: Vector2 = v[i]
+		panel(self,Rect2(p-Vector2(22,22),Vector2(44,44)),INK,GOLD if host.waves.cursor==i else EDGE)
+		image(self,Rect2(p-Vector2(18,18),Vector2(36,36)),host.icons[tri[i]])
+		if m.s.amp[i]!="":
+			image(self,Rect2(p.lerp(v[(i+1)%3],0.5)-Vector2(10,10),Vector2(20,20)),host.good(m.s.amp[i]))
+	if m.s.amp[3]!="":
+		image(self,Rect2(1175,157,22,22),host.good(m.s.amp[3]))
+	text(self,Rect2(1111,219,150,29),"Следующий  ·  %d" % (host.waves.cursor+1),14,SOFT,true)
+	button(self,Rect2(1120,249,132,34),"Убрать все",host.reset_devices,false,14)
+	for i in 3:
+		var tool: String = ["pry","fire","place"][i]
+		var b := button(self,Rect2(1120,296+115*i,132,103),"",host.tool.bind(tool),host.mode==tool)
+		image(b,Rect2(36,6,60,55),host.icons[["pry","fire",tri[host.waves.cursor]][i]])
+		text(b,Rect2(1,60,130,21),["Ковырялка","Залп","Поставить"][i],15,LIGHT,true)
+		text(b,Rect2(1,79,130,21),["E","ЛКМ","ПКМ"][i],12,GOLD,true)
+	footer = text(self,Rect2(21,655,1240,60),host.note,16,LIGHT)
+	footer.max_lines_visible = 2
+	footer.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+
+func message(value: String) -> void:
+	if is_instance_valid(footer):
+		footer.text = value
+		footer.tooltip_text = value
+
+func new_page(title: String, width:=950, height:=600) -> Control:
+	clear(layer)
+	var shade := ColorRect.new()
+	shade.color = Color("050711a2")
+	shade.size = size
+	layer.add_child(shade)
+	var root := panel(layer,Rect2((1280-width)/2.0,(720-height)/2.0,width,height),INK,EDGE)
+	text(root,Rect2(29,13,width-100,48),title,25,GOLD)
+	button(root,Rect2(width-65,13,46,43),"×",host.close_page,false,25)
+	return root
+
+func point_menu(x: Dictionary) -> void:
+	var m = host.model
+	var entries := []
+	entries.append(["Осмотреть",host.act.bind(x.id,"look","")])
+	var ordinary: bool = x.id not in ["song.02","stores.05","race.02"] and not (x.id=="line.05" and m.did("race_start"))
+	if ordinary and x.has("do") and not (x.group=="2.2" and m.taken(x.name)):
+		var label := "Поговорить" if x.group=="2.3" else "Забрать" if x.group=="2.2" else "Действовать"
+		label = {"ferry.01":"Заговорить об обходе","line.05":"Запустить гонку","song.04":"Свести записи",
+			"fight.01":"Окликнуть Крона","ferry.04":"Раскрыть Журнал","varn.01":"Позвать Варна"}.get(x.id,label)
+		label = ACTIONS.get(x.id,label)
+		if x.id=="ferry.01" and m.s.results.has("ferry"): label="Поговорить"
+		entries.append([label,host.act.bind(x.id,"take" if x.group=="2.2" else "do","")])
+	if x.has("wave") or x.has("pair"):
+		var req: String = x.get("pair",x.get("wave",""))
+		entries.append(["Резонаторы   ·   "+req,host.tool.bind("place")])
+	if x.group not in ["2.1","2.3"] or x.has("pry"):
+		entries.append(["Ковырялка",host.act.bind(x.id,"pry","")])
+	for name in x.use:
+		if m.has(name):
+			entries.append([name,host.act.bind(x.id,"use",name)])
+	for number in m.goals_for(x.id):
+		entries.append([m.choice(number).label,host.choose.bind(number),true])
+	var h := mini(650,165+entries.size()*46)
+	var w := 497
+	var p: Vector2 = host.canvas.marker(x)
+	var pos := Vector2(p.x+40 if p.x<585 else p.x-w-40,clampf(p.y-h*0.5,35,685-h))
+	var outside := Button.new()
+	outside.flat = true
+	outside.size = size
+	outside.focus_mode = FOCUS_NONE
+	outside.pressed.connect(host.close_page)
+	layer.add_child(outside)
+	var c := panel(layer,Rect2(pos,Vector2(w,h)),INK,GOLD)
+	text(c,Rect2(18,8,w-78,42),x.name,20,GOLD)
+	button(c,Rect2(w-53,10,39,34),"×",host.close_page,false,22)
+	var line: String = x.revisit if m.taken(x.name) or m.did(x.id) else x.look
+	text(c,Rect2(18,51,w-38,88),line,16,SOFT)
+	for i in entries.size():
+		var row: Array = entries[i]
+		var b := button(c,Rect2(16,148+i*46,w-32,40),row[0],row[1],row.size()==3,15)
+		if row[0].length()>48:
+			b.text = ""
+			text(b,Rect2(6,0,w-44,40),row[0],14,LIGHT,true)
+
+func bag() -> void:
+	var m = host.model
+	var items: Array = m.s.bag.duplicate()
+	var root := new_page("Сумка     ·     %d" % items.size())
+	if items.is_empty():
+		text(root,Rect2(20,135,910,300),"Пока здесь только свёрнутая подкладка.",21,SOFT,true)
+		return
+	if not selection in items:
+		selection = items[0]
+	var pages := ceili(items.size()/16.0)
+	page = clampi(page,0,pages-1)
+	for i in mini(16,items.size()-page*16):
+		var id: String = items[page*16+i]
+		var b := button(root,Rect2(26+(i%4)*121,82+floori(i/4.0)*112,114,106),"",pick.bind(id),id==selection)
+		image(b,Rect2(14,3,86,60),host.good(id))
+		text(b,Rect2(4,62,106,43),id,12,LIGHT,true)
+	if pages>1:
+		button(root,Rect2(28,541,66,38),"←",change_page.bind(-1))
+		text(root,Rect2(98,540,317,38),"%d / %d"%[page+1,pages],15,SOFT,true)
+		button(root,Rect2(431,541,66,38),"→",change_page.bind(1))
+	var inv: Dictionary = m.data.inventory.get(selection,{})
+	image(root,Rect2(614,76,210,157),host.good(selection))
+	text(root,Rect2(526,245,395,54),selection,22,GOLD,true)
+	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
+	var matches := []
+	for i in m.data.pairs.size():
+		var pair: Dictionary = m.data.pairs[i]
+		if selection in [pair.a,pair.b] and m.has(pair.a) and m.has(pair.b) and (pair.a+"|"+pair.b) not in m.s.mixes:
+			matches.append([i,pair.b if selection==pair.a else pair.a])
+	if matches.is_empty():
+		text(root,Rect2(532,402,384,100),inv.get("keep",""),15,SOFT)
+	for i in matches.size():
+		button(root,Rect2(532,401+i*37,382,34),"Соединить  ·  "+matches[i][1],host.mix.bind(matches[i][0]),false,14)
+	button(root,Rect2(532,530,384,47),"Применить на экране",host.arm_item.bind(selection),true)
+
+func change_page(by: int) -> void:
+	page += by
+	bag()
+
+func pick(item: String) -> void:
+	selection = item
+	host.snd.cue("button")
+	bag()
+
+func plan() -> void:
+	var root := new_page("Чертёж    /    Резонаторы",1070,640)
+	var m = host.model
+	image(root,Rect2(14,73,597,539),preload("res://assets/prologue/items/blueprint_sheet_alpha.png"))
+	var verts := [Vector2(312,132),Vector2(150,408),Vector2(467,408)]
+	var line := Line2D.new()
+	line.points = PackedVector2Array([verts[0],verts[1],verts[2],verts[0]])
+	line.default_color = Color("5e4630")
+	line.width = 3
+	root.add_child(line)
+	for i in 3:
+		var b := button(root,Rect2(verts[i]-Vector2(42,42),Vector2(84,84)),"",host.swap_color.bind(i))
+		b.add_theme_stylebox_override("normal",skin(Color("e5d7c299"),Color("564531"),42))
+		image(b,Rect2(6,6,72,72),host.icons[m.s.tri[i]])
+	for i in 4:
+		var p := Vector2(310,318) if i==3 else (verts[i] as Vector2).lerp(verts[(i+1)%3],0.5)
+		var a: String = m.s.amp[i]
+		var b := button(root,Rect2(p-Vector2(31,31),Vector2(62,62)),"+" if a=="" else "",host.socket_amp.bind(i),selection!="" and (i==3)==(selection==INSERTS[3]),23)
+		b.add_theme_stylebox_override("normal",skin(Color("92713c") if selection!="" and (i==3)==(selection==INSERTS[3]) else Color("53493a"),Color("392514"),31))
+		if a!="": image(b,Rect2(2,2,58,58),host.good(a))
+	text(root,Rect2(627,66,414,49),"Синих приборов   %d / %d" % [m.s.tri.count("С"),m.blue()],18,LIGHT)
+	for i in 4:
+		var own: bool = m.has(INSERTS[i])
+		var y := 123+i*99
+		if own:
+			var b := button(root,Rect2(627,y,411,90),"",choose_amp.bind(INSERTS[i]),selection==INSERTS[i])
+			image(b,Rect2(6,12,63,63),host.good(INSERTS[i]))
+			text(b,Rect2(77,4,326,26),INSERTS[i]+("    ✓" if INSERTS[i] in m.s.amp else ""),16,GOLD)
+			text(b,Rect2(77,29,326,56),EFFECTS[i],13,SOFT)
+		else:
+			text(root,Rect2(634,y,392,82),"Место для центральной вставки" if i==3 else "Место для вставки на ребро",15,SOFT)
+	text(root,Rect2(625,525,410,96),info if info!="" else "Нажмите на вершину, чтобы сменить цвет. Выберите вставку и гнездо. Повторное нажатие на гнездо снимает вставку.",16,LIGHT)
+
+func choose_amp(id: String) -> void:
+	selection = "" if selection==id else id
+	info = ""
+	plan()
+
+func menu(finale:=false) -> void:
+	var c := new_page("Конец первой главы" if finale else "Эллипс    /    Глава I",620,482)
+	if finale:
+		text(c,Rect2(37,76,545,144),"Дорога в Таши-Ло ещё впереди. Письма и наблюдения остались в Журнале. По карте можно вернуться на знакомые диски.",20,LIGHT)
+		button(c,Rect2(36,248,548,50),"Открыть карту",host.document.bind("map"))
+	else:
+		text(c,Rect2(37,65,544,152),"ПКМ   Поставить Резонатор    ·    ЛКМ   Предмет или залп\nE   Ковырялка    ·    Tab   Показать точки и проходы\nI   Сумка    ·    J   Журнал    ·    M   Карта    ·    B   Чертёж\nИгра сохраняется в текущем профиле после действия.",16,SOFT)
+		button(c,Rect2(36,248,548,50),"Настройки",host.settings_menu)
+	button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
+	button(c,Rect2(36,372,548,50),"Остаться" if finale else "Продолжить",host.close_page,true)

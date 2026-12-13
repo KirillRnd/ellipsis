@@ -1,0 +1,68 @@
+extends SceneTree
+## tools/godot.cmd --headless --path godot --script res://tests/chapter_targets.gd
+## Проверяем геометрию реального Canvas при входе без вводного диалога.
+## Запертая дверь тоже должна принимать клик, чтобы показать условие.
+
+const SCENE := preload("res://scenes/Chapter.tscn")
+var rooms := 0
+var points := 0
+var exits := 0
+var misses: Array[String] = []
+var unreachable: Array[String] = []
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var progress := root.get_node("Progress") as ProgressState
+	progress.persistence_enabled = false
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json"))
+	for id in data.rooms:
+		progress.reset_for_new_game(false)
+		var host = SCENE.instantiate()
+		host.qa_room = id
+		host.qa_interactive = true
+		root.add_child(host)
+		await process_frame
+		if host.active_id != id or not host.canvas.is_visible_in_tree() or host.overlay != "" or host.speech.visible:
+			unreachable.append("room " + id)
+		else:
+			rooms += 1
+			for point in data.rooms[id].items:
+				_probe(host.canvas, point.id, point.target, point.hit)
+				points += 1
+			for door in data.rooms[id].routes:
+				_probe(host.canvas, door.to, door.pin, door.hit)
+				exits += 1
+		host.queue_free()
+		await process_frame
+	print("chapter_targets: %d rooms, %d points, %d exits" % [rooms, points, exits])
+	print("Missed centres (%d): %s" % [misses.size(), misses])
+	print("Unreachable (%d): %s" % [unreachable.size(), unreachable])
+	await create_timer(.8).timeout
+	quit(0 if [rooms, points, exits] == [46, 185, 90] and misses.is_empty() else 1)
+
+
+func _probe(canvas, id: String, center: Array, hit: Array) -> void:
+	var p := Vector2(center[0], center[1])
+	var actual: String = canvas.target_at(p)
+	if actual == id:
+		return
+	var label: String = canvas.rm.id + " -> " + id
+	var problem := "%s at %s hit '%s'" % [label, p, actual]
+	# Ближайшая доступная точка полезнее при исправлении, чем край зоны.
+	var best := INF
+	var nearest := Vector2.ZERO
+	for y in range(int(hit[1]), int(hit[1] + hit[3])):
+		for x in range(int(hit[0]), int(hit[0] + hit[2])):
+			var q := Vector2(x, y)
+			if q.distance_squared_to(p) < best and canvas.target_at(q) == id:
+				nearest = q
+				best = q.distance_squared_to(p)
+	if best == INF:
+		unreachable.append(label)
+		misses.append(problem)
+	else:
+		misses.append(problem + ", nearest " + str(nearest))

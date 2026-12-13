@@ -32,6 +32,10 @@ def publish(original, relative, alpha=False):
 def main():
     data = read("playdesk/action_map.json")
     rooms = data["rooms"]
+    # The painted chip overlaps the slot's rectangle. Put the in-game inspection
+    # ring on the exposed lip, using the offset pin from the reviewed sheet.
+    slot = next(p for p in rooms["zoom-08"]["items"] if p["id"] == "zoom-08.05")
+    slot["target"] = slot["pin"].copy()
     art = dict(backgrounds={}, items={}, layers={}, actors={})
     assert len(rooms) == 46 and sum(len(r["routes"]) for r in rooms.values()) == 90
     for key, room in rooms.items():
