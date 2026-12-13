@@ -30,6 +30,11 @@ func _run() -> void:
 			unreachable.append("room " + id)
 		else:
 			rooms += 1
+			if id=="bank":
+				for item in data.inventory:
+					var icon: Texture2D = host.good(item)
+					if icon==null or icon.get_width()<=0 or (item==host.State.ORDER and not icon is AtlasTexture):
+						unreachable.append("missing icon: "+item)
 			for point in data.rooms[id].items:
 				_probe(host.canvas, point.id, point.target, point.hit)
 				points += 1
@@ -42,7 +47,7 @@ func _run() -> void:
 	print("Missed centres (%d): %s" % [misses.size(), misses])
 	print("Unreachable (%d): %s" % [unreachable.size(), unreachable])
 	await create_timer(.8).timeout
-	quit(0 if [rooms, points, exits] == [46, 185, 90] and misses.is_empty() else 1)
+	quit(0 if [rooms, points, exits] == [46, 185, 90] and misses.is_empty() and unreachable.is_empty() else 1)
 
 
 func _probe(canvas, id: String, center: Array, hit: Array) -> void:

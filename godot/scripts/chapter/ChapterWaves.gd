@@ -15,6 +15,7 @@ var ghost := {}
 var cursor := 0
 var rays: Array = []
 var hits: Array = []
+var partial := {}
 var travel := 0.0
 var limit := R
 var board := Rect2()
@@ -27,6 +28,7 @@ func clear() -> void:
 	cursor = 0
 	cancel()
 	feedback.clear()
+	partial.clear()
 
 func cancel() -> void:
 	rays.clear()
@@ -40,8 +42,18 @@ func restore(room: Dictionary, s: Dictionary) -> void:
 	balls = prev.get("balls", []).duplicate(true)
 	cursor = prev.get("cursor", 0)
 	ghost = prev.get("ghost", {}).duplicate()
+	update_gear(s)
+
+func update_gear(s: Dictionary) -> void:
 	for b in balls:
 		b.c = s.tri[b.i]
+	if ghost.is_empty(): return
+	var source: int = s.amp.find("Вставка из галереи")
+	if source<0 or ghost.i not in [source,(source+1)%3]:
+		ghost = {}
+		remember(s)
+	else:
+		ghost.c = s.tri[ghost.i]
 
 func remember(s: Dictionary) -> void:
 	if not s.has("devices"):
@@ -78,6 +90,7 @@ func fire(model) -> bool:
 	remember(model.s)
 	rays = sources.duplicate()
 	contacts = 0
+	partial.clear()
 	limit = R*2 if amp[3] == "Вставка Варна" else R
 	for b in sources:
 		var edge := amp.find("Вставка из ниши")
@@ -111,6 +124,10 @@ func fire(model) -> bool:
 				var width := SNAP * (1.5 if amp[edge]=="Вставка Крона" else 1.0)
 				if absf(a.d-b.d) <= width:
 					pair = minf(pair,maxf(a.d,b.d))
+		if pair==INF and single==INF and x.has("pair"):
+			for a in arrivals:
+				if a.c in x.pair:
+					hits.append({"id":x.id,"d":a.d,"verb":"partial"})
 		if pair < INF or single < INF:
 			hits.append({"id":x.id,"d":pair if pair < INF else single,"verb":"pair" if pair < INF else "wave"})
 	hits.sort_custom(func(a,b):return a.d < b.d)
@@ -128,9 +145,13 @@ func advance(delta: float) -> Array:
 	travel += delta*SPEED
 	while not hits.is_empty() and hits[0].d <= travel:
 		var hit: Dictionary = hits.pop_front()
-		due.append(hit)
-		contacts += 1
-		feedback[hit.id] = 1.2
+		if hit.verb=="partial":
+			partial[hit.id] = true
+			feedback[hit.id] = .42
+		else:
+			due.append(hit)
+			contacts += 1
+			feedback[hit.id] = 1.2
 	if travel >= limit:
 		cancel()
 	return due

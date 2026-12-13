@@ -136,6 +136,7 @@ func _draw() -> void:
 	if rm.id=="ferry":
 		paint_ferry()
 	paint_layers()
+	paint_taken()
 	paint_points()
 	paint_consequences()
 	if not visible_speech():
@@ -188,11 +189,32 @@ func paint_layers() -> void:
 		var region := scaled([pick.x,pick.y,pick.width,pick.height])
 		icon(texture(art.items[pick.name]),region.get_center(),region.size,deg_to_rad(pick.angle))
 
+# These three small props are embedded in the approved wide plates.
+# Reuse the adjacent course of paving in the scene after the item is picked up.
+func paint_taken() -> void:
+	var m = host.model
+	if rm.id=="district" and m.taken("Обломок синей шкалы"):
+		floor_tile(Rect2(237,437,34,25),Vector2(272,437))
+	elif rm.id=="cat":
+		if m.has("Мерка"):
+			floor_tile(Rect2(592,492,64,19),Vector2(722,492))
+		if outcome!="31" and m.taken("Деревянная пята"):
+			floor_tile(Rect2(655,486,65,27),Vector2(722,486))
+
+func floor_tile(dest: Rect2, source: Vector2) -> void:
+	# Taper the outer two pixels, keeping the neighbouring grout visible.
+	for pad in [2,1,0]:
+		var area := dest.grow(pad)
+		var uv := Rect2((source-Vector2.ONE*pad)/factor,area.size/factor)
+		draw_texture_rect_region(base,Rect2(rect.position+area.position,area.size),uv,Color(1,1,1,1.0-pad*.34))
+
 func paint_points() -> void:
 	var m = host.model
 	for x in rm.items:
-		var p := point(x.target)
+		var p := marker(x)
 		var b := box(x.hit)
+		if x.id=="stores.02" and not m.taken(x.name):
+			icon(texture(art.items[x.name]),p,b.size,-.16)
 		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not rm.has("placement"):
 			if x.id=="vh.04" and not m.did("vh.01"): continue
 			if x.id=="hub.03" and not m.did("hub.02"): continue
@@ -222,7 +244,10 @@ func paint_points() -> void:
 				var a := p+Vector2(i*4-4,0)
 				draw_line(a-Vector2(2,4),a+Vector2(1,4),Color("563b32"),1.8,true)
 		var pulse: float = host.waves.feedback.get(x.id,0.0)
-		if pulse>0 or (x.group=="wave" and x.id in m.s.get("lit_points",[])):
+		if x.id=="ferry.02": continue
+		if pulse>0 and x.id in host.waves.partial:
+			draw_arc(p,9,PI*.5,PI*1.5,20,Color("ffe7b0"),2,true)
+		elif pulse>0 or (x.group=="wave" and x.id in m.s.get("lit_points",[])):
 			draw_circle(p,6+clampf(pulse,0,1)*18,Color(1,0.79,0.34,0.3))
 			draw_circle(p,4,Color("fff0b2"))
 

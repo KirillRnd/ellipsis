@@ -70,10 +70,7 @@ func _ready() -> void:
 		model.restore(progress.snapshot(SNAPSHOT))
 	icons.book = good("Журнал")
 	icons["С"] = good("Первый Синий Резонатор")
-	var chest := AtlasTexture.new()
-	chest.atlas = icons.bag
-	chest.region = Canvas.box(art.actors.chest.rect)
-	icons.bag = chest
+	icons.bag = sprite("chest")
 	var back := ColorRect.new()
 	back.color = Color("101520")
 	back.size = Vector2(1280,720)
@@ -99,7 +96,14 @@ func _ready() -> void:
 	show_room("",not qa_interactive)
 
 func good(name_: String) -> Texture2D:
-	return load(art.items.get(name_,art.actors.letter.path))
+	if name_==State.ORDER: return sprite("letter")
+	return load(art.items[name_])
+
+func sprite(key: String) -> Texture2D:
+	var selected := AtlasTexture.new()
+	selected.atlas = load(art.actors[key].path)
+	selected.region = Canvas.box(art.actors[key].rect)
+	return selected
 
 func _exit_tree() -> void:
 	if is_instance_valid(snd):
@@ -127,6 +131,7 @@ func show_room(message: String, talk:=true) -> void:
 
 func sync() -> void:
 	if active_id==model.s.room:
+		waves.update_gear(model.s)
 		canvas.refresh()
 		ui.redraw_hud()
 	save_game()
@@ -426,14 +431,15 @@ func _process(delta: float) -> void:
 		return
 	if overlay!="" or canvas.trip>=0: return
 	var active := not waves.rays.is_empty()
+	var fading := not waves.feedback.is_empty()
 	var due := waves.advance(delta)
 	for hit in due:
 		act(hit.id,hit.verb)
 		if active_id!=model.s.room: break
-	if active:
+	if active or fading:
 		canvas.queue_redraw()
-		if waves.rays.is_empty() and waves.contacts==0:
-			tell("Ни один приёмник не сработал.")
+		if active and waves.rays.is_empty() and waves.contacts==0:
+			tell("Одно окно вспыхнуло и погасло. Нужно зажечь оба сразу." if waves.partial.has("ferry.02") else "Ни один приёмник не сработал.")
 	var hover := canvas.target_at(pointer)
 	var show_note := pointer.distance_to(last_action_pointer)<6
 	if not show_note and last_action_pointer!=Vector2(-1,-1):
