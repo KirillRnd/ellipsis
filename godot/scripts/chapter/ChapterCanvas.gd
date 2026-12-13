@@ -1,6 +1,7 @@
 extends Control
 ## Painted plates remain untouched. Light, actors, pickups, stateful mechanisms,
 ## hover shapes and travelling wave fronts share the same 1280×720 transform.
+const Aftermath := preload("res://scripts/chapter/TrialAftermath.gd")
 const FIGURES := {
 	"vh.01":"cron", "vh.02":"irvel", "vh.03":"warn", "stores.05":"merchant",
 	"port.03":"porter", "port.04":"cart", "gates.01":"guard", "gates.05":"lamp",
@@ -13,7 +14,6 @@ const FIGURES := {
 	"lev.05":"letter","court.05":"letter","gates.02":"letter"
 }
 const MARKS := {"T":"↑","B":"↓","R":"→","L":"←","TL":"↖","TR":"↗","BL":"↙","BR":"↘","Z":"＋","back":"↓"}
-const CROSSING := "res://assets/chapter1/rahn_crossing/"
 const CHANGE := "res://chapter/changes/"
 var host
 var art: Dictionary
@@ -27,6 +27,7 @@ var look_at := ""
 var hint := false
 var clock := 0.0
 var arrival := 0.0
+var hinge := 0.0
 var settling := 0.0
 var outcome := ""
 var trip := -1.0
@@ -55,6 +56,8 @@ func show_room(next: Dictionary) -> void:
 	clock = 0.0
 	settling = 0.0
 	arrival = 1.0
+	outcome = host.model.s.results.get(rm.id,"")
+	hinge = 1.0 if outcome!="" else 0.0
 	trip = -1.0
 	loaded.clear()
 	exits.clear()
@@ -68,12 +71,12 @@ func show_room(next: Dictionary) -> void:
 
 func refresh() -> void:
 	var s: Dictionary = host.model.s
+	var old := outcome
 	outcome = s.results.get(rm.id,"")
+	if old=="" and outcome!="" and rm.id=="camp": hinge=0.0
 	var path: String = art.backgrounds[rm.id]
 	if rm.id in ["song","cat"] and not outcome.is_empty():
 		path = CHANGE+rm.id+outcome+".png"
-	if rm.id == "ferry" and not outcome.is_empty():
-		path = CHANGE+"empty.png"
 	if rm.id=="camp" and not outcome.is_empty():
 		path = CHANGE+"camp_after.png"
 	base = texture(path)
@@ -90,19 +93,15 @@ func texture(path: String) -> Texture2D:
 func target_at(p: Vector2) -> String:
 	if not Rect2(position,size).has_point(p):
 		return ""
-	if rm.id=="ferry" and outcome!="":
-		if Rect2(632,579,70,62).has_point(p): return "ferry.02"
-		if Rect2(712,558,77,76).has_point(p): return "ferry.03"
-		if Rect2(854,410,111,225).has_point(p): return "ferry.01"
-	if rm.id=="ferry" and ferry_rect().grow(5).has_point(p):
-		return "ferry.05"
+	if rm.id=="ferry" and ferry_rect().grow(4).has_point(p):
+		if p.x<527 or p.y<395: return "ferry.05"
 	for key in exits:
 		if Geometry2D.is_point_in_polygon(p,exits[key]):
 			return key
 	var area := INF
 	var selected := ""
 	for x in rm.items:
-		if rm.id=="ferry" and outcome!="" and x.id!="ferry.04": continue
+		if x.id in ["ferry.04","ferry.05","song.04"]: continue
 		var bounds := box(x.hit)
 		if bounds.has_point(p) and bounds.get_area() < area:
 			area = bounds.get_area()
@@ -114,6 +113,9 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	settling += delta
+	if rm.id=="camp" and outcome!="" and not visible_speech() and hinge<1:
+		hinge = minf(1,hinge+delta/1.05)
+		queue_redraw()
 	arrival = minf(1,arrival+delta/1.6)
 	if trip >= 0:
 		trip += delta
@@ -136,7 +138,15 @@ func _draw() -> void:
 	draw_set_transform(-position)
 	draw_texture_rect(base,rect,false)
 	if rm.id=="ferry":
+		if trip>=0:
+			paint_crossing()
+			draw_set_transform(Vector2.ZERO)
+			return
 		paint_ferry()
+	if rm.id=="camp" and outcome!="": paint_open_gate()
+	if rm.id=="camp": paint_cradle()
+	if rm.id in ["vh","hub"]: paint_workshop()
+	if rm.kind=="arena" and rm.id in host.model.s.cleared: Aftermath.draw(self,rm.id)
 	paint_layers()
 	paint_taken()
 	paint_points()
@@ -144,7 +154,7 @@ func _draw() -> void:
 	if not visible_speech():
 		paint_focus()
 		draw_set_transform(Vector2.ZERO)
-		host.waves.paint(self,position,host.icons)
+		host.waves.paint(self,position)
 	draw_set_transform(Vector2.ZERO)
 
 func figure(key: String, center: Vector2, extent: Vector2, tint := Color.WHITE, mirror := false) -> void:
@@ -178,10 +188,6 @@ func paint_layers() -> void:
 			continue
 		var light: Array = layer.light
 		var b := scaled(layer.rect)
-		if layer.id=="ferry-winch" and outcome!="":
-			# Full handle, unobstructed by the original hands.
-			draw_texture_rect(texture(CROSSING+"drive.png"),Rect2(629,541,157,98),false)
-			continue
 		if layer.id=="lev-balance" and outcome=="08":
 			b.position.y += 6
 		draw_texture_rect(texture(layer.path),b,false,Color(light[0],light[1],light[2]))
@@ -215,6 +221,7 @@ func paint_points() -> void:
 	for x in rm.items:
 		var p := marker(x)
 		var b := box(x.hit)
+		if x.id in ["vh.01","vh.02","vh.03","hub.01","hub.02","camp.03","ferry.04","song.04"]: continue
 		if x.id=="stores.02" and not m.taken(x.name):
 			icon(texture(art.items[x.name]),p,b.size,-.16)
 		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not rm.has("placement"):
@@ -227,6 +234,7 @@ func paint_points() -> void:
 			if art.items.has(x.name):
 				icon(texture(art.items[x.name]),p,b.size)
 		if FIGURES.has(x.id):
+			if visible_speech() and x.group=="2.3": continue
 			if m.absent(x.id): continue
 			if x.id=="return.01":
 				var feet := p + Vector2(0,122)
@@ -243,9 +251,6 @@ func paint_points() -> void:
 			var tint := Color("bdc4db") if x.id=="varn.01" else Color.WHITE
 			var feet_offset := Vector2(0,22) if x.id=="hub.02" else Vector2.ZERO
 			figure(FIGURES[x.id],p+feet_offset,b.size,tint,x.id in ["vh.01","hub.01"])
-		elif x.id in ["ferry.04","song.04"]:
-			if x.id=="song.04":
-				icon(host.icons.book,p,Vector2(45,42))
 		elif x.id=="recogn.02":
 			icon(host.icons.pry,p,b.size,0.5)
 		elif x.id in ["cat.06","song.06"]:
@@ -260,52 +265,148 @@ func paint_points() -> void:
 			draw_circle(p,6+clampf(pulse,0,1)*18,Color(1,0.79,0.34,0.3))
 			draw_circle(p,4,Color("fff0b2"))
 
+# Use the scene's own foreground as the occluder. Coordinates in each mask
+# refer to the unscaled illustration, never to the clickable rectangles.
+func foreground(vertices: Array, width: float) -> void:
+	var polygon := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for v in vertices:
+		var q: Vector2 = v*rect.size.x/width
+		polygon.append(rect.position+q)
+		uv.append(q/rect.size)
+	draw_polygon(polygon,PackedColorArray([Color.WHITE]),uv,base)
+
+func paint_workshop() -> void:
+	if visible_speech(): return
+	var m = host.model
+	if rm.id=="vh":
+		if not m.absent("vh.01"): figure("cron",Vector2(490,326),Vector2(119,204))
+		figure("irvel",Vector2(336,371),Vector2(108,210))
+		if not m.absent("vh.03"): figure("warn",Vector2(754,370),Vector2(117,215))
+		foreground([Vector2(160,297),Vector2(249,250),Vector2(499,249),Vector2(568,297),
+			Vector2(568,317),Vector2(160,317)],760)
+		# The instrument projects above the rear edge.
+		foreground([Vector2(279,242),Vector2(321,242),Vector2(321,265),Vector2(279,265)],760)
+		foreground([Vector2(438,232),Vector2(452,232),Vector2(452,257),Vector2(438,257)],760)
+	else:
+		if not m.absent("hub.01"): figure("cron",Vector2(86,342),Vector2(105,187))
+		figure("tiu",Vector2(480,307),Vector2(97,162))
+		foreground([Vector2(159,181),Vector2(250,173),Vector2(294,174),
+			Vector2(293,212),Vector2(160,227)],670)
+
 func ferry_rect() -> Rect2:
-	var t := 0.0
-	if outcome in ["03","04"]:
-		t = smoothstep(0,1,arrival)
-	if trip>=0:
-		t = 1.0-smoothstep(0.35,2.4,trip)
-	var center := Vector2(448,370).lerp(Vector2(703,552),t)
-	center.y += sin(clock*2)*1.6
-	var dims := Vector2(100,33).lerp(Vector2(305,102),t)
-	return Rect2(center-dims/2,dims)
+	var t := smoothstep(0,1,arrival) if outcome in ["03","04"] else 0.0
+	var water := Vector2(411,392).lerp(Vector2(400,532),t)
+	water.y += sin(clock*2)*lerpf(.5,1.3,t)
+	var dims := Vector2(90,38).lerp(Vector2(254,107),t)
+	return Rect2(water-Vector2(dims.x*.5,dims.y),dims)
 
 func paint_ferry() -> void:
-	var platform := ferry_rect()
-	draw_texture_rect(texture(CROSSING+"platform.png"),platform,false)
-	if outcome=="": return
-	var boarding := smoothstep(0,0.35,trip)
-	var ratio := platform.size.x/305.0
-	for i in 2:
-		var person := texture(CROSSING+("rahn.png" if i else "colorless.png"))
-		var feet := Vector2(909 if i else 531,634)
-		var on_deck := platform.get_center()+Vector2((i-0.5)*93,2)*ratio
-		feet = feet.lerp(on_deck,boarding)
-		var height := lerpf(221 if i else 203,151*ratio,boarding)
-		draw_set_transform(feet-position,0,Vector2(1,0.2))
-		draw_circle(Vector2.ZERO,height*0.19,Color("22122560"))
-		draw_set_transform(-position)
-		icon(person,feet-Vector2(0,height/2),Vector2(height,height))
+	var hull := ferry_rect()
+	var vessel: Dictionary = art.actors.ferry
+	var sheet := texture(vessel.path)
+	var sprite_rect := box(vessel.rect)
+	var reflected := Color(.61,.55,.68,.26)
+	var water := hull.end.y
+	# Broken reflection and wash stay anchored to the waterline.
+	for j in 17:
+		var span := hull.size.y*.027
+		var stripe := Rect2(hull.position.x+sin(clock*1.8+j*4.3)*2.1,water+j*span,hull.size.x,span*.83)
+		draw_texture_rect_region(sheet,stripe,Rect2(sprite_rect.position.x,sprite_rect.end.y-(j+1)*6,sprite_rect.size.x,6),Color(reflected,reflected.a*(1.0-j/17.0)))
+	draw_texture_rect_region(sheet,hull,sprite_rect,Color(.91,.88,.92))
+	for j in 6:
+		var dx := hull.size.x*(.10+j*.14)
+		var a := hull.position.x+dx+sin(j*3.2+clock)*4
+		var y := water+1.4*sin(clock*1.5+j*3)
+		draw_line(Vector2(a,y),Vector2(a+hull.size.x*.11,y+.4),Color("fff1df99"),1.2,true)
+	if outcome.is_empty(): return
+	foreground([Vector2(162,306),Vector2(176,305),Vector2(274,323),Vector2(274,352),Vector2(257,352),
+		Vector2(257,344),Vector2(300,342),Vector2(313,345),Vector2(317,351),Vector2(314,357),
+		Vector2(304,361),Vector2(305,389),Vector2(343,410),Vector2(359,442),Vector2(157,444)],760)
 	if outcome=="04":
-		icon(texture(CROSSING+"brace.png"),Vector2(783,607),Vector2(74,67))
+		# A physical stop at the ratchet, well below Rahn's hands.
+		draw_line(Vector2(710,588),Vector2(762,545),Color("372b22"),10,true)
+		draw_line(Vector2(710,586),Vector2(762,543),Color("bc9663"),5,true)
+
+func paint_crossing() -> void:
+	var t := smoothstep(0,2.4,trip)
+	var horizon := texture(art.backgrounds.shore)
+	var push := (1.0-t)*.18
+	var approaching := Rect2(rect.position-Vector2(rect.size.x*.21,rect.size.y*.73)*push,rect.size*(1+push))
+	approaching.position.y += sin(trip*5)*3*(1.0-t)
+	draw_texture_rect(horizon,approaching,false,Color(1,1,1,smoothstep(0,.52,trip)))
+	var line := 595.0+80.0*t+sin(trip*4)*4
+	draw_line(Vector2(-10,line+43),Vector2(1110,line+37),Color("402d22"),17,true)
+	draw_line(Vector2(-10,line+38),Vector2(1110,line+32),Color("c69d69"),5,true)
+	for x in [203,942]:
+		draw_line(Vector2(x,line+39),Vector2(x,line+97),Color("563b26"),13,true)
+		draw_circle(Vector2(x,line+37),9,Color("c69d69"))
 
 func marker(x: Dictionary) -> Vector2:
-	if rm.id=="ferry":
-		if x.id=="ferry.05": return ferry_rect().get_center()
-		if outcome!="":
-			if x.id=="ferry.01": return Vector2(909,505)
-			if x.id=="ferry.02": return Vector2(667,610)
-			if x.id=="ferry.03": return Vector2(731,571)
+	if x.id=="ferry.05": return ferry_rect().get_center()
 	return point(x.target)
 
+func paint_cradle() -> void:
+	# A brass socket fixed to the stone parapet. Its centre survives the pickup.
+	var p := Vector2(145,503)
+	var brass := Color("bd955e")
+	var bronze := Color("4a3641")
+	draw_line(p+Vector2(-30,32),p+Vector2(40,32),Color("432e4044"),8,true)
+	for side: int in [-1,1]:
+		var base_pin := p+Vector2(21*side,26)
+		draw_line(base_pin,base_pin+Vector2(0,-29),bronze,8,true)
+		draw_line(base_pin,base_pin+Vector2(0,-29),brass,4,true)
+		draw_circle(base_pin+Vector2(0,-29),4,brass)
+	draw_line(p+Vector2(-29,26),p+Vector2(29,26),bronze,11,true)
+	draw_line(p+Vector2(-28,24),p+Vector2(28,24),brass,4,true)
+	draw_circle(p,19,bronze)
+	draw_circle(p,17,brass)
+	draw_circle(p,14,Color("262334"))
+	draw_arc(p,12,0,PI,26,Color("a59377"),1.2,true)
+	if not host.model.taken("Первый Синий Резонатор"):
+		icon(host.icons["С"],p,Vector2(48,52))
+
+func paint_open_gate() -> void:
+	# Replace the faulty off-centre gap. Both door leaves turn about the
+	# jambs. Their centre ornament travels with them, the arch stays fixed.
+	var original := texture(art.backgrounds.camp)
+	var court := texture(art.backgrounds.town)
+	var t := smoothstep(0,1,hinge)
+	var mid := 831.0
+	var half := 75.0
+	var floor_y := 542.0
+	var far := 53.0*t
+	var w := half-far
+	for side: int in [-1,1]:
+		var jamb := mid+side*half
+		for i in 36:
+			var u0 := float(i)/36.0
+			var u1 := float(i+1)/36.0
+			var top := 369.0-73.0*sqrt(1.0-pow(1.0-(u0+u1)*.5,2))
+			var x0 := jamb-side*half*u0
+			var x1 := jamb-side*half*u1
+			var gap := Rect2(minf(x0,x1)-.5,top,absf(x1-x0)+1,floor_y-top)
+			var sample := Rect2(24+(gap.position.x-mid+half)*.98,57+(top-296)*1.12,gap.size.x*.98,gap.size.y*1.12)
+			sample.position*=court.get_size()/Vector2(575,383)
+			sample.size*=court.get_size()/Vector2(575,383)
+			draw_texture_rect_region(court,gap,sample,Color(.82,.78,.79))
+		for i in 36:
+			var u := (float(i)+.5)/36.0
+			var original_x := jamb-side*half*u
+			var x := jamb-side*w*u
+			var y := 369.0-73.0*sqrt(1.0-pow(1.0-u,2))
+			var sample := Rect2((Vector2(original_x-half/72,y)-rect.position)/factor,Vector2(half/36,floor_y-y)/factor)
+			var leaf := Rect2(x-w/72-.5,y+u*t*17,w/36+1,floor_y-y-u*t*25)
+			draw_texture_rect_region(original,leaf,sample,Color.WHITE.darkened(t*.22))
+		var edge := mid+side*far
+		draw_line(Vector2(edge,296+t*17),Vector2(edge,floor_y-t*8),Color("362d46"),1+3*t,true)
 
 func paint_consequences() -> void:
 	var m = host.model
 	var res: Dictionary = m.s.results
 	match rm.id:
 		"ferry":
-			var y := 588 if outcome=="" else 610
+			var y := 588
 			figure("receiver",Vector2(667,y),Vector2(68,51))
 			if outcome=="03" or m.did("lit"):
 				for dx in [-8,12]:
@@ -317,7 +418,7 @@ func paint_consequences() -> void:
 				"03":
 					for x in [142,195]: figure("lamp",Vector2(x,342),Vector2(28,48))
 				"04": figure("rope",Vector2(238,524),Vector2(108,62))
-				"05": draw_texture_rect(texture(CROSSING+"platform.png"),Rect2(-58,539,211,70),false)
+				"05": figure("ferry",Vector2(49,589),Vector2(201,85))
 		"port":
 			match res.get("lev",""):
 				"07": figure("merchant",Vector2(316,436),Vector2(68,143))
@@ -379,6 +480,7 @@ func paint_focus() -> void:
 		draw_circle(p,17,Color("171620cf"))
 		draw_string(ThemeDB.fallback_font,p+Vector2(-16,7),MARKS[route.side],HORIZONTAL_ALIGNMENT_CENTER,32,21,col)
 	for x in rm.items:
+		if x.id in ["ferry.04","song.04"]: continue
 		if x.id!=look_at and not hint: continue
 		var p := marker(x)
 		var col := Color("fff0bd")

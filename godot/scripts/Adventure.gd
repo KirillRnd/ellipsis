@@ -36,6 +36,10 @@ var _input_suspended := false
 var _overlay_mode: StringName = &""
 var _dialogue_hidden_visibility: Dictionary = {}
 var _ability_hud: AbilityHud
+# A host with layered interactive art can arbitrate clicks before handing
+# held input to the same metronome as the standard Adventure scene.
+var routed_input := false
+var _routed_down := false
 var _volley_was_down := false
 var _volley_cooldown := 0.0
 var _volley_input_consumed := false
@@ -63,12 +67,27 @@ func _process(delta: float) -> void:
 	_aim_preview.update_aim(_playable and not _input_suspended and _directional_aim_active, _directional_origin, _directional_origin + _pointer_position - _directional_pointer_start, DIRECTIONAL_DRAG_MIN)
 	if not _playable or _input_suspended:
 		return
+	var down := _routed_down if routed_input else Input.is_action_pressed("resonator_volley")
 	if _volley_requires_release:
-		if not Input.is_action_pressed("resonator_volley"):
+		if not down:
 			_volley_requires_release = false
 		return
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
-	_advance_volley_input(Input.is_action_pressed("resonator_volley") and not _volley_input_consumed)
+	_advance_volley_input(down and not _volley_input_consumed)
+
+
+func set_volley_down(down: bool) -> void:
+	if not routed_input or not _playable:
+		return
+	if down and (_input_suspended or _routed_down):
+		return
+	_routed_down = down
+	_volley_requires_release = false
+	_advance_volley_input(down)
+
+
+func selected_slot() -> int:
+	return _selected_slot
 
 
 func set_background(texture: Texture2D) -> void:
@@ -116,6 +135,7 @@ func configure_playable_scene(
 	_world_state = world_state if world_state != null else AdventureWorldState.new()
 	_equipped_resonators = equipped_resonators.duplicate()
 	_selected_slot = 0
+	_routed_down = false
 	_volley_was_down = false
 	_volley_cooldown = 0.0
 	_volley_input_consumed = false
@@ -123,6 +143,7 @@ func configure_playable_scene(
 	visible = true
 	var background_texture: Texture2D = config.get("background")
 	set_background(background_texture)
+	_placeholder_background.visible = background_texture == null and not config.get("external_background", false)
 	_placeholder_background.configure(
 		String(config.get("title", "ADVENTURE PLACEHOLDER")),
 		float(config.get("horizon_y", 390.0))
@@ -322,6 +343,7 @@ func _on_ui_visibility_changed() -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if _input_suspended or (scene_ui != null and not scene_ui.ability_visible()):
 		cancel_directional_placement()
+		_routed_down = false
 		_advance_volley_input(false)
 		_volley_requires_release = true
 
@@ -331,7 +353,7 @@ func presentation_overlay() -> InterludeOverlay:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if routed_input or not visible:
 		return
 	if _playable:
 		_handle_playable_input(event)

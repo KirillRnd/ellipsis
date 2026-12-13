@@ -1,6 +1,7 @@
 """Publish the accepted chapter into the Godot project. Copy original PNGs verbatim."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -29,15 +30,47 @@ def publish(original, relative, alpha=False):
     return "res://chapter/" + relative
 
 
-def main():
+def chapter_data():
     data = read("playdesk/action_map.json")
     rooms = data["rooms"]
     # The painted chip overlaps the slot's rectangle. Put the in-game inspection
     # ring on the exposed lip, using the offset pin from the reviewed sheet.
     slot = next(p for p in rooms["zoom-08"]["items"] if p["id"] == "zoom-08.05")
     slot["target"] = slot["pin"].copy()
-    art = dict(backgrounds={}, items={}, layers={}, actors={})
+
+    # The desk skipped the voyage with crew or without the optional song.
+    # Keep both painted exits at the pier. The sheltered one is for return trips.
+    def route(source, target):
+        return next(edge for edge in rooms[source]["routes"] if edge["to"] == target)
+
+    route("port", "vout").update(to="sea", revisit="vout")
+    route("song", "sea").update(gate="departure", why="Судно ещё у причала.")
+    route("song", "vout").update(gate="passage", why="За молом лежит открытое море.",
+                                 landmark="Знакомым путём к двум маякам")
+    route("sea", "vout").update(why="Между нами и берегом ещё одна гряда.")
+    route("vout", "port").update(gate="sea", why="Судно ещё в пути.")
+    rooms["sea"]["notes"] = [["Морской путь", "Первый рейс проходит между грядами. Песня и ориентиры помогают в пути. Вернуться можно по уже пройденному пути."]]
+    journal = next(p for p in rooms["song"]["items"] if p["id"] == "song.04")
+    journal["do"] = "Перечитываю строки кормчих. Рядом с ними мои пометки о течении и ветре."
+    data["goals"]["11"]["condition"] = "Записаны запев, ответ с берега и последняя строка с лодки."
+    data["goals"]["23"]["condition"] = "Пройден весь круг через маршрутные маяки."
     assert len(rooms) == 46 and sum(len(r["routes"]) for r in rooms.values()) == 90
+    return data
+
+
+def write(name, value):
+    (OUT/(name+".json")).write_bytes((json.dumps(value, ensure_ascii=False, indent=2)+"\n").encode())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-only", action="store_true", help="Update data.json without republishing sprites.")
+    data = chapter_data()
+    if parser.parse_args().data_only:
+        write("data", data)
+        return
+    rooms = data["rooms"]
+    art = dict(backgrounds={}, items={}, layers={}, actors={})
     for key, room in rooms.items():
         art["backgrounds"][key] = publish(room["png"], f"art/{key}.png")
     for item in read("pickups/manifest.json"):
@@ -65,8 +98,8 @@ def main():
             art["actors"][key] = dict(path=sheet, rect=rect)
     assert len(art["items"]) == 45
     assert all(o["name"] in art["items"] for room in rooms.values() for o in room.get("placement", []))
-    for name, value in (("data", data), ("art", art)):
-        (OUT/(name+".json")).write_bytes((json.dumps(value, ensure_ascii=False, indent=2)+"\n").encode())
+    write("data", data)
+    write("art", art)
     print({k:len(v) for k,v in art.items()})
 
 

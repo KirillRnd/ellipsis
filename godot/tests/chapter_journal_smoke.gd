@@ -31,7 +31,7 @@ func _run() -> void:
 	root.add_child(book)
 	book.closed.connect(func(): closed = true)
 	book.sound.connect(func(key): sounds.append(key))
-	for test in [_first_page, _outcomes, _layout, _navigation]:
+	for test in [_first_page, _overheard, _outcomes, _layout, _navigation]:
 		if await test.call() != true:
 			_check(false, "%s interrupted" % test.get_method())
 	book.queue_free()
@@ -101,6 +101,27 @@ func _outcomes() -> bool:
 		_check(book.sections[Journal.CHANGES].size() == 1 and book.sections[Journal.CHANGES][0].text == goal.effect, goal.number + " последствие")
 		if not _measure_pages():
 			return false
+	return true
+
+
+func _overheard() -> bool:
+	model.restore({"room": "vh", "bag": ["Журнал"], "done": ["vh.03"]})
+	book.open_book(model)
+	_check(book.sections[Journal.NOTES].is_empty(), "обещание ещё не прозвучало")
+	model.s.spoken.append_array(["vh-varn/0", "vh-cron/0", "vh-irvel/1", "vh-table", "vh-table/0"])
+	book.open_book(model)
+	_check(book.sections[Journal.NOTES].size() == 5, "записи о разговоре за столом")
+	_check(_measure_pages(), "разговор за столом помещается")
+	model.restore({"room": "song", "bag": ["Журнал"], "done": ["port.03"]})
+	book.open_book(model)
+	_check(book.sections[Journal.TASKS].size() == 1, "невыслушанный кормчий")
+	for id in ["song.07", "song.01"]:
+		model.act(id, "do")
+	book.open_book(model)
+	_check(book.sections[Journal.TASKS].size() == 2, "кормчий попросил помочь")
+	_check(model.need_goal("11").is_empty() and not model.did("song.04"), "строки складываются сами")
+	var lines: String = book.sections[Journal.EVIDENCE][0].text
+	_check(lines.find("Мыс") < lines.find("Третью") and lines.find("Третью") < lines.find("Ветер"), "строки в порядке пения")
 	return true
 
 

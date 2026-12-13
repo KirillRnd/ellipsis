@@ -5,12 +5,12 @@ extends SceneTree
 const Model := preload("res://scripts/chapter/ChapterState.gd")
 const VERBS := {"a": "do", "t": "take", "p": "pry", "w": "wave", "z": "pair", "l": "look"}
 
-# Те же действия, что в playdesk/verify.cjs. Номер точки отсчитывается от единицы.
+# Решения из playdesk/verify.cjs с реальным морским путём и финишем гонки.
 const ROUTES := [
-	"ferry z2 shore vh a1 t4 zoom-01 t1 t2 vh port stores lev treasure zoom-03 p4 p5 w6 t1 treasure lev 1#07 stores port a3 song a1 a7 a4 3#11 vout camp t2 t3 gates 1#14 siege zoom-04 t1 t2 3:Железный_палец 4:Петля_от_щита siege a2 zoom-04 t6 siege town court a1 zoom-05 t1 t2 3#17 court iout p2 secret z1 t2 iout hub iout hub road hub district hub a2 t3 varn a1 boss t2 hub district river sluice z2 3#24 river district war a1 district traces zoom-08 t1 traces district war a2 a3 3#28 district cat a1 t3 vault zoom-09 1:Мерка t2 t3 p4 4:Отвес_без_шнура 5:Каменный_клин vault 1#31 cat road line battle a3 p4 4#21 after recogn fight p3 a1 return exit",
-	"ferry p3 shore vh port stores lev a1 t6 stores zoom-02 3:Гирька_с_ладьёй stores lev a2 stores l1 1#08 a4 port song a7 l6 a4 3#12 vout camp t2 gates 1#15 siege zoom-04 p3 p4 siege town court a2 zoom-05 t1 t2 3#18 court iout hub district river sluice p1 3#25 river district traces zoom-08 t1 traces district war a2 a3 3#29 district cat a1 t3 vault 1:Мерка 1#32 cat road line battle a1 1#22 after recogn fight a2 a1 return exit",
-	"ferry a1 a1 a1 vh port stores lev a5 stores 5#09 port song 2#13 sea w2 a1 vout camp t2 1#16 gates siege zoom-04 p3 p4 siege town court 4#19 iout hub district river sluice p1 3#26 river district war p2 2#30 traces district cat vault p2 2#33 cat road line battle line p5 a5 race a1 w1 2#23 after t2 recogn fight a2 a1 return exit",
-	"ferry p3 shore vh port vout camp t2 1#16 gates siege zoom-04 p3 p4 siege town iout hub road line battle a1 1#22 after recogn fight a2 a1 return exit",
+	"ferry z2 shore vh a1 t4 zoom-01 t1 t2 vh port stores lev treasure zoom-03 p4 p5 w6 t1 treasure lev 1#07 stores port a3 song a1 a7 3#11 sea camp t2 t3 gates 1#14 siege zoom-04 t1 t2 3:Железный_палец 4:Петля_от_щита siege a2 zoom-04 t6 siege town court a1 zoom-05 t1 t2 3#17 court iout p2 secret z1 t2 iout hub iout hub road hub district hub a2 t3 varn t2 hub district river sluice 3#24 river district war a1 district traces zoom-08 t1 traces district war a2 a3 3#28 district cat a1 t3 vault zoom-09 1:Мерка t2 t3 p4 4:Отвес_без_шнура 5:Каменный_клин vault 1#31 cat road line battle a3 p4 4#21 after recogn fight return exit",
+	"ferry p3 shore vh port stores lev a1 t6 stores zoom-02 3:Гирька_с_ладьёй stores lev a2 stores l1 1#08 a4 port song a7 l6 3#12 sea camp t2 gates 1#15 siege zoom-04 p3 p4 siege town court a2 zoom-05 t1 t2 3#18 court iout hub district river sluice 3#25 river district traces zoom-08 t1 traces district war a2 a3 3#29 district cat a1 t3 vault 1:Мерка 1#32 cat road line battle a1 1#22 after recogn fight return exit",
+	"ferry a1 a1 1#05 vh port stores lev a5 stores 5#09 port song 2#13 sea camp t2 1#16 gates siege zoom-04 p3 p4 siege town court 4#19 iout hub district river sluice 3#26 river district war p2 2#30 traces district cat vault p2 2#33 cat road line p5 a5 race after t2 recogn fight return exit",
+	"ferry p3 shore vh port sea camp t2 1#16 gates siege zoom-04 p3 p4 siege town iout hub road line battle a1 1#22 after recogn fight return exit",
 ]
 const EXPECTED := [
 	["03", "07", "11", "14", "17", "24", "28", "31", "21"],
@@ -18,9 +18,15 @@ const EXPECTED := [
 	["05", "09", "13", "16", "19", "26", "30", "33", "23"],
 	["04", "16", "22"],
 ]
-const ROOM_COUNTS := [40, 35, 34, 21]
+const ROOM_COUNTS := [41, 36, 33, 22]
+const DEPARTURES := {
+	"11": "a3 song a1 a7 3#11",
+	"12": "stores a4 port song l6 a7 3#12",
+	"13": "song p2",
+	"": "",
+}
 const MIX_ROUTE := (
-	"ferry p3 shore vh zoom-01 t2 vh port 2:Пустая_шпуля t2 +0 stores lev a1 t6 a5 stores zoom-02 t2 stores treasure zoom-03 t2 +1 treasure lev stores 5#09 +2 port vout " +
+	"ferry p3 shore vh zoom-01 t2 vh port 2:Пустая_шпуля t2 +0 stores lev a1 t6 a5 stores zoom-02 t2 stores treasure zoom-03 t2 +1 treasure lev stores 5#09 +2 port sea " +
 	"camp t2 t3 1#16 gates siege zoom-04 p3 p4 siege town court zoom-05 t1 t2 +3 court 4#19 iout hub a2 t3 +4 zoom-06 t2 hub district p1 t5 river sluice zoom-07 t2 sluice river +5 " +
 	"district hub zoom-06 t3 hub district war a1 t4 t5 district traces zoom-08 t1 t3 a4 4:Восковая_лепёшка t2 +6 +7 +8 traces district cat a1 t5 vault zoom-09 t3 +9 +10"
 )
@@ -37,7 +43,7 @@ func _initialize() -> void:
 	if progress:
 		progress.persistence_enabled = false
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json"))
-	for test in [_graph, _routes, _mixes, _restrictions, _arenas, _cascade, _actions, _returns]:
+	for test in [_graph, _routes, _mixes, _restrictions, _voyages, _arenas, _cascade, _actions, _returns, _late_stories]:
 		if test.call() != true:
 			_check(false, "%s прерван" % test.get_method())
 	print("chapter_state_smoke: %d checks, %d failures" % [checks, failures])
@@ -75,12 +81,12 @@ func _graph() -> bool:
 
 
 func _step(step: String) -> bool:
-	if step == "boss":
-		game.s.cleared.append("varn")
+	if step.begins_with("~"):
+		game.fast_travel(step.substr(1))
 	elif data.rooms.has(step):
 		game.move(step)
-		if game.room().kind == "arena" and step != "varn" and step not in game.s.cleared:
-			game.s.cleared.append(step)
+		if game.error.is_empty() and game.room().kind == "arena" and step not in game.s.cleared:
+			game.complete_trial(step, 72.5)
 	elif step.begins_with("+"):
 		game.mix(int(step.substr(1)))
 	else:
@@ -89,7 +95,10 @@ func _step(step: String) -> bool:
 		var point: Dictionary = game.room().items[index]
 		if step[1] == "#":
 			var number := step.substr(2)
-			_check(number in game.goals_for(point.id), "выбор " + number + " у " + point.id)
+			if number == "05":
+				_check(point.id == "ferry.01" and game.need_goal(number).is_empty(), "обход с Рахном")
+			else:
+				_check(number in game.goals_for(point.id), "выбор " + number + " у " + point.id)
 			game.choose(number)
 			_check(number in game.s.results.values(), "запись " + number)
 		elif step[1] == ":":
@@ -113,6 +122,10 @@ func _step(step: String) -> bool:
 
 func _play(route: String) -> bool:
 	game = Model.new(data)
+	return _resume(route)
+
+
+func _resume(route: String) -> bool:
 	for step in route.split(" ", false):
 		if not _step(step):
 			return false
@@ -130,6 +143,9 @@ func _routes() -> bool:
 		_check(game.s.seen.size() == ROOM_COUNTS[index], "число экранов")
 		_check(game.s.results.values() == EXPECTED[index], "исходы")
 		_check(game.s.witnessed == EXPECTED[index], "увиденные последствия")
+		_check(game.s.cleared.count("sea") == 1, "обязательный рейс")
+		_check(not game.did("song.04") and not game.did("reflector"), "без действий в Журнале и на буе")
+		_check(game.did("rescue") and not game.did("fight.01"), "Крон спасает в бою")
 		_check(game.taken("Запечатанное письмо") and not game.has("Запечатанное письмо"), "передача письма")
 		if index == 0:
 			for item in ["Вставка Крона", "Вставка из галереи", "Вставка из ниши", "Вставка Варна"]:
@@ -137,6 +153,7 @@ func _routes() -> bool:
 			_check(not game.has("Серебро"), "серебро у купца")
 		if index == 2:
 			_check(game.has("Лента победителя") and game.has("Расписка на долю"), "награды")
+			_check(game.s.race_time == 72.5 and not game.did("lastLight"), "время фиксируется на финише")
 		game.fast_travel("violet")
 		_check(game.s.room == "vh", "возврат после финала")
 		game.fast_travel("blue")
@@ -179,6 +196,9 @@ func _restrictions() -> bool:
 	_check(saved.results.is_empty() and not saved.done.has("brake"), "снимок не изменён")
 	game.restore(saved)
 	game.act("ferry.01", "do")
+	game.act("ferry.01", "do")
+	_check(game.s.room == "ferry" and game.s.talk == 2 and game.s.results.is_empty(), "разговор не выбирает обход")
+	game.choose("05")
 	_check(game.s.room == "shore" and game.s.results == {"ferry": "05"}, "возобновление диалога")
 	game.move("vh")
 	game.move("secret")
@@ -187,15 +207,66 @@ func _restrictions() -> bool:
 	game.move("vh")
 	game.move("port")
 	game.move("vout")
-	game.move("camp")
-	game.fast_travel("violet")
-	_check(game.s.room == "vh" and not game.destinations().has("blue"), "карта до осады")
-	game.move("port")
+	_check(game.s.room == "port" and not game.error.is_empty(), "мол без рейса закрыт")
 	game.move("song")
-	game.act("song.02", "pry")
-	_check(game.destinations().is_empty() and not game.blocked("port").is_empty(), "отплытие обязательно")
-	game.move("sea")
-	_check(not game.blocked("vout").is_empty(), "море до испытания")
+	game.act("song.04", "do")
+	game.act("song.07", "do")
+	for number in ["11", "12"]:
+		game.choose(number)
+		_check(not game.error.is_empty() and not game.s.results.has("song"), "неполные записи " + number)
+	_check(not game.blocked("vout").is_empty() and not game.blocked("sea").is_empty(), "судно ещё у причала")
+	if not _play("ferry p3 shore vh port stores a4 port a3 song a7 a1 t5 2:Пробковый_поплавок"):
+		return false
+	_check(game.need_goal("11").is_empty() and game.need_goal("12").is_empty(), "обе версии сразу, течение по пробке")
+	_check(not game.did("song.04") and game.s.results == {"ferry":"04"}, "Журнал не подменяет выбор")
+	game.choose("12")
+	game.choose("11")
+	_check(game.s.results.song == "12" and not game.error.is_empty(), "невозможно передумать за кормчих")
+	return true
+
+
+func _voyages() -> bool:
+	for number in DEPARTURES:
+		if not _play("ferry p3 shore vh port " + DEPARTURES[number]):
+			return false
+		var source: String = game.s.room
+		_check(not game.blocked("vout").is_empty(), "высадка до рейса " + number)
+		_check(game.s.results.get("song", "") == number and number not in game.s.witnessed, "у причала " + number)
+		if number != "":
+			_check(not game.blocked("port").is_empty(), "судно отчалило " + number)
+		game.fast_travel("indigo")
+		_check(game.s.room == source and game.destinations().is_empty(), "нет обхода по карте " + number)
+		game.move("sea")
+		game.restore(game.s)
+		game.act("sea.02", "wave")
+		game.act("sea.01", "do")
+		_check(game.s.room == "sea" and not game.blocked("vout").is_empty(), "румпель без рейса " + number)
+		_check(game.withdraw_to("sea") == source, "путь к причалу " + number)
+		game.withdraw_trial("sea")
+		game.restore(game.s)
+		_check(game.s.room == source and "sea" not in game.s.cleared, "неудачный рейс " + number)
+		_check(not game.did("landed") and number not in game.s.witnessed, "не было высадки " + number)
+		game.complete_trial("sea")
+		_check(not game.error.is_empty() and game.s.room == source, "запоздавшая победа " + number)
+		if source == "song":
+			game.move("port")
+			_check(game.s.room == "port", "можно отойти от причала после отступления")
+			game.move("song")
+		game.move("sea")
+		game.complete_trial("sea")
+		game.restore(game.s)
+		_check(game.s.room == "vout" and game.s.cleared == ["sea"], "высадка " + number)
+		_check((number in game.s.witnessed) == (number != ""), "последствие после рейса " + number)
+		game.move("port")
+		_check(game.s.room == "port" and not game.blocked("sea").is_empty(), "повторное отплытие " + number)
+		game.move("vout")
+		game.move("camp")
+		_check(game.s.room == "camp" and game.s.cleared == ["sea"], "известным путём к лагерю " + number)
+		game.fast_travel("violet")
+		_check(game.s.room == "vh" and not game.destinations().has("blue"), "карта до осады " + number)
+		game.move("port")
+		game.move("vout")
+		_check(game.s.room == "vout" and game.s.results.get("song", "") == number, "возврат после карты " + number)
 	return true
 
 
@@ -221,6 +292,19 @@ func _arenas() -> bool:
 			game.act("sluice.01", "pry")
 			game.choose("26")
 			_check(game.did("sluiceOpen") and game.s.results.is_empty(), "испытание у Шлюза")
+	# Обе развилки в казну и под переправу возвращают к реальному входу.
+	for id in ["treasure", "traces", "vault", "siege", "varn", "sluice", "battle"]:
+		for entrance in Model.APPROACHES[id]:
+			game.restore({"room": entrance, "results": {"camp":"16", "war":"30"}})
+			game.move(id)
+			game.restore(game.s)
+			_check(game.s.room == id and game.withdraw_to(id) == entrance, "вход " + entrance + " → " + id)
+			game.withdraw_trial(id)
+			_check(game.s.room == entrance and game.s.cleared.is_empty(), "отступление " + id + " → " + entrance)
+			game.move(id)
+			game.complete_trial(id)
+			game.withdraw_trial(id)
+			_check(game.s.room == id and game.s.cleared == [id] and not game.error.is_empty(), "вторая попытка " + id)
 	_check(visited.size() == 46, "все 46 экранов")
 	return true
 
@@ -244,7 +328,7 @@ func _actions() -> bool:
 	# Исключаем невозможные выдачи и проверяем ответы на все пары предмет/цель.
 	var required := [
 		"vh.01", "glass", "fixed", "niche", "lev.01", "slide", "hold", "shutter",
-		"song.01", "song.04", "drum", "bridge", "siege.02", "hub.02", "tongue",
+		"song.01", "song.07", "port.03", "drum", "bridge", "siege.02", "hub.02", "tongue",
 		"meter", "river.01", "calibrated", "sluiceOpen", "straight", "war.01", "case",
 		"wax", "zoom-08.04", "cat.01", "wedge", "loop", "panel", "light",
 		"battle.01", "battle.03", "track", "lastLight",
@@ -289,7 +373,7 @@ func _actions() -> bool:
 
 
 func _returns() -> bool:
-	if not _play("ferry p3 shore vh port vout camp t2 1#16 gates siege zoom-04 p3 p4 siege town iout"):
+	if not _play("ferry p3 shore vh port sea camp t2 1#16 gates siege zoom-04 p3 p4 siege town iout"):
 		return false
 	_check(not game.blocked("secret").is_empty(), "городская плита закрыта")
 	game.act("iout.02", "pry")
@@ -310,7 +394,7 @@ func _returns() -> bool:
 	game.move("battle")
 	game.fast_travel("violet")
 	_check(game.s.room == "battle" and not game.error.is_empty(), "нельзя телепортироваться из боя")
-	game.move("line")
+	game.withdraw_trial("battle")
 	game.act("line.05", "pry")
 	_check(game.blocked("battle").is_empty() and not game.blocked("race").is_empty(), "отступление к старту")
 	game.act("line.05", "do")
@@ -319,17 +403,24 @@ func _returns() -> bool:
 	game.act("race.01", "wave")
 	game.restore(game.s)
 	_check(not game.did("lastLight") and not game.blocked("after").is_empty(), "отступление не заменяет победу")
-	game.s.cleared.append("race")
-	game.act("race.01", "wave")
-	game.choose("23")
+	game.withdraw_trial("race")
+	game.restore(game.s)
+	_check(game.s.room == "line" and not game.did("race_start") and not game.s.results.has("line"), "старт сброшен")
+	_check(game.blocked("road").is_empty() and game.blocked("battle").is_empty(), "снова доступна оборона")
+	game.act("line.05", "do")
+	game.move("race")
+	game.complete_trial("race", 54.25)
+	game.complete_trial("race", 57.5)
+	_check(game.s.results.get("line") == "23" and game.s.race_time == 54.25, "финиш единожды")
 	game.move("after")
 	game.move("recogn")
 	game.move("fight")
 	game.restore(game.s)
 	_check(game.s.room == "fight" and not game.blocked("return").is_empty(), "до вмешательства Крона")
-	game.s.cleared.append("fight")
-	game.act("fight.03", "pry")
-	game.act("fight.01", "do")
+	game.withdraw_trial("fight")
+	_check(game.s.room == "recogn" and not game.did("rescue"), "возврат к Рыцарю без спасения")
+	game.move("fight")
+	game.complete_trial("fight")
 	game.move("return")
 	game.move("exit")
 	_check(game.s.room == "exit", "финал после отступления")
@@ -348,11 +439,51 @@ func _returns() -> bool:
 	game.choose("13")
 	game.fast_travel("exit")
 	_check(game.s.room == "song" and game.destinations().is_empty(), "отплытие после финала")
-	game.move("sea")
-	game.s.cleared.append("sea")
-	game.act("sea.02", "wave")
-	game.act("sea.01", "do")
+	_check(not game.blocked("sea").is_empty() and "13" not in game.s.witnessed, "поздняя Песня без повтора арены")
 	game.move("vout")
 	game.fast_travel("exit")
-	_check(game.s.room == "exit" and "13" in game.s.witnessed, "возврат после поздней морской истории")
+	_check(game.s.room == "exit" and "13" in game.s.witnessed and game.s.cleared.count("sea") == 1, "возврат после поздней морской истории")
+	return true
+
+
+func _late_stories() -> bool:
+	# Выйти без кормчих, оглянуться с высадки на порт и вернуться до лагеря.
+	if not _play("ferry p3 shore vh port sea"):
+		return false
+	var quay := game.s.duplicate(true)
+	for number in ["11", "12", "13"]:
+		game.restore(quay)
+		if not _resume("port " + DEPARTURES[number]):
+			return false
+		_check(game.s.results.song == number and number not in game.s.witnessed, "поздно у причала " + number)
+		if not _resume("vout port vout camp"):
+			return false
+		_check(game.s.cleared == ["sea"] and game.s.witnessed.count(number) == 1, "второй рейс " + number)
+
+	# Из одного финала без побочных историй доигрываем три набора из шести.
+	if not _play(ROUTES[3]):
+		return false
+	var ending := game.s.duplicate(true)
+	var branches := [
+		["stores lev treasure zoom-03 p4 p5 w6 t1 treasure lev 1#07 stores port",
+		 "a1 zoom-05 t1 t2 3#17 court",
+		 "3#24 river district war a1 district traces zoom-08 t1 traces district war a2 a3 3#28 district cat a1 t3 vault zoom-09 1:Мерка t2 t3 p4 4:Отвес_без_шнура 5:Каменный_клин vault 1#31 cat"],
+		["stores lev a1 t6 stores zoom-02 3:Гирька_с_ладьёй stores lev a2 stores l1 1#08 port",
+		 "a2 zoom-05 t1 t2 3#18 court",
+		 "3#25 river district traces zoom-08 t1 traces district war a2 a3 3#29 district cat a1 t3 vault 1:Мерка 1#32 cat"],
+		["stores lev a5 stores 5#09 port",
+		 "4#19",
+		 "3#26 river district war p2 2#30 traces district cat vault p2 2#33 cat"],
+	]
+	for index in branches.size():
+		game.restore(ending)
+		var expected: Array = EXPECTED[3].duplicate()
+		for i in [1, 2, 4, 5, 6, 7]:
+			expected.append(EXPECTED[index][i])
+		var path := "~violet port %s %s vout ~indigo gates siege town court %s iout ~blue district river sluice %s ~exit"
+		var branch: Array = branches[index]
+		if not _resume(path % [branch[0], DEPARTURES[EXPECTED[index][2]], branch[1], branch[2]]):
+			return false
+		_check(game.s.room == "exit" and game.s.results.values() == expected, "отложенные истории " + str(index))
+		_check(game.s.witnessed == expected and game.s.cleared.count("sea") == 1, "последствия после финала " + str(index))
 	return true

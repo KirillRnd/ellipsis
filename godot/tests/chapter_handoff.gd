@@ -115,6 +115,9 @@ func _run() -> void:
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
 	progress.deactivate_slot(false)
-	await create_timer(.8).timeout
+	# При --fixed-fps таймер игры опережает реальный аудиопоток.
+	for i in 30:
+		OS.delay_msec(10)
+		await process_frame
 	print("chapter_handoff: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures>0 else 0)

@@ -107,7 +107,10 @@ class Driver:
 			var i := int(b.index)
 			match room:
 				"treasure": point = b.DECK[i]
-				"sea": point.x = b.CHANNEL[i]
+				"sea":
+					point.x = b.channel[i]
+					if not b.reflector and b._until(i) < 1.8 and b.next_wave <= b.beat:
+						click(trial.player.position, MOUSE_BUTTON_LEFT)
 				"siege":
 					point = Vector2(b.PASSAGES[i] + 68, b._gap(i)) if i < 3 else b.FINISH
 				"sluice":
@@ -174,7 +177,15 @@ func _open(room: String, data: Dictionary) -> void:
 	driver = Driver.new(trial)
 	# При ускоренном --fixed-fps звуковые дорожки не успевают доиграть.
 	trial.field._audio = null
+	for tick in 5:
+		await process_frame
+	check(trial.waiting_for_input and trial.hud.waiting and trial.clock.elapsed_seconds == 0
+		and trial.board.beat == 0 and trial.player.position == trial.board.origin
+		and trial.player.hit_points == 30 and not trial.hud.objective.is_empty()
+		and not trial.hud.instruction.is_empty(), room + " доступна для осмотра до первого действия")
+	driver.click(Vector2(553, 340), MOUSE_BUTTON_LEFT)
 	await process_frame
+	check(trial.waiting_for_input and trial.clock.elapsed_seconds == 0, room + " случайный щелчок не начинает отсчёт")
 
 
 func _close() -> void:
@@ -192,6 +203,8 @@ func _run() -> void:
 		rooms = Trial.TITLES.keys()
 		if await _retry() != true:
 			check(false, "Сбой проверки повторного входа")
+		if await _voyages() != true:
+			check(false, "Сбой проверки переправ")
 		if await _blue_route() != true:
 			check(false, "Сбой проверки маршрута через маяки")
 		if _amplifiers() != true:
@@ -216,13 +229,43 @@ func _retry() -> bool:
 	await process_frame
 	driver.key(KEY_R, false)
 	await process_frame
-	check(trial._active and trial.player.hit_points == 30 and trial.board.index == 0, "R сбрасывает испытание")
+	check(trial._active and trial.player.hit_points == 30 and trial.board.index == 0
+		and trial.waiting_for_input and trial.clock.elapsed_seconds == 0, "R сбрасывает испытание и отсчёт")
 	driver.key(KEY_ESCAPE, true)
 	await process_frame
 	driver.key(KEY_ESCAPE, false)
 	await process_frame
 	check(won == 0 and left == 1, "Отступление без победы")
 	await _close()
+	return true
+
+
+func _voyages() -> bool:
+	var courses: Array = []
+	for song in ["11", "12", "13", ""]:
+		var data := DEFAULT.duplicate(true)
+		data.results = {"song": song}
+		if song == "12":
+			data.bag = ["Пробковый поплавок"]
+		var snapshot := data.duplicate(true)
+		await _open("sea", data)
+		var b = trial.board
+		check(song == b.song and b.channel not in courses, "Собственный маршрут " + song)
+		courses.append(b.channel)
+		check(("float" in b.flags) == (song == "12"), "Поплавок учитывается из сумки " + song)
+		check(b._foam_y(0) > Trial.AREA.position.y and b._foam_y(0) < trial.player.position.y,
+			"Первый проход уже виден " + song)
+		driver.key(KEY_W, true)
+		await process_frame
+		driver.key(KEY_W, false)
+		await process_frame
+		check(trial.waiting_for_input, "В море требуется повернуть румпель " + song)
+		var finished := await driver.play()
+		check(finished and won == 1 and left == 0 and b.index == b.channel.size()
+			and b.misses == 0, "Безопасная высадка " + song)
+		check(b.reflector, "Отражатель поднят волной с судна " + song)
+		check(snapshot == data, "Переправа сохраняет выбор и сумку " + song)
+		await _close()
 	return true
 
 

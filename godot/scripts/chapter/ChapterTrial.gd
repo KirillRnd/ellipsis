@@ -9,24 +9,27 @@ signal sound(key: String)
 const Field := preload("res://scripts/chapter/TrialField.gd")
 const Hud := preload("res://scripts/chapter/TrialHud.gd")
 const Route := preload("res://scripts/chapter/TrialRoute.gd")
+const Sea := preload("res://scripts/chapter/TrialSea.gd")
 const Combat := preload("res://scripts/chapter/TrialCombat.gd")
 const PLAYER := preload("res://scenes/Player.tscn")
 const AREA := SceneUiContract.ARENA_RECT
 const TITLES := {
-	"treasure": "V-D1   ·   В пасти Левиафана",
-	"sea": "V-D2   ·   Морской путь",
-	"siege": "BV-D1   ·   Осаждённый город",
-	"sluice": "B-D1   ·   Старый Шлюз",
-	"traces": "B-D2   ·   Следы старой войны",
-	"vault": "B-D3   ·   Леса и своды собора",
-	"varn": "B-D4   ·   Варн-нежить",
-	"battle": "B-D5   ·   Последняя линия",
-	"race": "B-D5   ·   Отменённая гонка",
-	"fight": "B-D6   ·   Рыцарь Двух Фонарей",
+	"treasure": "В пасти Левиафана",
+	"sea": "Морской путь",
+	"siege": "Осаждённый город",
+	"sluice": "Старый Шлюз",
+	"traces": "Следы старой войны",
+	"vault": "Леса и своды собора",
+	"varn": "Варн-нежить",
+	"battle": "Последняя линия",
+	"race": "Отменённая гонка",
+	"fight": "Рыцарь Двух Фонарей",
 }
 
 var room := ""
 var flags: Array = []
+var song := ""
+var waiting_for_input := false
 var player: PlayerController
 var field: Field
 var hud: Hud
@@ -67,6 +70,9 @@ func begin(room_id: String, state: Dictionary) -> void:
 		return
 	room = room_id
 	flags = state.get("done", []).duplicate()
+	song = str(state.get("results", {}).get("song", ""))
+	if "Пробковый поплавок" in state.get("bag", []) and "float" not in flags:
+		flags.append("float")
 	_tri = state.get("tri", ["Ф", "Ф", "Ф"]).duplicate()
 	_amp = state.get("amp", ["", "", "", ""]).duplicate()
 	_start()
@@ -77,6 +83,8 @@ func _start() -> void:
 		_positions.remove_child(child)
 		child.queue_free()
 	clock.reset()
+	waiting_for_input = true
+	hud.waiting = true
 	_active = true
 	_closed = false
 	_firing = false
@@ -87,6 +95,8 @@ func _start() -> void:
 	player = PLAYER.instantiate()
 	if room in ["varn", "battle", "fight"]:
 		board = Combat.new()
+	elif room == "sea":
+		board = Sea.new()
 	else:
 		board = Route.new()
 	_positions.add_child(board)
@@ -105,13 +115,29 @@ func _start() -> void:
 	hud.controls = "A / D   Румпель      Пробел   Рывок" if room == "sea" else "WASD   Ходьба      Пробел   Рывок"
 	hud.update_queue(field)
 	board.start(self)
+	# Нельзя случайно пустить часы удерживаемой с предыдущего экрана
+	# клавишей. Все участники уже видны в своих исходных позициях.
+	player.set_physics_process(false)
+	field.set_process(false)
 	_tick_hud(0)
+
+
+func _engage() -> void:
+	if not waiting_for_input:
+		return
+	waiting_for_input = false
+	hud.waiting = false
+	player.set_physics_process(true)
+	field.set_process(true)
 
 
 func _process(delta: float) -> void:
 	if not _active:
 		if not hud.defeat.is_empty():
 			hud.queue_redraw()
+		return
+	if waiting_for_input:
+		_tick_hud(delta)
 		return
 	clock.advance(delta)
 	# Сохраняем долю такта, на которую кадр опоздал за метрономом.
@@ -133,7 +159,7 @@ func _health(value: int) -> void:
 		sound.emit("hit")
 	_previous_hp = value
 	if value <= 0:
-		fail("Силы иссякли")
+		fail("Судно село на мель" if room == "sea" else "Силы иссякли")
 
 
 func _input(event: InputEvent) -> void:
@@ -162,15 +188,26 @@ func _input(event: InputEvent) -> void:
 			_start()
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("dash"):
+	if event.is_action_pressed("move_left") or event.is_action_pressed("move_right"):
+		_engage()
+	if room != "sea" and (event.is_action_pressed("move_up") or event.is_action_pressed("move_down")
+			or event.is_action_pressed("crossbar") or event.is_action_pressed("dash")):
+		_engage()
+	if event.is_action_pressed("dash") and not waiting_for_input:
 		sound.emit("jump")
-	if room == "sea" or (mouse and not AREA.has_point(at)):
+	if mouse and not AREA.has_point(at):
+		return
+	if room == "sea":
+		if not waiting_for_input and event.is_action_pressed("resonator_volley"):
+			get_viewport().set_input_as_handled()
+			board.signal_buoy()
 		return
 	if event.is_action_pressed("place_resonator"):
 		get_viewport().set_input_as_handled()
 		if _placement > 0:
 			hud.hint("Ещё мгновение до установки")
 		elif field.put(at):
+			_engage()
 			player.play_action(&"place_resonator")
 			sound.emit("place")
 			_placement = ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN

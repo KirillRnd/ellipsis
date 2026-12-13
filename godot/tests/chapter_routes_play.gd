@@ -52,7 +52,7 @@ func _run() -> void:
 		await process_frame
 	if full:
 		print("Full trial victories via input: %d / %d" % [victories, starts])
-		if victories != starts or starts != 24:
+		if victories != starts or starts != 27:
 			push_error("Not all expected trials completed by input")
 			failed += 1
 	print("chapter_routes_play: %d clicks, %d volleys, %d trial starts, %d failed routes" % [
@@ -142,8 +142,7 @@ func _travel(to: String) -> bool:
 
 
 func _trial() -> bool:
-	if not await _press(host.ui, "begin_trial"):
-		return false
+	var room: String = host.active_id
 	if not is_instance_valid(host.trial) or host.trial.room != host.active_id or not host.trial._active:
 		return _fail("trial did not start")
 	starts += 1
@@ -158,16 +157,13 @@ func _trial() -> bool:
 		host.trial.completed.emit()
 	await process_frame
 	await process_frame
-	if is_instance_valid(host.trial) or host.active_id not in host.model.s.cleared:
+	if is_instance_valid(host.trial) or room not in host.model.s.cleared or (room=="sea" and host.active_id!="vout"):
 		return _fail("completion did not return to the room")
 	return await _settled()
 
 
 func _fire(x: Dictionary, pair: bool) -> bool:
-	if not await _press(host.pages, "tool", ["place"]):
-		return false
-	if host.mode != "place":
-		return _fail("placement mode not enabled")
+
 	var q := Vector2(x.target[0], x.target[1])
 	# Точки на окружности в один такт. После подбора Синий появляется
 	# в третьей вершине, поэтому для смешанной и синей пар ставим всю тройку.
@@ -179,8 +175,7 @@ func _fire(x: Dictionary, pair: bool) -> bool:
 		await _click(q + offsets[i] * 72, MOUSE_BUTTON_RIGHT)
 		if host.waves.balls.size() != i + 1:
 			return _fail("resonator placement %d" % (i + 1))
-	if not await _press(host.ui, "tool", ["fire"]):
-		return false
+	await _key(KEY_SPACE)
 	if host.waves.rays.is_empty():
 		return _fail("no travelling wave")
 	if not await _settled():
@@ -193,7 +188,13 @@ func _fire(x: Dictionary, pair: bool) -> bool:
 
 func _choice(number: String) -> bool:
 	if host.overlay == "point":
-		return await _press(host.pages, "choose", [number])
+		var id: String = host.model.data.goals[number].target
+		if number in ["08","09","11","12","17","18","19","28","29"]:
+			if not await _press(host.pages,"discuss",[id]): return false
+		elif number in ["05","14","15"]:
+			if not await _press(host.pages,"act",[id,"do",""]): return false
+		else:
+			return await _press(host.pages, "choose", [number])
 	# У складских запасов разговор с купцом открывается сразу после осмотра.
 	var speech = host.speech
 	for _i in 80:
@@ -201,33 +202,51 @@ func _choice(number: String) -> bool:
 			break
 		speech.advance()
 	for i in speech._options.size():
-		if speech._options[i].text == host.model.choice(number).label:
+		if speech._options[i].get("number","")==number:
 			await _click(speech._choice_rect(i).get_center())
 			return true
 	return _fail("no decision in menu or speech: " + number)
 
 
+func _key(code: Key) -> void:
+	for down in [true,false]:
+		var key := InputEventKey.new()
+		key.keycode = code
+		key.physical_keycode = code
+		key.pressed = down
+		root.push_input(key,true)
+	await process_frame
+
+
+func _arm(item: String) -> bool:
+	if not await _press(host.ui,"document",["bag"]): return false
+	for i in range(0,host.model.s.bag.find(item)/16):
+		if not await _press(host.pages,"change_page",[1]): return false
+	if not await _press(host.pages,"pick",[item]): return false
+	return await _press(host.pages,"arm_item",[item])
+
+
 func _interaction(step: String) -> bool:
 	var idx := int(step[0] if step[0].is_valid_int() else step[1]) - 1
 	var x: Dictionary = host.model.room().items[idx]
-	if not await _field(x.id, x.target, x.hit):
-		return false
-	if step[0] in ["z", "w"]:
-		return await _fire(x, step[0] == "z")
+	if step[0] in ["z","w"]: return await _fire(x, step[0]=="z")
 	var value := step.substr(2).replace("_", " ")
+	var pry := step[0]=="p" or (step[1]=="#" and value=="13")
+	var item: String = value if step[1]==":" else {"07":"Серебро","16":"Запечатанное письмо"}.get(value,"") if step[1]=="#" else ""
+	if pry and host.mode!="pry": await _key(KEY_E)
+	if item!="" and not await _arm(item): return false
+	if not await _field(x.id, x.target, x.hit): return false
 	if step[1] == "#":
-		if not await _choice(value):
-			return false
+		if item=="" and not pry and not await _choice(value): return false
 		if value not in host.model.s.results.values():
 			return _fail("decision rejected: " + value)
 	elif host.overlay == "point":
-		var verb: String = "use" if step[1] == ":" else Routes.VERBS[step[0]]
-		if not await _press(host.pages, "act", [x.id, verb, value]):
-			return false
-	elif step[0] != "l":
+		if not await _press(host.pages, "act", [x.id, Routes.VERBS[step[0]], value]): return false
+	elif step[0]!="l" and not pry and item=="":
 		return _fail("point menu missing: " + x.id)
 	if not await _settled():
 		return false
+	if pry and host.mode=="pry": await _key(KEY_E)
 	if not host.model.error.is_empty() or x.id not in host.model.s.saw:
 		return _fail("action rejected: " + x.id + " " + host.model.error)
 	if step[0] == "t" and not host.model.has(x.name):
@@ -247,7 +266,7 @@ func _play(route: String) -> bool:
 				return false
 			var next: String = steps[i + 1] if i + 1 < steps.size() else ""
 			var withdrawing := token == "battle" and next == "line"
-			if host.model.room().kind == "arena" and token != "varn" and not withdrawing and token not in host.model.s.cleared:
+			if host.model.room().kind == "arena" and not withdrawing and token not in host.model.s.cleared:
 				if not await _trial():
 					return false
 		elif not await _interaction(token):

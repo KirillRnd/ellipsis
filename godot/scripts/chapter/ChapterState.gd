@@ -1,6 +1,6 @@
 extends RefCounted
 ## Состояние первой главы. Сцена передаёт сюда только реальные касания волн
-## и добавляет id завершённых испытаний в s.cleared. В s нет ссылок на узлы.
+## и исходы испытаний. В s нет ссылок на узлы.
 
 const JOURNAL := "Журнал"
 const LETTER := "Запечатанное письмо"
@@ -8,12 +8,18 @@ const ORDER := "Распоряжение для караула"
 const BLUE_ONE := "Первый Синий Резонатор"
 const BLUE_TWO := "Второй Синий Резонатор"
 const STOPS := {"violet": "vh", "indigo": "camp", "blue": "hub"}
+const APPROACHES := {
+	"treasure": ["lev", "stores"], "sea": ["port", "song"], "siege": ["gates"],
+	"sluice": ["river"], "traces": ["district", "war"], "vault": ["cat"],
+	"varn": ["hub"], "battle": ["line"], "race": ["line"], "fight": ["recogn"],
+}
 const HISTORY_LIMIT := 120
 
 var data: Dictionary
 var s: Dictionary
 var error := ""
 var _cascade := false
+var _return_port := {}
 
 
 func _init(chapter: Dictionary) -> void:
@@ -53,6 +59,15 @@ func restore(saved: Dictionary) -> void:
 
 
 func room() -> Dictionary:
+	# На старом молу после первого рейса можно сразу вернуться к маякам.
+	# Не меняем общие данные главы, когда открываем старое сохранение у причала.
+	if s.room == "port" and "sea" in s.cleared:
+		if _return_port.is_empty():
+			_return_port = data.rooms.port.duplicate(true)
+			for route in _return_port.routes:
+				if route.has("revisit"):
+					route.to = route.revisit
+		return _return_port
 	return data.rooms[s.room]
 
 
@@ -107,12 +122,14 @@ func _allowed(gate: String) -> bool:
 	var key := gate.get_slice("/", 0)
 	match key:
 		"": return true
-		"moored": return not s.results.has("song") or did("landed")
+		"moored": return not s.results.has("song") or did("landed") or ("sea" in s.seen and "sea" not in s.cleared)
+		"departure": return s.results.has("song") and "sea" not in s.cleared
+		"passage": return s.results.has("song") and "sea" in s.cleared
 		"slab", "bridge", "race_start", "rescue": return did(key)
 		"withdraw": return not s.results.has("line") and not did("race_start")
 		"notstarted": return not did("race_start")
 		"cat": return s.results.has("cat") and "vault" in s.cleared
-		"sea": return did("sea.01") and did("reflector")
+		"sea": return "sea" in s.cleared
 	if not s.results.has(key):
 		return false
 	if "/" not in gate:
@@ -130,14 +147,14 @@ func blocked(to: String) -> String:
 			return "Наступление уже остановлено. На рубеже больше нет постов."
 		# Выйти из испытания назад можно всегда, пока сюжет не зафиксирован.
 		# Вороток, крышка затвора и люк Варна доступны ещё до победы.
-		if s.room not in s.cleared and to in ["zoom-03", "zoom-08", "zoom-09", "after", "return", "town", "vout"]:
+		if s.room not in s.cleared and to in ["zoom-03", "zoom-08", "zoom-09", "after", "return", "town"]:
 			if room().kind == "arena":
 				return "Сначала пройдите испытание."
 		return ""
 	return "Отсюда нет такого пути."
 
 
-func _arrive(to: String) -> String:
+func _arrive(to: String, withdrew := false) -> String:
 	begin_volley()
 	var returning: bool = to in s.seen
 	s.room = to
@@ -156,6 +173,8 @@ func _arrive(to: String) -> String:
 			effects.append(goal.effect)
 	if not effects.is_empty():
 		return _record(" ".join(effects))
+	if withdrew:
+		return _record("Вы отступили. Можно попробовать ещё раз.")
 	if returning:
 		if to=="camp" and absent("camp.01"):
 			return "Белый флаг убрали. Через приоткрытые ворота виден двор."
@@ -175,8 +194,58 @@ func move(to: String) -> String:
 	var reason := blocked(to)
 	if not reason.is_empty():
 		return _fail(reason)
+	if to not in s.cleared and s.room in APPROACHES.get(to, []):
+		s.trial_from = s.room
 	_record("Переход → " + data.rooms[to].name)
 	return _arrive(to)
+
+
+func withdraw_to(id: String) -> String:
+	var entrances: Array = APPROACHES.get(id, [])
+	if entrances.is_empty():
+		return ""
+	var origin: String = s.get("trial_from", "")
+	if origin in entrances:
+		return origin
+	if id == "sea" and s.results.has("song"):
+		return "song"
+	return entrances[0]
+
+
+func withdraw_trial(id: String) -> String:
+	error = ""
+	var back := withdraw_to(id)
+	if s.room != id or back.is_empty() or id in s.cleared:
+		return _fail("Здесь уже нет незаконченного испытания.")
+	if id == "race":
+		# Неудачный круг не лишает игрока возможности вернуться к обороне.
+		s.done.erase("race_start")
+	s.erase("trial_from")
+	return _arrive(back, true)
+
+
+func complete_trial(id: String, elapsed_seconds := 0.0) -> String:
+	error = ""
+	if s.room != id or id not in APPROACHES or id in s.cleared:
+		return _fail("Здесь уже нет незаконченного испытания.")
+	s.cleared.append(id)
+	s.erase("trial_from")
+	match id:
+		"sea":
+			# До этой точки ни румпель, ни огонь на буе не дают права на высадку.
+			return move("vout")
+		"sluice":
+			_add(s.done, "sluiceOpen")
+			return _record("Последний затвор поднялся. Теперь можно подойти к пульту.")
+		"race":
+			s.race_time = elapsed_seconds
+			_add(s.done, "track")
+			return choose("23")
+		"fight":
+			_add(s.done, "cover")
+			_add(s.done, "rescue")
+			return _record("Крон встал между мной и Рыцарем. Дверь за его спиной открыта.")
+	return _record("Путь свободен. Теперь можно осмотреться.")
 
 
 func destinations() -> Dictionary:
@@ -225,6 +294,14 @@ func goals_for(id: String) -> Array:
 	return numbers
 
 
+func _knows_chorus() -> bool:
+	return did("song.01") and did("port.03") and did("song.07")
+
+
+func _knows_course() -> bool:
+	return did("stores.04") and (did("float") or "song.06" in s.saw) and did("song.07")
+
+
 func need_goal(number: String) -> String:
 	var goal: Dictionary = data.goals.get(number, {})
 	if goal.is_empty() or s.room != goal.room:
@@ -253,12 +330,11 @@ func need_goal(number: String) -> String:
 			if not did("lev.05") or has("Серебро"):
 				return "Нужна запись из книги купца. Серебро должно остаться в пасти."
 		"11":
-			if not (did("song.01") and did("port.03") and did("song.07") and did("song.04")):
-				return "Услышьте запев, ответ грузчиков и слова с лодки. Сведите строки в Журнале."
+			if not _knows_chorus():
+				return "В песне ещё не хватает слов."
 		"12":
-			var course: bool = did("stores.04") and (did("float") or "song.06" in s.saw)
-			if not (course and did("song.07") and did("song.04")):
-				return "Сверьте створ на складе, зарубки под лавкой или поплавок у тумбы и ветер со слов кормчего с лодки. Откройте запись."
+			if not _knows_course():
+				return "Я пока не уверен, где менять курс."
 		"14", "15", "16":
 			if not has(LETTER):
 				return "Заберите запечатанное письмо у Рахна в лагере."
@@ -267,9 +343,6 @@ func need_goal(number: String) -> String:
 				return "Поговорите с Орумом." if number == "17" else "Поговорите с чиновниками."
 			if not (has("Дело") and has("Печать")):
 				return "Возьмите дело и печать со стола."
-		"24", "25", "26":
-			if not did("sluiceOpen"):
-				return "Откройте доступ к управлению парой С+С или вручную у затворов."
 		"28", "29":
 			if number == "28" and not did("war.01"):
 				return "Выслушайте обе семьи."
@@ -293,9 +366,6 @@ func need_goal(number: String) -> String:
 		"22":
 			if not did("battle.01"):
 				return "Сначала подайте сигнал людям у затвора."
-		"23":
-			if not (did("track") and did("lastLight")):
-				return "Пройдите маршрут до последнего маяка и пошлите на него волну."
 	return ""
 
 
@@ -480,8 +550,8 @@ func _problem(x: Dictionary, verb: String, item: String) -> String:
 				return "Сначала подайте людям знак выйти из горловины."
 		"battle.04": ready = did("battle.03")
 		"after.02": ready = s.results.get("line") == "23"
-	if item == JOURNAL and not did("song.04"):
-		return "Сначала сведите записи у причала."
+	if item == JOURNAL and id == "song.03" and not (_knows_chorus() or _knows_course()):
+		return "Кормчие переглянулись. Моих записей им пока мало."
 	return "" if ready else x.get("need", x.fail)
 
 
@@ -629,9 +699,10 @@ func act(id: String, verb: String, item := "") -> String:
 		"ferry.01":
 			if verb == "do" and not s.results.has("ferry"):
 				if s.talk == 2:
-					return choose("05")
-				message = data.dialogs["story03-ferry"].choices[2 + s.talk].label
-				s.talk += 1
+					message = "Рахн ждёт моего решения."
+				else:
+					message = data.dialogs["story03-ferry"].choices[2 + s.talk].label
+					s.talk += 1
 		"ferry.02":
 			if verb == "pair": return choose("03")
 		"ferry.03":

@@ -17,10 +17,10 @@ const EFFECTS := [
 ]
 
 const ACTIONS := {
-	"district.01":"Проверить щиток", "district.04":"Отметить риску в Журнале",
+	"district.01":"Проверить щиток", "district.04":"Сверить риску",
 	"ferry.02":"Проверить оба окошка", "ferry.03":"Рассмотреть паз", "ferry.05":"Приглядеться к причалу",
 	"vh.05":"Подойти к стенду", "zoom-01.03":"Проверить риску", "zoom-01.04":"Сверить интервал",
-	"zoom-01.05":"Проверить ход ползунка", "secret.01":"Зарисовать пересечение",
+	"zoom-01.05":"Проверить ход ползунка", "secret.01":"Провести по борозде",
 	"lev.02":"Сравнить вес", "lev.03":"Посмотреть изнанку", "lev.05":"Сверить сумму",
 	"stores.04":"Совместить зарубки", "zoom-02.03":"Взвесить порожнюю подвеску",
 	"treasure.01":"Добраться до груза", "zoom-03.04":"Проверить ход салазок",
@@ -33,8 +33,8 @@ const ACTIONS := {
 	"town.05":"Свериться с рисунком", "town.06":"Позвать караульного", "court.04":"Перенести правителя в кресло",
 	"court.05":"Забрать распоряжение", "zoom-05.03":"Сравнить оттиски", "iout.02":"Свериться с Журналом",
 	"hub.04":"Отойти в сторону", "zoom-06.04":"Опустить шток", "zoom-06.05":"Развести губки тисков",
-	"river.02":"Записать уровень воды", "river.06":"Проверить указатель", "sluice.01":"Проверить ход затвора",
-	"sluice.02":"Выбрать место для пары", "sluice.03":"Выставить тяги", "zoom-07.03":"Открыть крышку",
+	"river.02":"Сверить уровень воды", "river.06":"Проверить указатель", "sluice.01":"Проверить ход затвора",
+	"sluice.02":"Осмотреть створ", "sluice.03":"Выставить тяги", "zoom-07.03":"Открыть крышку",
 	"war.02":"Посмотреть обороты", "war.03":"Сравнить прориси", "war.07":"Проверить прямой спуск",
 	"traces.01":"Спуститься к опоре", "zoom-08.04":"Повернуть доску", "zoom-08.05":"Смести песок",
 	"cat.02":"Очистить кромку", "cat.04":"Проследить крепления", "vault.01":"Сравнить высоту опор",
@@ -121,20 +121,42 @@ func clear(parent: Control) -> void:
 		parent.remove_child(child)
 		child.queue_free()
 
+const TITLES := {
+	"vh":"Мастерская Крона", "secret":"Медная плита", "hub":"У стойки Тиу",
+	"vout":"Мол у двух маяков", "iout":"Внешняя стена", "treasure":"В пасти Левиафана",
+	"varn":"Колодец", "recogn":"На рубеже", "fight":"У последнего заслона",
+	"battle":"У горловины", "after":"У нижней дороги", "exit":"У фонаря",
+	"court":"Тронный зал", "gates":"Под стеной", "return":"Дорога к фонарю"
+}
+
+func location(id: String) -> String:
+	return TITLES.get(id,host.model.data.rooms[id].name)
+
+func exit_label(id: String) -> String:
+	if host.model.room().kind=="zoom": return "Отойти"
+	if id=="secret": return "Бронзовая плита в нише"
+	if id=="sea": return "Выйти в море"
+	for door in host.model.room().routes:
+		if door.to==id and id not in host.model.s.seen:
+			return door.get("landmark",location(id))
+	return location(id)
+
+func object_label(x: Dictionary) -> String:
+	if x.id=="secret.02" and not host.model.did("niche"): return "Щель под кромкой"
+	if x.id=="camp.03" and host.model.taken(x.name): return "Пустое гнездо"
+	if x.id=="song.04": return "Записи о песне"
+	return x.name
+
 func redraw_hud() -> void:
 	clear(self)
 	var m = host.model
 	var rm: Dictionary = m.room()
-	var c: Color = TINT[rm.disc]
-	text(self,Rect2(18,3,565,27),DISCS[rm.disc]+" диск   /   "+rm.name,18,c)
-	panel(self,Rect2(16,38,544,32),Color("802f35"),Color("be6762"))
-	text(self,Rect2(16,38,544,32),"БЕСЦВЕТНЫЙ     30 / 30",15,LIGHT,true)
-	if rm.kind=="arena" and rm.id not in m.s.cleared:
-		button(self,Rect2(573,12,174,55),"Начать испытание",host.begin_trial,true,15)
+	if rm.kind=="zoom" or rm.id=="secret":
+		button(self,Rect2(579,19,161,45),"←   Отойти",host.move.bind(rm.routes[0].to),true,17)
 	elif rm.id=="exit":
-		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,true)
+		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,true,15)
 	else:
-		text(self,Rect2(568,8,186,60),"Tab  ·  осмотреться",14,SOFT,true)
+		text(self,Rect2(562,8,198,60),"Tab  ·  осмотреться",14,SOFT,true)
 	for i in 4:
 		if i==1 and not m.has("Журнал"): continue
 		var doc: String = ["bag","book","map","plan"][i]
@@ -142,38 +164,10 @@ func redraw_hud() -> void:
 		image(b,Rect2(13,1,58,40),host.icons[doc])
 		text(b,Rect2(1,39,82,22),["Сумка","Журнал","Карта","Чертёж"][i],13,LIGHT,true)
 	button(self,Rect2(1130,16,134,46),"Меню",host.document.bind("menu"))
-	panel(self,Rect2(1108,84,156,568),Color("141a25"),Color("524935"))
-	var tri: Array = m.s.tri
-	var v := [Vector2(1186,125),Vector2(1145,194),Vector2(1227,194)]
-	var outline := Line2D.new()
-	outline.points = PackedVector2Array([v[0],v[1],v[2],v[0]])
-	outline.width = 2
-	outline.default_color = EDGE
-	add_child(outline)
-	for i in 3:
-		var p: Vector2 = v[i]
-		panel(self,Rect2(p-Vector2(22,22),Vector2(44,44)),INK,GOLD if host.waves.cursor==i else EDGE)
-		image(self,Rect2(p-Vector2(18,18),Vector2(36,36)),host.icons[tri[i]])
-		if m.s.amp[i]!="":
-			image(self,Rect2(p.lerp(v[(i+1)%3],0.5)-Vector2(10,10),Vector2(20,20)),host.good(m.s.amp[i]))
-	if m.s.amp[3]!="":
-		image(self,Rect2(1175,157,22,22),host.good(m.s.amp[3]))
-	text(self,Rect2(1111,219,150,29),"Следующий  ·  %d" % (host.waves.cursor+1),14,SOFT,true)
-	button(self,Rect2(1120,249,132,34),"Убрать все",host.reset_devices,false,14)
-	for i in 3:
-		var tool: String = ["pry","fire","place"][i]
-		var b := button(self,Rect2(1120,296+115*i,132,103),"",host.tool.bind(tool),host.mode==tool)
-		image(b,Rect2(36,6,60,55),host.icons[["pry","fire",tri[host.waves.cursor]][i]])
-		text(b,Rect2(1,60,130,21),["Ковырялка","Залп","Поставить"][i],15,LIGHT,true)
-		text(b,Rect2(1,79,130,21),["E","ЛКМ","ПКМ"][i],12,GOLD,true)
-	footer = text(self,Rect2(21,655,1240,60),host.note,16,LIGHT)
-	footer.max_lines_visible = 2
-	footer.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 func message(value: String) -> void:
-	if is_instance_valid(footer):
-		footer.text = value
-		footer.tooltip_text = value
+	if is_instance_valid(host.scene_ui):
+		host.scene_ui.set_context(value)
 
 func new_page(title: String, width:=950, height:=600) -> Control:
 	clear(layer)
@@ -186,6 +180,10 @@ func new_page(title: String, width:=950, height:=600) -> Control:
 	button(root,Rect2(width-65,13,46,43),"×",host.close_page,false,25)
 	return root
 
+func has_action(x: Dictionary) -> bool:
+	if x.group=="2.2" and host.model.taken(x.name): return false
+	return x.has("do") or x.group=="2.2" or not host.model.goals_for(x.id).is_empty()
+
 func point_menu(x: Dictionary) -> void:
 	var m = host.model
 	var entries := []
@@ -193,21 +191,17 @@ func point_menu(x: Dictionary) -> void:
 	var ordinary: bool = x.id not in ["song.02","stores.05","race.02"] and not (x.id=="line.05" and m.did("race_start"))
 	if ordinary and x.has("do") and not (x.group=="2.2" and m.taken(x.name)):
 		var label := "Поговорить" if x.group=="2.3" else "Забрать" if x.group=="2.2" else "Действовать"
-		label = {"ferry.01":"Заговорить об обходе","line.05":"Запустить гонку","song.04":"Свести записи",
-			"fight.01":"Окликнуть Крона","ferry.04":"Раскрыть Журнал","varn.01":"Позвать Варна"}.get(x.id,label)
+		label = {"line.05":"Запустить гонку","fight.01":"Окликнуть Крона","varn.01":"Позвать Варна"}.get(x.id,label)
 		label = ACTIONS.get(x.id,label)
-		if x.id=="ferry.01" and m.s.results.has("ferry"): label="Поговорить"
 		entries.append([label,host.act.bind(x.id,"take" if x.group=="2.2" else "do","")])
-	if x.has("wave") or x.has("pair"):
-		var req: String = x.get("pair",x.get("wave",""))
-		entries.append(["Резонаторы   ·   "+req,host.tool.bind("place")])
-	if x.group not in ["2.1","2.3"] or x.has("pry"):
-		entries.append(["Ковырялка",host.act.bind(x.id,"pry","")])
-	for name in x.use:
-		if m.has(name):
-			entries.append([name,host.act.bind(x.id,"use",name)])
+	if (x.group!="2.3" or not ordinary) and not host.speech.proposals(x.id).is_empty():
+		var topic: String = {"stores.01":"Заговорить с купцом","stores.05":"Поговорить",
+			"song.03":"Обратиться к кормчим","zoom-05.03":"Обратиться к собравшимся",
+			"court.04":"Обратиться к собравшимся","war.03":"Обсудить находку"}.get(x.id,"Обсудить")
+		entries.append([topic,host.discuss.bind(x.id)])
 	for number in m.goals_for(x.id):
-		entries.append([m.choice(number).label,host.choose.bind(number),true])
+		if number in ["21","22","24","25","26","30","31","32","33"] and m.need_goal(number).is_empty():
+			entries.append([m.choice(number).label,host.choose.bind(number),true])
 	var h := mini(650,165+entries.size()*46)
 	var w := 497
 	var p: Vector2 = host.canvas.marker(x)
@@ -219,7 +213,7 @@ func point_menu(x: Dictionary) -> void:
 	outside.pressed.connect(host.close_page)
 	layer.add_child(outside)
 	var c := panel(layer,Rect2(pos,Vector2(w,h)),INK,GOLD)
-	text(c,Rect2(18,8,w-78,42),x.name,20,GOLD)
+	text(c,Rect2(18,8,w-78,42),object_label(x),20,GOLD)
 	button(c,Rect2(w-53,10,39,34),"×",host.close_page,false,22)
 	var line: String = x.revisit if m.taken(x.name) or m.did(x.id) else x.look
 	text(c,Rect2(18,51,w-38,88),line,16,SOFT)
@@ -254,22 +248,35 @@ func bag() -> void:
 	image(root,Rect2(614,76,210,157),host.good(selection))
 	text(root,Rect2(526,245,395,54),selection,22,GOLD,true)
 	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
-	var matches := []
-	for i in m.data.pairs.size():
-		var pair: Dictionary = m.data.pairs[i]
-		if selection in [pair.a,pair.b] and m.has(pair.a) and m.has(pair.b) and (pair.a+"|"+pair.b) not in m.s.mixes:
-			matches.append([i,pair.b if selection==pair.a else pair.a])
-	if matches.is_empty():
-		text(root,Rect2(532,402,384,100),inv.get("keep",""),15,SOFT)
-	for i in matches.size():
-		button(root,Rect2(532,401+i*37,382,34),"Соединить  ·  "+matches[i][1],host.mix.bind(matches[i][0]),false,14)
-	button(root,Rect2(532,530,384,47),"Применить на экране",host.arm_item.bind(selection),true)
+	if not combining.is_empty():
+		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
+		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),false)
+		return
+	button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
+	button(root,Rect2(532,520,384,47),"Взять в руку",host.arm_item.bind(selection),true)
+
+var combining := ""
+
+func combine(item: String) -> void:
+	combining = item
+	bag()
 
 func change_page(by: int) -> void:
 	page += by
 	bag()
 
 func pick(item: String) -> void:
+	if combining!="":
+		var first := combining
+		combining = ""
+		for i in host.model.data.pairs.size():
+			var pair: Dictionary = host.model.data.pairs[i]
+			if first!=item and first in [pair.a,pair.b] and item in [pair.a,pair.b]:
+				host.mix(i)
+				return
+		host.close_page()
+		host.tell("Эти вещи друг к другу не подходят.")
+		return
 	selection = item
 	host.snd.cue("button")
 	bag()

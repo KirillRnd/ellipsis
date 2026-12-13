@@ -8,10 +8,9 @@ const RUINS := [Vector2(318, 232), Vector2(580, 204), Vector2(876, 246), Vector2
 const BRANDS := ["II", "III", "I", "I", "II"]
 const LAP := [Vector2(248, 335), Vector2(386, 192), Vector2(675, 189), Vector2(935, 288),
 	Vector2(943, 430), Vector2(760, 526), Vector2(525, 526), Vector2(281, 501)]
-const CHANNEL := [428.0, 726.0, 510.0, 323.0, 619.0, 862.0, 585.0]
+const FIXTURES := preload("res://chapter/people/fixtures.png")
 const FINISH := Vector2(981, 373)
 const TIME_LIMIT := 28.0
-const WATERLINE := 480.0
 const FIRING_INTERVAL := 4
 const TIDE := 4.0
 
@@ -22,7 +21,6 @@ var hits := {}
 var reveal := {}
 var visited: Array[int] = []
 var last_fire := -1
-var misses := 0
 var sway := 0.0
 
 
@@ -31,13 +29,7 @@ func setup() -> void:
 	match room:
 		"treasure":
 			origin = Vector2(265, 426)
-			hud.instruction = "Идите по стрелке. Удержитесь в каждом кольце один такт. При вдохе вас сносит влево."
-		"sea":
-			origin = Vector2(584, WATERLINE)
-			player.set_movement_bounds(Rect2(264, WATERLINE, 743, 0))
-			hud.instruction = "Ведите судно между буями. Следите за сносом по пене. Третье столкновение сорвёт высадку."
-			if "reflector" in flags:
-				hud.hint("Блик отражателя отмечает широкий проход")
+			hud.instruction = "Доберитесь по канату до сундука. Стойте в каждом кольце, пока оно не заполнится. При вдохе тянет влево."
 		"siege":
 			hud.instruction = "Пройдите в просвет между щитами. Упритесь Ковырялкой в край щита (E), чтобы задержать его."
 		"sluice":
@@ -48,7 +40,7 @@ func setup() -> void:
 				hud.hint("Уплотнение на месте. Напор ослаб.")
 		"traces":
 			origin = Vector2(580, 346)
-			hud.instruction = "Подсветите доски залпом. Встаньте на две доски с клеймом II. Повторный залп вновь проявит знаки."
+			hud.instruction = "Поставьте прибор у досок (ПКМ) и дайте залп (ЛКМ). Встаньте на обе доски со знаком II, пока он виден."
 		"vault":
 			origin = Vector2(267, 520)
 			hud.instruction = "Держитесь настила и обходите осыпь. У лестницы нажмите E, чтобы подняться к следующему пролёту."
@@ -61,19 +53,17 @@ func setup() -> void:
 func _describe() -> void:
 	match room:
 		"treasure":
-			hud.objective = "Швартовы   %d / 3     ·     %s" % [index, "Вдох!" if _inhaling() else "Передышка"]
-		"sea":
-			hud.objective = "Гряды   %d / 7      ·      Столкновения   %d / 3" % [index, misses]
+			hud.objective = "К сундуку   %d / 3     ·     %s" % [index, "Вдох!" if _inhaling() else "Передышка"]
 		"siege":
-			hud.objective = "Между щитами   %d / 3" % index if index < 3 else "К площадке за галереей"
+			hud.objective = "Пройдите между щитами   %d / 3" % index if index < 3 else "К площадке за галереей"
 		"sluice":
-			hud.objective = "Затворы   %d / 3" % index if index < 3 else "Перейдите к пульту"
+			hud.objective = "Откройте затворы   %d / 3" % index if index < 3 else "Перейдите к пульту"
 		"traces":
 			hud.objective = "Два клейма II   ·   Найдено   %d / 2" % index
 		"vault":
 			hud.objective = "Ярус   %d / 3   ·   %s" % [mini(3, index + 1), "К лестнице" if index < 2 else "К пяте ребра"]
 		"race":
-			hud.objective = "Маяки   %d / 8     ·     Осталось %.1f с" % [index, maxf(0, TIME_LIMIT - beat * GameplayMetronome.T)]
+			hud.objective = "Пройдите круг   %d / 8     ·     Осталось %.1f с" % [index, maxf(0, TIME_LIMIT - beat * GameplayMetronome.T)]
 
 
 func _is_signal() -> bool:
@@ -106,7 +96,6 @@ func pry(contact: Vector2) -> void:
 func update_board(delta: float) -> void:
 	match room:
 		"treasure": _deck(delta)
-		"sea": _sea(delta)
 		"siege": _walls()
 		"sluice": _sluice(delta)
 		"traces": _traces()
@@ -138,33 +127,6 @@ func _deck(delta: float) -> void:
 			player.position.x = maxf(244, player.position.x - GameplayMetronome.speed(2.15)*delta)
 
 
-func _channel_width() -> float:
-	return 94.0 if "reflector" in flags else 72.0
-
-
-func _foam_y(i: int) -> float:
-	return WATERLINE + (beat - (5.0 + i * TIDE)) * 108.0
-
-
-func _current() -> float:
-	return 64.0 * sin(beat * 1.18)
-
-
-func _sea(delta: float) -> void:
-	player.position.x = clampf(player.position.x + delta * _current(), 264, 1007)
-	if index >= CHANNEL.size() or _foam_y(index) < WATERLINE:
-		return
-	if absf(player.position.x - CHANNEL[index]) <= _channel_width():
-		success(player.position)
-	else:
-		misses += 1
-		player.take_hit(10)
-		hud.hint("Судно задело гряду!", RED)
-	index += 1
-	if misses >= 3:
-		game.fail("Судно село на мель")
-	elif index >= CHANNEL.size():
-		game.finish()
 
 
 func _gap(i: int) -> float:
@@ -284,6 +246,12 @@ func _race() -> void:
 func _draw() -> void:
 	match room:
 		"treasure":
+			for i in range(1, DECK.size()):
+				var a: Vector2 = DECK[i-1]
+				var b: Vector2 = DECK[i]
+				draw_line(a, b, Color("35201b"), 7, true)
+				draw_line(a, b, Color("bb8c51"), 4, true)
+				draw_dashed_line(a, b, Color("f6d79e"), 2, 5)
 			if _inhaling():
 				for i in 12:
 					var a := Vector2(1000 - fposmod(i * 217 + beat * 188, 800), 160 + i * 34)
@@ -294,8 +262,9 @@ func _draw() -> void:
 					route(origin, point)
 					draw_arc(point, 45, -PI/2, -PI/2+TAU*progress, 64, LIT, 8, true)
 				ring(point, 52, LIT if i < index else GOLD, i == index)
-				tag(point + Vector2(0, -58), "Груз" if i == 2 else "Швартов %d" % (i+1))
-		"sea": _draw_sea()
+				var region := Rect2(732, 424, 340, 265) if i == 2 else Rect2(1103, 434, 331, 258)
+				draw_texture_rect_region(FIXTURES, Rect2(point - Vector2(36, 28), Vector2(72, 56)), region)
+				tag(point + Vector2(0, -58), "Сундук" if i == 2 else "Швартов %d" % (i+1))
 		"siege":
 			for i in PASSAGES.size():
 				var gap := _gap(i)
@@ -321,7 +290,7 @@ func _draw() -> void:
 						route(point, point + Vector2(125, 0))
 					else:
 						tag(point - Vector2(0, 45), "С + С  /  E")
-			sprite(EMITTER, Vector2(435 + 270 * (last_fire % 3), 365), 68)
+			sprite(EMITTER, Vector2(435 + 270 * (maxi(last_fire, 0) % 3), 365), 68)
 			_draw_finish("Пульт")
 		"traces":
 			for i in RUINS.size():
@@ -382,38 +351,3 @@ func _bar(x: float, top: float, bottom: float, tint: Color) -> void:
 	draw_rect(bar.grow(-3), tint, false, 2)
 	for y in range(int(top) + 10, int(bottom) - 5, 28):
 		draw_circle(Vector2(x, y), 4, GOLD)
-
-
-func _draw_sea() -> void:
-	for i in range(52):
-		var y := 84 + fposmod(i * 97 + beat * 108, 568)
-		var x := 120 + fposmod(i * 277 - 54 * cos(beat * 1.18), 875)
-		draw_line(Vector2(x, y), Vector2(x + _current()*0.43, y + 34), Color("d3f8ff6a"), 2, true)
-	for i in CHANNEL.size():
-		var y := _foam_y(i)
-		if y < 62 or y > 675:
-			continue
-		for side in [-1, 1]:
-			var edge: float = CHANNEL[i] + _channel_width() * side
-			for j in 32:
-				var px: float = edge + side * (24 + 29*j)
-				if px > 1050 or px < 114:
-					break
-				var p := Vector2(px, y + 5*sin(j * 3 + beat))
-				draw_circle(p, 20, Color("c6eff5ac"))
-				draw_circle(p, 14, Color("394558"))
-				draw_arc(p, 9, PI, TAU, 15, ICE, 3, true)
-			sprite(BEACON, Vector2(edge, y), 52)
-		ring(Vector2(CHANNEL[i], y), 24, GOLD, true)
-		if "reflector" in flags:
-			draw_dashed_line(Vector2(CHANNEL[i], y), Vector2(CHANNEL[i], WATERLINE), Color("ffe6a786"), 4)
-	var p := player.position
-	for side in [-1, 1]:
-		draw_line(p, p + Vector2(side*44, 104), Color("dcf5fcc5"), 4, true)
-	var hull := PackedVector2Array([p + Vector2(0,-53), p + Vector2(23,-22), p + Vector2(18,34),
-		p + Vector2(-18,34), p + Vector2(-23,-22), p + Vector2(0,-53)])
-	draw_colored_polygon(hull, Color("704328"))
-	draw_polyline(hull, Color("fee4aa"), 3, true)
-	draw_line(p + Vector2(-32,-13), p + Vector2(32,-13), INK, 4)
-	draw_colored_polygon(PackedVector2Array([p + Vector2(-30,-12), p + Vector2(30,-12), p + Vector2(20,14), p + Vector2(-20,14)]), Color("cba2e5"))
-	draw_line(p + Vector2(0,-14), p + Vector2(0,25), INK, 4)

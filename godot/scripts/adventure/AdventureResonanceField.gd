@@ -1,6 +1,7 @@
 class_name AdventureResonanceField
 extends Node2D
 
+signal volley_fired(fronts: Array[Dictionary])
 signal queue_changed(entries: Array[Dictionary])
 signal wave_contact(item: AdventureItem, wave: Dictionary)
 signal resonance_contact(item: AdventureItem, resonance_id: StringName, group: Dictionary)
@@ -95,6 +96,13 @@ func fire_volley(long_spiral: bool = false, initial_age: float = 0.0) -> bool:
 	for source in _sources:
 		source.trigger()
 	_runtime.fire_volley(_source_specs(), long_spiral, initial_age)
+	if volley_fired.has_connections() and not _runtime.waves.is_empty():
+		var volley: int = _runtime.waves.back().volley_index
+		var fronts: Array[Dictionary] = []
+		for wave in _runtime.waves:
+			if wave.volley_index == volley:
+				fronts.append(wave)
+		volley_fired.emit(fronts)
 	return true
 
 

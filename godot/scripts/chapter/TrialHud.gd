@@ -24,6 +24,10 @@ var health := 30
 var hurt_left := 0.0
 var pulse := 0.0
 var show_devices := true
+var waiting := false
+var sea_cue := ""
+var sea_drift := ""
+var sea_gear := ""
 var controls := "WASD   Ходьба       Пробел   Рывок"
 
 
@@ -90,13 +94,22 @@ func _draw() -> void:
 	if hurt_left > 0:
 		draw_rect(field.grow(-5), Color(HURT, hurt_left * 2.4), false, 10)
 	_line(title, 24, 30, 20, GOLD, 514)
-	_line("%d / 30" % health, 24, 60, 16, PAPER, 80)
-	for i in 30:
-		draw_rect(Rect2(106 + 13*i, 46, 11, 12), HURT if i < health else Color("42333a"))
+	if show_devices:
+		_line("%d / 30" % health, 24, 60, 16, PAPER, 80)
+		for i in 30:
+			draw_rect(Rect2(106 + 13*i, 46, 11, 12), HURT if i < health else Color("42333a"))
+	else:
+		_line("Корпус", 24, 60, 16, PAPER, 80)
+		for i in 3:
+			draw_rect(Rect2(106 + 130*i, 46, 123, 12), GOLD if i*10 < health else Color("5f4144"))
 	draw_circle(Vector2(536, 40), 5 + 6 * pulse, Color(ICE, 0.16 + 0.48 * pulse))
 	draw_circle(Vector2(536, 40), 4, ICE)
 	_line(objective, 566, 31, 19, PAPER, 510)
-	_line(controls, 566, 60, 15, ICE, 510)
+	if waiting:
+		var cue := "Первый шаг (WASD) или установка (ПКМ) начнёт отсчёт." if show_devices else "Нажмите A или D, чтобы отчалить."
+		_line(cue, 566, 60, 16, GOLD, 510)
+	else:
+		_line(controls, 566, 60, 15, ICE, 510)
 	_button(EXIT, "Esc   Отступить")
 	_line(instruction, 24, 695, 19, PAPER, 1232)
 	if show_devices:
@@ -106,11 +119,14 @@ func _draw() -> void:
 	else:
 		draw_rect(DOCK, INK)
 		draw_rect(DOCK, RULE, false, 2)
-		_line("Румпель", 1112, 251, 17, GOLD, 148, true)
-		_line("A   ←       →   D", 1112, 290, 18, PAPER, 148, true)
-		_line("По течению", 1112, 388, 16, GOLD, 148, true)
-		_line("Пробел", 1112, 424, 16, PAPER, 148, true)
-		_line("Рывок", 1112, 450, 15, ICE, 148, true)
+		_line("Румпель", 1112, 145, 17, GOLD, 148, true)
+		_line("A   ←       →   D", 1112, 180, 18, PAPER, 148, true)
+		_line("Пробел · рывок", 1112, 214, 15, ICE, 148, true)
+		_line("ЛКМ · волна", 1112, 246, 15, ICE, 148, true)
+		_line("Течение", 1112, 312, 17, GOLD, 148, true)
+		_line(sea_drift, 1112, 350, 20, ICE, 148, true)
+		_line(sea_cue, 1112, 432, 17, PAPER, 148, true)
+		_line(sea_gear, 1112, 580, 15, GOLD, 148, true)
 	if feedback_left > 0 and defeat.is_empty():
 		var width := minf(920, ThemeDB.fallback_font.get_string_size(feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 42)
 		var x := 586 - width * 0.5

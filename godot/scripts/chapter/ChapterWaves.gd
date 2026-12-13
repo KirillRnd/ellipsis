@@ -1,111 +1,133 @@
 extends RefCounted
-
-## Adventure and trials share the same beat and radius. Travel of a front is
-## measured in pixels so that simultaneous arrivals do not depend on frame rate.
+## Room-specific receivers for the prologue Adventure field. Each emission
+## keeps its own contacts. A new volley never cancels a front in flight.
 const Rules := preload("res://scripts/resonance/ResonatorGameplayRules.gd")
 const R := Rules.RESONATOR_EFFECT_RADIUS
-const D := Rules.WAVE_STEP_DISTANCE
-const SPEED := D / Rules.METRONOME_PERIOD
+const SPEED := Rules.WAVE_STEP_DISTANCE / Rules.METRONOME_PERIOD
 const SNAP := Rules.SNAP_STEP
-const BLUE := Color("58deff")
-const VIOLET := Color("d79aff")
-
-var balls: Array = []
+const LEGACY := ["tyrian", "lissajous", "violet-sibling-3"]
+const IDS := ["player-violet-tyrian","player-violet-lissajous","player-violet-third"]
+var adventure: Adventure
+var instruments: Array[ResonatorInstance] = []
+var balls := []
 var ghost := {}
-var cursor := 0
-var rays: Array = []
-var hits: Array = []
+var rays := []
 var partial := {}
-var travel := 0.0
-var limit := R
-var board := Rect2()
 var feedback := {}
 var contacts := 0
+var cursor := 0
+var board := SceneUiContract.ADVENTURE_PLACEMENT_RECT
+var prepared := []
+
+func bind(scene: Adventure) -> void:
+	adventure = scene
+	adventure.routed_input = true
 
 func clear() -> void:
+	adventure.set_volley_down(false)
+	adventure.resonance_field().clear_temporary_setup()
+	adventure.select_resonator_slot(0)
 	balls.clear()
-	ghost = {}
+	ghost.clear()
 	cursor = 0
 	cancel()
 	feedback.clear()
 	partial.clear()
 
 func cancel() -> void:
+	adventure.set_volley_down(false)
 	rays.clear()
-	hits.clear()
-	travel = 0.0
 
 func restore(room: Dictionary, s: Dictionary) -> void:
-	clear()
-	board = SceneUiContract.ARENA_RECT if room.kind == "arena" else SceneUiContract.ADVENTURE_PLACEMENT_RECT
+	cancel()
+	partial.clear()
+	feedback.clear()
+	prepared = s.tri.duplicate()
+	instruments.clear()
+	for i in 3:
+		var blue: bool = s.tri[i] == "С"
+		instruments.append(ResonatorInstance.new(StringName("blue-%d"%i if blue else IDS[i]),1 if blue else 0,
+			&"standard" if blue else StringName(LEGACY[i]), ResonatorInstance.OwnershipState.BLUEPRINT))
+	adventure.configure_playable_scene({"id": room.id, "ui_id": str(room.disc), "title": room.name, "external_background": true}, instruments)
 	var prev: Dictionary = s.get("devices", {}).get(room.id, {})
-	balls = prev.get("balls", []).duplicate(true)
-	cursor = prev.get("cursor", 0)
 	ghost = prev.get("ghost", {}).duplicate()
+	cursor = int(prev.get("cursor",0)) % 3
+	# v9 snapshots were ordered by vertex, not always by placement time.
+	var saved: Array = prev.get("balls", [])
+	for offset in 3:
+		var idx := (cursor + offset) % 3
+		for b in saved:
+			if int(b.i) == idx:
+				adventure.resonance_field().place(instruments[idx], b.p)
+	adventure.select_resonator_slot(cursor)
+	_read_field()
 	update_gear(s)
 
+func _read_field() -> void:
+	balls.clear()
+	for entry in adventure.resonance_field().queue_entries():
+		var i := instruments.find(entry.instance)
+		if i >= 0:
+			balls.append({"p":entry.position,"i":i,"c":prepared[i]})
+	cursor = adventure.selected_slot()
+
 func update_gear(s: Dictionary) -> void:
-	for b in balls:
-		b.c = s.tri[b.i]
 	if ghost.is_empty(): return
-	var source: int = s.amp.find("Вставка из галереи")
-	if source<0 or ghost.i not in [source,(source+1)%3]:
+	var edge: int = s.amp.find("Вставка из галереи")
+	if edge < 0 or ghost.i not in [edge,(edge+1)%3]:
 		ghost = {}
 		remember(s)
 	else:
 		ghost.c = s.tri[ghost.i]
 
 func remember(s: Dictionary) -> void:
-	if not s.has("devices"):
-		s.devices = {}
+	if not s.has("devices"): s.devices = {}
 	s.devices[s.room] = {"balls":balls.duplicate(true), "cursor":cursor, "ghost":ghost.duplicate()}
 
 func place(p: Vector2, s: Dictionary) -> String:
 	if not board.has_point(p):
-		return "Нужно свободное место внутри поля."
+		return "Здесь прибор не встанет."
+	var old := {}
+	var edge: int = s.amp.find("Вставка из галереи")
 	for b in balls:
-		if b.i != cursor and p.distance_to(b.p) < SNAP:
-			return "Приборы стоят слишком близко друг к другу."
-	var next := {"p":p, "i":cursor, "c":s.tri[cursor]}
-	if balls.size() > cursor:
-		for i in 3:
-			if s.amp[i] == "Вставка из галереи" and cursor in [i, (i+1)%3]:
-				ghost = balls[cursor]
-		balls[cursor] = next
-	else:
-		balls.append(next)
-	cursor = (cursor+1)%3
+		if b.i == cursor and edge >= 0 and cursor in [edge, (edge+1)%3]: old = b
+	if not adventure.place_selected_resonator(p):
+		return "У края не хватает места для прибора."
+	if not old.is_empty(): ghost = old
+	_read_field()
 	remember(s)
 	return ""
 
-func fire(model) -> bool:
-	if balls.is_empty() or not rays.is_empty():
-		return false
-	model.begin_volley()
+func emitted(fronts: Array[Dictionary], model) -> void:
+	if rays.is_empty():
+		contacts = 0
+		partial.clear()
 	var amp: Array = model.s.amp
-	var sources := balls.duplicate()
+	var sources := []
+	for front in fronts:
+		for i in instruments.size():
+			if instruments[i].resonator_instance_id == front.resonator_instance_id:
+				sources.append({"p":front.origin,"i":i,"c":prepared[i]})
+	var count := sources.size()
 	if not ghost.is_empty():
 		sources.append(ghost)
 		ghost = {}
-	remember(model.s)
-	rays = sources.duplicate()
-	contacts = 0
-	partial.clear()
-	limit = R*2 if amp[3] == "Вставка Варна" else R
-	for b in sources:
-		var edge := amp.find("Вставка из ниши")
-		if edge < 0 or b.i not in [edge,(edge+1)%3]:
-			continue
+		remember(model.s)
+	var limit := R*2 if amp[3] == "Вставка Варна" else R
+	var edge: int = amp.find("Вставка из ниши")
+	for b in sources.duplicate():
+		if edge < 0 or b.i not in [edge,(edge+1)%3]: continue
 		var p: Vector2 = b.p
 		for mirror in [Vector2(2*board.position.x-p.x,p.y), Vector2(2*board.end.x-p.x,p.y),
 				Vector2(p.x,2*board.position.y-p.y),Vector2(p.x,2*board.end.y-p.y)]:
-			rays.append({"p":mirror,"i":b.i,"c":b.c})
+			sources.append({"p":mirror,"i":b.i,"c":b.c})
+	var hits := []
 	for x in model.room().items:
 		if not x.has("wave") and not x.has("pair"):
 			continue
 		var arrivals := []
 		var q := Vector2(x.target[0],x.target[1])
-		for z in rays:
+		for z in sources:
 			var dist := q.distance_to(z.p)
 			if dist > R:
 				continue
@@ -120,8 +142,8 @@ func fire(model) -> bool:
 			for b in arrivals:
 				if a.i == b.i or x.get("pair","") not in [a.c+"+"+b.c,b.c+"+"+a.c]:
 					continue
-				var edge: int = a.i if (a.i+1)%3 == b.i else b.i
-				var width := SNAP * (1.5 if amp[edge]=="Вставка Крона" else 1.0)
+				var contact_edge: int = a.i if (a.i+1)%3 == b.i else b.i
+				var width := SNAP * (1.5 if amp[contact_edge]=="Вставка Крона" else 1.0)
 				if absf(a.d-b.d) <= width:
 					pair = minf(pair,maxf(a.d,b.d))
 		if pair==INF and single==INF and x.has("pair"):
@@ -131,43 +153,43 @@ func fire(model) -> bool:
 		if pair < INF or single < INF:
 			hits.append({"id":x.id,"d":pair if pair < INF else single,"verb":"pair" if pair < INF else "wave"})
 	hits.sort_custom(func(a,b):return a.d < b.d)
-	travel = 0.0
-	return true
+	rays.append({"source":fronts[0],"d":0.0,"hits":hits,"limit":limit,"sources":sources,"native":count,"cascade":false})
 
 func advance(delta: float) -> Array:
 	var due := []
 	for id in feedback.keys():
 		feedback[id] -= delta
-		if feedback[id] <= 0:
-			feedback.erase(id)
-	if rays.is_empty():
-		return due
-	travel += delta*SPEED
-	while not hits.is_empty() and hits[0].d <= travel:
-		var hit: Dictionary = hits.pop_front()
-		if hit.verb=="partial":
-			partial[hit.id] = true
-			feedback[hit.id] = .42
-		else:
-			due.append(hit)
-			contacts += 1
-			feedback[hit.id] = 1.2
-	if travel >= limit:
-		cancel()
+		if feedback[id] <= 0: feedback.erase(id)
+	for shot in rays.duplicate():
+		# Use the actual front until it expires. Only the return from the central
+		# insert continues after the end of the underlying outward wave.
+		var age := float(shot.source.age)
+		shot.d = minf(R,float(shot.source.extent)) if age < Rules.RESONATOR_WAVE_LIFETIME and shot.d < R else maxf(R,shot.d+delta*SPEED)
+		while not shot.hits.is_empty() and shot.hits[0].d <= shot.d:
+			var hit: Dictionary = shot.hits.pop_front()
+			if hit.verb=="partial":
+				partial[hit.id] = true
+				feedback[hit.id] = .42
+			else:
+				if hit.id=="town.02": shot.cascade = true
+				if hit.id=="town.05" and not shot.cascade: continue
+				due.append(hit)
+				contacts += 1
+				partial.erase(hit.id)
+				feedback[hit.id] = 1.2
+		if shot.d >= shot.limit: rays.erase(shot)
 	return due
 
-func paint(c: Control, offset: Vector2, textures: Dictionary) -> void:
-	for ray in rays:
-		var dist := R - absf(R-travel)
-		var col := BLUE if ray.c == "С" else VIOLET
-		c.draw_arc(ray.p-offset,dist,0,TAU,100,Color(col,0.28),9,true)
-		c.draw_arc(ray.p-offset,dist,0,TAU,100,col,2.4,true)
-	var visible_balls := balls.duplicate()
+func paint(c: Control, offset: Vector2) -> void:
+	# The shared field draws all physical instruments, outgoing waves and resonances.
+	for shot in rays:
+		var dist := R - absf(R-shot.d)
+		if dist <= 0: continue
+		for i in range(0 if shot.d >= R else shot.native,shot.sources.size()):
+			var ray: Dictionary = shot.sources[i]
+			var color: Color = ResonanceCatalog.color_spec(1 if ray.c == "С" else 0).color
+			c.draw_arc(ray.p-offset,dist,0,TAU,100,Color(color,.35),7,true)
+			c.draw_arc(ray.p-offset,dist,0,TAU,100,color,2,true)
 	if not ghost.is_empty():
-		visible_balls.append(ghost)
-	for b in visible_balls:
-		var pos: Vector2 = b.p-offset
-		var tint := Color.WHITE if b!=ghost else Color(1,1,1,0.4)
-		c.draw_circle(pos,22,Color("141727d4"))
-		c.draw_texture_rect(textures[b.c],Rect2(pos-Vector2(19,19),Vector2(38,38)),false,tint)
-		c.draw_arc(pos,21,0,TAU,48,BLUE if b.c=="С" else VIOLET,1.4,true)
+		var tex := ResonatorVisualCatalog.texture_for_instance(instruments[ghost.i])
+		c.draw_texture_rect(tex,ResonatorVisualCatalog.rect_for_keypoint_span(tex,ghost.p-offset,84),false,Color(1,1,1,.4))

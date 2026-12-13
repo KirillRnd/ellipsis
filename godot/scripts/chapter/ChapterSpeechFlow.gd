@@ -10,18 +10,98 @@ const PLATE := "Бронзовая накладка"
 const WAX := "Слепок второго клейма"
 const NEEDLE := "Латунный язычок"
 const PEG := "Разметочный колышек"
-const REPEATABLE := ["B18/2", "B18/3", "B29/0", "B29/1"]
-const LEAVE := [
-	"ferry-journal/0", "ferry-journal/1", "vh-table/2", "vh-cron/2",
-	"gates-parley/3", "song-seats/2", "B04/3", "B11/2", "B21/3", "B22/0", "B29/0"
-]
-# Даже если путь выбран в диалоге, доступность перехода проверит сама сцена.
-const TRAVEL := {
-	"port-again/0": "stores", "town-return/0": "iout", "B03/2": "cat",
-	"B05/2": "zoom-07", "B08/2": "district", "B14/2": "cat",
-	"B17/2": "road", "B18/2": "hub", "B19/0": "hub", "B20/2": "hub",
-	"B22/1": "race", "B25/1": "recogn", "B26/0": "fight", "B26/1": "fight",
-	"B27/0": "return", "B27/1": "return", "B28/2": "exit"
+const REPEATABLE := ["B29/0", "B29/1"]
+const LEAVE := ["vh-table/2", "gates-parley/3", "B04/3", "B11/2", "B17/2", "B21/3", "B29/0"]
+
+# Только слова Бесцветного. У вещей, устройств и проходов свои действия
+# на сцене. Их реплики вызываются в contact() после успешного действия.
+const ANSWERS := {
+	"story03-ferry/6": "Я всё-таки пойду. Ты со мной?",
+	"vh-table/0": "Крон, ты сам туда идёшь?",
+	"vh-table/1": "Зачем ты идёшь за Рахном?",
+	"vh-table/2": "Спасибо. Я пойду.",
+	"vh-cron/0": "А если я всё-таки потеряюсь?",
+	"vh-cron/1": "Астарим тебя тоже учил?",
+	"vh-varn/1": "А если я не хочу слушать?",
+	"vh-varn/2": "Варн, подвинься. У меня тут капает.",
+	"vh-irvel/0": "А если смотреть со двора?",
+	"vh-irvel/1": "За верстаком тоже посмотрел?",
+	"vh-irvel/2": "Ты знал Астарима?",
+	"port-first/0": "Куда повезёшь зерно?",
+	"lev-goods/0": "За всё зерно отдадим пурпур. Идёт?",
+	"lev-share/0": "Вон сколько места в книге. Впиши его имя рядом со своим.",
+	"song-port/0": "Кто тебя так петь научил?",
+	"song-seats/1": "Я у грузчиков ещё одну строчку слышал.",
+	"song-seats/2": "Одолжишь поплавок?",
+	"song-seats/3": "Где один мыс закрывает другой?",
+	"song-chorus/0": "Я начну, а вы подхватывайте.",
+	"song-course/0": "Пойдём по створу. Я со скамьи покажу.",
+	"port-again/0": "Где купец?",
+	"vh-irvel-again/0": "Сегодня в порту опять звенит.",
+	"vh-irvel-again/1": "Ирвель, вот от этого края ещё осталось.",
+	"vh-irvel-again/2": "Теперь у них торгуют долями.",
+	"flag-reunion/0": "Я теперь знаю, кто ты.",
+	"flag-reunion/1": "Чего ты от них хочешь?",
+	"flag-reunion/2": "Почему я?",
+	"gates-parley/0": "О чём вы готовы с ним говорить?",
+	"gates-parley/1": "А верхняя дорога куда ведёт?",
+	"gates-parley/3": "Я пока оставлю письмо у себя.",
+	"gates-tray/0": "Вот письмо. Пускай его вслух прочтут, при всех.",
+	"gates-tray/1": "Вот письмо. А обоз пустите поверху.",
+	"siege-gallery/0": "Где железный палец?",
+	"town-stop/0": "Что у тебя в свёртке?",
+	"town-stop/1": "Как обойти?",
+	"town-stop/2": "Что за две зарубки под крышкой?",
+	"court-door/0": "Ты тоже ждёшь разрешения?",
+	"court-door/1": "А кто теперь правит?",
+	"court-door/2": "Кто уже разрешил пройти?",
+	"court-door/3": "Почему тебя самого не посадят?",
+	"court-desk/0": "У вас всегда такой след остаётся?",
+	"court-desk/1": "Сановник, прими печать. Все здесь, все видят.",
+	"court-desk/2": "Пусть печать останется в канцелярии.",
+	"court-litter/0": "Донесите его до трона. У нас ещё одно дело.",
+	"court-orum-again/0": "Вон его подпись.",
+	"court-orum-again/1": "Ну как тебе подпись писца?",
+	"court-orum-again/2": "Видишь печать? Всё как вчера.",
+	"B01/1": "А где второй?",
+	"B01/2": "Крон, ты уже уходишь?",
+	"B01/3": "А мне куда?",
+	"B02/0": "Давно у тебя улица упирается в реку?",
+	"B04/0": "Где у вас Шлюз?",
+	"B04/1": "Сколько у вас времени?",
+	"B04/3": "Дверь держится.",
+	"B07/1": "А до каких крюков вода доходила?",
+	"B08/0": "А что за метка на подвесе?",
+	"B08/1": "А вы что помните?",
+	"B08/2": "Как мне обойти?",
+	"B09/2": "Видите зарубку у самого края?",
+	"B11/0": "Впиши оба настила. Сначала нижний, потом верхний.",
+	"B11/1": "Срисуй оба клейма. Остального мы не видели.",
+	"B11/2": "Я ещё похожу.",
+	"B13/0": "Одолжите мерку?",
+	"B13/1": "Почему не свести ниже?",
+	"B13/2": "Мерка пока у меня.",
+	"B16/0": "Куда он выходит?",
+	"B16/1": "А чья подпись там на камне?",
+	"B17/0": "Где он?",
+	"B17/1": "Он всё ещё там.",
+	"B17/2": "Мне сейчас на рубеж.",
+	"B18/1": "Ты меня помнишь?",
+	"B21/0": "Как хотите его встретить?",
+	"B21/1": "А затворы здесь зачем?",
+	"B21/2": "А вы давно так дружите?",
+	"B21/3": "Я ещё осмотрюсь.",
+	"B25/0": "Что вы здесь ищете?",
+	"B25/1": "Крон, ты как здесь проходишь?",
+	"B26/0": "Покажите мне, откуда её вынули.",
+	"B26/1": "Крон, он сейчас ударит?",
+	"B27/0": "Ты же велел ждать, где ты меня видел.",
+	"B27/1": "Я подержу заслонку.",
+	"B28/0": "Дай я посмотрю.",
+	"B28/1": "Я сегодня уже закрывал за одним строку.",
+	"B28/2": "Пойдём. Я вижу дорогу.",
+	"B29/0": "Посидим ещё немного?",
+	"B29/1": "Пора. Дальше я сам."
 }
 const AFTER_AT := {
 	"bench-visit/1": "zoom-02", "lev-mouth/2": "lev", "song-seats/3": "stores",
@@ -134,9 +214,9 @@ func resume(parts: Array) -> Array:
 				elif data.goals.has(ref): restored.append_array(_part(key, model.choice(ref).after))
 			elif dialogs.has(key): restored.append_array(_talk(key, false, false))
 			elif _valid_option(key): restored.append_array(_reply(key, key in REPEATABLE))
-		elif dialogs.has(part.get("ask", "")) or data.rooms.has(part.get("travel", "")):
+		elif dialogs.has(part.get("ask", "")):
 			restored.append(part)
-		elif part.has("journal") or part.has("ending") or part.has("boss"):
+		elif part.has("ending"):
 			restored.append(part)
 	return restored
 
@@ -180,7 +260,7 @@ func opening(room: String) -> Array:
 	match room:
 		"ferry":
 			if not s.results.has("ferry"):
-				parts.append_array(_talk("story03-enter") + _talk("ferry-journal", true))
+				parts.append_array(_talk("story03-enter") + _talk("ferry-journal", false, false) + _reply("ferry-journal/0"))
 		"shore":
 			var n: String = s.results.get("ferry", "")
 			if n in ["03", "04"]:
@@ -191,7 +271,7 @@ func opening(room: String) -> Array:
 			if not model.absent("vh.01"): parts.append_array(_talk("vh-table", true))
 		"port":
 			if not s.results.has("lev"):
-				parts.append_array(_talk("port-again" if model.did("landed") else "port-first", true))
+				parts.append_array(_talk("port-again" if "sea" in s.cleared else "port-first", true))
 		"zoom-01":
 			if "camp" not in s.seen:
 				parts.append_array(_talk("bench-visit", true))
@@ -249,34 +329,37 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 	match point:
 		"ferry.01":
 			if verb == "do" and not r.has("ferry") and s.talk in [1, 2]:
-				return _reply("story03-ferry/" + str(1 + int(s.talk)))
+				var parts := _reply("story03-ferry/" + str(1 + int(s.talk)))
+				if s.talk == 2: parts.append({"ask": "story03-ferry"})
+				return parts
 		"ferry.02", "ferry.03":
 			if look and not r.has("ferry"):
 				return _reply("story03-ferry/0" if point == "ferry.02" else "story03-ferry/1")
-		"ferry.04":
-			if not r.has("ferry"): return _talk("ferry-journal")
+		"ferry.04": return []
 		"vh.01", "vh.03":
-			if "camp" in s.seen: return []
-			if point == "vh.01" and not look:
-				return _talk("vh-cron") + (_talk("vh-table") if heard("vh-cron") else [])
+			if "camp" in s.seen or look: return []
+			if point == "vh.03":
+				return _talk("vh-varn", false, false) + _reply("vh-varn/0") + [{"ask": "vh-varn"}]
+			return _talk("vh-cron") + (_talk("vh-table") if heard("vh-cron") else [])
 		"vh.02":
 			if not look:
 				if r.has("lev"): return _talk("vh-irvel-again")
 				if not model.did("lev.01"): return _talk("vh-irvel")
 		"vh.04":
-			if model.has("Вставка Крона") and "camp" not in s.seen: return _reply("vh-cron/2")
+			if not look and model.has("Вставка Крона") and "camp" not in s.seen: return _reply("vh-cron/2")
 		"zoom-01.02", "zoom-01.04":
 			if "camp" in s.seen: return []
 			if item == "Шкальная полоска": return _reply("bench-visit/1")
-			if not look and point == "zoom-01.02": return _reply("bench-visit/0")
+			if not look and point == "zoom-01.02" and model.has("Пустая шпуля"): return _reply("bench-visit/0")
 		"secret.01", "secret.02":
 			if not model.did("slab"): return []
 			if verb == "pair": return _reply("secret-back/1")
-			return _talk("secret-back")
+			if model.taken("Вставка из ниши"): return _reply("secret-back/2")
+			return _talk("secret-back") + (_reply("secret-back/0") if "vh.06" in s.saw or heard("vh-irvel/1") else [])
 		"port.01", "port.02":
 			if not r.has("lev"):
-				if model.has(THREAD) and not look: return _reply("port-first/1")
-				return _talk("port-again" if model.did("landed") else "port-first")
+				if point == "port.02" and model.has(THREAD) and not look: return _reply("port-first/1")
+				return _talk("port-again" if "sea" in s.cleared else "port-first")
 		"port.03":
 			if r.has("song") or look: return []
 		"lev.01", "lev.03", "lev.04", "lev.05", "lev.06":
@@ -284,7 +367,7 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if item == THREAD: return _reply("lev-intro/2")
 			if point == "lev.04": return _reply("lev-intro/0")
 			if look: return []
-			if point == "lev.06": return _reply("lev-intro/1")
+			if point == "lev.06" and model.has(WEIGHT): return _reply("lev-intro/1")
 			if point == "lev.05": return _reply("lev-intro/3")
 			if model.has("Серебро"): return _talk("lev-metal")
 			return _talk("lev-intro")
@@ -295,6 +378,7 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if r.has("lev") or look: return []
 			if point == "zoom-02.01": return _reply("stores-scale/0")
 			if point == "zoom-02.02": return _reply("stores-scale/4")
+			if verb == "do": return _reply("stores-scale/1")
 			if item == WEIGHT: return _reply("stores-scale/2")
 			if item == THREAD and heard("lev-intro/2"): return _reply("stores-scale/3")
 		"zoom-03.04", "zoom-03.05", "zoom-03.06":
@@ -304,6 +388,7 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if point == "zoom-03.06" and model.did("shutter") and model.did("hold"): return _reply("lev-mouth/2")
 		"song.01", "song.07":
 			if r.has("song") or look: return []
+			if point == "song.07": return _reply("song-seats/0")
 		"song.02":
 			if look and not r.has("song"): return _talk("song-cast-off")
 		"song.03":
@@ -314,12 +399,12 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if r.has("camp") or look: return []
 			if point == "camp.02": return _reply("flag-reunion/3")
 			if point == "camp.03": return _reply("flag-reunion/4")
-			return _talk("flag-reunion") + (_talk("flag-back") if model.has(LETTER) else [])
+			return _talk("flag-reunion")
 		"gates.01", "gates.02", "gates.03", "gates.06":
 			if r.has("camp"): return []
 			if point == "gates.03": return _reply("gates-parley/2") if verb == "pair" else []
 			if not model.has(LETTER): return []
-			if point == "gates.01" and verb == "do": return _talk("gates-parley") + _talk("gates-tray")
+			if point == "gates.01" and verb == "do": return _talk("gates-parley")
 			if point == "gates.06" or item == LETTER or not look: return _talk("gates-tray")
 		"zoom-04.04":
 			if item == "Петля от щита": return _reply("siege-gallery/1")
@@ -327,7 +412,8 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if heard("siege-gallery/1") and model.has("Вставка из галереи"):
 				return _part("after/siege-gallery/1", _option("siege-gallery/1").after)
 		"town.04", "town.06":
-			if model.has(ORDER): return _talk("town-return")
+			if item == ORDER: return _talk("town-return") + _reply("town-return/0")
+			if model.has(ORDER): return []
 			if not r.has("court"): return _talk("town-stop")
 		"court.01", "court.02":
 			if not look: return _talk("court-orum-again" if r.has("court") else "court-door")
@@ -337,50 +423,61 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 		"hub.01":
 			if "line" in s.seen: return []
 		"hub.02":
-			if not look:
-				var parts := _talk("B02")
-				if not model.did("varnWon"): parts.append_array(_talk("B17"))
-				if model.has("Второй Синий Резонатор") and model.blue() == 1: parts.append_array(_talk("B01"))
-				return parts
+			if not look: return _talk("B02")
 		"hub.03":
-			if model.has("Второй Синий Резонатор") and not look: return _reply("B01/0") + _talk("B01")
+			if model.has("Второй Синий Резонатор") and not look:
+				return _reply("B01/0") + (_talk("B01") if model.blue() == 1 and "line" not in s.seen else [])
+		"zoom-06.01", "zoom-06.02", "zoom-06.03":
+			if verb == "take": return _reply("B02/" + str(int(point.get_slice(".", 1))))
+		"zoom-06.05":
+			if item == "Зубчатый сектор": return _reply("B02/4")
 		"district.01", "district.04":
-			if point == "district.04" and not look: return _reply("B03/1")
+			if point == "district.04" and item == "Обломок синей шкалы" and r.has("river"): return _reply("B03/1")
 			if verb in ["wave", "pry"]: return _reply("B03/0")
 			return _talk("B03")
 		"river.01", "river.06":
-			if r.has("river"): return _talk("B07")
+			if look: return []
+			if r.has("river"):
+				if item == "Свинцовая пломба": return _reply("B07/2")
+				if point == "river.06" and model.did("gauge"): return _reply("B07/0")
+				return _talk("B07")
 			if item == NEEDLE: return _reply("B04/2")
+		"river.02":
+			if item == "Свинцовая пломба" and r.has("river"): return _reply("B07/2")
 		"zoom-07.03":
 			if item == "Зубчатый сектор" and heard("B02/4"):
 				return _part("after/B02/4", _option("B02/4").after)
 		"sluice.03":
 			if not model.did("sluiceOpen") or r.has("river"): return []
-		"war.01", "war.02", "war.03":
+		"war.01", "war.02", "war.03", "war.05":
 			if r.has("war") or look: return []
 			if verb == "pry" and model.did("leverWar"): return _talk("B12")
 			if point == "war.03": return _talk("B11") if model.need_goal("29").is_empty() else []
-			if model.has(PLATE) or model.has(WAX) or model.has("Щепа с краской"):
-				return (_talk("B08") if not heard("B08") else []) + _talk("B10")
+			if point == "war.05": return _reply("B10/1") if item == "Щепа с краской" else []
+			if item == PLATE: return _talk("B10") + _reply("B10/0")
+			if item == WAX: return _talk("B10") + _reply("B10/2" if model.did("case") else "B10/3")
+			if point == "war.02": return _talk("B10") if model.has(PLATE) or model.has(WAX) else []
 			return _talk("B08")
 		"traces.01":
 			if r.has("war"): return []
 			return _talk("B09")
+		"zoom-08.01":
+			if verb == "take" and not r.has("war"): return _reply("B09/0")
+		"zoom-08.04":
+			if item == "Ткань с вышитым знаком" and not r.has("war"): return _reply("B09/1")
 		"cat.01", "cat.06":
 			if r.has("cat"):
 				if item == "Мерка" or heard("B16"): return _talk("B16")
-				if model.has("Мерка") and not look:
-					_act("cat.01", "use", "Мерка")
-					return _talk("B16")
 				return []
 		"vault.01", "vault.02":
 			if r.has("cat"): return []
 			if point == "vault.02" and not model.did("ties"): return []
 		"varn.01", "varn.03":
 			if model.did("varnWon"): return []
+			if verb in ["wave", "pry"] and heard("vh-varn/0"): return _reply("B18/0")
 			if not look and (point == "varn.01" or model.did("light")): return _talk("B18")
 		"varn.02":
-			if model.did("varnWon") and model.has("Вставка Варна"): return _talk("B19", false, false) + _reply("B19/0")
+			if not look and model.did("varnWon") and model.has("Вставка Варна"): return _talk("B19", false, false) + _reply("B19/0")
 		"line.05":
 			if r.has("line"): return []
 			if model.did("race_start"): return _talk("B22", false, false) + _reply("B22/1")
@@ -388,6 +485,7 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 		"battle.01", "battle.04", "race.01", "race.02", "line.01", "line.02", "line.04", "road.02":
 			if r.has("line"): return []
 			if item == PEG and point == "race.01": return _reply("B24/0")
+			if point == "road.02": return _talk("B20") + _reply("B20/0") + _reply("B20/1")
 			if model.did("race_start") and not point.begins_with("race."): return []
 		"fight.01":
 			if not _safe(): return []
@@ -397,180 +495,81 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 	return []
 
 
+func proposals(point: String) -> Array:
+	var result := []
+	for n in data.goals:
+		if data.goals[n].target == point and _available(_goal_key(n)):
+			result.append(n)
+	return result
+
+
 func options(id: String) -> Array:
 	var choices := []
 	for i in range(dialogs[id].choices.size()):
-		var key := id + "/" + str(i)
-		if _available(key):
-			choices.append({"key": key, "text": _option(key).label})
-	# Если игрок восстановил и песню, и курс, предлагаем оба решения.
-	if id == "song-chorus" and _available("song-course/0"):
-		choices.append({"key": "song-course/0", "text": _option("song-course/0").label})
-	if id == "B05" and _available("B06/0"):
-		choices.insert(2, {"key": "B06/0", "text": _option("B06/0").label})
+		_append_choice(choices, id + "/" + str(i))
+	if id == "song-chorus":
+		_append_choice(choices, "song-course/0")
+	if id == "gates-parley":
+		# Вопросы о дороге и оглашении не обязывают отдавать письмо.
+		_append_choice(choices, "gates-tray/0")
+		_append_choice(choices, "gates-tray/1")
+	if id == "B02" and not model.did("varnWon") and (not heard("B17") or not options("B17").is_empty()):
+		choices.append({"key": "B17", "text": "А что слышно о Варне?", "number": ""})
 	return choices
 
 
+func _append_choice(choices: Array, key: String) -> void:
+	if _available(key):
+		choices.append({"key": key, "text": ANSWERS[key], "number": _option(key).number})
+
+
 func _available(key: String) -> bool:
-	if heard(key) and key not in REPEATABLE: return false
+	if not ANSWERS.has(key) or (heard(key) and key not in REPEATABLE): return false
 	var n: String = _option(key).number
 	if not n.is_empty(): return model.need_goal(n).is_empty()
 	var r: Dictionary = s.results
 	match key:
-		"ferry-journal/0", "ferry-journal/1":
-			return not (heard("ferry-journal/0") or heard("ferry-journal/1"))
-		"vh-cron/2": return model.did("vh.01") and not model.taken("Вставка Крона")
-		"bench-visit/0": return not model.taken("Пустая шпуля")
-		"bench-visit/1": return model.has("Шкальная полоска") and model.did("fixed")
-		"vh-varn/0": return model.has("Журнал")
-		"secret-back/0": return "vh.06" in s.saw or heard("vh-irvel/1")
-		"secret-back/2": return model.taken("Вставка из ниши")
-		"port-first/1": return not model.taken(THREAD)
-		"lev-intro/1": return model.did("lev.01") and not model.taken(WEIGHT)
-		"lev-intro/2": return model.has(THREAD)
-		"stores-scale/0": return not model.taken("Шкальная полоска")
-		"stores-scale/2": return model.has(WEIGHT)
-		"stores-scale/3": return model.has(THREAD) and heard("lev-intro/2")
-		"stores-scale/4": return not model.taken("Деревянная бирка тюка")
-		"lev-mouth/1": return model.did("slide") and model.has("Костяная чека")
 		"song-seats/1": return model.did("port.03")
 		"song-seats/2": return model.did("song.01") and not model.taken("Пробковый поплавок")
+		"song-seats/3": return not model.did("stores.04")
 		"vh-irvel-again/0": return r.get("lev") == "07"
 		"vh-irvel-again/1": return r.get("lev") == "08" and model.has(THREAD)
 		"vh-irvel-again/2": return r.get("lev") == "09"
-		"flag-reunion/3": return not model.taken(LETTER)
-		"flag-reunion/4": return not model.taken("Первый Синий Резонатор")
+		"flag-reunion/0": return heard("vh-table")
 		"siege-gallery/0": return not model.did("drum")
-		"siege-gallery/1": return model.did("drum") and model.has("Петля от щита") and not model.did("bridge")
-		"siege-gallery/2": return model.did("bridge") and "siege" in s.cleared
 		"town-stop/2": return model.did("latch")
 		"court-orum-again/0": return r.get("court") == "17"
 		"court-orum-again/1": return r.get("court") == "18"
 		"court-orum-again/2": return r.get("court") == "19"
-		"B01/0": return not model.taken("Второй Синий Резонатор")
 		"B01/1": return model.has("Второй Синий Резонатор") and model.blue() == 1
 		"B01/2", "B01/3": return "line" not in s.seen
 		"B02/0": return not r.has("river")
-		"B02/1": return not r.has("river") and not model.taken(NEEDLE)
-		"B02/2": return not model.taken("Футляр от стекла")
-		"B02/3": return "district.01" in s.saw and not model.taken("Короткая цепочка")
-		"B02/4": return model.has("Зубчатый сектор") and not model.did("straight")
-		"B03/1": return model.did("meter") and r.has("river") and model.has("Обломок синей шкалы")
-		"B03/2": return not r.has("cat")
-		"B04/2": return model.has(NEEDLE) and model.did("calibrated") and not model.did("gauge")
-		"B07/0": return model.did("gauge")
 		"B07/1": return not model.did("gauge")
-		"B07/2": return model.has("Свинцовая пломба")
 		"B08/0", "B08/1": return model.did("war.01")
-		"B09/0": return not model.taken(PLATE) and "traces" in s.cleared
-		"B09/1": return not model.taken(WAX) and model.has("Ткань с вышитым знаком") and model.has("Восковая лепёшка") and "traces" in s.cleared
 		"B09/2": return heard("B10/3")
-		"B10/0": return model.has(PLATE)
-		"B10/1": return model.has("Щепа с краской") and model.has("Ткань с вышитым знаком")
-		"B10/2": return model.has(WAX) and model.did("case")
-		"B10/3": return model.has(WAX) and not model.did("case")
 		"B13/0": return not model.taken("Мерка")
 		"B13/2": return model.has("Мерка") and "vault" in s.seen
-		"B14/2": return model.has("Мерка")
 		"B16/1": return "cat.06" in s.saw
 		"B17/0": return "varn" not in s.seen
 		"B17/1": return "varn" in s.seen
-		"B18/0": return heard("vh-varn/0")
-		"B19/0": return model.did("varnWon") and not model.taken("Вставка Варна")
-		"B21/3": return not model.taken(PEG)
-		"B22/1": return not model.did("race_start")
-		"B24/0": return model.has(PEG) and model.did("track")
 		"B27/0": return heard("vh-cron/0")
 		"B28/1": return heard("after/B19/0")
-		# Эти ответы доступны только после реального залпа или работы Ковырялкой.
-		"secret-back/1", "lev-mouth/2", "gates-parley/2", "B03/0": return false
 	return true
 
 
-func _act(id: String, verb := "do", item := "") -> void:
-	model.act(id, verb, item)
-
-
-func _bench(id: String, item := "") -> void:
-	var origin: String = s.room
-	model.move(id.get_slice(".", 0))
-	if model.error.is_empty():
-		_act(id, "take" if item.is_empty() else "use", item)
-		model.move(origin)
+func is_resolution(key: String) -> bool:
+	return key == "B29/1" or (ANSWERS.has(key) and not _option(key).number.is_empty())
 
 
 func answer(key: String) -> Array:
+	if key == "B17" and s.room == "hub" and not model.did("varnWon"):
+		return _talk("B17")
 	if not _available(key): return []
-	var id := key.get_slice("/", 0)
 	var n: String = _option(key).number
 	if not n.is_empty():
 		model.choose(n)
 		return outcome(n)
-	match key:
-		"vh-cron/2": _act("vh.04", "take")
-		"bench-visit/0": _act("zoom-01.02", "take")
-		"bench-visit/1": _act("zoom-01.04", "use", "Шкальная полоска")
-		"port-first/1": _act("port.02", "take")
-		"lev-intro/0": _act("lev.04", "look")
-		"lev-intro/1": _act("lev.06", "take")
-		"lev-intro/2": _act("lev.03", "use", THREAD)
-		"lev-intro/3": _act("lev.05")
-		"stores-scale/0": _act("zoom-02.01", "take")
-		"stores-scale/1": _act("zoom-02.03")
-		"stores-scale/2": _act("zoom-02.03", "use", WEIGHT)
-		"stores-scale/3": _act("zoom-02.03", "use", THREAD)
-		"stores-scale/4": _act("zoom-02.02", "take")
-		"lev-mouth/0": _act("zoom-03.04", "look")
-		"lev-mouth/1": _act("zoom-03.05", "use", "Костяная чека")
-		"song-seats/0": _act("song.07")
-		"song-seats/2": _act("song.05", "take")
-		"flag-reunion/3": _act("camp.02", "take")
-		"flag-reunion/4": _act("camp.03", "take")
-		"siege-gallery/1": _act("zoom-04.04", "use", "Петля от щита")
-		"court-door/2": _act("court.02")
-		"town-return/0": _act("town.06", "use", ORDER)
-		"B01/0":
-			if not model.did("hub.02"): _act("hub.02")
-			_act("hub.03", "take")
-		"B02/1": _bench("zoom-06.01")
-		"B02/2": _bench("zoom-06.02")
-		"B02/3": _bench("zoom-06.03")
-		"B02/4": _bench("zoom-06.05", "Зубчатый сектор")
-		"B03/1": _act("district.04", "use", "Обломок синей шкалы")
-		"B04/2": _act("river.06", "use", NEEDLE)
-		"B07/0", "B07/1": _act("river.06")
-		"B07/2": _act("river.02", "use", "Свинцовая пломба")
-		"B08/0":
-			if not model.taken("Восковая лепёшка"): _act("war.04", "take")
-		"B08/1":
-			if not model.taken("Ткань с вышитым знаком"): _act("war.05", "take")
-		"B09/0":
-			_bench("zoom-08.03")
-			_bench("zoom-08.01")
-		"B09/1":
-			model.move("zoom-08")
-			_act("zoom-08.04", "use", "Ткань с вышитым знаком")
-			_act("zoom-08.04", "use", "Восковая лепёшка")
-			if model.has("Футляр от стекла"): _act("zoom-08.02", "use", "Футляр от стекла")
-			else: _act("zoom-08.02", "take")
-			model.move("traces")
-		"B10/0": _act("war.02", "use", PLATE)
-		"B10/1": _act("war.05", "use", "Щепа с краской")
-		"B10/2", "B10/3": _act("war.02", "use", WAX)
-		"B13/0":
-			_act("cat.03", "take")
-			if not model.taken("Деревянная пята"): _act("cat.05", "take")
-			_act("cat.02", "use", "Мерка")
-		"B19/0": _act("varn.02", "take")
-		"B21/3": _act("line.06", "take")
-		"B22/1": _act("line.05")
-		"B24/0": _act("race.01", "use", PEG)
 	var parts := _reply(key, key in REPEATABLE)
-	if TRAVEL.has(key):
-		parts.append({"travel": TRAVEL[key]})
-	elif key == "ferry-journal/0": parts.append({"journal": true})
-	elif key == "B29/1": parts.append({"ending": true})
-	elif key == "B18/3": parts.append({"boss": true})
-	elif key == "siege-gallery/2": parts.append({"travel": "siege"})
-	elif key not in LEAVE: parts.append({"ask": id})
+	if key == "B29/1": parts.append({"ending": true})
+	elif key not in LEAVE: parts.append({"ask": key.get_slice("/", 0)})
 	return parts

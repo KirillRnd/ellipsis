@@ -1,6 +1,7 @@
 class_name ResonatorVisualCatalog
 extends RefCounted
 
+const BLUE_TEXTURE := preload("res://chapter/goods/camp-blue.png")
 const YELLOW_TEXTURE := preload("res://assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png")
 const GREEN_TEXTURE := preload("res://assets/prologue/resonators/resonator_green_celtic_alpha_cropped.png")
 const CYAN_TEXTURE := preload("res://assets/prologue/resonators/resonator_cyan_babylon_alpha_cropped.png")
@@ -36,6 +37,8 @@ static func texture_for(color_index: int, visual_variant_id: StringName = &"stan
 					return VIOLET_LISSAJOUS_TEXTURE
 				_:
 					return VIOLET_THIRD_TEXTURE
+		1:
+			return BLUE_TEXTURE
 		2:
 			return CYAN_TEXTURE
 		3:
@@ -63,6 +66,8 @@ static func short_label(color_index: int, visual_variant_id: StringName = &"stan
 			_:
 				return "Ф3"
 	match color_index:
+		1:
+			return "С"
 		2:
 			return "Г"
 		3:

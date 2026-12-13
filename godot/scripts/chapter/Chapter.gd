@@ -36,6 +36,11 @@ var speech := Speech.new()
 var snd := Sound.new()
 var canvas := Canvas.new()
 var waves := WaveBoard.new()
+var adventure: Adventure = preload("res://scenes/Adventure.tscn").instantiate()
+var scene_ui: SceneUiRuntime
+var trial_pending := false
+var deferred_hits := []
+var _paused_field := false
 var ui := Interface.new()
 var pages := Control.new()
 var note := HINT
@@ -56,7 +61,8 @@ func _ready() -> void:
 	progress = get_node("/root/Progress")
 	settings = get_node("/root/Settings")
 	settings.set_menu_button_visible(false)
-	get_node("/root/SceneUI").hide()
+	scene_ui = get_node("/root/SceneUI")
+	scene_ui.show()
 	art = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
 	model = State.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")))
 	if qa_room!="" and model.data.rooms.has(qa_room):
@@ -79,6 +85,10 @@ func _ready() -> void:
 	add_child(snd)
 	canvas.bind(self)
 	add_child(canvas)
+	add_child(PhaseCursor.new())
+	canvas.add_child(adventure)
+	waves.bind(adventure)
+	adventure.resonance_field().volley_fired.connect(_emitted)
 	ui.setup(self)
 	add_child(ui)
 	pages.size = Vector2(1280,720)
@@ -86,12 +96,9 @@ func _ready() -> void:
 	add_child(pages)
 	ui.layer = pages
 	add_child(speech)
-	speech.setup(model.data,model)
+	speech.setup(model.data,model,adventure)
 	speech.changed.connect(_story_changed)
 	speech.finished.connect(_speech_end)
-	speech.journal_requested.connect(document.bind("book"))
-	speech.travel_requested.connect(move)
-	speech.boss_requested.connect(begin_trial)
 	speech.ending_requested.connect(ending)
 	show_room("",not qa_interactive)
 
@@ -106,6 +113,8 @@ func sprite(key: String) -> Texture2D:
 	return selected
 
 func _exit_tree() -> void:
+	if is_instance_valid(scene_ui):
+		scene_ui.show()
 	if is_instance_valid(snd):
 		snd.stop_all()
 	if is_instance_valid(settings):
@@ -118,22 +127,48 @@ func show_room(message: String, talk:=true) -> void:
 	mode = ""
 	armed = ""
 	arrival_pending = false
-	waves.restore(room,model.s)
+	deferred_hits.clear()
 	canvas.show_room(room)
+	adventure.position = -canvas.position
+	waves.restore(room,model.s)
+	_room_hud()
 	snd.enter(active_id,room.disc,room.kind)
-	if message=="":
-		message = "Осмотритесь. Испытание можно начать, когда будете готовы." if room.kind=="arena" and room.id not in model.s.cleared else HINT
 	tell(message)
 	ui.redraw_hud()
-	if talk:
-		speech.start_room(active_id)
+	trial_pending = room.kind=="arena" and room.id not in model.s.cleared and not (qa_interactive and room.id==qa_room and not talk)
+	if talk: speech.start_room(active_id)
 	sync()
+	if trial_pending and not speech.visible: begin_trial()
+
+func _room_hud() -> void:
+	var room := model.room()
+	scene_ui.configure(SceneUiContract.SceneType.ADVENTURE,Interface.DISCS[room.disc]+" диск",ui.location(room.id))
+	scene_ui.set_player_health(int(model.s.get("hp",30)))
+	_update_modal()
+
+func _update_modal() -> void:
+	var in_trial := is_instance_valid(trial)
+	var modal := overlay!="" or in_trial
+	var paused_field := modal or speech.visible or settings.is_open() or canvas.trip>=0 or trial_pending
+	if paused_field and not _paused_field:
+		adventure.set_volley_down(false)
+	_paused_field = paused_field
+	adventure.resonance_field().set_process(not paused_field)
+	adventure.resonance_field().visible = not paused_field
+	adventure.get_node("PlayableHud").visible = not paused_field
+	ui.visible = not modal and not speech.visible and canvas.trip<0 and not trial_pending
+	scene_ui.visible = not modal and not speech.visible and canvas.trip<0 and not trial_pending
 
 func sync() -> void:
 	if active_id==model.s.room:
+		if waves.prepared!=model.s.tri:
+			waves.restore(model.room(),model.s)
+			_room_hud()
+			ui.message(note)
 		waves.update_gear(model.s)
 		canvas.refresh()
 		ui.redraw_hud()
+	_update_modal()
 	save_game()
 
 func save_game() -> void:
@@ -163,6 +198,9 @@ func _story_changed() -> void:
 	sync()
 
 func _speech_end() -> void:
+	if trial_pending and active_id==model.s.room:
+		begin_trial()
+		return
 	if arrival_pending or active_id!=model.s.room:
 		show_room(note)
 	else:
@@ -182,6 +220,7 @@ func close_page() -> void:
 	canvas.look_at = ""
 	canvas.queue_redraw()
 	ui.message(note)
+	_update_modal()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func document(key: String) -> void:
@@ -194,10 +233,13 @@ func document(key: String) -> void:
 		tell("У меня пока только карта Астарима и Чертёж.")
 		return
 	overlay = key
+	adventure.deselect_prying_tool()
+	_update_modal()
 	mode = ""
 	armed = ""
 	snd.cue("book" if key in ["map","book","plan"] else "button")
 	ui.selection = ""
+	ui.combining = ""
 	ui.info = ""
 	ui.page = 0
 	match key:
@@ -242,7 +284,6 @@ func swap_color(index: int) -> void:
 	else:
 		tri[index] = "С" if tri[index]=="Ф" else "Ф"
 		ui.info = "Следующий залп пройдёт с новой раскладкой."
-		waves.restore(model.room(),model.s)
 		snd.cue("place")
 		sync()
 	ui.plan()
@@ -269,7 +310,6 @@ func socket_amp(i: int) -> void:
 func mix(i: int) -> void:
 	close_page()
 	tell(model.mix(i))
-	if model.error.is_empty(): waves.restore(model.room(),model.s)
 	snd.cue("use")
 	sync()
 
@@ -280,27 +320,21 @@ func arm_item(item: String) -> void:
 	tell(item+"   ·   Выберите, где применить предмет.")
 	ui.redraw_hud()
 
+func _emitted(fronts: Array[Dictionary]) -> void:
+	waves.emitted(fronts,model)
+	snd.cue("fire")
+	canvas.queue_redraw()
+
 func tool(key: String) -> void:
+	if speech.visible or is_instance_valid(trial) or canvas.trip>=0: return
 	close_page()
-	if not waves.rays.is_empty():
-		tell("Дождитесь конца залпа.")
-		return
 	armed = ""
-	mode = key if mode!=key else ""
 	if key=="fire":
-		mode = ""
-		if waves.fire(model):
-			snd.cue("fire")
-			tell("Залп    ·    "+"    ".join(model.s.tri.slice(0,waves.balls.size())))
-			canvas.queue_redraw()
-		else:
-			tell("Поставьте прибор правой кнопкой мыши.")
-	elif mode=="pry":
-		tell("Ковырялка    ·    Укажите предмет, шов или механизм.")
-	elif mode=="place":
-		tell("Поставьте прибор на поле. Один щелчок правой кнопкой также ставит прибор.")
-	else:
-		tell(HINT)
+		adventure.set_volley_down(true)
+		adventure.set_volley_down(false)
+	elif key=="pry":
+		mode = "pry" if adventure.toggle_prying_tool() else ""
+		tell("Ковырялка в руке." if mode=="pry" else HINT)
 	ui.redraw_hud()
 
 func reset_devices() -> void:
@@ -312,7 +346,7 @@ func reset_devices() -> void:
 	sync()
 
 func place(p: Vector2) -> void:
-	if not waves.rays.is_empty(): return
+	if adventure.is_prying_tool_selected(): return
 	var problem := waves.place(p,model.s)
 	if problem!="":
 		tell(problem)
@@ -320,7 +354,12 @@ func place(p: Vector2) -> void:
 	snd.cue("place")
 	mode = ""
 	armed = ""
-	tell("Установлен Резонатор. Нажмите на свободное место для залпа.")
+	tell("Резонатор установлен.")
+	sync()
+
+func discuss(id: String) -> void:
+	close_page()
+	speech.start(id)
 	sync()
 
 func choose(number: String) -> void:
@@ -335,7 +374,9 @@ func choose(number: String) -> void:
 
 func act(id: String, verb: String, item: String="") -> void:
 	close_page()
-	mode = ""
+	if verb=="pry":
+		adventure.resonance_field().deploy_prying_tool(pointer)
+	mode = "pry" if adventure.is_prying_tool_selected() else ""
 	armed = ""
 	var old: Array = model.s.results.values()
 	var msg := model.act(id,verb,item)
@@ -355,7 +396,7 @@ func act(id: String, verb: String, item: String="") -> void:
 			if arrival_pending:
 				show_room(msg)
 				return
-			if id=="ferry.04" and verb=="do": document("book")
+			if id in ["ferry.04","song.04"] and verb=="do": document("book")
 	sync()
 
 func move(to: String) -> void:
@@ -391,7 +432,8 @@ func travel(disc: String) -> void:
 	show_room(msg)
 
 func begin_trial() -> void:
-	if is_instance_valid(trial) or speech.visible or model.room().kind!="arena": return
+	if is_instance_valid(trial) or speech.visible or model.room().kind!="arena" or active_id in model.s.cleared: return
+	trial_pending = false
 	close_page()
 	save_game()
 	waves.cancel()
@@ -404,6 +446,7 @@ func begin_trial() -> void:
 	canvas.position=Vector2.ZERO
 	canvas.size=Vector2(1280,720)
 	canvas.queue_redraw()
+	_update_modal()
 	trial.begin(active_id,model.s)
 
 func _settle(won: bool) -> void:
@@ -412,34 +455,29 @@ func _settle(won: bool) -> void:
 	remove_child(trial)
 	trial.queue_free()
 	trial = null
-	ui.show()
-	if won and active_id not in model.s.cleared:
-		model.s.cleared.append(active_id)
-		if active_id=="race":
-			model.s.race_time=seconds
-		tell("Путь свободен. Теперь можно осмотреться и закончить дело.")
-	else:
-		tell("Вы отступили. Можно попробовать ещё раз.")
-	canvas.show_room(model.room())
-	if won: speech.start_room(active_id)
-	sync()
+	var msg := model.complete_trial(active_id,seconds) if won else model.withdraw_trial(active_id)
+	show_room(msg,won or model.room().kind=="arena")
 
 func _process(delta: float) -> void:
+	_update_modal()
 	if is_instance_valid(trial): return
 	if speech.visible:
 		if last_speech!=model.s.get("speech",{}): save_game()
 		return
-	if overlay!="" or canvas.trip>=0: return
+	if _paused_field: return
 	var active := not waves.rays.is_empty()
 	var fading := not waves.feedback.is_empty()
-	var due := waves.advance(delta)
-	for hit in due:
+	deferred_hits.append_array(waves.advance(delta))
+	while not deferred_hits.is_empty() and not speech.visible:
+		var hit: Dictionary = deferred_hits.pop_front()
+		if hit.id in model.s.get("lit_points",[]) and hit.id not in ["town.02","town.05"]: continue
+		var previous := active_id
 		act(hit.id,hit.verb)
-		if active_id!=model.s.room: break
+		if previous!=active_id: return
 	if active or fading:
 		canvas.queue_redraw()
 		if active and waves.rays.is_empty() and waves.contacts==0:
-			tell("Одно окно вспыхнуло и погасло. Нужно зажечь оба сразу." if waves.partial.has("ferry.02") else "Ни один приёмник не сработал.")
+			tell("Одно окно вспыхнуло и погасло." if waves.partial.has("ferry.02") else "Волна погасла.")
 	var hover := canvas.target_at(pointer)
 	var show_note := pointer.distance_to(last_action_pointer)<6
 	if not show_note and last_action_pointer!=Vector2(-1,-1):
@@ -451,14 +489,16 @@ func _process(delta: float) -> void:
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover!="" else Input.CURSOR_ARROW)
 		var desc := ""
 		if hover in canvas.exits:
-			desc = model.data.rooms[hover].name
+			desc = ui.exit_label(hover)
 		elif hover!="":
-			desc = model._point(hover).name
+			desc = ui.object_label(model._point(hover))
 		if mode=="pry": desc="Ковырялка    ·    "+desc
 		if mode=="use": desc=armed+"    ·    "+desc
 		ui.message(desc if hover!="" and not show_note else note)
 
 func _input(e: InputEvent) -> void:
+	if is_node_ready() and (e.is_action_released("resonator_volley") or (e is InputEventKey and not e.pressed and e.keycode==KEY_SPACE)):
+		adventure.set_volley_down(false)
 	if not is_node_ready() or settings.is_open() or is_instance_valid(trial) or speech.visible:
 		return
 	if canvas.trip>=0:
@@ -478,10 +518,12 @@ func _input(e: InputEvent) -> void:
 		elif e.keycode==KEY_ESCAPE:
 			if overlay!="": close_page()
 			elif mode!="":
+				adventure.deselect_prying_tool()
 				mode=""
 				armed=""
 				tell(HINT)
 				ui.redraw_hud()
+			elif model.room().kind=="zoom" or active_id=="secret": move(model.room().routes[0].to)
 			else: document("menu")
 		elif overlay in ["book","map"]:
 			if overlay=="book" and e.keycode==KEY_J: close_page()
@@ -489,36 +531,46 @@ func _input(e: InputEvent) -> void:
 		elif e.keycode in [KEY_I,KEY_J,KEY_M,KEY_B]:
 			document({KEY_I:"bag",KEY_J:"book",KEY_M:"map",KEY_B:"plan"}[e.keycode])
 		elif overlay!="": return
-		elif e.keycode==KEY_E: tool("pry")
-		elif e.keycode==KEY_SPACE: tool("fire")
+		elif e.is_action_pressed("crossbar"): tool("pry")
+		elif e.is_action_pressed("place_resonator"): place(pointer)
+		elif e.is_action_pressed("resonator_volley") or e.keycode==KEY_SPACE: adventure.set_volley_down(true)
 		else: return
 		get_viewport().set_input_as_handled()
 
 func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 	var id := canvas.target_at(p)
-	if e.button_index==MOUSE_BUTTON_RIGHT or mode=="place":
-		place(p)
-	elif e.button_index==MOUSE_BUTTON_LEFT:
-		if id in canvas.exits:
-			if mode=="": move(id)
-			else: tell("Сначала уберите инструмент клавишей Esc.")
-		elif id!="":
-			if mode in ["use","pry"]:
-				act(id,mode,armed)
-			elif id=="ferry.05" and model.s.results.has("ferry"):
-				move("shore")
-			else:
-				var x := model._point(id)
-				if x.group=="2.1" and not x.has("do") and not x.has("pry") and x.use.is_empty() and model.goals_for(id).is_empty():
-					act(id,"look")
-				else:
-					overlay="point"
-					focus_id=id
-					ui.point_menu(x)
-		elif mode!="":
+	if e.is_action_pressed("place_resonator"):
+		if mode=="pry":
+			adventure.deselect_prying_tool()
 			mode=""
-			armed=""
-			ui.redraw_hud()
-			tell(HINT)
-		elif not waves.balls.is_empty(): tool("fire")
+		place(p)
+	elif e.is_action_pressed("crossbar"):
+		tool("pry")
+	elif e.button_index==MOUSE_BUTTON_LEFT and id in canvas.exits:
+		if mode=="": move(id)
+		else: tell("Сначала уберите инструмент клавишей Esc.")
+	elif e.button_index==MOUSE_BUTTON_LEFT and id!="":
+		if mode in ["use","pry"]:
+			act(id,mode,armed)
+		elif id=="ferry.05" and model.s.results.has("ferry"):
+			move("shore")
+		elif id in ["ferry.04","song.04"]:
+			document("book")
+		else:
+			var x := model._point(id)
+			if not ui.has_action(x):
+				act(id,"look")
+			else:
+				overlay="point"
+				focus_id=id
+				ui.point_menu(x)
+				_update_modal()
+	elif mode!="" and e.button_index==MOUSE_BUTTON_LEFT:
+		mode=""
+		armed=""
+		adventure.deselect_prying_tool()
+		tell(HINT)
+		ui.redraw_hud()
+	elif e.is_action_pressed("resonator_volley"):
+		adventure.set_volley_down(true)
 	get_viewport().set_input_as_handled()
