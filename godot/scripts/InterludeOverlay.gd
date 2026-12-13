@@ -56,6 +56,9 @@ var _dialogue: Label
 var _counter: Label
 var _advance_prompt: TextureRect
 var _advance_label: Label
+var _panel: Panel
+var _answers: Array[Label] = []
+var _answer_count := 0
 var _messages: Array = []
 var _message_index := 0
 var _language := "ru"
@@ -105,7 +108,7 @@ func _process(delta: float) -> void:
 func show_interlude(config: Dictionary, language: String) -> void:
 	_language = language
 	_messages = config.get("messages", [])
-	_message_index = 0
+	_message_index = clampi(int(config.get("start_index", 0)), 0, maxi(0, _messages.size() - 1))
 	_notice.text = _localize(config.get("notice", ""))
 	_notice.visible = not _notice.text.is_empty()
 	var background_path := String(config.get("background", ""))
@@ -122,11 +125,7 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	var crop := float(config.get("portrait_crop_fraction", 1.0))
 	if crop < 1.0:
 		for portrait in [_left, _right]:
-			if portrait.texture == null: continue
-			var cropped := AtlasTexture.new()
-			cropped.atlas = portrait.texture
-			cropped.region = Rect2(Vector2.ZERO, Vector2(portrait.texture.get_width(), portrait.texture.get_height() * crop))
-			portrait.texture = cropped
+			if portrait.texture != null: portrait.texture = crop_portrait(portrait.texture, crop)
 		_left.position = Vector2(79,130)
 		_right.position = Vector2(739,130)
 		_left.size = Vector2(462,440)
@@ -150,15 +149,34 @@ func advance() -> void:
 		return
 	_message_index += 1
 	if _message_index >= _messages.size():
-		_finish_typing()
-		_active = false
-		visible = false
-		var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
-		if scene_ui != null:
-			scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, false)
-		finished.emit()
+		finish()
 		return
 	_show_message()
+
+
+func finish() -> void:
+	if not _active: return
+	_finish_typing()
+	_active = false
+	visible = false
+	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+	if scene_ui != null:
+		scene_ui.set_overlay_active(SceneUiContract.OverlayType.INTERLUDE, false)
+	finished.emit()
+
+
+static func crop_portrait(source: Texture2D, fraction: float) -> AtlasTexture:
+	# Область персонажа может уже быть частью общего листа.
+	var cropped := AtlasTexture.new()
+	if source is AtlasTexture:
+		cropped.atlas = source.atlas
+		var region: Rect2 = source.region
+		region.size.y *= fraction
+		cropped.region = region
+	else:
+		cropped.atlas = source
+		cropped.region = Rect2(Vector2.ZERO, Vector2(source.get_width(), source.get_height() * fraction))
+	return cropped
 
 
 func is_active() -> bool:
@@ -201,6 +219,9 @@ func _input(event: InputEvent) -> void:
 
 func _show_message() -> void:
 	var message: Dictionary = _messages[_message_index]
+	if message.has("right_portrait"):
+		_set_portrait(_right, message.right_portrait)
+		_portrait_voices = message.portrait_voices
 	_speaker.text = _localize(message.get("speaker", ""))
 	_full_dialogue_text = _localize(message.get("text", ""))
 	_dialogue.text = _full_dialogue_text
@@ -219,6 +240,45 @@ func _show_message() -> void:
 	if String(message.get("voice", "")) == "astarim" or _resolve_speaker_voice(message.get("speaker", "")) == &"astarim":
 		_speaker.add_theme_color_override("font_color", Color("c5a0f2"))
 	_counter.text = "%d / %d" % [_message_index + 1, _messages.size()]
+	if _answer_count or message.has("answers"):
+		_set_answers(message.get("answers", []), int(message.get("selected", 0)))
+
+
+# Ветвление остаётся у сценария. Ответы занимают ту же панель и тот же
+# шрифт, что и обычная реплика. Без ответов геометрия пролога неизменна.
+func _set_answers(values: Array, selected: int) -> void:
+	_answer_count = values.size()
+	var extra := maxi(0, _answer_count - 3) * 31
+	_panel.position = SceneUiContract.INTERLUDE_PANEL_RECT.position - Vector2(0, extra)
+	_panel.size = SceneUiContract.INTERLUDE_PANEL_RECT.size + Vector2(0, extra)
+	_dialogue.visible = values.is_empty()
+	_counter.position.y = 145 + extra
+	_advance_prompt.position.y = 140 + extra
+	_advance_label.position.y = 145 + extra
+	while _answers.size() < _answer_count:
+		var label := Label.new()
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.position = Vector2(26, 49 + 31 * _answers.size())
+		label.size = Vector2(1144, 31)
+		label.add_theme_font_size_override("font_size", 21)
+		_panel.add_child(label)
+		_answers.append(label)
+	for i in _answers.size():
+		_answers[i].visible = i < _answer_count
+		if i < _answer_count: _answers[i].text = "%d.  %s" % [i + 1, values[i]]
+	if _answer_count:
+		_counter.text = "↑ ↓   /   1–%d" % _answer_count
+		highlight_answer(selected)
+
+
+func highlight_answer(index: int) -> void:
+	for i in _answer_count:
+		_answers[i].add_theme_color_override("font_color", Color("ffe6ad") if i == index else Color("b9bdc6"))
+
+
+func answer_rect(index: int) -> Rect2:
+	if index < 0 or index >= _answer_count: return Rect2()
+	return _answers[index].get_global_rect()
 
 
 func _configure_voice(message: Dictionary) -> void:
@@ -226,7 +286,7 @@ func _configure_voice(message: Dictionary) -> void:
 	if voice_id.is_empty():
 		voice_id = _resolve_speaker_voice(message.get("speaker", ""))
 	var profile: Dictionary = VOICE_PROFILES.get(voice_id, VOICE_PROFILES[&"colorless"])
-	_voice_event = profile.get("event", &"dialogue.voice.colorless")
+	_voice_event = &"" if message.get("silent", false) else profile.get("event", &"dialogue.voice.colorless")
 	_characters_per_second = maxf(
 		1.0,
 		float(message.get("characters_per_second", profile.get("speed", DEFAULT_CHARACTERS_PER_SECOND)))
@@ -272,6 +332,7 @@ func _reveal_next_character() -> void:
 
 
 func _play_voice_phoneme() -> void:
+	if _voice_event.is_empty(): return
 	if not is_instance_valid(_audio):
 		_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	if _audio != null:
@@ -294,8 +355,11 @@ func _localize(value) -> String:
 	return str(value)
 
 
-func _set_portrait(target: TextureRect, path: String) -> void:
-	target.texture = load(path) if not path.is_empty() else null
+func _set_portrait(target: TextureRect, source) -> void:
+	if source is Texture2D or source == null:
+		target.texture = source
+	else:
+		target.texture = load(source) if not source.is_empty() else null
 	target.visible = target.texture != null
 
 
@@ -331,6 +395,7 @@ func _build_ui() -> void:
 	root.add_child(_right)
 
 	var panel := Panel.new()
+	_panel = panel
 	panel.position = SceneUiContract.INTERLUDE_PANEL_RECT.position
 	panel.size = SceneUiContract.INTERLUDE_PANEL_RECT.size
 	var panel_style := StyleBoxFlat.new()

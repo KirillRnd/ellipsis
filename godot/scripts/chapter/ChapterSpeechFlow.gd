@@ -11,7 +11,23 @@ const WAX := "Слепок второго клейма"
 const NEEDLE := "Латунный язычок"
 const PEG := "Разметочный колышек"
 const REPEATABLE := ["B29/0", "B29/1"]
-const LEAVE := ["vh-table/2", "gates-parley/3", "B04/3", "B11/2", "B17/2", "B21/3", "B29/0"]
+const LEAVE := [
+	"vh-table/2", "gates-parley/3", "B04/3", "B11/2", "B17/2", "B18/3", "B21/3",
+	"B26/0", "B26/1", "B27/0", "B27/1", "B28/2", "B29/0"
+]
+# Действие уже совершено в игре. Если ответ начинался с середины фразы,
+# Бесцветный сначала обращается к собеседнику.
+const LEAD_IN := {
+	"vh-varn/0": "А где лучше всего слышно?",
+	"bench-visit/0": "Крон, у тебя есть пустая шпуля?",
+	"lev-intro/1": "Можно взять гирьку?",
+	"song-seats/0": "А ты что помнишь?",
+	"B02/1": "Дашь этот язычок?",
+	"B02/2": "Стекло из футляра куда делось?",
+	"B02/3": "У водомера болтается конец цепочки.",
+	"B02/4": "Мне нужны твои тиски.",
+	"B04/2": "Можно мне к трубке?"
+}
 
 # Только слова Бесцветного. У вещей, устройств и проходов свои действия
 # на сцене. Их реплики вызываются в contact() после успешного действия.
@@ -23,7 +39,7 @@ const ANSWERS := {
 	"vh-cron/0": "А если я всё-таки потеряюсь?",
 	"vh-cron/1": "Астарим тебя тоже учил?",
 	"vh-varn/1": "А если я не хочу слушать?",
-	"vh-varn/2": "Варн, подвинься. У меня тут капает.",
+	"vh-varn/2": "Давай потеснимся.",
 	"vh-irvel/0": "А если смотреть со двора?",
 	"vh-irvel/1": "За верстаком тоже посмотрел?",
 	"vh-irvel/2": "Ты знал Астарима?",
@@ -86,7 +102,9 @@ const ANSWERS := {
 	"B17/0": "Где он?",
 	"B17/1": "Он всё ещё там.",
 	"B17/2": "Мне сейчас на рубеж.",
+	"B18/0": "Варн, слышишь меня? Ты обещал ответить.",
 	"B18/1": "Ты меня помнишь?",
+	"B18/3": "Подойду поближе.",
 	"B21/0": "Как хотите его встретить?",
 	"B21/1": "А затворы здесь зачем?",
 	"B21/2": "А вы давно так дружите?",
@@ -149,6 +167,8 @@ func spoken_line(key: String, index: int, original: String) -> String:
 	match key:
 		"story03-ferry/0":
 			if index == 1: return "Погоди. Второе окошко даже не мигнуло."
+		"vh-cron":
+			if index == 6 and not model.taken("Вставка Крона"): return "Была. Я тебе её на краешке оставил."
 		"bench-visit/1":
 			if index == 1: return "А ползунок у тебя на сколько ушёл?"
 			if index == 3: return "Ты полоску переверни. Видишь?"
@@ -156,6 +176,16 @@ func spoken_line(key: String, index: int, original: String) -> String:
 			if index == 0: return "Два огонька у меня, два внизу. Клянусь, они у меня оба горели!"
 		"lev-mouth/1":
 			if not model.has("Костяная чека"): return "Теперь зубец не выскочит."
+		"B08/0":
+			if index == 2:
+				var wax := "Воск у вас?" if model.taken("Восковая лепёшка") else "Воск вон там."
+				return "Со старого спуска. Пока у нас мостки из-под ног не выдернули. " + wax + " На дереве ещё знак остался."
+		"B08/1":
+			if index == 3:
+				var cloth := "Ткань-то вы взяли." if model.taken("Ткань с вышитым знаком") else "Ткань моя на столе."
+				return cloth + " Наложите вышивку на доску. Увидите, какой стороной она раньше лежала."
+		"after/B19/0":
+			if index == 0 and not heard("B17"): return "Ну? Вот он у меня. Варн. И строчкой ниже опять Варн."
 		"B18":
 			if not model.did("mirror"):
 				if index == 1: return "Тут же темно."
@@ -188,6 +218,7 @@ func _option(key: String) -> Dictionary:
 func _reply(key: String, repeat := false) -> Array:
 	var c := _option(key)
 	var rows: Array = c.lines.duplicate()
+	if LEAD_IN.has(key): rows.push_front(["Бесцветный", LEAD_IN[key]])
 	if not AFTER_AT.has(key) and not _later(c.number):
 		rows.append_array(c.after)
 	var parts := _part("" if repeat else key, rows)
@@ -294,7 +325,9 @@ func opening(room: String) -> Array:
 			if s.results.has("river"):
 				parts.append_array(_talk("B07", true))
 		"varn":
-			if model.did("varnWon") and not model.taken("Вставка Варна"):
+			if not model.did("varnWon"):
+				parts.append_array(_talk("B18", true))
+			elif not model.taken("Вставка Варна"):
 				parts.append_array(_talk("B19", true))
 		"road":
 			if "line" not in s.seen:
@@ -303,7 +336,8 @@ func opening(room: String) -> Array:
 			if not model.did("race_start") and not s.results.has("line"):
 				parts.append_array(_talk("B21", true))
 		"battle": parts.append_array(_talk("B23", true, false))
-		"race": parts.append_array(_talk("B24", true, false))
+		"race":
+			parts.append_array(outcome("23") if s.results.get("line") == "23" else _talk("B24", true, false))
 		"after": parts.append_array(_talk("B25", true))
 		"recogn": parts.append_array(_talk("B26", true))
 		"fight":
@@ -372,6 +406,7 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if model.has("Серебро"): return _talk("lev-metal")
 			return _talk("lev-intro")
 		"stores.01", "stores.05":
+			if look: return []
 			var n := "08" if point == "stores.01" else "09"
 			if model.need_goal(n).is_empty(): return _talk(data.goals[n].sid)
 		"zoom-02.01", "zoom-02.02", "zoom-02.03":
@@ -474,8 +509,9 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 			if point == "vault.02" and not model.did("ties"): return []
 		"varn.01", "varn.03":
 			if model.did("varnWon"): return []
-			if verb in ["wave", "pry"] and heard("vh-varn/0"): return _reply("B18/0")
 			if not look and (point == "varn.01" or model.did("light")): return _talk("B18")
+		"zoom-10.03":
+			if verb == "do" and heard("vh-varn/0") and not model.did("varnWon"): return _reply("B18/0")
 		"varn.02":
 			if not look and model.did("varnWon") and model.has("Вставка Варна"): return _talk("B19", false, false) + _reply("B19/0")
 		"line.05":
@@ -552,6 +588,8 @@ func _available(key: String) -> bool:
 		"B16/1": return "cat.06" in s.saw
 		"B17/0": return "varn" not in s.seen
 		"B17/1": return "varn" in s.seen
+		"B18/0": return heard("vh-varn/0")
+		"B21/3": return not model.taken(PEG)
 		"B27/0": return heard("vh-cron/0")
 		"B28/1": return heard("after/B19/0")
 	return true
