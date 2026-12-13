@@ -1,11 +1,13 @@
 extends SceneTree
-## tools/godot.cmd --headless --fixed-fps 60 --path godot --script res://tests/chapter_routes_play.gd
-## Ввод в настоящей Chapter.tscn. Проверяется стык с испытаниями, а не их прохождение.
-## Испытание запускается кнопкой. После запуска передаётся только сигнал completed.
-## Бой, трассу и ввод внутри арен проверяет chapter_trial_input.gd.
+## tools/godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/chapter_routes_play.gd -- full
+## С аргументом full проверяется прохождение арен клавишами и мышью в Chapter.tscn.
+## Без аргументов проверяется только запуск и возврат по сигналу completed.
 
 const SCENE := preload("res://scenes/Chapter.tscn")
 const Routes := preload("res://tests/chapter_state_smoke.gd")
+const TrialInput := preload("res://tests/chapter_trial_input.gd")
+var full := false
+var victories := 0
 var host
 var progress: ProgressState
 var route_index := 0
@@ -21,6 +23,12 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty() and args != PackedStringArray(["full"]):
+		push_error("Expected -- full or no arguments")
+		quit(2)
+		return
+	full = not args.is_empty()
 	progress = root.get_node("Progress") as ProgressState
 	progress.persistence_enabled = false
 	for index in Routes.ROUTES.size():
@@ -34,7 +42,19 @@ func _run() -> void:
 		host.queue_free()
 		await process_frame
 		await process_frame
-	await create_timer(.8).timeout
+	# --fixed-fps ускоряет игровое время, но не поток микшера. После выгрузки
+	# последней сцены дождёмся освобождения проигрывателей в реальном времени.
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_all_sfx()
+	audio.stop_music(0.0)
+	for _i in 30:
+		OS.delay_msec(10)
+		await process_frame
+	if full:
+		print("Full trial victories via input: %d / %d" % [victories, starts])
+		if victories != starts or starts != 24:
+			push_error("Not all expected trials completed by input")
+			failed += 1
 	print("chapter_routes_play: %d clicks, %d volleys, %d trial starts, %d failed routes" % [
 		clicks, volleys, starts, failed,
 	])
@@ -127,7 +147,15 @@ func _trial() -> bool:
 	if not is_instance_valid(host.trial) or host.trial.room != host.active_id or not host.trial._active:
 		return _fail("trial did not start")
 	starts += 1
-	host.trial.completed.emit()
+	if full:
+		var driver := TrialInput.Driver.new(host.trial)
+		var won := await driver.play()
+		driver.release()
+		if not won:
+			return _fail("trial did not finish through input")
+		victories += 1
+	else:
+		host.trial.completed.emit()
 	await process_frame
 	await process_frame
 	if is_instance_valid(host.trial) or host.active_id not in host.model.s.cleared:
@@ -238,4 +266,34 @@ func _play(route: String) -> bool:
 	if host.overlay != "ending" or not progress.story_flag(&"chapter1.completed"):
 		return _fail("ending unavailable")
 	print("Gameplay route %d: %s, %d rooms" % [route_index + 1, s.results.values(), s.seen.size()])
+	return await _revisit()
+
+
+func _revisit() -> bool:
+	var initial: Dictionary = host.model.s.duplicate(true)
+	var trip := {"violet":"vh","indigo":"camp","blue":"hub","exit":"exit"}
+	for disc in trip:
+		var layer: Control = host.pages if host.overlay=="ending" else host.ui
+		if not await _press(layer,"document",["map"]): return false
+		var sheet = host.pages.find_child("ChapterMap",true,false)
+		if not is_instance_valid(sheet) or disc not in sheet._tabs:
+			return _fail("map stop missing: "+disc)
+		await _click(sheet._center(disc))
+		if not await _settled(): return false
+		if host.active_id!=trip[disc] or host.overlay!="":
+			return _fail("wrong destination: "+disc)
+		if not await _press(host.ui,"document",["book"]): return false
+		var book = host.pages.find_child("ChapterJournal",true,false)
+		if not is_instance_valid(book): return _fail("no journal")
+		await _click(book._tab_rect(book.CHANGES).get_center())
+		if book.section!=book.CHANGES or book.sections[book.CHANGES].size()!=initial.witnessed.size():
+			return _fail("journal missing witnessed consequences on "+disc)
+		await _click(book.CLOSE.get_center())
+		if host.overlay!="": return _fail("journal did not close")
+		var saved: Dictionary = progress.snapshot(host.SNAPSHOT)
+		for key in ["bag","amp","tri","cleared","results","witnessed"]:
+			if saved[key]!=initial[key]: return _fail("changed on map trip: "+key)
+		if saved.room!=trip[disc] or progress.completion_percent()!=100:
+			return _fail("wrong destination or completion on disk")
+	print("Map return loop %d: 3 discs, 4 journal checks, back at lantern" % (route_index+1))
 	return true
