@@ -1,0 +1,755 @@
+{
+  "concepts": {
+    "bank": {
+      "source": "sources/west0.png",
+      "crop": [
+        6,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/bank.png",
+      "jpg": "concepts/bank.jpg"
+    },
+    "shore": {
+      "source": "sources/west0.png",
+      "crop": [
+        774,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/shore.png",
+      "jpg": "concepts/shore.jpg"
+    },
+    "vh": {
+      "source": "sources/west0.png",
+      "crop": [
+        6,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/vh.png",
+      "jpg": "concepts/vh.jpg"
+    },
+    "secret": {
+      "source": "sources/west0.png",
+      "crop": [
+        774,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/secret.png",
+      "jpg": "concepts/secret.jpg"
+    },
+    "stores": {
+      "source": "sources/west1.png",
+      "crop": [
+        6,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/stores.png",
+      "jpg": "concepts/stores.jpg"
+    },
+    "port": {
+      "source": "sources/west1.png",
+      "crop": [
+        774,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/port.png",
+      "jpg": "concepts/port.jpg"
+    },
+    "vout": {
+      "source": "sources/west1.png",
+      "crop": [
+        6,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/vout.png",
+      "jpg": "concepts/vout.jpg"
+    },
+    "zoom-02": {
+      "source": "sources/west1.png",
+      "crop": [
+        774,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/zoom-02.png",
+      "jpg": "concepts/zoom-02.jpg"
+    },
+    "gates": {
+      "source": "sources/middle.png",
+      "crop": [
+        6,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/gates.png",
+      "jpg": "concepts/gates.jpg"
+    },
+    "town": {
+      "source": "sources/middle.png",
+      "crop": [
+        774,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/town.png",
+      "jpg": "concepts/town.jpg"
+    },
+    "iout": {
+      "source": "sources/middle.png",
+      "crop": [
+        6,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/iout.png",
+      "jpg": "concepts/iout.jpg"
+    },
+    "zoom-05": {
+      "source": "sources/middle.png",
+      "crop": [
+        774,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/zoom-05.png",
+      "jpg": "concepts/zoom-05.jpg"
+    },
+    "hub": {
+      "source": "sources/blue0.png",
+      "crop": [
+        6,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/hub.png",
+      "jpg": "concepts/hub.jpg"
+    },
+    "district": {
+      "source": "sources/blue0.png",
+      "crop": [
+        774,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/district.png",
+      "jpg": "concepts/district.jpg"
+    },
+    "road": {
+      "source": "sources/blue0.png",
+      "crop": [
+        6,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/road.png",
+      "jpg": "concepts/road.jpg"
+    },
+    "zoom-06": {
+      "source": "sources/blue0.png",
+      "crop": [
+        774,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/zoom-06.png",
+      "jpg": "concepts/zoom-06.jpg"
+    },
+    "after": {
+      "source": "sources/blue1.png",
+      "crop": [
+        6,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/after.png",
+      "jpg": "concepts/after.jpg"
+    },
+    "recogn": {
+      "source": "sources/blue1.png",
+      "crop": [
+        774,
+        4,
+        756,
+        504
+      ],
+      "png": "concepts/recogn.png",
+      "jpg": "concepts/recogn.jpg"
+    },
+    "return": {
+      "source": "sources/blue1.png",
+      "crop": [
+        6,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/return.png",
+      "jpg": "concepts/return.jpg"
+    },
+    "exit": {
+      "source": "sources/blue1.png",
+      "crop": [
+        774,
+        516,
+        756,
+        504
+      ],
+      "png": "concepts/exit.png",
+      "jpg": "concepts/exit.jpg"
+    }
+  },
+  "plates": {
+    "ferry": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/02.png",
+      "source": "sources/clean-ferry.png",
+      "width": 1535,
+      "height": 1024,
+      "png": "plates/ferry.png",
+      "jpg": "plates/ferry.jpg",
+      "before": "before/ferry.jpg",
+      "changedPercent": 5.97,
+      "restores": [
+        {
+          "name": "winch",
+          "title": "Ворот и рукоять",
+          "png": "restore/ferry-winch.png",
+          "x": 808,
+          "y": 625,
+          "width": 428,
+          "height": 339,
+          "pixels": 93776
+        }
+      ]
+    },
+    "lev": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/06.png",
+      "source": "sources/clean-lev.png",
+      "width": 1536,
+      "height": 1024,
+      "png": "plates/lev.png",
+      "jpg": "plates/lev.jpg",
+      "before": "before/lev.jpg",
+      "changedPercent": 7.18,
+      "restores": [
+        {
+          "name": "balance",
+          "title": "Весы",
+          "png": "restore/lev-balance.png",
+          "x": 893,
+          "y": 407,
+          "width": 245,
+          "height": 263,
+          "pixels": 48571
+        },
+        {
+          "name": "chest",
+          "title": "Ларец",
+          "png": "restore/lev-chest.png",
+          "x": 1114,
+          "y": 396,
+          "width": 293,
+          "height": 290,
+          "pixels": 64400
+        }
+      ]
+    },
+    "song": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/10.png",
+      "source": "sources/clean-song.png",
+      "width": 1535,
+      "height": 1024,
+      "png": "plates/song.png",
+      "jpg": "plates/song.jpg",
+      "before": "before/song.jpg",
+      "changedPercent": 8.45,
+      "restores": [
+        {
+          "name": "hawser",
+          "title": "Швартов",
+          "png": "restore/song-hawser.png",
+          "x": 260,
+          "y": 361,
+          "width": 1070,
+          "height": 663,
+          "pixels": 132758
+        }
+      ]
+    },
+    "camp": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/38.png",
+      "source": "sources/clean-camp.png",
+      "width": 1535,
+      "height": 1024,
+      "png": "plates/camp.png",
+      "jpg": "plates/camp.jpg",
+      "before": "before/camp.jpg",
+      "changedPercent": 0.52,
+      "restores": [
+        {
+          "name": "letter",
+          "title": "Письмо",
+          "png": "restore/camp-letter.png",
+          "x": 540,
+          "y": 561,
+          "width": 143,
+          "height": 74,
+          "pixels": 8202
+        }
+      ]
+    },
+    "court": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/39.png",
+      "source": "sources/clean-court.png",
+      "width": 1535,
+      "height": 1024,
+      "png": "plates/court.png",
+      "jpg": "plates/court.jpg",
+      "before": "before/court.jpg",
+      "changedPercent": 5.64,
+      "restores": [
+        {
+          "name": "scrollbox",
+          "title": "Дело и футляр",
+          "png": "restore/court-scrollbox.png",
+          "x": 152,
+          "y": 808,
+          "width": 546,
+          "height": 216,
+          "pixels": 88650
+        }
+      ]
+    },
+    "river": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/40.png",
+      "source": "sources/clean-river.png",
+      "width": 1536,
+      "height": 1024,
+      "png": "plates/river.png",
+      "jpg": "plates/river.jpg",
+      "before": "before/river.jpg",
+      "changedPercent": 4.98,
+      "restores": [
+        {
+          "name": "house",
+          "title": "Утварь у воды",
+          "png": "restore/river-house.png",
+          "x": 1214,
+          "y": 669,
+          "width": 298,
+          "height": 354,
+          "pixels": 78273
+        }
+      ]
+    },
+    "war": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/27.png",
+      "source": "sources/clean-war.png",
+      "width": 1535,
+      "height": 1024,
+      "png": "plates/war.png",
+      "jpg": "plates/war.jpg",
+      "before": "before/war.jpg",
+      "changedPercent": 5.56,
+      "restores": [
+        {
+          "name": "bronze",
+          "title": "Бронзовая реликвия",
+          "png": "restore/war-bronze.png",
+          "x": 166,
+          "y": 543,
+          "width": 230,
+          "height": 240,
+          "pixels": 39765
+        },
+        {
+          "name": "relief",
+          "title": "Каменная реликвия",
+          "png": "restore/war-relief.png",
+          "x": 1181,
+          "y": 552,
+          "width": 238,
+          "height": 272,
+          "pixels": 47665
+        }
+      ]
+    },
+    "cat": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/41.png",
+      "source": "sources/clean-cat.png",
+      "width": 1535,
+      "height": 1024,
+      "png": "plates/cat.png",
+      "jpg": "plates/cat.jpg",
+      "before": "before/cat.jpg",
+      "changedPercent": 5.39,
+      "restores": [
+        {
+          "name": "ribs",
+          "title": "Обломки ребра",
+          "png": "restore/cat-ribs.png",
+          "x": 548,
+          "y": 807,
+          "width": 709,
+          "height": 164,
+          "pixels": 84765
+        }
+      ]
+    },
+    "line": {
+      "master": "../../../artbook/chapter_one_before_choices/clean_color/42.png",
+      "source": "sources/clean-line.png",
+      "width": 1536,
+      "height": 1024,
+      "png": "plates/line.png",
+      "jpg": "plates/line.jpg",
+      "before": "before/line.jpg",
+      "changedPercent": 5.03,
+      "restores": [
+        {
+          "name": "map",
+          "title": "Карта рубежа",
+          "png": "restore/line-map.png",
+          "x": 354,
+          "y": 658,
+          "width": 538,
+          "height": 223,
+          "pixels": 79069
+        }
+      ]
+    }
+  },
+  "props": {
+    "ferry-winch": {
+      "room": "ferry",
+      "source": "sources/props1.png",
+      "crop": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "png": "props/ferry-winch.png",
+      "key": "props/ferry-winch-key.png",
+      "jpg": "props/ferry-winch.jpg",
+      "keyjpg": "props/ferry-winch-key.jpg",
+      "solid": 148064
+    },
+    "lev-balance": {
+      "room": "lev",
+      "source": "sources/props1.png",
+      "crop": [
+        768,
+        0,
+        768,
+        512
+      ],
+      "png": "props/lev-balance.png",
+      "key": "props/lev-balance-key.png",
+      "jpg": "props/lev-balance.jpg",
+      "keyjpg": "props/lev-balance-key.jpg",
+      "solid": 67630
+    },
+    "lev-chest": {
+      "room": "lev",
+      "source": "sources/props1.png",
+      "crop": [
+        0,
+        512,
+        768,
+        512
+      ],
+      "png": "props/lev-chest.png",
+      "key": "props/lev-chest-key.png",
+      "jpg": "props/lev-chest.jpg",
+      "keyjpg": "props/lev-chest-key.jpg",
+      "solid": 155313
+    },
+    "camp-letter": {
+      "room": "camp",
+      "source": "sources/props1.png",
+      "crop": [
+        768,
+        512,
+        768,
+        512
+      ],
+      "png": "props/camp-letter.png",
+      "key": "props/camp-letter-key.png",
+      "jpg": "props/camp-letter.jpg",
+      "keyjpg": "props/camp-letter-key.jpg",
+      "solid": 152221
+    },
+    "court-scroll": {
+      "room": "court",
+      "source": "sources/props2.png",
+      "crop": [
+        0,
+        0,
+        767,
+        460
+      ],
+      "png": "props/court-scroll.png",
+      "key": "props/court-scroll-key.png",
+      "jpg": "props/court-scroll.jpg",
+      "keyjpg": "props/court-scroll-key.jpg",
+      "solid": 105989
+    },
+    "court-box": {
+      "room": "court",
+      "source": "sources/props2.png",
+      "crop": [
+        767,
+        0,
+        768,
+        460
+      ],
+      "png": "props/court-box.png",
+      "key": "props/court-box-key.png",
+      "jpg": "props/court-box.jpg",
+      "keyjpg": "props/court-box-key.jpg",
+      "solid": 163959
+    },
+    "war-bronze": {
+      "room": "war",
+      "source": "sources/props2.png",
+      "crop": [
+        0,
+        460,
+        767,
+        564
+      ],
+      "png": "props/war-bronze.png",
+      "key": "props/war-bronze-key.png",
+      "jpg": "props/war-bronze.jpg",
+      "keyjpg": "props/war-bronze-key.jpg",
+      "solid": 146826
+    },
+    "war-relief": {
+      "room": "war",
+      "source": "sources/props2.png",
+      "crop": [
+        767,
+        460,
+        768,
+        564
+      ],
+      "png": "props/war-relief.png",
+      "key": "props/war-relief-key.png",
+      "jpg": "props/war-relief.jpg",
+      "keyjpg": "props/war-relief-key.jpg",
+      "solid": 179777
+    },
+    "river-crate": {
+      "room": "river",
+      "source": "sources/props3.png",
+      "crop": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "png": "props/river-crate.png",
+      "key": "props/river-crate-key.png",
+      "jpg": "props/river-crate.jpg",
+      "keyjpg": "props/river-crate-key.jpg",
+      "solid": 160929
+    },
+    "river-basket": {
+      "room": "river",
+      "source": "sources/props3.png",
+      "crop": [
+        768,
+        0,
+        768,
+        512
+      ],
+      "png": "props/river-basket.png",
+      "key": "props/river-basket-key.png",
+      "jpg": "props/river-basket.jpg",
+      "keyjpg": "props/river-basket-key.jpg",
+      "solid": 76999
+    },
+    "cat-ribs": {
+      "room": "cat",
+      "source": "sources/props3.png",
+      "crop": [
+        0,
+        512,
+        768,
+        512
+      ],
+      "png": "props/cat-ribs.png",
+      "key": "props/cat-ribs-key.png",
+      "jpg": "props/cat-ribs.jpg",
+      "keyjpg": "props/cat-ribs-key.jpg",
+      "solid": 107528
+    },
+    "line-map": {
+      "room": "line",
+      "source": "sources/props3.png",
+      "crop": [
+        768,
+        512,
+        768,
+        512
+      ],
+      "png": "props/line-map.png",
+      "key": "props/line-map-key.png",
+      "jpg": "props/line-map.jpg",
+      "keyjpg": "props/line-map-key.jpg",
+      "solid": 169043
+    },
+    "song-hawser": {
+      "room": "song",
+      "source": "sources/props4.png",
+      "crop": [
+        0,
+        0,
+        1536,
+        1024
+      ],
+      "png": "props/song-hawser.png",
+      "key": "props/song-hawser-key.png",
+      "jpg": "props/song-hawser.jpg",
+      "keyjpg": "props/song-hawser-key.jpg",
+      "solid": 196147
+    }
+  },
+  "gear": [
+    {
+      "room": "camp",
+      "source": "sources/gear.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "png": "props/camp-blue.png",
+      "key": "props/camp-blue-key.png",
+      "jpg": "props/camp-blue.jpg",
+      "keyjpg": "props/camp-blue-key.jpg",
+      "solid": 118321,
+      "name": "Первый Синий Резонатор"
+    },
+    {
+      "room": "hub",
+      "source": "sources/gear.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "png": "props/camp-blue.png",
+      "key": "props/camp-blue-key.png",
+      "jpg": "props/camp-blue.jpg",
+      "keyjpg": "props/camp-blue-key.jpg",
+      "solid": 118321,
+      "name": "Второй Синий Резонатор"
+    },
+    {
+      "room": "ferry",
+      "source": "sources/gear.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "png": "props/ferry-journal.png",
+      "key": "props/ferry-journal-key.png",
+      "jpg": "props/ferry-journal.jpg",
+      "keyjpg": "props/ferry-journal-key.jpg",
+      "solid": 139311,
+      "name": "Журнал"
+    },
+    {
+      "room": "varn",
+      "source": "sources/gear.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "png": "props/varn-center.png",
+      "key": "props/varn-center-key.png",
+      "jpg": "props/varn-center.jpg",
+      "keyjpg": "props/varn-center-key.jpg",
+      "solid": 98959,
+      "name": "Вставка Варна"
+    },
+    {
+      "room": "vh",
+      "source": "sources/gear.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "png": "props/vh-edge.png",
+      "key": "props/vh-edge-key.png",
+      "jpg": "props/vh-edge.jpg",
+      "keyjpg": "props/vh-edge-key.jpg",
+      "solid": 40751,
+      "name": "Вставка Крона"
+    },
+    {
+      "room": "secret",
+      "source": "sources/gear.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "png": "props/secret-edge.png",
+      "key": "props/secret-edge-key.png",
+      "jpg": "props/secret-edge.jpg",
+      "keyjpg": "props/secret-edge-key.jpg",
+      "solid": 44721,
+      "name": "Вставка из ниши"
+    },
+    {
+      "room": "zoom-04",
+      "source": "sources/gear.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "png": "props/gallery-edge.png",
+      "key": "props/gallery-edge-key.png",
+      "jpg": "props/gallery-edge.jpg",
+      "keyjpg": "props/gallery-edge-key.jpg",
+      "solid": 44968,
+      "name": "Вставка из галереи"
+    }
+  ]
+}

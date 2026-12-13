@@ -1,0 +1,65 @@
+{
+  "room": "cat",
+  "story": "41",
+  "revision": 4,
+  "tool": "image_gen.imagegen",
+  "prompt": "Use case: precise-object-edit. Make ONE tiny local addition to image 1. Image 1 is the actual full-bleed wide 1.90:1 adventure game painting to deliver. Image 2 is ONLY the reference for one person, the small white-hooded traveller standing on the pavement just to the right of the two seated workers. Copy that one small figure into image 1 at the same spot. All other pixels of image 1 must stay the same.\nAdd the hooded traveller onto the open foreground paving between the pair of seated workers and the foot of the wooden stairs, just in front of the workbench, a little to the right of the two standing craftsmen. EXACT placement in the 1280×674 layout: his hood is near x=415, y=469, his boot soles near x=415, y=598, occupying 4% of the entire picture width and 19% of the image height. Preserve his exact scale and appearance from image 2: back turned to the viewer, head turned only a little toward the cathedral, hood drawn completely over his head, face and hands concealed, warm off-white folded layered travelling cloak with asymmetrical hems and dark boots. Small soft contact shadow upon the paving toward the right. He faces away from the viewer. Do not hide either standing craftsman. No new figures except this one.\nDo not modify anything else. In particular keep the full prominent wide wooden staircase with sunlit plank steps, handrails and rope lashing from image 1 exactly as is, from the ground to the platform, fully unobstructed. Retain the two standing craftsmen in their current spot in image 1, all other people, the ring, the fallen rib and tools, both side street openings and the entire architecture of image 1. Keep the delicate ink-and-watercolor rendering, light, blue colors, level of detail, framing and exact dimensions, no crop or zoom. No UI, writing, borders or marks.",
+  "transparent_background": false,
+  "referenced_image_paths": [
+    "cat-r3.jpg",
+    "cat-r2.jpg"
+  ],
+  "reference_roles": [
+    "Исходный №41, третий вариант с открытой лестницей на леса",
+    "Бесцветный, вид со спины на исходном месте во втором варианте №41"
+  ],
+  "outputs": {
+    "source": "cat-r4.png",
+    "preview": "cat-r4.jpg"
+  },
+  "percent_of_full_art": {
+    "routes": {
+      "district": [
+        12.3,
+        72.4,
+        "TL"
+      ],
+      "vault": [
+        40.6,
+        62.3,
+        "T"
+      ],
+      "road": [
+        92.3,
+        68.6,
+        "TR"
+      ]
+    },
+    "objects": {
+      "Каменщик": [
+        27.8,
+        71.5
+      ],
+      "Обломок ребра": [
+        52.2,
+        81.1
+      ],
+      "Мерка": [
+        57.8,
+        88.3
+      ],
+      "Крепление наружных лесов": [
+        40.3,
+        75.6
+      ],
+      "Деревянная пята": [
+        63.2,
+        87.6
+      ],
+      "Подпись на тыльной стороне": [
+        66.4,
+        81.2
+      ]
+    }
+  }
+}

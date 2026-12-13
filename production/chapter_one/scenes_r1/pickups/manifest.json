@@ -1,0 +1,230 @@
+[
+  {
+    "room": "zoom-01",
+    "name": "Шплинт из мягкой меди",
+    "png": "items/01_cotter.png",
+    "jpg": "items/01_cotter.jpg"
+  },
+  {
+    "room": "zoom-01",
+    "name": "Пустая шпуля",
+    "png": "items/02_spool.png",
+    "jpg": "items/02_spool.jpg"
+  },
+  {
+    "room": "lev",
+    "name": "Гирька с ладьёй",
+    "png": "items/03_galley_weight.png",
+    "jpg": "items/03_galley_weight.jpg"
+  },
+  {
+    "room": "stores",
+    "name": "Расписка на долю",
+    "png": "items/04_receipt.png",
+    "jpg": "items/04_receipt.jpg"
+  },
+  {
+    "room": "zoom-02",
+    "name": "Шкальная полоска",
+    "png": "items/05_graduations.png",
+    "jpg": "items/05_graduations.jpg"
+  },
+  {
+    "room": "zoom-02",
+    "name": "Деревянная бирка тюка",
+    "png": "items/06_bale_tag.png",
+    "jpg": "items/06_bale_tag.jpg"
+  },
+  {
+    "room": "port",
+    "name": "Выцветшая нить",
+    "png": "items/07_thread.png",
+    "jpg": "items/07_thread.jpg"
+  },
+  {
+    "room": "song",
+    "name": "Пробковый поплавок",
+    "png": "items/08_float.png",
+    "jpg": "items/08_float.jpg"
+  },
+  {
+    "room": "zoom-03",
+    "name": "Серебро",
+    "png": "items/09_silver.png",
+    "jpg": "items/09_silver.jpg"
+  },
+  {
+    "room": "zoom-03",
+    "name": "Свободный конец стропа",
+    "png": "items/10_sling.png",
+    "jpg": "items/10_sling.jpg"
+  },
+  {
+    "room": "zoom-03",
+    "name": "Костяная чека",
+    "png": "items/11_bone_pin.png",
+    "jpg": "items/11_bone_pin.jpg"
+  },
+  {
+    "room": "camp",
+    "name": "Запечатанное письмо",
+    "png": "items/12_letter.png",
+    "jpg": "items/12_letter.jpg"
+  },
+  {
+    "room": "zoom-04",
+    "name": "Железный палец",
+    "png": "items/13_hinge_pin.png",
+    "jpg": "items/13_hinge_pin.jpg"
+  },
+  {
+    "room": "zoom-04",
+    "name": "Петля от щита",
+    "png": "items/14_strap.png",
+    "jpg": "items/14_strap.jpg"
+  },
+  {
+    "room": "zoom-05",
+    "name": "Дело",
+    "png": "items/15_dossier.png",
+    "jpg": "items/15_dossier.jpg"
+  },
+  {
+    "room": "zoom-05",
+    "name": "Печать",
+    "png": "items/16_stamp.png",
+    "jpg": "items/16_stamp.jpg"
+  },
+  {
+    "room": "zoom-06",
+    "name": "Латунный язычок",
+    "png": "items/17_pointer.png",
+    "jpg": "items/17_pointer.jpg"
+  },
+  {
+    "room": "zoom-06",
+    "name": "Футляр от стекла",
+    "png": "items/18_case.png",
+    "jpg": "items/18_case.jpg"
+  },
+  {
+    "room": "zoom-06",
+    "name": "Короткая цепочка",
+    "png": "items/19_chain.png",
+    "jpg": "items/19_chain.jpg"
+  },
+  {
+    "room": "district",
+    "name": "Обломок синей шкалы",
+    "png": "items/20_scale_shard.png",
+    "jpg": "items/20_scale_shard.jpg"
+  },
+  {
+    "room": "river",
+    "name": "Меловая шайба",
+    "png": "items/21_chalk.png",
+    "jpg": "items/21_chalk.jpg"
+  },
+  {
+    "room": "river",
+    "name": "Пучок льна",
+    "png": "items/22_flax.png",
+    "jpg": "items/22_flax.jpg"
+  },
+  {
+    "room": "zoom-07",
+    "name": "Зубчатый сектор",
+    "png": "items/23_gear_sector.png",
+    "jpg": "items/23_gear_sector.jpg"
+  },
+  {
+    "room": "zoom-07",
+    "name": "Свинцовая пломба",
+    "png": "items/24_lead_seal.png",
+    "jpg": "items/24_lead_seal.jpg"
+  },
+  {
+    "room": "war",
+    "name": "Восковая лепёшка",
+    "png": "items/25_wax.png",
+    "jpg": "items/25_wax.jpg"
+  },
+  {
+    "room": "war",
+    "name": "Ткань с вышитым знаком",
+    "png": "items/26_embroidery.png",
+    "jpg": "items/26_embroidery.jpg"
+  },
+  {
+    "room": "zoom-08",
+    "name": "Бронзовая накладка",
+    "png": "items/27_plate.png",
+    "jpg": "items/27_plate.jpg"
+  },
+  {
+    "room": "zoom-08",
+    "name": "Слепок второго клейма",
+    "png": "items/28_imprint.png",
+    "jpg": "items/28_imprint.jpg"
+  },
+  {
+    "room": "zoom-08",
+    "name": "Щепа с краской",
+    "png": "items/29_splinter.png",
+    "jpg": "items/29_splinter.jpg"
+  },
+  {
+    "room": "cat",
+    "name": "Мерка",
+    "png": "items/30_gauge.png",
+    "jpg": "items/30_gauge.jpg"
+  },
+  {
+    "room": "cat",
+    "name": "Деревянная пята",
+    "png": "items/31_footing.png",
+    "jpg": "items/31_footing.jpg"
+  },
+  {
+    "room": "zoom-09",
+    "name": "Каменный клин",
+    "png": "items/32_wedge.png",
+    "jpg": "items/32_wedge.jpg"
+  },
+  {
+    "room": "zoom-09",
+    "name": "Отвес без шнура",
+    "png": "items/33_plumb_bob.png",
+    "jpg": "items/33_plumb_bob.jpg"
+  },
+  {
+    "room": "zoom-10",
+    "name": "Скоба люка",
+    "png": "items/34_staple.png",
+    "jpg": "items/34_staple.jpg"
+  },
+  {
+    "room": "zoom-10",
+    "name": "Треснувший отражатель",
+    "png": "items/35_reflector.png",
+    "jpg": "items/35_reflector.jpg"
+  },
+  {
+    "room": "line",
+    "name": "Разметочный колышек",
+    "png": "items/36_peg.png",
+    "jpg": "items/36_peg.jpg"
+  },
+  {
+    "room": "battle",
+    "name": "Стопорная серьга",
+    "png": "items/37_shackle.png",
+    "jpg": "items/37_shackle.jpg"
+  },
+  {
+    "room": "after",
+    "name": "Лента победителя",
+    "png": "items/38_ribbon.png",
+    "jpg": "items/38_ribbon.jpg"
+  }
+]

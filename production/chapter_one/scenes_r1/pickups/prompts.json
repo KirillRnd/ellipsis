@@ -1,0 +1,102 @@
+{
+  "tool": "image_gen.imagegen",
+  "reference": "godot/assets/prologue/items/rolled_map_scroll_alpha.preview.jpg",
+  "data": "docs/chapter_one_density/chains.html · screens[].items[] · group 2.2, исключены усилители и резонаторы",
+  "processing": "Хромакей взят по границе каждого исходного PNG. Удаление штатной утилитой remove_chroma_key.py с параметрами --auto-key border --soft-matte --transparent-threshold 65 --opaque-threshold 175 --despill. Каждый предмет размещён в центре RGBA 256×256 с полями от 16 px. JPEG на тёплой подложке #E7E3D8 как у предметов пролога. Листы chroma_1…4 собраны из итоговых миниатюр с равномерным фоном #00FF00, порядок слева направо по manifest.json.",
+  "sheets": [
+    {
+      "prompt": "Use case: game asset. Produce ONE independent inventory sprite sheet for the original 2D game Ellipse. The attached parchment illustration is a visual STYLE REFERENCE ONLY, not an item to draw. Reproduce its traditional warm precise brown-ink contour, fine hatching and watercolor with luminous gouache highlights, convincing tactile medieval materials, compact elegant silhouettes and soft directional light from upper left. NEW OBJECTS only, from the exact list. Each small object is a single isolated adventure-game collectible in a three-quarter view from slightly above. Crisp uninterrupted near-black outline, opaque filled forms. Every shape and material distinct and obvious at 70px.\nEntire canvas is edge-to-edge bright flat pure solid chroma green RGB(0,255,0) #00FF00, perfectly uniform including all holes and every gap. Use no green in objects or lighting. No surface, NO cast shadows, halos, gradients on backdrop, outlines around cells, grid lines, separators, cards, labels, letters or numbers anywhere, no UI elements, no signature, no extra filler object. Objects separated completely on green. Each centered in its own equal invisible square cell, fits in central 70% of that cell with generous empty green margin above, below, left and right. Ensure complete isolated silhouettes fully contained within their cells, no extensions between neighbors, no cropping.\nSQUARE CANVAS, exactly NINE objects arranged in 3 columns × 3 rows. Strict row-major order.\nRow 1 column 1 — Compact bent soft COPPER split cotter pin with a small open eye at its bend and two spreading legs, rosy orange metal.\nRow 1 column 2 — An empty carved wooden thread spool, twin round rims, visibly bare hub and axial hole, no thread.\nRow 1 column 3 — Small antique brass merchant balance weight like a truncated pyramid with lifting ring, engraved with ONE clear sailing galley on its broad face.\nRow 2 column 1 — A thin partly curled merchant receipt, a narrow ivory strip of papyrus knotted at one end with a purple cord, a few faint horizontal ink strokes, unreadable.\nRow 2 column 2 — Broken thin straight brass scale strip with exactly two dark straight engraved graduation ticks at one end. No numbers.\nRow 2 column 3 — Little flat rough wooden bale tag with clipped corners, short twine hanging loop and a carved icon of a sheaf of flax.\nRow 3 column 1 — One small hank of faded pale mauve dyer's thread tied at waist, single dangling tip distinctly Tyrian purple. No spool.\nRow 3 column 2 — An elongated cork fishing float, a small red ochre stripe around middle, short wooden stem at top and bottom, no line.\nRow 3 column 3 — Small compact pile of cool white SILVER ancient coins, four overlapping stamped coins including one leaning to show a profile. No gold or bag.",
+      "source": "exec-4c759c79-614f-498c-99db-185461ca6ad7.png",
+      "original": "sheets/pickups_1.png",
+      "transparent": "sheets/pickups_1_alpha.png",
+      "grid": "sheets/chroma_1.png",
+      "columns": 3,
+      "rows": 3,
+      "items": [
+        "Шплинт из мягкой меди",
+        "Пустая шпуля",
+        "Гирька с ладьёй",
+        "Расписка на долю",
+        "Шкальная полоска",
+        "Деревянная бирка тюка",
+        "Выцветшая нить",
+        "Пробковый поплавок",
+        "Серебро"
+      ]
+    },
+    {
+      "prompt": "Use case: game asset. Produce ONE independent inventory sprite sheet for the original 2D game Ellipse. The attached parchment illustration is a visual STYLE REFERENCE ONLY, not an item to draw. Reproduce its traditional warm precise brown-ink contour, fine hatching and watercolor with luminous gouache highlights, convincing tactile medieval materials, compact elegant silhouettes and soft directional light from upper left. NEW OBJECTS only, from the exact list. Each small object is a single isolated adventure-game collectible in a three-quarter view from slightly above. Crisp uninterrupted near-black outline, opaque filled forms. Every shape and material distinct and obvious at 70px.\nEntire canvas is edge-to-edge bright flat pure solid chroma green RGB(0,255,0) #00FF00, perfectly uniform including all holes and every gap. Use no green in objects or lighting. No surface, NO cast shadows, halos, gradients on backdrop, outlines around cells, grid lines, separators, cards, labels, letters or numbers anywhere, no UI elements, no signature, no extra filler object. Objects separated completely on green. Each centered in its own equal invisible square cell, fits in central 70% of that cell with generous empty green margin above, below, left and right. Ensure complete isolated silhouettes fully contained within their cells, no extensions between neighbors, no cropping.\nSQUARE CANVAS, exactly NINE objects arranged in 3 columns × 3 rows. Strict row-major order.\nRow 1 column 1 — Thick salt-darkened rope sling end: one short robust woven hemp rope with a conspicuous eye splice, frayed tail and wine-red whipping.\nRow 1 column 2 — Small pale polished ivory-bone tapered linchpin with a distinct knob on one end, cross hole and shallow incised band.\nRow 1 column 3 — A sealed diplomatic letter of folded cream parchment tied with dark crimson ribbon, one glossy vermilion wax seal in the middle.\nRow 2 column 1 — Heavy forged iron cylindrical hinge pin, thick and squat, broad round flat head with dark rust, hole through lower tip.\nRow 2 column 2 — A long thick brown leather shield strap folded into a large single closed loop with bronze rivets at the seam. No actual shield.\nRow 2 column 3 — A court dossier, a fat rectangular stack of old parchment pages bound between two dark indigo leather covers with two unsealed cords crossing. No writing or seal.\nRow 3 column 1 — An upright magistrate's hand stamp: bulbous polished dark walnut handle and visible round bronze stamp face bearing Byzantine geometric ornament.\nRow 3 column 2 — A very small hooked polished brass pointer tab: like a thin, bent tapered leaf spring with a short hooked tip and one mounting hole in the thick end.\nRow 3 column 3 — An OPEN EMPTY circular hinged protective case for a magnifying lens. Two connected chestnut leather disks on a brass hinge, deep round empty blue velvet recesses visible, no glass.",
+      "source": "exec-0c8ae92f-e6d9-4a0b-bd76-d42171b8e27d.png",
+      "original": "sheets/pickups_2.png",
+      "transparent": "sheets/pickups_2_alpha.png",
+      "grid": "sheets/chroma_2.png",
+      "columns": 3,
+      "rows": 3,
+      "items": [
+        "Свободный конец стропа",
+        "Костяная чека",
+        "Запечатанное письмо",
+        "Железный палец",
+        "Петля от щита",
+        "Дело",
+        "Печать",
+        "Латунный язычок",
+        "Футляр от стекла"
+      ]
+    },
+    {
+      "prompt": "Use case: game asset. Produce ONE independent inventory sprite sheet for the original 2D game Ellipse. The attached parchment illustration is a visual STYLE REFERENCE ONLY, not an item to draw. Reproduce its traditional warm precise brown-ink contour, fine hatching and watercolor with luminous gouache highlights, convincing tactile medieval materials, compact elegant silhouettes and soft directional light from upper left. NEW OBJECTS only, from the exact list. Each small object is a single isolated adventure-game collectible in a three-quarter view from slightly above. Crisp uninterrupted near-black outline, opaque filled forms. Every shape and material distinct and obvious at 70px.\nEntire canvas is edge-to-edge bright flat pure solid chroma green RGB(0,255,0) #00FF00, perfectly uniform including all holes and every gap. Use no green in objects or lighting. No surface, NO cast shadows, halos, gradients on backdrop, outlines around cells, grid lines, separators, cards, labels, letters or numbers anywhere, no UI elements, no signature, no extra filler object. Objects separated completely on green. Each centered in its own equal invisible square cell, fits in central 70% of that cell with generous empty green margin above, below, left and right. Ensure complete isolated silhouettes fully contained within their cells, no extensions between neighbors, no cropping.\nSQUARE CANVAS, exactly NINE objects arranged in 3 columns × 3 rows. Strict row-major order.\nRow 1 column 1 — One short chain of about six heavy brass oval interlocking links in a gentle S curve, open background through the holes.\nRow 1 column 2 — Jagged broken shard of a long cobalt blue enameled water-level scale with white painted graduation ticks and exposed white ceramic edge. No numbers.\nRow 1 column 3 — Chunky chalk white powdery flat washer, circular disk with a through-hole, chipped chalk edge.\nRow 2 column 1 — Small bunch of unspun flax fiber, straw colored pale blond silky strands gathered at waist with a blue string.\nRow 2 column 2 — One damaged bronze gear SECTOR, only one quarter of a circle, exposed bent teeth along the curve and a hole at the radius origin. No complete gear.\nRow 2 column 3 — Flattened gray LEAD crimp seal clamped onto a short bent iron wire loop, dull lead face with a shallow embossed zigzag.\nRow 3 column 1 — Smooth warm amber beeswax patty flattened and kneaded by thumb, irregular round empty wax blank without marks or stamp.\nRow 3 column 2 — Small frayed navy-blue fabric patch with a white embroidered angular bird emblem over two horizontal stripes ochre-yellow and cobalt-blue.\nRow 3 column 3 — Small weathered copper-bronze plate with rivet holes at corners, TWO adjacent distinct stamped marks: one geometric bird and one rosette.",
+      "source": "exec-15247c20-b006-4490-b4d5-81a65dabe31a.png",
+      "original": "sheets/pickups_3.png",
+      "transparent": "sheets/pickups_3_alpha.png",
+      "grid": "sheets/chroma_3.png",
+      "columns": 3,
+      "rows": 3,
+      "items": [
+        "Короткая цепочка",
+        "Обломок синей шкалы",
+        "Меловая шайба",
+        "Пучок льна",
+        "Зубчатый сектор",
+        "Свинцовая пломба",
+        "Восковая лепёшка",
+        "Ткань с вышитым знаком",
+        "Бронзовая накладка"
+      ]
+    },
+    {
+      "prompt": "Use case: game asset. Produce ONE independent inventory sprite sheet for the original 2D game Ellipse. The attached parchment illustration is a visual STYLE REFERENCE ONLY, not an item to draw. Reproduce its traditional warm precise brown-ink contour, fine hatching and watercolor with luminous gouache highlights, convincing tactile medieval materials, compact elegant silhouettes and soft directional light from upper left. NEW OBJECTS only, from the exact list. Each small object is a single isolated adventure-game collectible in a three-quarter view from slightly above. Crisp uninterrupted near-black outline, opaque filled forms. Every shape and material distinct and obvious at 70px.\nEntire canvas is edge-to-edge bright flat pure solid chroma green RGB(0,255,0) #00FF00, perfectly uniform including all holes and every gap. Use no green in objects or lighting. No surface, NO cast shadows, halos, gradients on backdrop, outlines around cells, grid lines, separators, cards, labels, letters or numbers anywhere, no UI elements, no signature, no extra filler object. Objects separated completely on green. Each centered in its own equal invisible square cell, fits in central 70% of that cell with generous empty green margin above, below, left and right. Ensure complete isolated silhouettes fully contained within their cells, no extensions between neighbors, no cropping.\nLANDSCAPE 4:3 canvas. Exactly FOUR columns × THREE rows. First row 4 items, second row 4, third row 3 and then a completely empty green cell. Strict row-major order.\nRow 1 column 1 — A flattened warm gold wax impression with a clear deeply impressed stylized rosette and one diagonal nick through the thin rim.\nRow 1 column 2 — A narrow pointed longitudinal splinter of pale old wood with two bands of peeling ochre-yellow and cobalt-blue paint. Jagged broken ends.\nRow 1 column 3 — A stonemason's profile gauge, a flat pale wooden template held at an angle with a stepped concave cut-out on one side and scribed witness notches. No numerals.\nRow 1 column 4 — Carved hardwood footing sample, short squat block with Gothic stepped molding on its convex upper edge and a rectangular tenon underneath.\nRow 2 column 1 — Triangular low wedge of rough grey limestone, broad heel tapering to a very thin edge, a few visible chisel marks.\nRow 2 column 2 — Single ornate brass plumb bob, pointed teardrop metal weight with small top eye, NO string.\nRow 2 column 3 — Broad U-shaped dark forged iron staple for a hatch, heavy squared bridge between two short parallel prongs, hammered surface. No rope.\nRow 2 column 4 — Round SILVER mirror reflector in a fine aged blue metal frame, a prominent branching crack across the polished shiny silver glass, no handle or face reflected.\nRow 3 column 1 — Single slim surveyor's wooden peg with a blunt carved head, tapered point, three deep transverse notches and one cobalt blue painted stripe near the head.\nRow 3 column 2 — A thick D-shaped dark steel shackle with a horizontal removable locking pin through both ends, small blue cord tied at one end.\nRow 3 column 3 — A long soft winner's silk prize ribbon of royal French blue with woven gold trim, knotted in a folded bow with two flowing asymmetric tails. No medal.\nRow 3 column 4 — Leave the last lower-right cell completely empty pure green. There are exactly ELEVEN objects in this sheet.",
+      "source": "exec-8cc242ec-e861-44a4-8cb7-33ab7574b0b8.png",
+      "original": "sheets/pickups_4.png",
+      "transparent": "sheets/pickups_4_alpha.png",
+      "grid": "sheets/chroma_4.png",
+      "columns": 4,
+      "rows": 3,
+      "items": [
+        "Слепок второго клейма",
+        "Щепа с краской",
+        "Мерка",
+        "Деревянная пята",
+        "Каменный клин",
+        "Отвес без шнура",
+        "Скоба люка",
+        "Треснувший отражатель",
+        "Разметочный колышек",
+        "Стопорная серьга",
+        "Лента победителя"
+      ]
+    }
+  ],
+  "correction": {
+    "item": "Слепок второго клейма",
+    "prompt": "Edit IMAGE 1 only: regenerate the little amber-colored wax patty as an inventory sprite on a completely uniform pure chroma #00FF00 background. Preserve its irregular shape, thickness, broad raised rim with small diagonal nick in lower right (keep it in one piece), dark umber outline, hand-painted warm beeswax highlights, and 12% empty green padding. Change ONLY its central stamped impression: this soft ochre amber wax patty was pressed against the right-hand rosette mark on the bronze plate in IMAGE 2. Replicate exactly this simple geometric rosette emblem stamped into the wax: a small round solid button in the center surrounded by EXACTLY EIGHT simple identical evenly spaced fat rounded short teardrop petals (each of the eight identical, wider at their outer ends, arranged radially) and a very shallow scalloped surround. All eight petals are equal, NO extra petals, no leaves, no flourishes. The symbol is monochrome, carved into the same gold-ochre wax as the rest, wax seal-like and readily recognizable at small scale. Only the single round wax object on green. Do not depict a bird, plaque, separate object, metal, another emblem, extra frame, lettering, any text or shadow under the item. 1:1 square.",
+    "references": [
+      "sheets/wax_detail.jpg",
+      "sheets/plate_detail.jpg"
+    ],
+    "source": "exec-c1744099-49e4-46ee-a289-d103bf88f6c7.png",
+    "original": "sheets/imprint.png",
+    "transparent": "sheets/imprint_alpha.png",
+    "change": "Восемь лепестков по второму клейму накладки. Заменена первая ячейка четвёртого листа."
+  }
+}

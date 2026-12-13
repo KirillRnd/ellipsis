@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+<title>Эллипс · Глава I · Экраны и действия</title><style>__STYLE__</style></head>
+<body>
+<header><div class="brand"><i></i><div><b>Эллипс</b><span>Глава I</span></div></div>
+<nav id="views"></nav><div class="line"><button class="simple" data-modal="guide">Управление</button><button class="square" title="Начать проверку заново" data-modal="reset" aria-label="Сбросить">↺</button></div></header>
+<main id="lab">
+<div class="toolbar">
+<div class="line"><button class="button" data-modal="map">Все экраны <small>46</small></button><button class="square" id="prev" title="Предыдущий экран альбома">‹</button><button class="square" id="next" title="Следующий экран альбома">›</button>
+<div class="title"><span id="disc"></span><h1 id="room"></h1></div></div>
+<div class="line"><div id="show" class="switch"></div><button class="simple" id="full">На весь экран ↗</button></div>
+</div>
+<div id="work">
+<div class="stack">
+<div id="viewport"><div id="stage">
+<div id="wall"></div><div id="view"><div id="picture"></div></div>
+<div id="clues"></div><div id="exits"></div><div id="devices"></div>
+<svg id="waves" width="1280" height="720"></svg>
+<div id="aid"></div><div id="hud"></div>
+</div></div>
+<div id="bottom"></div>
+<div id="toolrow"></div>
+</div>
+<aside id="side"></aside>
+</div>
+<div id="below"></div>
+</main>
+<main id="ledger" hidden>
+<section class="mast"><div><div class="over" id="eyebrow"></div><h1 id="ledgerTitle"></h1></div><div id="ledgerTools" class="line"></div></section>
+<div id="filters"></div><div id="records"></div></main>
+<footer><span>Рабочий макет до переноса в Godot</span><button class="link" data-modal="guide">Условности и проверка</button></footer>
+<dialog id="modal"><div class="modalhead"><h2 id="modalTitle"></h2><button class="square" id="close" aria-label="Закрыть">✕</button></div><div id="sheet"></div></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script type="application/json" id="pictures">__PICTURES__</script>
+<script>__JS__</script></body></html>

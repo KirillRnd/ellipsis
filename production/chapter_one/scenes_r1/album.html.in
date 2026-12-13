@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Эллипс · Первая глава · Альбом сцен</title>
+<style>
+:root{color-scheme:light;--bg:#f4f1e9;--ink:#272729;--dim:#625f5a;--line:#d5cfc0;--accent:#693885;--white:#fffdf7}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.49 "Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:none;background:none;padding:0;text-align:left}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9163ae;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;text-wrap:balance;line-height:1.13}
+[data-disc="violet"]{--accent:#763986}
+[data-disc="indigo"]{--accent:#4a44ac}
+[data-disc="blue"]{--accent:#155daa}
+.wrap{width:min(1540px,93%);margin:auto}
+header{padding:30px 0 24px;display:flex;align-items:end;justify-content:space-between;gap:15px}
+.kicker,.sub,.small{font-size:11px;font-weight:650;letter-spacing:1.6px;text-transform:uppercase}
+.kicker{display:flex;align-items:center;gap:13px;color:#62536b}
+.mark{display:inline-block;width:29px;height:17px;border-radius:100%;border:1.5px solid currentColor;position:relative;transform:rotate(-18deg)}
+.mark:after,.mark:before{content:"";position:absolute;background:currentColor;width:4px;height:4px;border-radius:100%;top:5px}
+.mark:after{right:4px}.mark:before{left:4px}
+h1{font-size:clamp(34px,4.4vw,70px);letter-spacing:-.04em;margin-top:8px}
+.summary{font-size:14px;color:var(--dim);line-height:1.7;text-align:right}
+.summary b{color:var(--ink);font-weight:600}
+.bar{border-block:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:3}
+nav,.tabs,.tools,.variants,.row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+nav{min-height:63px;padding-block:10px;justify-content:space-between;gap:10px}
+.tabs button,.variants button,select,input{font-size:14px;min-height:35px;padding:7px 12px;border-radius:5px}
+.tabs button:hover,.variants button:hover,.minor:hover,.go:hover{background:#e5dfd3}
+.tabs button[aria-pressed=true],.variants button[aria-pressed=true]{background:var(--ink);color:var(--white)}
+select,input{background:transparent;border:1px solid #c9c3b6;padding:6px 9px}
+input{width:195px}
+.note{color:var(--dim);font-size:14px;max-width:83ch}
+#intro{margin-top:17px}
+.band{margin:30px 0 46px;scroll-margin-top:95px}
+.bandhead{margin-bottom:17px;display:flex;gap:13px;align-items:center}
+.bandhead h2{color:var(--accent);font-size:30px;letter-spacing:-.02em}
+.bandhead:before{content:"";width:11px;height:11px;background:var(--accent);border-radius:50%}
+.bandhead:after{content:"";flex:1;background:var(--line);height:1px}
+.bandhead small{color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 19px}
+.card{display:flex;flex-direction:column;min-width:0;align-items:stretch;gap:6px;text-decoration:none}
+.pic{position:relative;overflow:hidden;border-radius:6px;background:#e6e2d9;aspect-ratio:3/2;box-shadow:0 1px 3px #24161521;transition:box-shadow .16s}
+.card:hover .pic{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
+.pic img{display:block;width:100%;height:100%;object-fit:cover}
+.card h3{font-size:clamp(20px,1.65vw,27px);letter-spacing:-.01em}
+.card:hover h3{color:var(--accent)}
+.card .sub{display:flex;margin-top:5px;align-items:center;justify-content:space-between;gap:4px;letter-spacing:1.1px;color:var(--accent)}
+.sub span{color:var(--dim);text-transform:none;letter-spacing:0;font-size:12px;font-weight:400}
+.badge{position:absolute;top:11px;left:11px;background:#1f1a21db;color:white;border:1px solid #ffffff3d;border-radius:4px;padding:4px 8px;font-size:13px;font-weight:600}
+.object-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 15px}
+.object-grid .pic{aspect-ratio:1/1}
+.object-grid img{object-fit:contain;mix-blend-mode:multiply;padding:10px}
+.object-grid h3{font-size:19px}
+.object-grid .note{font-size:13px}
+.no{padding:36px 0 90px}
+footer{padding:22px 0 40px;border-top:1px solid var(--line)}
+dialog{background:var(--bg);padding:0;border:none;border-radius:10px;color:var(--ink);width:min(1490px,96vw);height:min(96dvh,1080px);max-width:100%;max-height:100%;overflow:hidden}
+dialog::backdrop{background:#1b1721b8}
+body:has(dialog[open]){overflow:hidden}
+.dialogtop{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:14px 19px;height:82px}
+.dialogtop h2{font-size:clamp(21px,2.1vw,36px);margin-top:3px}
+.dialogtop .row{flex-wrap:nowrap}
+.small{color:var(--accent);letter-spacing:1.3px}
+.minor{flex-shrink:0;border:1px solid var(--line);border-radius:5px;min-width:36px;text-align:center;padding:5px 9px}
+.close{margin-left:7px;background:var(--ink);color:white}
+.close:hover{background:var(--accent)}
+.column{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(380px,1fr);height:calc(100% - 82px)}
+#visual,#script{overflow:auto;scrollbar-width:thin;scrollbar-color:#b4ad9e transparent}
+#visual{padding:18px 20px 30px}
+#script{background:#fffcf6;border-left:1px solid var(--line);padding:0 22px 30px}
+#script .tabs{position:sticky;top:0;z-index:2;background:#fffcf6;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.frame{position:relative;display:block;margin:auto;max-width:100%;border-radius:6px;overflow:hidden;cursor:zoom-in}
+.frame img{width:100%;display:block}
+.frame .alt{position:absolute;inset:0;height:100%;object-fit:fill;clip-path:inset(0 0 0 var(--at))}
+.divider{height:100%;position:absolute;top:0;left:var(--at);width:2px;background:white;box-shadow:0 0 4px #222}
+.display{position:relative}
+.display .range{display:block;width:100%;padding:0;margin:6px 0 0;min-height:18px;accent-color:var(--accent)}
+.variants{margin:12px 0}
+#visual .note{margin:9px 0}
+#visual .sub{color:var(--accent);margin-top:16px}
+#visual .objects{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.obj{width:clamp(104px,10vw,160px);font-size:13px;line-height:1.3}
+.obj img{width:100%;display:block;margin-bottom:4px;border-radius:5px;aspect-ratio:3/2;background:#eee9dc;object-fit:contain}
+.obj:hover{color:var(--accent)}
+.obj.key img{background:#0f0}
+.drop{margin-top:15px}
+.block{position:absolute;pointer-events:none;border:2px dashed #fff8d3;box-shadow:0 0 0 800px #1f15254d}
+.markpoint{position:absolute;background:var(--ink);border:2px solid white;box-shadow:0 2px 6px #0007;color:white;text-align:center;border-radius:20px;transform:translate(-50%,-50%);width:29px;height:29px;font-size:13px;font-weight:600;z-index:1}
+.markpoint.pick{background:#ffde91;color:#30220d;border-color:#602d10}
+.markpoint:hover,.markpoint.selected{outline:3px solid white;z-index:2}
+.cardrow.selected{background:#f8edd3}
+.cardrow em{display:inline-block;font:600 12px/1 "Segoe UI";color:var(--accent);min-width:20px}
+.go{border-radius:5px;padding:7px 9px;background:#ede9e0;font-size:14px;margin:4px 4px 2px 0}
+.go b{color:var(--accent);font-weight:600}
+.group{margin:20px 0 10px}
+.group h3{font-size:24px;margin:7px 0}
+details{border-bottom:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-size:16px;font-weight:600;color:var(--accent);padding:3px 0}
+details[open] summary{margin-bottom:6px}
+details .note{margin-bottom:8px}
+.talk{display:grid;grid-template-columns:minmax(77px,25%) 1fr;gap:11px;font-size:15px;margin-block:7px;line-height:1.45}
+.talk b{font-size:13px;color:var(--accent);font-weight:600;line-height:1.38;padding-top:2px}
+.reply{display:block;width:100%;border:1px solid var(--line);background:#faf7ef;border-radius:5px;padding:10px 11px;margin:8px 0;font-size:14px;font-weight:600}
+.reply:hover,.reply.on{border-color:var(--accent);color:var(--accent)}
+.reply small{display:block;font-weight:400;color:var(--dim);line-height:1.4;margin-top:2px;font-size:13px}
+.branch{border-left:2px solid var(--accent);margin:7px 0 18px;padding-left:13px}
+.branch p{margin:8px 0}
+.branch .small{margin-top:14px}
+.cardrow{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--line);padding:13px 0;line-height:1.4}
+.cardrow img{width:74px;border-radius:5px}
+.cardrow p{font-size:14px;margin-top:5px}
+.cardrow span{font-size:12px;color:var(--dim);display:block}
+#light{background:#201c24;width:min(99vw,1700px);height:97dvh}
+#light img{width:100%;height:calc(100% - 52px);object-fit:contain;display:block}
+#light .row{height:52px;color:white;padding:0 15px;justify-content:space-between}
+#light .row button{border:0;font-size:22px}
+@media(min-width:1650px){.grid:not(.object-grid){grid-template-columns:repeat(4,1fr)}}
+@media(max-width:1050px){.grid:not(.object-grid){grid-template-columns:repeat(2,1fr)}.column{grid-template-columns:1fr 1fr}.bar{position:static}.tabs button,.variants button{font-size:13px;padding:7px 9px}}
+@media(max-width:810px){header{display:block;padding:18px 0}.summary{text-align:left;margin-top:10px}.column{display:block;overflow:auto}#visual,#script{overflow:visible;padding:13px}#script{border:0}#script .tabs{padding:9px 0}.dialogtop{height:auto;min-height:77px;padding:10px}.dialogtop h2{font-size:19px}.dialogtop .small{font-size:10px}.dialogtop .row{gap:4px}.minor{min-width:29px;padding:4px 6px}.dialogtop .close{margin-left:0}.tools{width:100%}.tools input{flex:1;min-width:100px}dialog{border-radius:0;height:100dvh;width:100vw}dialog[open]{display:flex;flex-direction:column}#light{height:100dvh;width:100vw}.column{height:auto;flex:1}.bandhead h2{font-size:25px}.band{margin-top:22px}}
+@media(max-width:555px){.grid:not(.object-grid){grid-template-columns:1fr}.bandhead small{font-size:11px}.obj{width:96px}.summary{font-size:13px}.wrap{width:92%}.bar input{width:140px}.card h3{font-size:23px}.talk{font-size:14px}.object-grid{grid-template-columns:1fr 1fr}.dialogtop .row button{font-size:13px}.kicker{font-size:10px}.dialogtop h2{font-size:18px}}
+</style></head>
+<body>
+<header class="wrap"><div><div class="kicker"><i class="mark"></i>Эллипс &nbsp; / &nbsp; Глава I &nbsp; · &nbsp; Рабочий альбом</div>
+<h1>От берега до рубежа</h1></div><div id="summary" class="summary"></div></header>
+<div class="bar"><nav class="wrap"><div id="filters" class="tabs"></div><div class="tools"><select id="disc" aria-label="Диск"><option value="">Три диска</option><option value="violet">Фиолетовый</option><option value="indigo">Сине-фиолетовый</option><option value="blue">Синий</option></select><input id="q" type="search" placeholder="№, место, герой, вещь" aria-label="Искать по альбому"></div></nav></div>
+<main class="wrap"><p class="note" id="intro"></p><div id="list"></div></main>
+<footer class="wrap note">Производственный эскиз полной главы. В сцене переправы используется пятая редакция «На том берегу». Номера привязаны к принятым историям и их исходам. Примерки, реплики и условия требуют проверки в игре.</footer>
+<dialog id="detail" aria-labelledby="roomName"><div class="dialogtop"><div><div class="small" id="breadcrumb"></div><h2 id="roomName"></h2></div><div class="row"><button id="prev" class="minor" aria-label="Предыдущий экран">←</button><button id="next" class="minor" aria-label="Следующий экран">→</button><button id="close" class="minor close" aria-label="Закрыть">✕</button></div></div><div class="column"><div id="visual"></div><div id="script"></div></div></dialog>
+<dialog id="light"><div class="row"><span id="cap"></span><button aria-label="Закрыть изображение" onclick="this.closest('dialog').close()">✕</button></div><img id="full" alt=""></dialog>
+<script type="application/json" id="data">__CHAPTER_DATA__</script>
+<script>
+
+'use strict';
+const $=s=>document.querySelector(s),{rooms:R,choices:C,counts:N}=JSON.parse($('#data').textContent),screens=Object.values(R);
+const names={violet:'Фиолетовый',indigo:'Сине-фиолетовый',blue:'Синий'};
+const modes={all:'Все экраны',story:'Слои',zoom:'Крупные планы',arena:'Арены',goods:'Предметы',talk:'Диалоги'};
+const intro={
+ all:'Откройте локацию, чтобы увидеть её предметы, соседние крупные планы и разговоры. У девяти историй можно сравнить фон с исходным кадром.',
+ story:'В каждой сцене можно убрать предметы, сравнить кадры ползунком и рассмотреть предметы на хромакее. Для точного возврата в исходную позу сохранены отдельные слои.',
+ zoom:'На каждом крупном плане можно убрать предметы, посмотреть место подбора и узнать, где находка пригодится.',
+ arena:'Десять полей с видом сверху. Границу свободной зоны можно включить на каждом поле. Игровые объекты и персонажи будут размещены отдельно.',
+ goods:'38 переносимых вещей, четыре вставки, два экземпляра Синего и Журнал. Нажмите на предмет, чтобы открыть место получения.',
+ talk:'Откройте сцену и выберите реплику или действие. Условия показаны для разбора. Доступность вариантов в игре зависит от того, что уже сделал игрок.'
+};
+const paths={gold:'Золотой',grey:'Серый',other:'Другой'};
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn=(a,t,on)=>`<button ${a} aria-pressed="${!!on}">${esc(t)}</button>`;
+const sceneNo=r=>r.story?'№'+r.story.number:r.kind==='arena'?r.role.split(' · ').at(-1):r.parent?r.role:'';
+const desc=r=>r.story?'История':r.parent?'Крупный план':r.kind==='arena'?'Арена':r.role;
+const scripts=Object.fromEntries(screens.flatMap(r=>r.dialogues.map(d=>[d.id,d])));
+let mode='all',current,tab,view,key=false,visible=[],target='';
+const detail=$('#detail'),light=$('#light');
+const normal=x=>String(x).toLowerCase().replaceAll('ё','е').replace(/№\s*/g,'').trim();
+const search=new Map(screens.map(r=>[r.id,normal([r.name,r.id,sceneNo(r),desc(r),r.items.map(i=>i.name),r.props.map(i=>i.name),r.dialogues.map(d=>[d.title,d.lines,d.choices.map(c=>[c.number,c.label,c.lines,c.after])]),Object.values(r.story?.choices||{}).map(c=>c.number)].flat(Infinity).join(' '))]));
+$('#summary').innerHTML=`<b>${N.screens} экранов</b> на трёх дисках &nbsp;·&nbsp; 10 арен<br><b>${N.scenes} сцен с репликами</b> &nbsp;·&nbsp; ${N.results} исходов`;
+function draw(){
+ const query=normal($('#q').value),disk=$('#disc').value;
+ $('#filters').innerHTML=Object.entries(modes).map(([m,t])=>btn(`data-filter="${m}"`,t,mode===m)).join('');
+ $('#intro').textContent=intro[mode];
+ visible=[];
+ $('#list').innerHTML=Object.entries(names).map(([d,title])=>{
+ if(disk&&disk!==d)return '';
+ const group=screens.filter(r=>r.disc===d&&(!query||search.get(r.id).includes(query)));
+ const list=group.flatMap(r=>mode==='goods'?r.goods.filter(i=>!query||normal(i.name+' '+r.name+' '+sceneNo(r)).includes(query)).map(i=>({r,i})):mode==='talk'?r.dialogues.filter(o=>!query||normal([r.name,sceneNo(r),o.title,o.lines,o.choices.map(c=>[c.label,c.number,c.lines,c.after])].flat(Infinity).join(' ')).includes(query)).map(o=>({r,o})):mode==='all'||mode===r.kind?[{r}]:[]);
+ if(!list.length)return '';
+ const cards=list.map(({r,i,o})=>{
+ if(!visible.includes(r.id))visible.push(r.id);
+ const num=sceneNo(r),label=o?o.title:i?i.name:r.name;
+ const cover=r.navigation||r, src=i?i.jpg:r.staged||cover.jpg;
+ const nums=o?o.choices.filter(c=>c.number).map(c=>'№'+c.number).join(' · '):'';
+ return `<button class="card" data-room="${r.id}" data-sid="${o?.id||''}" data-item="${esc(i?.name)}">
+ <span class="pic" ${!i&&cover.size[0]/cover.size[1]>1.85?`style="aspect-ratio:${cover.size[0]}/${cover.size[1]}"`:r.kind==='arena'&&!i?'style="aspect-ratio:16/9"':''}><img loading="lazy" decoding="async" src="${src}" alt="${esc(label)}">${num&&!i?`<span class="badge">${num}</span>`:''}</span>
+ ${i?`<h3>${esc(label)}</h3><span class="note">${esc(r.name)}</span>`:`<div class="sub">${esc(o?r.name:desc(r))}<span>${o?nums:r.story?'3 исхода':r.staged?'Примерка':r.dialogues.length?'Сцен с репликами · '+r.dialogues.length:''}</span></div><h3>${esc(label)}</h3>`}
+ </button>`;
+ }).join('');
+ return `<section class="band" data-disc="${d}"><div class="bandhead"><h2>${title} диск</h2><small>${list.length}</small></div><div class="grid ${mode==='goods'?'object-grid':''}">${cards}</div></section>`;
+ }).join('')||'<p class="no">Совпадений нет. <button class="go" data-reset>Сбросить фильтры</button></p>';
+}
+function go(id,label='',sid='',num=''){
+ if(!R[id])return '';
+ return `<button class="go" data-room="${id}" data-sid="${sid}" data-num="${num}">${label?esc(label)+' · ':''}<b>${esc(R[id].name)} ↗</b></button>`;
+}
+function imageBtn(i,green=false){
+ return `<button class="obj ${green?'key':''}" data-light="${green?i.keyjpg:i.jpg}" data-label="${esc(i.name)}"><img alt="" src="${green?i.keyjpg:i.jpg}">${esc(i.name)}</button>`;
+}
+const stageNotes={'zoom-04':'Детали уже сняты со щита и ступицы.','zoom-06':'После возврата от водомера на стойке появилась цепочка.','zoom-08':'Воск уже принял оттиск второго клейма.'};
+
+function marksFor(r){
+ let points=r.anchors.map(([name,x,y])=>({name,x,y,kind:'fixed'}));
+ for(const i of r.placed)points.push({name:i.name,x:(i.x+i.width/2)/r.size[0],y:(i.y+i.height/2)/r.size[1],kind:'pick'});
+ return points.map(i=>{
+   const n=r.items.findIndex(o=>o.name===i.name)+1;
+   return `<button class="markpoint ${i.kind}" style="left:${100*i.x}%;top:${100*i.y}%" data-place="${esc(i.name)}" aria-label="${esc(i.name)}" title="${esc(i.name)}">${n}</button>`;
+ }).join('');
+}
+function art(){
+ const r=current, frame=view==='route'?r.navigation:r;
+ const src=view==='clean'?r.clean:['placed','points'].includes(view)?r.staged:frame.jpg;
+ const picked= r.placed?.length||0;
+ const options=r.story?{...(r.navigation?{route:'Общий вид'}:{}),base:'Исходный кадр',clean:'Без предметов',compare:'Сравнить'}:r.field?{base:'Поле',box:'Свободная зона'}:r.staged?{placed:'С предметами',base:'Без предметов',points:'Разметка'}:{};
+ const [w,h]=frame.size,a=r.field;
+ $('#visual').innerHTML=`<div class="display">
+ <button class="frame" data-light="${src}" data-label="${esc(r.name)}" style="--at:50%;width:100%;aspect-ratio:${w}/${h}" aria-label="Увеличить изображение"><img src="${src}" alt="${esc(r.name)}">
+ ${view==='compare'?`<img class="alt" src="${r.clean}" alt=""><span class="divider"></span>`:view==='box'?`<span class="block" style="left:${a[0]/w*100}%;top:${a[1]/h*100}%;width:${a[2]/w*100}%;height:${a[3]/h*100}%"></span>`:''}</button>
+ ${view==='compare'?'<input id="swipe" aria-label="Слева исходный кадр, справа фон" class="range" type="range" min="0" max="100" value="50">':''}${view==='points'?marksFor(r):''}</div>
+ ${view==='points'?'<p class="note">Жёлтым отмечены предметы для подбора. Нажмите на номер, чтобы увидеть его назначение.</p>':''}
+ <div class="variants">${Object.entries(options).map(([v,t])=>btn(`data-view="${v}"`,t,v===view)).join('')}</div>
+ ${r.story?`<p class="note">${esc(r.story.before)}</p>${r.navigation?'<p class="note">Общий вид показывает новые проходы. Исходный кадр, фон и отдельные предметы относятся к первой композиции.</p>':''}<div class="row"><span class="small">Отдельный арт</span>${btn('data-key class="go"',key?'На светлом фоне':'На хромакее',key)}</div><div class="objects">${r.props.map(i=>imageBtn(i,key)).join('')}</div>
+ <p class="note">Затронуто ${String(r.plate.changedPercent).replace('.',',')}% кадра. Для неподвижного кадра есть точные слои возврата. Свободные предметы перерисованы для движения.</p>`:''}
+ ${r.field?`<p class="note">Поле ${w} × ${h}. Зона ${a[2]} × ${a[3]} от точки (${a[0]}, ${a[1]}). Границы предварительные.</p>`:''}
+ ${r.staged?`<p class="note">Примерка по размеру и положению. ${esc(stageNotes[r.id]||'Переносимые вещи показаны до подбора.')} Отдельных предметов на примерке — ${picked}.</p>`:''}
+ ${r.goods.length?`<div class="sub">Получение на экране</div><div class="objects">${r.goods.map(i=>imageBtn(i)).join('')}</div>`:''}
+ <div class="drop">${r.parent?go(r.parent,'Вернуться'):''}${r.sub.map(s=>go(s,R[s].role)).join('')}${r.story?go(r.story.witness,'Последствия'):''}</div>
+ <p class="note">${w} × ${h} &nbsp;·&nbsp; ${esc(frame.png)}</p>`;
+ if($('#swipe'))$('#swipe').oninput=e=>$('.frame').style.setProperty('--at',e.target.value+'%');
+}
+function speech(lines){
+ return lines.map(([n,t])=>`<div class="talk"><b>${esc(n)}</b><span>${esc(t)}</span></div>`).join('');
+}
+function outcome(c){
+ let x=C[c.number];
+ return `<div class="branch">
+ ${speech(c.lines)}
+ ${c.action?`<p class="small">Действие</p><p>${esc(c.action)}</p>`:''}
+ ${x?`<p class="small">№${c.number} · ${paths[x.path]} путь</p><p>${esc(x.effect)}</p>`:''}
+ ${c.after.length?`<p class="small">${esc(R[c.afterRoom]?.name||'После действия')}</p>${speech(c.after)}`:''}
+ ${c.afterRoom&&c.afterRoom!==current.id?go(c.afterRoom,'Перейти'):''}
+ ${x&&x.witness!==c.afterRoom?go(x.witness,'Последствия'):''}</div>`;
+}
+function scene(o,open=false){
+ return `<details data-scene="${o.id}" ${open?'open':''}><summary>${esc(o.title)}</summary><p class="note">${esc(o.when)}</p>
+ ${speech(o.lines)}
+ ${o.choices.map((c,i)=>`<button class="reply" aria-expanded="false" data-answer="${o.id}" data-i="${i}">${c.number?'№'+c.number+' · ':''}${esc(c.label)}${c.when?`<small>${esc(c.when)}</small>`:''}</button>`).join('')}
+ </details>`;
+}
+function inventory(r){
+ return r.items.map(i=>{
+ let obj=r.goods.find(o=>o.name===i.name);
+ return `<div class="cardrow" data-name="${esc(i.name)}">${obj?`<button data-light="${obj.jpg}" data-label="${esc(i.name)}"><img src="${obj.jpg}" alt="${esc(i.name)}"></button>`:''}
+ <div><span>${r.staged?`<em>${r.items.indexOf(i)+1}</em>`:''}${esc(i.type)}</span><b>${esc(i.name)}</b>${i.action?`<p>${esc(i.action)}</p>`:''}${(i.links||[]).map(s=>go(s)).join('')}</div></div>`;
+ }).join('')||'<p class="note">На этом экране отдельные предметы не размечены.</p>';
+}
+
+function side(){
+ const r=current;
+ const sections={...(r.story?{paths:'Исходы'}:{}),...(r.dialogues.length?{dialogue:'Диалоги'}:{}),inventory:'На экране'};
+ if(!sections[tab])tab=Object.keys(sections)[0];
+ let html='';
+ if(tab==='paths'){
+  html=`<p class="note">Три варианта для разбора. Путь определяется поступком игрока. Кнопки открывают сцену, в которой совершается выбор.</p>`;
+  for(const opt of Object.values(r.story.choices)){
+   const x=C[opt.number];
+   html+=`<section class="group"><div class="small">№${x.number} · ${paths[x.path]} путь</div><h3>${esc(scripts[x.sid].choices.find(c=>c.number===x.number).label)}</h3><p>${esc(x.action)}</p>
+   ${go(x.room,'Выбор',x.sid,x.number)}
+   <p class="note">${esc(x.effect)}</p>${go(x.witness,'Свидетельство')}</section>`;
+  }
+ }else if(tab==='dialogue'){
+  html=r.dialogues.map((o,i)=>scene(o,target?target===o.id:i===0)).join('');
+ }else{
+  html=inventory(r);
+  if(r.story&&r.id==='ferry')html+=`<p class="note drop">Переправа следует редакции 5 сцены «На том берегу». Рахн отдаёт Журнал после знакомства. Вставка с Журналом и её реплики пока в работе.</p>`;
+ }
+ const other=Object.values(C).filter(x=>x.witness===r.id&&x.start!==r.id);
+ if(tab!=='paths'&&other.length)html+=`<section class="group"><h3>Что изменилось</h3>${other.map(x=>`<div class="drop"><p class="small">№${x.number} · ${paths[x.path]}</p><p>${esc(x.effect)}</p>${go(x.room,'К решению',x.sid,x.number)}</div>`).join('')}</section>`;
+ $('#script').innerHTML=`<div class="tabs">${Object.entries(sections).map(([v,t])=>btn(`data-tab="${v}"`,t,v===tab)).join('')}</div>`+html;
+ $('#script').scrollTop=0;
+}
+function toggleAnswer(el){
+ let active=el.classList.contains('on'),parent=el.closest('details');
+ parent.querySelectorAll('.branch').forEach(b=>b.remove());
+ parent.querySelectorAll('.reply').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-expanded','false')});
+ if(!active){
+  el.classList.add('on');el.setAttribute('aria-expanded','true');
+  el.insertAdjacentHTML('afterend',outcome(scripts[el.dataset.answer].choices[+el.dataset.i]));
+ }
+}
+function focusPart(el){
+ if(!el)return;
+ const scr=$('#script');
+ if(innerWidth>810)scr.scrollTop+=el.getBoundingClientRect().top-scr.getBoundingClientRect().top-80;
+ else $('.column').scrollTop+=el.getBoundingClientRect().top-$('.column').getBoundingClientRect().top-73;
+}
+function openRoom(rid,sid='',num='',item=''){
+ const r=R[rid];if(!r)return;
+ current=r;target=sid;key=false;
+ const modeVisual=mode==='story'&&r.story&&!sid;
+ tab=item?'inventory':sid?'dialogue':r.story?'paths':r.dialogues.length?'dialogue':'inventory';
+ view=modeVisual?'compare':r.navigation?'route':r.staged?'placed':'base';
+ detail.dataset.disc=r.disc;
+ $('#breadcrumb').textContent=[names[r.disc],sceneNo(r),desc(r)].filter(Boolean).join('  ·  ');
+ $('#roomName').textContent=r.name;
+ if(!detail.open)detail.showModal();
+ art();side();$('#visual').scrollTop=$('.column').scrollTop=0;
+ if(sid){
+  const cur=$(`[data-scene="${sid}"]`);
+  let el=cur;
+  if(num&&cur){
+   el=Array.from(cur.querySelectorAll('.reply')).find(b=>scripts[sid].choices[+b.dataset.i].number===num);
+   if(el)toggleAnswer(el);
+  }
+  focusPart(el);
+ }
+ if(item)focusPart(Array.from(document.querySelectorAll('.cardrow')).find(x=>x.dataset.name===item));
+ if(!sid&&!item&&innerWidth<=810&&mode==='talk')focusPart($('#script'));
+ history.replaceState(null,'','#'+rid+(sid?'/'+sid:'')+(num?'/'+num:''));
+}
+function step(n){
+ const ids=visible.includes(current.id)&&visible.length>1?visible:screens.map(r=>r.id);
+ const i=ids.indexOf(current.id);
+ openRoom(ids[(i+n+ids.length)%ids.length]);
+}
+$('#close').onclick=()=>detail.close();$('#next').onclick=()=>step(1);$('#prev').onclick=()=>step(-1);
+detail.onclose=()=>history.replaceState(null,'','#');
+$('#disc').onchange=draw;$('#q').oninput=draw;
+document.addEventListener('keydown',e=>{
+ if(!detail.open||light.open||e.target.matches('input,select'))return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key))step(e.key==='ArrowRight'?1:-1);
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const a=b.dataset;
+ if(a.filter){mode=a.filter;draw();scrollTo(0,0)}
+ if('reset'in a){mode='all';$('#disc').value=$('#q').value='';draw()}
+ if(a.room)openRoom(a.room,a.sid,a.num,a.item);
+ if(a.view){view=a.view;art();if(view==='points'){tab='inventory';side()}}
+ if(a.place){
+  if(tab!=='inventory'){tab='inventory';side()}
+  document.querySelectorAll('.markpoint,.cardrow').forEach(x=>x.classList.toggle('selected',(x.dataset.name||x.dataset.place)===a.place));
+  focusPart($('.cardrow.selected'));
+ }
+ if('key'in a){key=!key;art()}
+ if(a.tab){tab=a.tab;target='';side()}
+ if(a.answer){toggleAnswer(b);if(b.classList.contains('on'))focusPart(b)}
+ if(a.light){$('#full').src=a.light;$('#full').alt=$('#cap').textContent=a.label;light.showModal()}
+});
+draw();
+function enter(){const [r,s,n]=location.hash.slice(1).split('/');if(R[r])openRoom(r,s,n)}
+enter();addEventListener('hashchange',enter);
+</script>
+</body></html>

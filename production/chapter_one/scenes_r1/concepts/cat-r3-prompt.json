@@ -1,0 +1,63 @@
+{
+  "room": "cat",
+  "story": "41",
+  "revision": 3,
+  "tool": "image_gen.imagegen",
+  "prompt": "Use case: precise-object-edit. Make ONE seamless full-bleed wide 1.90:1 adventure game painting. Image 1 is the exact edit target. Preserve this illustration as closely as possible. Change ONLY the climbing route in the middle-left of the cathedral. At thumbnail size, a viewer should immediately recognize a third walkable exit GOING UP into the scaffolding, as easily as the two side streets.\nREPLACE the thin, nearly vertical ladder disappearing behind the two standing petty craftsmen with a substantial, WIDE real wooden WORK STAIRCASE in the open space immediately to the LEFT of the central circular blue wheel and to the RIGHT of the pair of masons. This is a flight of actual timber stairs with 13–17 broad pale honey-colored overlapping plank treads, side stringers and sturdy, simple sloping wooden handrails. The front-facing staircase should occupy roughly a tenth to an eighth of the entire image width, with a large, distinctly visible first step directly on the pale floor of the courtyard, and climb back and diagonally LEFT into the mid-height carpenter's work platform, as a single strong connected silhouette. The climb and landing must be unmistakable. The sun catches every pale horizontal step against a deep opening in the darker existing timbers behind it. Clear the small workbench and dense crossbraces away from the bottom step. Put the two craftsmen and their bench slightly further left to give the staircase room, so the bottom and BOTH edges of the entire staircase are visible. Leave a low rope fastening tied around the outer support at the bottom left of the stairs. Nobody stands on or in front of this one flight. The stair goes up to the builders' platform, not to the blue ring. The blue ring remains visible, unoccluded, exactly where it is. No ladders in the foreground. Make no other composition changes.\nKeep the entire left arched street view of the glassmakers' canal, arched bridge and blue glass hanging bottle and the entire right arched exit with winding paved road past a cross towards the fortress and blue mountain pass. Keep the original framing and vanishing points, the central open unfinished cathedral ribs with cobalt-blue bands, masonry, complex wooden scaffolds overhead, the characteristic central wheel, HOODED white traveller seen from behind and ALL the same workers and their outfits, stone cart and hoist, the BROKEN blue-striped stone rib lying on the floor, measuring ruler and separate wooden block beside it in the foreground. Preserve original delicate ink pen linework, detailed hand-painted luminous architectural watercolor, soft daylight, and vivid cobalt accents. No overlays, glowing lights, game UI, markings, arrows, letters or text. Do not zoom in. No crop. No second view or collage.",
+  "transparent_background": false,
+  "referenced_image_paths": [
+    "cat-r2.jpg"
+  ],
+  "reference_roles": [
+    "Исходный №41, второй вариант с двумя боковыми выходами"
+  ],
+  "outputs": {
+    "source": "cat-r3.png",
+    "preview": "cat-r3.jpg"
+  },
+  "percent_of_full_art": {
+    "routes": {
+      "district": [
+        12.3,
+        72.4,
+        "TL"
+      ],
+      "vault": [
+        40.6,
+        62.3,
+        "T"
+      ],
+      "road": [
+        92.3,
+        68.6,
+        "TR"
+      ]
+    },
+    "objects": {
+      "Каменщик": [
+        27.8,
+        71.5
+      ],
+      "Обломок ребра": [
+        52.2,
+        81.1
+      ],
+      "Мерка": [
+        57.8,
+        88.3
+      ],
+      "Крепление наружных лесов": [
+        40.3,
+        75.6
+      ],
+      "Деревянная пята": [
+        63.2,
+        87.6
+      ],
+      "Подпись на тыльной стороне": [
+        66.4,
+        81.2
+      ]
+    }
+  }
+}

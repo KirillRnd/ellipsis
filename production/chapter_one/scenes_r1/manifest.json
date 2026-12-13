@@ -1,0 +1,1967 @@
+{
+  "counts": {
+    "screens": 46,
+    "scenes": 67,
+    "replies": 163,
+    "lines": 842,
+    "results": 27,
+    "staging": 10
+  },
+  "sha256": "613edee19fbd73584ddfb557524a0b0b77b7f07344eb35fbb486c2b95682a7f2",
+  "rooms": [
+    {
+      "name": "Ближний берег",
+      "disc": "violet",
+      "parent": "",
+      "role": "Вход в главу",
+      "id": "bank",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/bank.jpg",
+      "png": "concepts/bank.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Переправа",
+      "disc": "violet",
+      "parent": "",
+      "role": "№02",
+      "id": "ferry",
+      "goods": [
+        {
+          "room": "ferry",
+          "source": "sources/gear.png",
+          "crop": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "png": "props/ferry-journal.png",
+          "key": "props/ferry-journal-key.png",
+          "jpg": "props/ferry-journal.jpg",
+          "keyjpg": "props/ferry-journal-key.jpg",
+          "solid": 139311,
+          "name": "Журнал"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "ferry",
+          "source": "sources/props1.png",
+          "crop": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "png": "props/ferry-winch.png",
+          "key": "props/ferry-winch-key.png",
+          "jpg": "props/ferry-winch.jpg",
+          "keyjpg": "props/ferry-winch-key.jpg",
+          "solid": 148064,
+          "name": "Ворот"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/ferry.jpg",
+      "clean": "plates/ferry.jpg",
+      "png": "plates/ferry.png",
+      "size": [
+        1535,
+        1024
+      ]
+    },
+    {
+      "name": "Дальний берег, подъём",
+      "disc": "violet",
+      "parent": "",
+      "role": "план",
+      "id": "shore",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/shore.jpg",
+      "png": "concepts/shore.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Хаб Шлемоголовых",
+      "disc": "violet",
+      "parent": "",
+      "role": "хаб",
+      "id": "vh",
+      "goods": [
+        {
+          "room": "vh",
+          "source": "sources/gear.png",
+          "crop": [
+            0,
+            512,
+            512,
+            512
+          ],
+          "png": "props/vh-edge.png",
+          "key": "props/vh-edge-key.png",
+          "jpg": "props/vh-edge.jpg",
+          "keyjpg": "props/vh-edge-key.jpg",
+          "solid": 40751,
+          "name": "Вставка Крона"
+        }
+      ],
+      "sub": [
+        "zoom-01"
+      ],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/vh-r2.jpg",
+      "png": "concepts/vh-r2.png",
+      "size": [
+        1729,
+        910
+      ]
+    },
+    {
+      "name": "Верстак у Крона",
+      "disc": "violet",
+      "parent": "vh",
+      "role": "КП-01",
+      "id": "zoom-01",
+      "goods": [
+        {
+          "room": "zoom-01",
+          "name": "Шплинт из мягкой меди",
+          "png": "pickups/items/01_cotter.png",
+          "jpg": "pickups/items/01_cotter.jpg"
+        },
+        {
+          "room": "zoom-01",
+          "name": "Пустая шпуля",
+          "png": "pickups/items/02_spool.png",
+          "jpg": "pickups/items/02_spool.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-01.jpg",
+      "png": "concepts/zoom-01.png",
+      "anchors": [
+        [
+          "Ползунок стенда",
+          0.52,
+          0.37
+        ],
+        [
+          "Калибровочная щель",
+          0.48,
+          0.5
+        ]
+      ],
+      "staged": "staging/zoom-01.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Тайник под Ф/С",
+      "disc": "violet",
+      "parent": "",
+      "role": "секрет",
+      "id": "secret",
+      "goods": [
+        {
+          "room": "secret",
+          "source": "sources/gear.png",
+          "crop": [
+            512,
+            512,
+            512,
+            512
+          ],
+          "png": "props/secret-edge.png",
+          "key": "props/secret-edge-key.png",
+          "jpg": "props/secret-edge.jpg",
+          "keyjpg": "props/secret-edge-key.jpg",
+          "solid": 44721,
+          "name": "Вставка из ниши"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/secret.jpg",
+      "png": "concepts/secret.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Казна Левиафана",
+      "disc": "violet",
+      "parent": "",
+      "role": "№06",
+      "id": "lev",
+      "goods": [
+        {
+          "room": "lev",
+          "name": "Гирька с ладьёй",
+          "png": "pickups/items/03_galley_weight.png",
+          "jpg": "pickups/items/03_galley_weight.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "lev",
+          "source": "sources/props1.png",
+          "crop": [
+            768,
+            0,
+            768,
+            512
+          ],
+          "png": "props/lev-balance.png",
+          "key": "props/lev-balance-key.png",
+          "jpg": "props/lev-balance.jpg",
+          "keyjpg": "props/lev-balance-key.jpg",
+          "solid": 67630,
+          "name": "Весы"
+        },
+        {
+          "room": "lev",
+          "source": "sources/props1.png",
+          "crop": [
+            0,
+            512,
+            768,
+            512
+          ],
+          "png": "props/lev-chest.png",
+          "key": "props/lev-chest-key.png",
+          "jpg": "props/lev-chest.jpg",
+          "keyjpg": "props/lev-chest-key.jpg",
+          "solid": 155313,
+          "name": "Ларец"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/lev.jpg",
+      "clean": "plates/lev.jpg",
+      "png": "plates/lev.png",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Складская пристань",
+      "disc": "violet",
+      "parent": "",
+      "role": "план",
+      "id": "stores",
+      "goods": [
+        {
+          "room": "stores",
+          "name": "Расписка на долю",
+          "png": "pickups/items/04_receipt.png",
+          "jpg": "pickups/items/04_receipt.jpg"
+        }
+      ],
+      "sub": [
+        "zoom-02"
+      ],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/stores-r2.jpg",
+      "png": "concepts/stores-r2.png",
+      "size": [
+        1729,
+        910
+      ]
+    },
+    {
+      "name": "Грузовые весы",
+      "disc": "violet",
+      "parent": "stores",
+      "role": "КП-02",
+      "id": "zoom-02",
+      "goods": [
+        {
+          "room": "zoom-02",
+          "name": "Шкальная полоска",
+          "png": "pickups/items/05_graduations.png",
+          "jpg": "pickups/items/05_graduations.jpg"
+        },
+        {
+          "room": "zoom-02",
+          "name": "Деревянная бирка тюка",
+          "png": "pickups/items/06_bale_tag.png",
+          "jpg": "pickups/items/06_bale_tag.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-02.jpg",
+      "png": "concepts/zoom-02.png",
+      "anchors": [
+        [
+          "Коромысло для тюков",
+          0.4,
+          0.31
+        ]
+      ],
+      "staged": "staging/zoom-02.jpg",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Доступ к проглоченной казне",
+      "disc": "violet",
+      "parent": "",
+      "role": "Подземелье · V-D1",
+      "id": "treasure",
+      "goods": [],
+      "sub": [
+        "zoom-03"
+      ],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/treasure/room.jpg",
+      "png": "arena/treasure/room.png",
+      "field": [
+        240,
+        96,
+        816,
+        480
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Груз в пасти",
+      "disc": "violet",
+      "parent": "treasure",
+      "role": "КП-03",
+      "id": "zoom-03",
+      "goods": [
+        {
+          "room": "zoom-03",
+          "name": "Серебро",
+          "png": "pickups/items/09_silver.png",
+          "jpg": "pickups/items/09_silver.jpg"
+        },
+        {
+          "room": "zoom-03",
+          "name": "Свободный конец стропа",
+          "png": "pickups/items/10_sling.png",
+          "jpg": "pickups/items/10_sling.jpg"
+        },
+        {
+          "room": "zoom-03",
+          "name": "Костяная чека",
+          "png": "pickups/items/11_bone_pin.png",
+          "jpg": "pickups/items/11_bone_pin.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-03.jpg",
+      "png": "concepts/zoom-03.png",
+      "anchors": [
+        [
+          "Проушина салазок",
+          0.11,
+          0.55
+        ],
+        [
+          "Храповик блока",
+          0.83,
+          0.5
+        ],
+        [
+          "Пластина грузовой створки",
+          0.58,
+          0.19
+        ],
+        [
+          "Засечки грузчиков",
+          0.61,
+          0.74
+        ]
+      ],
+      "staged": "staging/zoom-03.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Портовая улица",
+      "disc": "violet",
+      "parent": "",
+      "role": "план",
+      "id": "port",
+      "goods": [
+        {
+          "room": "port",
+          "name": "Выцветшая нить",
+          "png": "pickups/items/07_thread.png",
+          "jpg": "pickups/items/07_thread.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/port-r2.jpg",
+      "png": "concepts/port-r2.png",
+      "size": [
+        1729,
+        910
+      ]
+    },
+    {
+      "name": "Последняя песня",
+      "disc": "violet",
+      "parent": "",
+      "role": "№10",
+      "id": "song",
+      "goods": [
+        {
+          "room": "song",
+          "name": "Пробковый поплавок",
+          "png": "pickups/items/08_float.png",
+          "jpg": "pickups/items/08_float.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "song",
+          "source": "sources/props4.png",
+          "crop": [
+            0,
+            0,
+            1536,
+            1024
+          ],
+          "png": "props/song-hawser.png",
+          "key": "props/song-hawser-key.png",
+          "jpg": "props/song-hawser.jpg",
+          "keyjpg": "props/song-hawser-key.jpg",
+          "solid": 196147,
+          "name": "Швартов"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/song.jpg",
+      "clean": "plates/song.jpg",
+      "png": "plates/song.png",
+      "size": [
+        1535,
+        1024
+      ]
+    },
+    {
+      "name": "Морской путь",
+      "disc": "violet",
+      "parent": "",
+      "role": "Подземелье · V-D2",
+      "id": "sea",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/sea/room.jpg",
+      "png": "arena/sea/room.png",
+      "field": [
+        240,
+        72,
+        792,
+        504
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Выход с Фиолетового",
+      "disc": "violet",
+      "parent": "",
+      "role": "переход",
+      "id": "vout",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/vout.jpg",
+      "png": "concepts/vout.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Белый флаг",
+      "disc": "indigo",
+      "parent": "",
+      "role": "№38",
+      "id": "camp",
+      "goods": [
+        {
+          "room": "camp",
+          "name": "Запечатанное письмо",
+          "png": "pickups/items/12_letter.png",
+          "jpg": "pickups/items/12_letter.jpg"
+        },
+        {
+          "room": "camp",
+          "source": "sources/gear.png",
+          "crop": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "png": "props/camp-blue.png",
+          "key": "props/camp-blue-key.png",
+          "jpg": "props/camp-blue.jpg",
+          "keyjpg": "props/camp-blue-key.jpg",
+          "solid": 118321,
+          "name": "Первый Синий Резонатор"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "camp",
+          "source": "sources/props1.png",
+          "crop": [
+            768,
+            512,
+            768,
+            512
+          ],
+          "png": "props/camp-letter.png",
+          "key": "props/camp-letter-key.png",
+          "jpg": "props/camp-letter.jpg",
+          "keyjpg": "props/camp-letter-key.jpg",
+          "solid": 152221,
+          "name": "Письмо"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/camp.jpg",
+      "clean": "plates/camp.jpg",
+      "png": "plates/camp.png",
+      "size": [
+        1535,
+        1024
+      ]
+    },
+    {
+      "name": "Под стеной, у ворот",
+      "disc": "indigo",
+      "parent": "",
+      "role": "план",
+      "id": "gates",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/gates.jpg",
+      "png": "concepts/gates.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Осаждённый город",
+      "disc": "indigo",
+      "parent": "",
+      "role": "Подземелье · BV-D1",
+      "id": "siege",
+      "goods": [],
+      "sub": [
+        "zoom-04"
+      ],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/siege/room.jpg",
+      "png": "arena/siege/room.png",
+      "field": [
+        216,
+        144,
+        888,
+        432
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Вороток осадной галереи",
+      "disc": "indigo",
+      "parent": "siege",
+      "role": "КП-04",
+      "id": "zoom-04",
+      "goods": [
+        {
+          "room": "zoom-04",
+          "name": "Железный палец",
+          "png": "pickups/items/13_hinge_pin.png",
+          "jpg": "pickups/items/13_hinge_pin.jpg"
+        },
+        {
+          "room": "zoom-04",
+          "name": "Петля от щита",
+          "png": "pickups/items/14_strap.png",
+          "jpg": "pickups/items/14_strap.jpg"
+        },
+        {
+          "room": "zoom-04",
+          "source": "sources/gear.png",
+          "crop": [
+            1024,
+            512,
+            512,
+            512
+          ],
+          "png": "props/gallery-edge.png",
+          "key": "props/gallery-edge-key.png",
+          "jpg": "props/gallery-edge.jpg",
+          "keyjpg": "props/gallery-edge-key.jpg",
+          "solid": 44968,
+          "name": "Вставка из галереи"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-04.jpg",
+      "png": "concepts/zoom-04.png",
+      "anchors": [
+        [
+          "Барабан воротка",
+          0.2,
+          0.49
+        ],
+        [
+          "Скоба откидного мостка",
+          0.84,
+          0.39
+        ],
+        [
+          "Звонок на караульной стороне",
+          0.86,
+          0.11
+        ]
+      ],
+      "staged": "staging/zoom-04.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Внутренний проход",
+      "disc": "indigo",
+      "parent": "",
+      "role": "план",
+      "id": "town",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/town-r2.jpg",
+      "png": "concepts/town-r2.png",
+      "size": [
+        1729,
+        910
+      ]
+    },
+    {
+      "name": "Мёртвый правитель",
+      "disc": "indigo",
+      "parent": "",
+      "role": "№39",
+      "id": "court",
+      "goods": [],
+      "sub": [
+        "zoom-05"
+      ],
+      "props": [
+        {
+          "room": "court",
+          "source": "sources/props2.png",
+          "crop": [
+            0,
+            0,
+            767,
+            460
+          ],
+          "png": "props/court-scroll.png",
+          "key": "props/court-scroll-key.png",
+          "jpg": "props/court-scroll.jpg",
+          "keyjpg": "props/court-scroll-key.jpg",
+          "solid": 105989,
+          "name": "Свиток"
+        },
+        {
+          "room": "court",
+          "source": "sources/props2.png",
+          "crop": [
+            767,
+            0,
+            768,
+            460
+          ],
+          "png": "props/court-box.png",
+          "key": "props/court-box-key.png",
+          "jpg": "props/court-box.jpg",
+          "keyjpg": "props/court-box-key.jpg",
+          "solid": 163959,
+          "name": "Футляр матриц"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/court.jpg",
+      "clean": "plates/court.jpg",
+      "png": "plates/court.png",
+      "size": [
+        1535,
+        1024
+      ]
+    },
+    {
+      "name": "Стол у пустого трона",
+      "disc": "indigo",
+      "parent": "court",
+      "role": "КП-05",
+      "id": "zoom-05",
+      "goods": [
+        {
+          "room": "zoom-05",
+          "name": "Дело",
+          "png": "pickups/items/15_dossier.png",
+          "jpg": "pickups/items/15_dossier.jpg"
+        },
+        {
+          "room": "zoom-05",
+          "name": "Печать",
+          "png": "pickups/items/16_stamp.png",
+          "jpg": "pickups/items/16_stamp.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-05.jpg",
+      "png": "concepts/zoom-05.png",
+      "anchors": [
+        [
+          "Матрица распоряжения",
+          0.9,
+          0.48
+        ]
+      ],
+      "staged": "staging/zoom-05.jpg",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Выход из города",
+      "disc": "indigo",
+      "parent": "",
+      "role": "переход",
+      "id": "iout",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/iout-r2.jpg",
+      "png": "concepts/iout-r2.png",
+      "size": [
+        1728,
+        910
+      ]
+    },
+    {
+      "name": "Хаб Шлемоголовых",
+      "disc": "blue",
+      "parent": "",
+      "role": "хаб",
+      "id": "hub",
+      "goods": [
+        {
+          "room": "hub",
+          "source": "sources/gear.png",
+          "crop": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "png": "props/camp-blue.png",
+          "key": "props/camp-blue-key.png",
+          "jpg": "props/camp-blue.jpg",
+          "keyjpg": "props/camp-blue-key.jpg",
+          "solid": 118321,
+          "name": "Второй Синий Резонатор"
+        }
+      ],
+      "sub": [
+        "zoom-06"
+      ],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/hub-r2.jpg",
+      "png": "concepts/hub-r2.png",
+      "size": [
+        1729,
+        910
+      ]
+    },
+    {
+      "name": "Стойка у Тиу",
+      "disc": "blue",
+      "parent": "hub",
+      "role": "КП-06",
+      "id": "zoom-06",
+      "goods": [
+        {
+          "room": "zoom-06",
+          "name": "Латунный язычок",
+          "png": "pickups/items/17_pointer.png",
+          "jpg": "pickups/items/17_pointer.jpg"
+        },
+        {
+          "room": "zoom-06",
+          "name": "Футляр от стекла",
+          "png": "pickups/items/18_case.png",
+          "jpg": "pickups/items/18_case.jpg"
+        },
+        {
+          "room": "zoom-06",
+          "name": "Короткая цепочка",
+          "png": "pickups/items/19_chain.png",
+          "jpg": "pickups/items/19_chain.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-06.jpg",
+      "png": "concepts/zoom-06.png",
+      "anchors": [
+        [
+          "Тиски Тиу",
+          0.11,
+          0.61
+        ],
+        [
+          "Контрольное гнездо",
+          0.84,
+          0.49
+        ],
+        [
+          "Отпечатки на стойке",
+          0.49,
+          0.62
+        ]
+      ],
+      "staged": "staging/zoom-06.jpg",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Развилка у мастерских",
+      "disc": "blue",
+      "parent": "",
+      "role": "план",
+      "id": "district",
+      "goods": [
+        {
+          "room": "district",
+          "name": "Обломок синей шкалы",
+          "png": "pickups/items/20_scale_shard.png",
+          "jpg": "pickups/items/20_scale_shard.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/district-r2.jpg",
+      "png": "concepts/district-r2.png",
+      "size": [
+        1728,
+        910
+      ]
+    },
+    {
+      "name": "Город у реки",
+      "disc": "blue",
+      "parent": "",
+      "role": "№40",
+      "id": "river",
+      "goods": [
+        {
+          "room": "river",
+          "name": "Меловая шайба",
+          "png": "pickups/items/21_chalk.png",
+          "jpg": "pickups/items/21_chalk.jpg"
+        },
+        {
+          "room": "river",
+          "name": "Пучок льна",
+          "png": "pickups/items/22_flax.png",
+          "jpg": "pickups/items/22_flax.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "river",
+          "source": "sources/props3.png",
+          "crop": [
+            0,
+            0,
+            768,
+            512
+          ],
+          "png": "props/river-crate.png",
+          "key": "props/river-crate-key.png",
+          "jpg": "props/river-crate.jpg",
+          "keyjpg": "props/river-crate-key.jpg",
+          "solid": 160929,
+          "name": "Ящик с полотном"
+        },
+        {
+          "room": "river",
+          "source": "sources/props3.png",
+          "crop": [
+            768,
+            0,
+            768,
+            512
+          ],
+          "png": "props/river-basket.png",
+          "key": "props/river-basket-key.png",
+          "jpg": "props/river-basket.jpg",
+          "keyjpg": "props/river-basket-key.jpg",
+          "solid": 76999,
+          "name": "Корзина"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/river.jpg",
+      "clean": "plates/river.jpg",
+      "png": "plates/river.png",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Старый Шлюз",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · B-D1",
+      "id": "sluice",
+      "goods": [],
+      "sub": [
+        "zoom-07"
+      ],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/sluice/room.jpg",
+      "png": "arena/sluice/room.png",
+      "field": [
+        168,
+        72,
+        936,
+        576
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Боковая крышка затвора",
+      "disc": "blue",
+      "parent": "sluice",
+      "role": "КП-07",
+      "id": "zoom-07",
+      "goods": [
+        {
+          "room": "zoom-07",
+          "name": "Зубчатый сектор",
+          "png": "pickups/items/23_gear_sector.png",
+          "jpg": "pickups/items/23_gear_sector.jpg"
+        },
+        {
+          "room": "zoom-07",
+          "name": "Свинцовая пломба",
+          "png": "pickups/items/24_lead_seal.png",
+          "jpg": "pickups/items/24_lead_seal.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-07.jpg",
+      "png": "concepts/zoom-07.png",
+      "anchors": [
+        [
+          "Сальник затвора",
+          0.38,
+          0.42
+        ],
+        [
+          "Две дорожки ржавчины",
+          0.7,
+          0.67
+        ]
+      ],
+      "staged": "staging/zoom-07.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Две истории одной войны",
+      "disc": "blue",
+      "parent": "",
+      "role": "№27",
+      "id": "war",
+      "goods": [
+        {
+          "room": "war",
+          "name": "Восковая лепёшка",
+          "png": "pickups/items/25_wax.png",
+          "jpg": "pickups/items/25_wax.jpg"
+        },
+        {
+          "room": "war",
+          "name": "Ткань с вышитым знаком",
+          "png": "pickups/items/26_embroidery.png",
+          "jpg": "pickups/items/26_embroidery.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "war",
+          "source": "sources/props2.png",
+          "crop": [
+            0,
+            460,
+            767,
+            564
+          ],
+          "png": "props/war-bronze.png",
+          "key": "props/war-bronze-key.png",
+          "jpg": "props/war-bronze.jpg",
+          "keyjpg": "props/war-bronze-key.jpg",
+          "solid": 146826,
+          "name": "Бронзовая реликвия"
+        },
+        {
+          "room": "war",
+          "source": "sources/props2.png",
+          "crop": [
+            767,
+            460,
+            768,
+            564
+          ],
+          "png": "props/war-relief.png",
+          "key": "props/war-relief-key.png",
+          "jpg": "props/war-relief.jpg",
+          "keyjpg": "props/war-relief-key.jpg",
+          "solid": 179777,
+          "name": "Плита с рельефом"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/war.jpg",
+      "clean": "plates/war.jpg",
+      "png": "plates/war.png",
+      "size": [
+        1535,
+        1024
+      ]
+    },
+    {
+      "name": "Следы старой войны",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · B-D2",
+      "id": "traces",
+      "goods": [],
+      "sub": [
+        "zoom-08"
+      ],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/traces/room.jpg",
+      "png": "arena/traces/room.png",
+      "field": [
+        192,
+        144,
+        888,
+        456
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Опора старой переправы",
+      "disc": "blue",
+      "parent": "traces",
+      "role": "КП-08",
+      "id": "zoom-08",
+      "goods": [
+        {
+          "room": "zoom-08",
+          "name": "Бронзовая накладка",
+          "png": "pickups/items/27_plate.png",
+          "jpg": "pickups/items/27_plate.jpg"
+        },
+        {
+          "room": "zoom-08",
+          "name": "Слепок второго клейма",
+          "png": "pickups/items/28_imprint.png",
+          "jpg": "pickups/items/28_imprint.jpg"
+        },
+        {
+          "room": "zoom-08",
+          "name": "Щепа с краской",
+          "png": "pickups/items/29_splinter.png",
+          "jpg": "pickups/items/29_splinter.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-08.jpg",
+      "png": "concepts/zoom-08.png",
+      "anchors": [
+        [
+          "Доска с обращённым знаком",
+          0.51,
+          0.56
+        ],
+        [
+          "Забитый паз опоры",
+          0.85,
+          0.51
+        ],
+        [
+          "След от второго настила",
+          0.4,
+          0.2
+        ]
+      ],
+      "staged": "staging/zoom-08.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Собор без свода",
+      "disc": "blue",
+      "parent": "",
+      "role": "№41",
+      "id": "cat",
+      "goods": [
+        {
+          "room": "cat",
+          "name": "Мерка",
+          "png": "pickups/items/30_gauge.png",
+          "jpg": "pickups/items/30_gauge.jpg"
+        },
+        {
+          "room": "cat",
+          "name": "Деревянная пята",
+          "png": "pickups/items/31_footing.png",
+          "jpg": "pickups/items/31_footing.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "cat",
+          "source": "sources/props3.png",
+          "crop": [
+            0,
+            512,
+            768,
+            512
+          ],
+          "png": "props/cat-ribs.png",
+          "key": "props/cat-ribs-key.png",
+          "jpg": "props/cat-ribs.jpg",
+          "keyjpg": "props/cat-ribs-key.jpg",
+          "solid": 107528,
+          "name": "Обломки ребра"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/cat.jpg",
+      "clean": "plates/cat.jpg",
+      "png": "plates/cat.png",
+      "size": [
+        1535,
+        1024
+      ],
+      "navigation": {
+        "jpg": "concepts/cat-r4.jpg",
+        "png": "concepts/cat-r4.png",
+        "size": [
+          1728,
+          910
+        ]
+      }
+    },
+    {
+      "name": "Леса и своды собора",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · B-D3",
+      "id": "vault",
+      "goods": [],
+      "sub": [
+        "zoom-09"
+      ],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/vault/room.jpg",
+      "png": "arena/vault/room.png",
+      "field": [
+        216,
+        120,
+        840,
+        480
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Пята верхнего ребра",
+      "disc": "blue",
+      "parent": "vault",
+      "role": "КП-09",
+      "id": "zoom-09",
+      "goods": [
+        {
+          "room": "zoom-09",
+          "name": "Каменный клин",
+          "png": "pickups/items/32_wedge.png",
+          "jpg": "pickups/items/32_wedge.jpg"
+        },
+        {
+          "room": "zoom-09",
+          "name": "Отвес без шнура",
+          "png": "pickups/items/33_plumb_bob.png",
+          "jpg": "pickups/items/33_plumb_bob.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-09.jpg",
+      "png": "concepts/zoom-09.png",
+      "anchors": [
+        [
+          "Скол на арке",
+          0.53,
+          0.14
+        ],
+        [
+          "Паз пятки",
+          0.39,
+          0.54
+        ],
+        [
+          "Пробное гнездо",
+          0.62,
+          0.55
+        ],
+        [
+          "Номера на камнях",
+          0.51,
+          0.48
+        ]
+      ],
+      "staged": "staging/zoom-09.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Подземелье Варна",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · B-D4",
+      "id": "varn",
+      "goods": [
+        {
+          "room": "varn",
+          "source": "sources/gear.png",
+          "crop": [
+            1024,
+            0,
+            512,
+            512
+          ],
+          "png": "props/varn-center.png",
+          "key": "props/varn-center-key.png",
+          "jpg": "props/varn-center.jpg",
+          "keyjpg": "props/varn-center-key.jpg",
+          "solid": 98959,
+          "name": "Вставка Варна"
+        }
+      ],
+      "sub": [
+        "zoom-10"
+      ],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/varn/room.jpg",
+      "png": "arena/varn/room.png",
+      "field": [
+        216,
+        96,
+        840,
+        504
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Смотровой люк Варна",
+      "disc": "blue",
+      "parent": "varn",
+      "role": "КП-10",
+      "id": "zoom-10",
+      "goods": [
+        {
+          "room": "zoom-10",
+          "name": "Скоба люка",
+          "png": "pickups/items/34_staple.png",
+          "jpg": "pickups/items/34_staple.jpg"
+        },
+        {
+          "room": "zoom-10",
+          "name": "Треснувший отражатель",
+          "png": "pickups/items/35_reflector.png",
+          "jpg": "pickups/items/35_reflector.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "zoom",
+      "jpg": "concepts/zoom-10.jpg",
+      "png": "concepts/zoom-10.png",
+      "anchors": [
+        [
+          "Внутренний щиток",
+          0.46,
+          0.44
+        ],
+        [
+          "Приёмник у светового колодца",
+          0.82,
+          0.33
+        ],
+        [
+          "Гнездо отражателя",
+          0.84,
+          0.6
+        ],
+        [
+          "Зарубки изнутри",
+          0.31,
+          0.69
+        ]
+      ],
+      "staged": "staging/zoom-10.jpg",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Дорога к рубежу",
+      "disc": "blue",
+      "parent": "",
+      "role": "план",
+      "id": "road",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/road.jpg",
+      "png": "concepts/road.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Последняя линия",
+      "disc": "blue",
+      "parent": "",
+      "role": "№42",
+      "id": "line",
+      "goods": [
+        {
+          "room": "line",
+          "name": "Разметочный колышек",
+          "png": "pickups/items/36_peg.png",
+          "jpg": "pickups/items/36_peg.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [
+        {
+          "room": "line",
+          "source": "sources/props3.png",
+          "crop": [
+            768,
+            512,
+            768,
+            512
+          ],
+          "png": "props/line-map.png",
+          "key": "props/line-map-key.png",
+          "jpg": "props/line-map.jpg",
+          "keyjpg": "props/line-map-key.jpg",
+          "solid": 169043,
+          "name": "Карта рубежа"
+        }
+      ],
+      "kind": "story",
+      "jpg": "before/line.jpg",
+      "clean": "plates/line.jpg",
+      "png": "plates/line.png",
+      "size": [
+        1536,
+        1024
+      ]
+    },
+    {
+      "name": "Остановка наступления",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · B-D5",
+      "id": "battle",
+      "goods": [
+        {
+          "room": "battle",
+          "name": "Стопорная серьга",
+          "png": "pickups/items/37_shackle.png",
+          "jpg": "pickups/items/37_shackle.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/battle/room.jpg",
+      "png": "arena/battle/room.png",
+      "field": [
+        168,
+        120,
+        912,
+        480
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Трасса отменённой гонки",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · ветвь B-D5",
+      "id": "race",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/race/room.jpg",
+      "png": "arena/race/room.png",
+      "field": [
+        168,
+        144,
+        888,
+        456
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "После остановки Красных",
+      "disc": "blue",
+      "parent": "",
+      "role": "переход",
+      "id": "after",
+      "goods": [
+        {
+          "room": "after",
+          "name": "Лента победителя",
+          "png": "pickups/items/38_ribbon.png",
+          "jpg": "pickups/items/38_ribbon.jpg"
+        }
+      ],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/after.jpg",
+      "png": "concepts/after.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Опознание Поперечины",
+      "disc": "blue",
+      "parent": "",
+      "role": "сцена",
+      "id": "recogn",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/recogn.jpg",
+      "png": "concepts/recogn.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Бой на выживание",
+      "disc": "blue",
+      "parent": "",
+      "role": "Подземелье · B-D6",
+      "id": "fight",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "arena",
+      "jpg": "arena/fight/room.jpg",
+      "png": "arena/fight/room.png",
+      "field": [
+        216,
+        120,
+        840,
+        432
+      ],
+      "size": [
+        1280,
+        720
+      ]
+    },
+    {
+      "name": "Дорога после боя",
+      "disc": "blue",
+      "parent": "",
+      "role": "сцена",
+      "id": "return",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/return.jpg",
+      "png": "concepts/return.png",
+      "size": [
+        756,
+        504
+      ]
+    },
+    {
+      "name": "Отправление дальше",
+      "disc": "blue",
+      "parent": "",
+      "role": "выход",
+      "id": "exit",
+      "goods": [],
+      "sub": [],
+      "props": [],
+      "kind": "place",
+      "jpg": "concepts/exit.jpg",
+      "png": "concepts/exit.png",
+      "size": [
+        756,
+        504
+      ]
+    }
+  ],
+  "outcomes": {
+    "03": {
+      "number": "03",
+      "action": "Зажечь второе окно двумя Фиолетовыми.",
+      "at": "ferry",
+      "effect": "На дальнем берегу видны два огня. Паром снова ходит сам.",
+      "passage": "",
+      "path": "gold",
+      "start": "ferry",
+      "witness": "shore",
+      "sid": "story03-ferry",
+      "room": "ferry"
+    },
+    "04": {
+      "number": "04",
+      "action": "Ковырялкой поднять собачку, дать Рахну поставить упор и перевезти паром вручную.",
+      "at": "ferry",
+      "effect": "Тормоз держится на упоре. Тяговая петля осталась на ближнем берегу.",
+      "passage": "",
+      "path": "grey",
+      "start": "ferry",
+      "witness": "shore",
+      "sid": "story03-ferry",
+      "room": "ferry"
+    },
+    "05": {
+      "number": "05",
+      "action": "Трижды заговорить с Рахном об обходе и уйти вместе.",
+      "at": "ferry",
+      "effect": "Оба пришли пешком. На дальнем берегу их ждёт тот же пустой паром.",
+      "passage": "",
+      "path": "other",
+      "start": "ferry",
+      "witness": "shore",
+      "sid": "story03-ferry",
+      "room": "ferry"
+    },
+    "07": {
+      "number": "07",
+      "action": "Достать серебро из Левиафана и вернуть его купцу.",
+      "at": "lev",
+      "effect": "Купец разжимает ладонь. За мешок зерна он получил серебро и отсчитал сдачу.",
+      "passage": "",
+      "path": "gold",
+      "start": "lev",
+      "witness": "port",
+      "sid": "lev-metal",
+      "room": "lev"
+    },
+    "08": {
+      "number": "08",
+      "action": "Сверить вес пурпура и складские запасы. Согласовать обмен товаром.",
+      "at": "stores",
+      "effect": "Носильщик ждёт у весов, пока на чашу добавят пурпур. Получив условленный вес, он катит мешок к лодке.",
+      "passage": "",
+      "path": "grey",
+      "start": "lev",
+      "witness": "port",
+      "sid": "lev-goods",
+      "room": "stores"
+    },
+    "09": {
+      "number": "09",
+      "action": "Сопоставить запись в книге с серебром в чудовище. На пристани предложить выдать долю. Купец выписывает расписку уже после решения.",
+      "at": "stores",
+      "effect": "На прилавке осталась расписка с оттиском. Купец свернул её и отдал зерно. За серебром никто не спускался.",
+      "passage": "",
+      "path": "other",
+      "start": "lev",
+      "witness": "port",
+      "sid": "lev-share",
+      "room": "stores"
+    },
+    "11": {
+      "number": "11",
+      "action": "Свести услышанные строки и дать кормчим подхватить песню.",
+      "at": "song",
+      "effect": "Отходит другая лодка. В середине песни старый голос умолкает, но гребцы сами доводят строку до конца.",
+      "passage": "",
+      "path": "gold",
+      "start": "song",
+      "witness": "vout",
+      "sid": "song-chorus",
+      "room": "song"
+    },
+    "12": {
+      "number": "12",
+      "action": "Привязать слова о ветре и течении к видимым ориентирам и показать кормчим курс.",
+      "at": "song",
+      "effect": "Кормчий следующего судна дожидается, когда два мыса совместятся, и только тогда велит грести.",
+      "passage": "",
+      "path": "grey",
+      "start": "song",
+      "witness": "vout",
+      "sid": "song-course",
+      "room": "song"
+    },
+    "13": {
+      "number": "13",
+      "action": "Отдать швартов и выйти в море без песни. За отплытием следует морское испытание.",
+      "at": "song",
+      "effect": "С берега видно, как следом выходит ещё один корабль. На воде слышен плеск вёсел.",
+      "passage": "",
+      "path": "other",
+      "start": "song",
+      "witness": "vout",
+      "sid": "song-cast-off",
+      "room": "song"
+    },
+    "14": {
+      "number": "14",
+      "action": "Передать письмо защитникам и добиться оглашения соглашения о проходе.",
+      "at": "gates",
+      "effect": "У ворот условия читают вслух. Начальник дозора ждёт, пока дочитают, и пропускает передовой отряд.",
+      "passage": "",
+      "path": "gold",
+      "start": "camp",
+      "witness": "town",
+      "sid": "gates-tray",
+      "room": "gates"
+    },
+    "15": {
+      "number": "15",
+      "action": "Передать условия и разделить военный проход и гражданскую дорогу.",
+      "at": "gates",
+      "effect": "Пеших пускают к рынку. Красные сворачивают к укреплению, где им уступили проход.",
+      "passage": "",
+      "path": "grey",
+      "start": "camp",
+      "witness": "town",
+      "sid": "gates-tray",
+      "room": "gates"
+    },
+    "16": {
+      "number": "16",
+      "action": "Протянуть письмо Рахну обратно в лагере. Это можно сделать сразу или после разговора у ворот. К защитникам под белым флагом он едет сам.",
+      "at": "camp",
+      "effect": "Защитник убирает древко из проезда. Рахн сам забирает белый флаг, с которым приехал к воротам.",
+      "passage": "",
+      "path": "other",
+      "start": "camp",
+      "witness": "town",
+      "sid": "flag-back",
+      "room": "camp"
+    },
+    "17": {
+      "number": "17",
+      "action": "Провести дело через новую аудиенцию и утвердить преемника на троне.",
+      "at": "court",
+      "effect": "Посыльный с новым делом дожидается вызова ко двору. Печать вернулась на стол перед троном.",
+      "passage": "",
+      "path": "gold",
+      "start": "court",
+      "witness": "iout",
+      "sid": "court-desk",
+      "room": "zoom-05"
+    },
+    "18": {
+      "number": "18",
+      "action": "Передать печать учреждению, которое уже разбирает такие дела.",
+      "at": "court",
+      "effect": "Посыльный с новым делом проходит мимо дворца. Писец ставит печать прямо у окна канцелярии.",
+      "passage": "",
+      "path": "grey",
+      "start": "court",
+      "witness": "iout",
+      "sid": "court-desk",
+      "room": "zoom-05"
+    },
+    "19": {
+      "number": "19",
+      "action": "Привести тело в порядок, посадить покойного на трон и открыть аудиенцию.",
+      "at": "court",
+      "effect": "Посыльного вызывают в обычный час. Из зала нет ответа. Писец всё равно выносит утверждённое дело.",
+      "passage": "",
+      "path": "other",
+      "start": "court",
+      "witness": "iout",
+      "sid": "court-litter",
+      "room": "court"
+    },
+    "24": {
+      "number": "24",
+      "action": "Направить воду через новые каналы и пустить её на мельничное колесо.",
+      "at": "sluice",
+      "effect": "За дверью мастерской слышно мельничное колесо. Из нового канала вода расходится по узким отводам.",
+      "passage": "Пройти вдоль отводного канала по настилу над мельничным колесом.",
+      "path": "gold",
+      "start": "river",
+      "witness": "river",
+      "sid": "B05",
+      "room": "sluice"
+    },
+    "25": {
+      "number": "25",
+      "action": "Закрепить затворы и удержать русло тяжёлыми опорами.",
+      "at": "sluice",
+      "effect": "У стены прежняя ватерлиния. Рабочий проходит к мастерской по сухому настилу вдоль закреплённой опоры.",
+      "passage": "Пройти по сухой дорожке вдоль подпорной стенки.",
+      "path": "grey",
+      "start": "river",
+      "witness": "river",
+      "sid": "B05",
+      "room": "sluice"
+    },
+    "26": {
+      "number": "26",
+      "action": "До спуска к Шлюзу можно увидеть лодку у верхней двери и поднятую утварь. У управления открыть все затворы и пустить воду в подготовленный город.",
+      "at": "sluice",
+      "effect": "У дверей первых этажей стоят лодки. Хозяин принимает груз с воды, под тем самым окном, где раньше была улица.",
+      "passage": "Перейти из лодки на верхнюю площадку мастерской. На развилку ведёт мост со второго этажа.",
+      "path": "other",
+      "start": "river",
+      "witness": "river",
+      "sid": "B06",
+      "room": "sluice"
+    },
+    "28": {
+      "number": "28",
+      "action": "Выслушать обе семьи и сверить их рассказы с материалом переправы. Составить общую историю.",
+      "at": "war",
+      "effect": "Представители обоих домов правят одну надпись. После второго имени оставили место для третьего.",
+      "passage": "",
+      "path": "gold",
+      "start": "war",
+      "witness": "district",
+      "sid": "B11",
+      "room": "war"
+    },
+    "29": {
+      "number": "29",
+      "action": "Сверить оба клейма и оставить в записи только установленное по находке.",
+      "at": "war",
+      "effect": "На столе лежат прориси двух клейм. Рядом с ними указано место находки. Строка о зачинщике пуста.",
+      "passage": "",
+      "path": "grey",
+      "start": "war",
+      "witness": "district",
+      "sid": "B11",
+      "room": "war"
+    },
+    "30": {
+      "number": "30",
+      "action": "Разбить Ковырялкой обе реликвии при представителях домов.",
+      "at": "war",
+      "effect": "Люди с обеих сторон вместе убирают осколки. С прохода между домами сняли засов.",
+      "passage": "",
+      "path": "other",
+      "start": "war",
+      "witness": "district",
+      "sid": "B12",
+      "room": "war"
+    },
+    "31": {
+      "number": "31",
+      "action": "По мерке и сколу проверить новую передачу нагрузки. Замкнуть высокий свод.",
+      "at": "vault",
+      "effect": "Снизу виден свет в верхнем окне. От него до устоя идёт новое ребро, принимающее вес высокого свода.",
+      "passage": "",
+      "path": "gold",
+      "start": "cat",
+      "witness": "cat",
+      "sid": "B14",
+      "room": "vault"
+    },
+    "32": {
+      "number": "32",
+      "action": "Сверить допустимый пролёт и посадить свод на нижний ряд опор.",
+      "at": "vault",
+      "effect": "Каменщик снял верхний шнур разметки. Тяжёлый низкий свод стоит на нижнем ряду опор.",
+      "passage": "",
+      "path": "grey",
+      "start": "cat",
+      "witness": "cat",
+      "sid": "B14",
+      "room": "vault"
+    },
+    "33": {
+      "number": "33",
+      "action": "Освободить крепления лесов и объявить собор законченным под открытым небом.",
+      "at": "vault",
+      "effect": "Доски лесов сложены у стены. Между верхними краями кладки видно небо. Люди уже входят внутрь.",
+      "passage": "",
+      "path": "other",
+      "start": "cat",
+      "witness": "cat",
+      "sid": "B15",
+      "room": "vault"
+    },
+    "21": {
+      "number": "21",
+      "action": "Связать позиции Синих и Золотых в общий оборонительный узел вместе с Кроном и Рыцарем.",
+      "at": "battle",
+      "effect": "Оба поста подают отбой по очереди. Между ними снова проходят связные. Наступление остановлено, Рахн жив.",
+      "passage": "",
+      "path": "gold",
+      "start": "line",
+      "witness": "after",
+      "sid": "B23",
+      "room": "battle"
+    },
+    "22": {
+      "number": "22",
+      "action": "Вывести людей из горловины и опустить тяжёлые затворы между двумя каменными откосами, пока Крон и Рыцарь держат напор.",
+      "at": "battle",
+      "effect": "Отряд Рахна отведён от затворов. По бокам горловины отвесные откосы, а у опор уже сняли подъёмные цепи.",
+      "passage": "",
+      "path": "grey",
+      "start": "line",
+      "witness": "after",
+      "sid": "B23",
+      "room": "battle"
+    },
+    "23": {
+      "number": "23",
+      "action": "Запустить старт и пройти полный круг отменённой гонки, пока Крон и Рыцарь удерживают рубеж.",
+      "at": "race",
+      "effect": "Проводники объявляют время и первое место, вручают награду. С рубежа уже идут Крон и Рыцарь: наступление остановлено без Бесцветного.",
+      "passage": "",
+      "path": "other",
+      "start": "line",
+      "witness": "after",
+      "sid": "B24",
+      "room": "race"
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "tool": "image_gen.imagegen",
+  "purpose": "Десять самостоятельных полей для проектного HTML первой главы «Эллипса»",
+  "references": [
+    {
+      "file": "reference/deck.jpg",
+      "source": "godot/assets/arena/prologue_astarim_ship_bg.png"
+    },
+    {
+      "file": "reference/training.jpg",
+      "source": "godot/assets/arena/prologue_training_bg.png"
+    }
+  ],
+  "common": "Make ONE PRODUCTION SPRITE SHEET of two original 2D game arena backgrounds for the fantasy adventure Ellipse. The attached two images are visual references for camera, scale, ratios of empty game space, ink, textures and restrained hand color only. Design two NEW places. \nCanvas PORTRAIT around 8:9, requested 1536 by 1728 pixels. EXACTLY two equal wide horizontal 16:9 images STACKED vertically: upper image occupies y=0%-50%, lower image y=50%-100%. Both span the entire width. Join flush at exact half with a straight horizontal cut. No margins, gutters, frames, thin white lines, borders, captions, letters, text, watermarks or panels within each scene. Full bleed environmental art.\nBOTH scenes: EXACTLY VERTICAL camera high OVERHEAD 90 DEGREES, looking straight down perpendicular to ground like the references. Orthographic plan view; no side faces, perspective foreshortening, horizon, or oblique or isometric view. In EACH half, leave a huge plain unobstructed horizontal rectangular playing surface covering the central 78% width × 77% height, muted mid-light value and subtle hand-drawn wear, softly varied broad washes, restrained seams. Entire field must be easily readable behind small sprites and thin luminous colored waves. No striking emblem in middle. All complex architecture, structural silhouette, scene-specific features and darker colors strictly along thin outer edges of EACH half and small asymmetric corners. Crop peripheral objects at outer frame. Soft directional lighting, short shadows on edges. Fine dark umber pen linework, natural watercolor on warm paper and dense sketched corner filigree. Elegant European fantasy graphic-novel realism, high definition clean legible meticulous craft at 1280×720. No cartoon, neon, 3D render or photographic textures. No people of any size, no NPCs, player, creatures, dynamic objects, props to pick up, mechanisms to interact with, targets, beacons, gates, handles, levers, treasure, boxes, vehicles as freestanding objects, VFX, game UI, logos, arrows or grid overlays. Only scenery. Give each field a distinctive silhouette, pattern scale, and palette. Top and bottom arenas are different and independent.\n",
+  "sheets": [
+    {
+      "id": "treasure_sea",
+      "top": "treasure",
+      "bottom": "sea",
+      "description": "TOP HALF — V-D1. Inside the cavernous maw of an immense marine leviathan where a Tyrian merchant ship foundered. The central open floor is a flat very broad pale weathered cedar cargo staging deck with narrow wet tide marks, uneven planks and diagonal repairs on the edge. A few huge curving ivory baleen ribs and dark cool purple rocklike folds flank the OUTER edges of the wood like the vault of a sea cave. Small glints of deep teal saltwater below, barnacles on ivory. A little wet Tyrian purple sailcloth #AC216A caught on one corner. Natural scale, no gore, no literal skull, no fantasy monster face. \nBOTTOM HALF — V-D2. Open passage between offshore reefs, a sea trial seen from above; the entire playable center is smooth, luminous muted blue-green SEAWATER with long soft watercolor ripple textures, empty and unbroken; two irregular fringe bands of charcoal basalt barely emerge along the very left and right frame edges with streaks of chalky, graphic white foam tracing a diagonal tidal current. Distinct from upper image: NO deck, NO ship, NO structure, just sea. Deep mulberry and Tyrian purple seaweed and shadows among rocks, sunlight diffused through storm cloud, open water all the way to the top and bottom seam."
+    },
+    {
+      "id": "siege_sluice",
+      "top": "siege",
+      "bottom": "sluice",
+      "description": "TOP HALF — BV-D1. Byzantine city under siege. The empty surface is a wide flat pale pink sandstone battlement approach with a modest worn wood section at the edge where it joins a scaffold gallery. Thin border of angular crenellated parapets and worn alternating Byzantine red-brick/limestone courses, a broken shallow indigo-violet #5140B0 stone mosaic strip, two tattered indigo textile tails pointing in the wind at edges, glimpses of tiny hazy tiled roofs far below the battlement. Recent damage, calm in the eye of a storm, one low wisp of smoke outside the walkway at the corner.\nBOTTOM HALF — B-D1. The Old River Lock of the blue Gothic city. Open stone service apron atop a medieval hydraulic lock, broad wet grey ashlar slabs with faint mineral streaks and brass reinforcing joints. Only at left and right narrow side edges: bright churning azure water channels, old dark structural oak staves and carefully drawn iron bracing on massive masonry facing. Gothic trefoil shapes cut as drainage profiles on the outer corners. Small tile courses of French cobalt blue #155FC4 catch daylight. Cool, damp, ordered, unoccupied. No mechanisms, lamps, closing panels or controls on the surface."
+    },
+    {
+      "id": "traces_vault",
+      "top": "traces",
+      "bottom": "vault",
+      "description": "TOP HALF — B-D2. Traces of an old conflict. Ruined medieval ford: broad flat sandy buff stone bridge footing with old rounded cobbles, silt, pale ochre tide-stains and faint traces of two differently cut construction courses. The margins show broken masonry foundation stones and ancient dark piles cut short amid soft reedy shallows, teal river water with tiny blue reflections and fallen blue-glazed arch fragments. Centuries of weathering; no tokens and no remnants of actual fighting. Quiet overcast archaeology washed in cool river light, a few pure cobalt #155FC4 glazes in the margins.\nBOTTOM HALF — B-D3. High scaffold of an unfinished French Gothic cathedral. Exposed honey pale work platform of overlapping wooden planks with irregular repairs, restrained saw marks and chalk dust. At the narrow outer margins stand Gothic pale stone rib springs, temporary timber scaffold lashings and thin open glimpses straight down through gaps to a distant floor of faint ultramarine blue stained glass light and tracery. A few construction cloths in saturated French blue #155FC4 tied to the periphery, elegant foreshortened thick columns SEEN FROM DIRECTLY OVERHEAD. Sky-lit; the open center is all wood, uninterrupted."
+    },
+    {
+      "id": "varn_battle",
+      "top": "varn",
+      "bottom": "battle",
+      "description": "TOP HALF — B-D4. The sealed inspection well beneath the Gothic Blue city. An enclosed ancient cistern chamber; its broad empty flagstone floor has dull blue-grey uneven paving and mineral washes lit by a soft shaft from above. Just around the outside of the floor, chamfered corners of massive dark damp cut-stone well walls, shallow gothic recesses with worn cobalt #155FC4 ceramic courses and the occasional rusted iron brace bonded to them. Several short groups of desperate claw-like scratches on ONE inner stone lip near the edge. Somber and still; the character who made them is absent. No central hole, no hatch panel, no stairs or furniture in center. \nBOTTOM HALF — B-D5. Last defensive line of the Blue city, broad sandstone narrows across a deep pass. Huge open floor of sunworn light ochre paving with scuffs and faint stone chips, structural iron reinforcement band at each short edge. At the very outer left and right, dark massive craggy abutments with two contrasting compact strands of torn cobalt blue #155FC4 cloth and old golden cloth fixed to the stone. Airborne dust or a hint of rust-red haze over the chasm, strong wind, urgency. Make the approach read north to south, a clear passage all the way through. No barriers, barricades, posts or moving props."
+    },
+    {
+      "id": "race_fight",
+      "top": "race",
+      "bottom": "fight",
+      "description": "TOP HALF — B-D5 side course. An unused medieval racing circuit of the Blue city above a river. The playing area is an immense open rectangular patch of warm hard-packed pale sand/gravel. Two graceful, very faint worn banks of parallel wheel tracks curve like a sweeping bend across the floor, low contrast. At far outer corners and very short stretches of opposite edges, low wooden guide rails painted blue and ivory and fluttering small cobalt blue #155FC4 cloth strips; sunlit canal glints and alder leaves beyond railing. Empty, melancholy place prepared for a festival that never happened. No finish line, signals, posts, markers, participants or chalk arrows.\nBOTTOM HALF — B-D6. Survival duel at dusk behind the last line, on a stark elevated square terrace of the blue Gothic fortress. Tense after the fighting. Broad flat pearl-grey limestone surface, large smooth offset plates with faint diagonal scratches. Two narrow parallel grooves cut into the stone at a peripheral corner. The outer parapets of carved pale Gothic stone, blackened joints, thin dark gilded metal reinforcement, one torn cobalt blue #155FC4 pennant lying over the very edge. A sliver of empty deep blue precipice beyond. Oblique late amber light and dark blue shadows brush opposite edges, distant smoke drifts outside the wall. Keep the whole middle pale and clear. No lamps, screens, pillars, bodies, tools, or machinery."
+    }
+  ]
+}

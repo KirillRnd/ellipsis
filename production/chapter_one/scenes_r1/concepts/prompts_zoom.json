@@ -1,0 +1,278 @@
+{
+  "tool": "image_gen.imagegen",
+  "purpose": "Игровые крупные планы первой главы. Предметы для подбора накладываются отдельно.",
+  "coordinates": "Ориентиры неподвижных деталей по просмотренным JPEG. Для каждого указаны имя, x и y относительно размера полного кадра от левого верхнего угла.",
+  "assets": [
+    {
+      "id": "zoom-01",
+      "room": "vh",
+      "reference": "production/chapter_one/route_study/06-leviathan.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nInside Kron's harbor workshop on the Phoenician Violet disk, soft marine light coming from upper left. Use the reference solely for the finely painted rendering, violet textile dye and artisan culture. Show a close diagonal view of his actual workbench, no panorama. On the planed worn cedar table a single hand-built blackened bronze calibration jig is bolted into the bench. One horizontal narrow rail has plain short engraved tick marks, a squat physical slider with a visibly empty round through-hole for a split pin, and a long empty calibration slit parallel to the rail on the near side. At one end a fixed cloudy violet glass contact disc in a copper mount. Small empty shallow tray recessed into the left of the front ledge, empty vertical spindle pegged at right. Recognizable Tyrian purple textile and violet glazed pottery in the distant cropped margin. Keep the table empty of loose pins, split pins, spools, threads, detachable rulers, bags, tools, weights, trade goods or treasure. No sea monster.",
+      "generatedSource": "exec-18c1168a-87ca-478b-a112-f0ccb61c80fd.png",
+      "png": "zoom-01.png",
+      "jpg": "zoom-01.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 170467,
+      "q": 60,
+      "format": "JPEG",
+      "sha256": "2c89f604574c5a8a6d3f29267be8fb901476af53f3d964984fea8dee4e526144",
+      "anchors": [
+        [
+          "Ползунок стенда",
+          0.52,
+          0.37
+        ],
+        [
+          "Калибровочная щель",
+          0.48,
+          0.5
+        ]
+      ]
+    },
+    {
+      "id": "zoom-03",
+      "room": "treasure",
+      "reference": "production/chapter_one/scenes_r1/arena/treasure/room.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nUnder the rim of a fantastical huge sea creature's jaw, a close-up of the porters' cargo sled on a stranded wooden dock. Damp violet ridges, pale ivory baleen and a tiny glimpse of cold sea at the extreme upper left only. NO visible whole creature or face. Sled with two timeworn runners in a central dark timber hatch. Horizontal pale planks on top of the sled are entirely bare and well lit, room for a mound of silver to be layered on later. A large black iron towing eye fixed to the left runner. On the right a single mounted lifting block with a toothed ratchet wheel and pawl facing us, socket empty. A plain beaten bronze receiver plate with an unlit violet glass center is riveted to the closed cargo flap above the sled. Each exposed runner has three tiny knife tally cuts near the tip. Sea mist, deep Tyrian purples, warm cedar. Exclude coins, precious metal bars, treasure, loose ropes, rope slings, cords and bone pins. Dry accessible lower planks, no clutter.",
+      "generatedSource": "exec-12987b20-bd70-4543-a888-813f25dba6d3.png",
+      "png": "zoom-03.png",
+      "jpg": "zoom-03.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 174141,
+      "q": 66,
+      "format": "JPEG",
+      "sha256": "6177760179f987e0689d69922e91324f13d93e66bcb51c80bf0e6338bfa86563",
+      "anchors": [
+        [
+          "Проушина салазок",
+          0.11,
+          0.55
+        ],
+        [
+          "Храповик блока",
+          0.83,
+          0.5
+        ],
+        [
+          "Пластина грузовой створки",
+          0.58,
+          0.19
+        ],
+        [
+          "Засечки грузчиков",
+          0.61,
+          0.74
+        ]
+      ]
+    },
+    {
+      "id": "zoom-04",
+      "room": "siege",
+      "reference": "production/chapter_one/scenes_r1/arena/siege/room.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nAt the broken edge of a Byzantine fortress gallery. Rose brickwork, a narrow strip of indigo tesserae and torn blue-violet silk on the outer parapet at top. The old drawbridge winch is an oak horizontal drum in iron-strapped wooden supports. A dark linked chain winds tightly ONLY around the drum and leads over the back edge to the drawbridge. Left round endcap faces viewer and has one visible EMPTY circular pin hole in its hub, blunt iron ratchet at its rim. To right a separately readable U-shaped fixed iron staple protrudes from the thick edge of the hinged wooden footbridge. A single small bronze bell with its fixed hammer on the far brick parapet upper right. No shields, no loose leather loops, no removable axle pin, no gem or powerup piece. Keep the near worn wooden planks in front of this device clear and broad, enough for three future small item overlays. Cropped bridge gap beyond. No panoramic city.",
+      "generatedSource": "exec-5b02fc8a-5072-44eb-9e30-ae039e544da5.png",
+      "png": "zoom-04.png",
+      "jpg": "zoom-04.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 170005,
+      "q": 48,
+      "format": "JPEG",
+      "sha256": "b14f8478f51f0b9b2e1336fc949f8d1172c1106b1ca0580ddb4bbed6ab05a6cb",
+      "anchors": [
+        [
+          "Барабан воротка",
+          0.2,
+          0.49
+        ],
+        [
+          "Скоба откидного мостка",
+          0.84,
+          0.39
+        ],
+        [
+          "Звонок на караульной стороне",
+          0.86,
+          0.11
+        ]
+      ]
+    },
+    {
+      "id": "zoom-07",
+      "room": "sluice",
+      "reference": "production/chapter_one/scenes_r1/arena/sluice/room.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nClose up the OPEN side inspection cover of one medieval river sluice gate on the Gothic blue disk. Recessed mechanism in a limestone block. Hinged iron lid swung open at the left. Inside the rectangular recess, one solid shaft enters a dark brass circular packing gland, its empty annular seam easy to see. Beside it a worn curved fan-shaped EMPTY recess around a pivot where a detachable toothed sector will later fit. One existing large iron handwheel partly visible at right edge. Two distinct old rust trails run down the stone below: one vertical, one bending towards the wheel and still wet, picking up a silver reflection. A saturated cobalt glazed stone stripe and thin cold daylight from water in the upper margin. A dry flat ledge below, EMPTY, with a scratched old level mark. No loose gears, no toothed quadrant, no lead seal, no fiber, no flax, no tools. Technical specificity with simple bold shapes, not decorative steampunk.",
+      "generatedSource": "exec-06dda9cc-15f9-4877-80d2-54c20a1c7502.png",
+      "png": "zoom-07.png",
+      "jpg": "zoom-07.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 169706,
+      "q": 62,
+      "format": "JPEG",
+      "sha256": "99ac0bf1323c16fa23897e1bd0ce4e80392589dc548eef702856d72cd3e8f1d4",
+      "anchors": [
+        [
+          "Сальник затвора",
+          0.38,
+          0.42
+        ],
+        [
+          "Две дорожки ржавчины",
+          0.7,
+          0.67
+        ]
+      ]
+    },
+    {
+      "id": "zoom-08",
+      "room": "traces",
+      "reference": "production/chapter_one/scenes_r1/arena/traces/room.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nAt the mossy ruined abutment of an old blue-disk ferry. Cool green water and reeds ripple in a small sliver at the top. Aim closely down at a pale buff stone parapet and one wet oak bearing plate fixed into an old timber support. Two distinct rows of square empty mortises in the old stone, one a hand's breadth higher than the other, following the receding water edge. One broad dark wooden board wedged diagonally into the parapet with an upside-down primitive geometric maker's notch and a finger-wide gap to pry it up. Next to this board a narrow rectangular clogged groove with compressed dark silt. Some faded blue paint embedded in timber grain; above, a fragment of chipped cobalt-and-gold Gothic glaze in the wall. The ledge in front should look broad, sunlit, flat and empty, with room for three sprites. No loose bronze plaque or metal overlay, no wax, imprints in wax, loose painted chips, fabric, objects or tools. Avoid modern manmade materials.",
+      "generatedSource": "exec-27b7236e-1de1-4efb-90a6-3fc2e2a041e5.png",
+      "png": "zoom-08.png",
+      "jpg": "zoom-08.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 171667,
+      "q": 52,
+      "format": "JPEG",
+      "sha256": "20bfad67ef3f1224e07416e4e403559c5149a2863fc22f1006572286c47c0ec6",
+      "anchors": [
+        [
+          "Доска с обращённым знаком",
+          0.51,
+          0.56
+        ],
+        [
+          "Забитый паз опоры",
+          0.85,
+          0.51
+        ],
+        [
+          "След от второго настила",
+          0.4,
+          0.2
+        ]
+      ]
+    },
+    {
+      "id": "zoom-09",
+      "room": "vault",
+      "reference": "production/chapter_one/scenes_r1/arena/vault/room.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nAbove the floor of a French Gothic cathedral, a stonemason's very close view of the springing point where one carved pale limestone vault rib rises from a pier. Top of the rib exits frame diagonally. A clearly chipped edge on the moulding halfway up exposes a paler core. A long narrow rebate cut in the foot of the rib and a separate empty rectangular trial mortise in its adjoining stone block, two distinct openings. Tiny pairs of matching chisel cuts on the seams, no letters or written numerals. A fixed empty iron hook in an oak scaffold upright at right, a beam lashed into the scaffolding and the slightest glimpse of distant pale tracery and a strip of cobalt cloth. Warm wood and cool chalk stone. A broad plank deck with a clean shallow timber trough runs across the empty foreground. No dangling string, measuring equipment, chain, plumb bob, wedge, tools, carved wood template or loose stones.",
+      "generatedSource": "exec-34a60a4a-ca7a-4eaa-85e5-909b64815f7e.png",
+      "png": "zoom-09.png",
+      "jpg": "zoom-09.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 173322,
+      "q": 62,
+      "format": "JPEG",
+      "sha256": "69612dafef00598e501c40452c8c033e1aaa71df2cf3d8d13b046dcaa6605b94",
+      "anchors": [
+        [
+          "Скол на арке",
+          0.53,
+          0.14
+        ],
+        [
+          "Паз пятки",
+          0.39,
+          0.54
+        ],
+        [
+          "Пробное гнездо",
+          0.62,
+          0.55
+        ],
+        [
+          "Номера на камнях",
+          0.51,
+          0.48
+        ]
+      ]
+    },
+    {
+      "id": "zoom-10",
+      "room": "varn",
+      "reference": "production/chapter_one/scenes_r1/arena/varn/room.jpg",
+      "prompt": "Single original painted CLOSE-UP background for a Russian hand-painted point & click adventure, Ellipse, widescreen landscape 3:2. Use the attached illustration as the canon of light, palette, materials and rendering of this particular location. Change the camera radically to a close player's view of ONE mechanism inside that location: look obliquely down from arm's length. Frame about a meter across. A physical closeup, NOT an arena or overview. The mechanism fills the middle 60% of the image with simple, distinct inspectable features, each a hand's breadth apart. A contiguous, believable uncluttered ledge or flat working surface extends across the front lower quarter, reserved for later inventory sprites. Rich naturalistic watercolor / thin gouache with fine sepia nib drawing, delicate hatching, atmospheric bounced light and small highlights on worn edges. Distinct masses of value, strong tactile material differences. Functional old carpentry and masonry, built with hand tools. No humans, hands, creatures, loose objects or inventory items. No diagrams, text, letters, numerals, arrows, icons, UI, borders, inset pictures, cinematic black bars, modern hardware or fantasy glowing effects. A single coherent picture from edge to edge.\nA somber blue-disk light well deep below the city. Approach close to a narrow observation hatch in the wall at chest level. Worn graphite limestone, cobalt glazed band, soot-dark ribs and iron straps, a thin shaft of pale daylight. A rectangular iron sliding inner shutter covers the little horizontal inspection slot at center left. One fixed circular empty eye on the shutter can be turned using a separate handle later. To the right a distinct small milky blue glass receiver inset flush in a simple brass plate immediately below the source of light. Below, a separate visibly EMPTY angled cradle with a support lip for a small reflector pane in the stone sill, with nothing in it. A few sets of deep tally scratches on the inner reveal bunched lower down near the sill. Keep clear ledge space for a reflector and handle to be added later. Leave dark unoccupied space behind the slot. Exclude detachable brackets, loose handles, mirrors, reflective panes, shards, chains, bodies or faces. Detailed and legible, no sparks or glow.",
+      "generatedSource": "exec-2efa826f-a9a8-441a-b4dd-7d52d617dc0b.png",
+      "png": "zoom-10.png",
+      "jpg": "zoom-10.jpg",
+      "size": [
+        1536,
+        1024
+      ],
+      "jpgSize": [
+        1280,
+        853
+      ],
+      "jpgBytes": 174005,
+      "q": 70,
+      "format": "JPEG",
+      "sha256": "bd5cd769ea9f89f672f1291b43772ff6bd8ecba01b3a23728d67dc17ff6dbe18",
+      "anchors": [
+        [
+          "Внутренний щиток",
+          0.46,
+          0.44
+        ],
+        [
+          "Приёмник у светового колодца",
+          0.82,
+          0.33
+        ],
+        [
+          "Гнездо отражателя",
+          0.84,
+          0.6
+        ],
+        [
+          "Зарубки изнутри",
+          0.31,
+          0.69
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,531 @@
+{
+  "scenes": [
+    {
+      "id": "ferry",
+      "number": "02",
+      "name": "Переправа",
+      "disc": 0,
+      "desc": "Рукоять должна пройти под обеими ладонями Рахна, а основание ворота встать на плиты.",
+      "width": 1535,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/02.png",
+      "plate": "../plates/ferry.png",
+      "raw": "raw/ferry.png",
+      "fitted": "fitted/ferry.png",
+      "layers": [
+        {
+          "id": "ferry-winch",
+          "label": "Ворот",
+          "key": "../props/ferry-winch-key.png",
+          "light": [
+            0.77,
+            0.76,
+            0.8
+          ],
+          "sprite": "sprites/ferry-winch.png",
+          "masked": "sprites/ferry-winch-visible.png",
+          "x": 814,
+          "y": 654,
+          "width": 418,
+          "height": 287,
+          "box": {
+            "left": 115,
+            "top": 47,
+            "width": 635,
+            "height": 437
+          },
+          "shadow": 0.33
+        }
+      ],
+      "focus": [
+        [
+          745,
+          560,
+          570,
+          410
+        ]
+      ],
+      "hasMask": true
+    },
+    {
+      "id": "lev",
+      "number": "06",
+      "name": "Казна Левиафана",
+      "disc": 0,
+      "desc": "Коромысло весов остаётся на фоне тёмных досок. Угол ларца стоит рядом с блюдом раковин.",
+      "width": 1536,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/06.png",
+      "plate": "../plates/lev.png",
+      "raw": "raw/lev.png",
+      "fitted": "fitted/lev.png",
+      "layers": [
+        {
+          "id": "lev-balance",
+          "label": "Весы",
+          "key": "../props/lev-balance-key.png",
+          "light": [
+            0.86,
+            0.85,
+            0.9
+          ],
+          "sprite": "sprites/lev-balance.png",
+          "masked": "sprites/lev-balance.png",
+          "x": 896,
+          "y": 427,
+          "width": 240,
+          "height": 237,
+          "box": {
+            "left": 132,
+            "top": 15,
+            "width": 510,
+            "height": 473
+          },
+          "shadow": 0.32
+        },
+        {
+          "id": "lev-chest",
+          "label": "Ларец",
+          "key": "../props/lev-chest-key.png",
+          "light": [
+            0.86,
+            0.85,
+            0.9
+          ],
+          "sprite": "sprites/lev-chest.png",
+          "masked": "sprites/lev-chest-visible.png",
+          "x": 1123,
+          "y": 400,
+          "width": 275,
+          "height": 284,
+          "box": {
+            "left": 160,
+            "top": 12,
+            "width": 467,
+            "height": 474
+          },
+          "shadow": 0.3
+        }
+      ],
+      "focus": [
+        [
+          864,
+          373,
+          566,
+          334
+        ]
+      ],
+      "hasMask": true
+    },
+    {
+      "id": "song",
+      "number": "10",
+      "name": "Последняя песня",
+      "disc": 0,
+      "desc": "Швартов идёт от судна за плечом матроса, огибает кнехт и уходит под кисть. Нижний конец повёрнут у ладони.",
+      "width": 1535,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/10.png",
+      "plate": "../plates/song.png",
+      "raw": "raw/song.png",
+      "fitted": "fitted/song.png",
+      "layers": [
+        {
+          "id": "song-hawser",
+          "label": "Швартов",
+          "key": "../props/song-hawser-key.png",
+          "light": [
+            0.83,
+            0.83,
+            0.86
+          ],
+          "sprite": "sprites/song-hawser.png",
+          "masked": "sprites/song-hawser-visible.png",
+          "x": 285,
+          "y": 383,
+          "width": 1052,
+          "height": 641,
+          "box": {
+            "left": 46,
+            "top": 35,
+            "width": 1445,
+            "height": 967
+          },
+          "shadow": 0
+        }
+      ],
+      "focus": [
+        [
+          245,
+          370,
+          1090,
+          654
+        ],
+        [
+          240,
+          755,
+          602,
+          269
+        ]
+      ],
+      "hasMask": true
+    },
+    {
+      "id": "camp",
+      "number": "38",
+      "name": "Белый флаг",
+      "disc": 1,
+      "desc": "Конверт лежит на ладони Рахна. Печать видна между пальцами и свободным краем письма.",
+      "width": 1535,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/38.png",
+      "plate": "../plates/camp.png",
+      "raw": "raw/camp.png",
+      "fitted": "fitted/camp.png",
+      "layers": [
+        {
+          "id": "camp-letter",
+          "label": "Запечатанное письмо",
+          "key": "../props/camp-letter-key.png",
+          "light": [
+            0.93,
+            0.91,
+            0.89
+          ],
+          "sprite": "sprites/camp-letter.png",
+          "masked": "sprites/camp-letter-visible.png",
+          "x": 605,
+          "y": 572,
+          "width": 66,
+          "height": 35,
+          "box": {
+            "left": 121,
+            "top": 111,
+            "width": 524,
+            "height": 295
+          },
+          "shadow": 0
+        }
+      ],
+      "focus": [
+        [
+          441,
+          448,
+          353,
+          216
+        ]
+      ],
+      "hasMask": true
+    },
+    {
+      "id": "court",
+      "number": "39",
+      "name": "Мёртвый правитель",
+      "disc": 1,
+      "desc": "Свиток лежит перед футляром. Правый край стола остаётся свободным для работы писца.",
+      "width": 1535,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/39.png",
+      "plate": "../plates/court.png",
+      "raw": "raw/court.png",
+      "fitted": "fitted/court.png",
+      "layers": [
+        {
+          "id": "court-box",
+          "label": "Футляр матриц",
+          "key": "../props/court-box-key.png",
+          "light": [
+            0.9,
+            0.9,
+            0.91
+          ],
+          "sprite": "sprites/court-box.png",
+          "masked": "sprites/court-box.png",
+          "x": 378,
+          "y": 819,
+          "width": 290,
+          "height": 111,
+          "box": {
+            "left": 37,
+            "top": 85,
+            "width": 690,
+            "height": 303
+          },
+          "shadow": 0.33
+        },
+        {
+          "id": "court-scroll",
+          "label": "Свиток дела",
+          "key": "../props/court-scroll-key.png",
+          "light": [
+            0.9,
+            0.9,
+            0.91
+          ],
+          "sprite": "sprites/court-scroll.png",
+          "masked": "sprites/court-scroll.png",
+          "x": 356,
+          "y": 879,
+          "width": 181,
+          "height": 87,
+          "box": {
+            "left": 43,
+            "top": 151,
+            "width": 675,
+            "height": 252
+          },
+          "shadow": 0.22
+        }
+      ],
+      "focus": [
+        [
+          273,
+          775,
+          493,
+          235
+        ]
+      ],
+      "hasMask": false
+    },
+    {
+      "id": "river",
+      "number": "40",
+      "name": "Город у реки",
+      "disc": 2,
+      "desc": "Корзина стоит за ящиком. Каменная стойка причала остаётся перед обоими предметами.",
+      "width": 1536,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/40.png",
+      "plate": "../plates/river.png",
+      "raw": "raw/river.png",
+      "fitted": "fitted/river.png",
+      "layers": [
+        {
+          "id": "river-basket",
+          "label": "Корзина",
+          "key": "../props/river-basket-key.png",
+          "light": [
+            0.78,
+            0.78,
+            0.81
+          ],
+          "sprite": "sprites/river-basket.png",
+          "masked": "sprites/river-basket.png",
+          "x": 1240,
+          "y": 847,
+          "width": 120,
+          "height": 101,
+          "box": {
+            "left": 186,
+            "top": 131,
+            "width": 341,
+            "height": 284
+          },
+          "shadow": 0.35
+        },
+        {
+          "id": "river-crate",
+          "label": "Ящик с полотном",
+          "key": "../props/river-crate-key.png",
+          "light": [
+            0.78,
+            0.78,
+            0.81
+          ],
+          "sprite": "sprites/river-crate.png",
+          "masked": "sprites/river-crate-visible.png",
+          "x": 1296,
+          "y": 708,
+          "width": 240,
+          "height": 271,
+          "box": {
+            "left": 178,
+            "top": 37,
+            "width": 466,
+            "height": 456
+          },
+          "shadow": 0.33
+        }
+      ],
+      "focus": [
+        [
+          1073,
+          606,
+          463,
+          418
+        ]
+      ],
+      "hasMask": true
+    },
+    {
+      "id": "war",
+      "number": "27",
+      "name": "Две истории одной войны",
+      "disc": 2,
+      "desc": "Родные держат реликвии за края. На увеличении можно проверить захват каждой руки отдельно.",
+      "width": 1535,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/27.png",
+      "plate": "../plates/war.png",
+      "raw": "raw/war.png",
+      "fitted": "fitted/war.png",
+      "layers": [
+        {
+          "id": "war-bronze",
+          "label": "Бронзовая реликвия",
+          "key": "../props/war-bronze-key.png",
+          "light": [
+            0.8,
+            0.79,
+            0.8
+          ],
+          "sprite": "sprites/war-bronze.png",
+          "masked": "sprites/war-bronze-visible.png",
+          "x": 198,
+          "y": 561,
+          "width": 182,
+          "height": 187,
+          "box": {
+            "left": 143,
+            "top": 57,
+            "width": 491,
+            "height": 457
+          },
+          "shadow": 0
+        },
+        {
+          "id": "war-relief",
+          "label": "Каменная плита",
+          "key": "../props/war-relief-key.png",
+          "light": [
+            0.8,
+            0.79,
+            0.8
+          ],
+          "sprite": "sprites/war-relief.png",
+          "masked": "sprites/war-relief-visible.png",
+          "x": 1198,
+          "y": 576,
+          "width": 184,
+          "height": 190,
+          "box": {
+            "left": 115,
+            "top": 47,
+            "width": 498,
+            "height": 485
+          },
+          "shadow": 0
+        }
+      ],
+      "focus": [
+        [
+          142,
+          506,
+          320,
+          290
+        ],
+        [
+          1132,
+          530,
+          358,
+          308
+        ]
+      ],
+      "hasMask": true
+    },
+    {
+      "id": "cat",
+      "number": "41",
+      "name": "Собор без свода",
+      "disc": 2,
+      "desc": "Обломки перекрывают синий шов в полу. По масштабу они должны читаться как части ребра свода.",
+      "width": 1535,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/41.png",
+      "plate": "../plates/cat.png",
+      "raw": "raw/cat.png",
+      "fitted": "fitted/cat.png",
+      "layers": [
+        {
+          "id": "cat-ribs",
+          "label": "Обломки ребра",
+          "key": "../props/cat-ribs-key.png",
+          "light": [
+            0.94,
+            0.94,
+            0.96
+          ],
+          "sprite": "sprites/cat-ribs.png",
+          "masked": "sprites/cat-ribs.png",
+          "x": 614,
+          "y": 814,
+          "width": 591,
+          "height": 141,
+          "box": {
+            "left": 27,
+            "top": 142,
+            "width": 709,
+            "height": 227
+          },
+          "shadow": 0.33
+        }
+      ],
+      "focus": [
+        [
+          551,
+          714,
+          764,
+          288
+        ]
+      ],
+      "hasMask": false
+    },
+    {
+      "id": "line",
+      "number": "42",
+      "name": "Последняя линия",
+      "disc": 2,
+      "desc": "Карта заходит под три перчатки. Фишка и камень входят в один спрайт с пергаментом.",
+      "width": 1536,
+      "height": 1024,
+      "master": "../../../../artbook/chapter_one_before_choices/clean_color/42.png",
+      "plate": "../plates/line.png",
+      "raw": "raw/line.png",
+      "fitted": "fitted/line.png",
+      "layers": [
+        {
+          "id": "line-map",
+          "label": "Карта рубежа",
+          "key": "../props/line-map-key.png",
+          "light": [
+            0.88,
+            0.89,
+            0.92
+          ],
+          "sprite": "sprites/line-map.png",
+          "masked": "sprites/line-map-visible.png",
+          "x": 383,
+          "y": 692,
+          "width": 494,
+          "height": 175,
+          "box": {
+            "left": 12,
+            "top": 83,
+            "width": 697,
+            "height": 340
+          },
+          "shadow": 0.2
+        }
+      ],
+      "focus": [
+        [
+          316,
+          606,
+          640,
+          335
+        ]
+      ],
+      "hasMask": true
+    }
+  ]
+}

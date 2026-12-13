@@ -1,0 +1,55 @@
+{
+  "id": "gear",
+  "source": "sources/gear.png",
+  "original": "exec-77bd7ed4-f0c2-4103-9aeb-c8d0668f00d2.png",
+  "refs": [
+    "godot/assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png",
+    "godot/assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png"
+  ],
+  "prompt": "Generate a new production game spritesheet with exactly 6 isolated individual items, 3 columns by 2 rows, landscape 3:2, six equal SQUARE cells, with the six centers at precisely (1/6,1/4) (1/2,1/4) (5/6,1/4) (1/6,3/4) (1/2,3/4) (5/6,3/4). Solid featureless flat neon key green #00FF00 background throughout. No visible borders or panels, no shadows, no words. No green in any actual items. Show one complete item centered with generous margins in each cell. Style reference is the attached actual game personal devices, thick crisp black ink, weathered chalk-white riveted metal, warm worn edges, jewel glints, hand-painted illustrated. Have clean silhouettes for cutouts. Camera frontal same as examples.\nTop left: A blue version of the supplied resonator with exactly the same shape, asymmetric near round frame on TWO short splayed feet and top left small eye, sapphire blue faceted central crystal and tiny sapphire, deep blue Gothic tracery around the core in place of purple wrappings. Top middle: a well-used closed dark red leather field journal with worn brass corners and thin elastic strap, a folded bit of paper protruding at top, no title or symbols. Top right: the extremely precious central amplifier, a circular socket collar with three equally spaced locking lugs, a pearly white hexagonal gem with fine blue hairline cracks and gilt retaining ring, this is a single smaller component distinct from a device, no feet.\nBottom row: three variations of a small edge amplifier, each one a HORIZONTAL straight metal attachment with the same width, length and pin connectors either end and the same white riveted material as the devices, each is ONE unit seen straight on. BOTTOM LEFT: slender white clamp with one small horizontal golden line on dark blue enamel. BOTTOM MIDDLE: one white horizontal clamp with a violet crystal prism at its center. BOTTOM RIGHT: one white horizontal clamp with two concentric bronze rings and a blue glass dot in its center. Keep all six cells clear and precisely centered, no labels.",
+  "frames": [
+    "camp-blue",
+    "ferry-journal",
+    "varn-center",
+    "vh-edge",
+    "secret-edge",
+    "gallery-edge"
+  ],
+  "location": [
+    [
+      "camp",
+      "Первый Синий Резонатор",
+      0
+    ],
+    [
+      "hub",
+      "Второй Синий Резонатор",
+      0
+    ],
+    [
+      "ferry",
+      "Журнал",
+      1
+    ],
+    [
+      "varn",
+      "Вставка Варна",
+      2
+    ],
+    [
+      "vh",
+      "Вставка Крона",
+      3
+    ],
+    [
+      "secret",
+      "Вставка из ниши",
+      4
+    ],
+    [
+      "zoom-04",
+      "Вставка из галереи",
+      5
+    ]
+  ]
+}

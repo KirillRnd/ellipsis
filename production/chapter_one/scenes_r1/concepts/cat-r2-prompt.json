@@ -1,0 +1,67 @@
+{
+  "room": "cat",
+  "story": "41",
+  "revision": 2,
+  "tool": "image_gen.imagegen",
+  "prompt": "Use case: precise-object-edit. Make ONE seamless wide 1.90:1 panoramic full-bleed illustration for a point-and-click adventure, no text or interface. Image 1 is the EDIT TARGET, the accepted scene of an open Gothic cathedral under construction. EXTEND the first image sideways and move back a little to show its two outer side aisles. Images 2 and 3 are references ONLY for what is visible outside through the newly exposed side bays: the canal and glassworkers' street on the LEFT, the winding mountain pass on the RIGHT. The main picture must still be the original cathedral.\nPreserve the exact open-air unfinished nave with the broken rib sections high overhead, its massive pointed limestone arches edged in vivid cobalt blue, dense raw timber scaffolding, pale airy daylight, central blue circular cartwheel suspended on the raised landing, floor stripes, blue lanterns, all in exactly the same delicate hand-inked, luminous watercolour architectural drawing style and depth. Keep the original camera height, perspective, symmetry, central group, the white-hooded anonymous traveller with back turned, two seated workers, both master masons examining their ruler, waist-high carpenter's bench, the long broken blue-striped vault rib lying on the ground, mason testing the cracked right arch with a pole, ropes and pulley, blue kerchief on the man with the cart and highest scaffold workers. Full figures and floor in view. Put a short wooden measuring rule and a block of wood on the floor beside the fallen rib. On the same scaffolding just left of center make the single climbing ladder unmistakable: complete open rungs leading up from the floor to its timber deck, tied with visible rope around a low upright. Keep a section of ladder free from people.\nEssential change: the illustration itself MUST SHOW THREE physically traversable routes. 1. At the extreme LEFT open up a large full-height side arch extending down to paving. A clear broad cobbled walk from the cathedral floor passes out to daylight LEFT through that bay, past a low canal bridge with reflected water and an unmistakable blue glass bottle shop sign on a bracket as in image 2. 2. The climbable wooden ladder within the cathedral goes UP towards the scaffolds. 3. At the extreme RIGHT, a second generous full-height pointed side arch framing a clear walkable exit OUT RIGHT, with a bright ribbon of paved road bending uphill past a small stone cross toward snowy blue mountains and a distant watchtower as in image 3. Make these three destinations clear at thumbnail size. Both lateral exits must show visible continuous unblocked walkable floor curving through them, with depth and a distant view. No people, timber or cart blocking either path. Give each side aisle around one sixth of the width, with its threshold well inside the frame. The two outside vistas belong within the same contiguous architecture. Preserve the emotional focus and scale of the workers and broken vault. Do not finish the roof. No separate panels, collage, frames, labels, UI, signs with writing, glowing markers, arrows or typography.",
+  "transparent_background": false,
+  "referenced_image_paths": [
+    "../chroma_review/preview/cat-fitted.jpg",
+    "../concepts/district.jpg",
+    "../concepts/road.jpg"
+  ],
+  "reference_roles": [
+    "Исходный №41, собор без свода",
+    "Улица мастерских за левым выходом",
+    "Дорога к рубежу за правым выходом"
+  ],
+  "outputs": {
+    "source": "cat-r2.png",
+    "preview": "cat-r2.jpg"
+  },
+  "percent_of_full_art": {
+    "routes": {
+      "district": [
+        12.3,
+        72.4,
+        "TL"
+      ],
+      "vault": [
+        37.7,
+        55.8,
+        "T"
+      ],
+      "road": [
+        92.3,
+        68.6,
+        "TR"
+      ]
+    },
+    "objects": {
+      "Каменщик": [
+        36.4,
+        76.1
+      ],
+      "Обломок ребра": [
+        52.2,
+        81.1
+      ],
+      "Мерка": [
+        57.8,
+        88.3
+      ],
+      "Крепление наружных лесов": [
+        41.4,
+        65.6
+      ],
+      "Деревянная пята": [
+        63.2,
+        87.6
+      ],
+      "Подпись на тыльной стороне": [
+        66.4,
+        81.2
+      ]
+    }
+  }
+}

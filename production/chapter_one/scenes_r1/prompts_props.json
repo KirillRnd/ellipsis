@@ -1,0 +1,64 @@
+[
+  {
+    "id": "props1",
+    "source": "sources/props1.png",
+    "original": "exec-7ed4f278-3506-4568-bb89-feedc6b3c007.png",
+    "refs": [
+      "artbook/chapter_one_before_choices/clean_color/02.png",
+      "artbook/chapter_one_before_choices/clean_color/06.png",
+      "artbook/chapter_one_before_choices/clean_color/38.png"
+    ],
+    "frames": [
+      "ferry-winch",
+      "lev-balance",
+      "lev-chest",
+      "camp-letter"
+    ],
+    "prompt": "Make a professional four-cell prop extraction sheet FOR SPRITE PRODUCTION from the attached adventure illustrations. EXACTLY 2 equal rows × 2 equal columns, ONE large whole isolated asset per quadrant, margins around each, no frames or visible borders. Landscape image. The only background across the entire sheet is perfectly uniform neon pure chroma key GREEN rgb(0,255,0), also visible in all cutouts and gaps. NO green reflections, glow, halos, shadows, paper grain or texture in the GREEN area. No humans, hands, labels, UI, supporting scenery, no floor. Precise thin dark ink edges over delicate realistic watercolor pigments and detail exactly as original. Each extracted prop should match its ORIGINAL shape, colors, material, worn details and perspective closely. Reconstruct only tiny hidden parts behind fingers. All contours completely visible. Cell contents:\nTop left: the bronze and iron mooring winch in first image complete with heavy cable drum, rectangular bolted base and long bronze handle jutting upper right, viewed same way. Top right: the delicate brass scales with two empty hanging weighing pans from the market second painting, seen almost straight on, dark chains extremely clear. Bottom left: the open empty silver chest with tilted lid seen in this second picture, identical perspective and studs, no shells. Bottom right: the sealed off-white paper envelope from third image, tiny round dark red sealing wax, front-on, same horizontal folded edges, without any hand."
+  },
+  {
+    "id": "props2",
+    "source": "sources/props2.png",
+    "original": "exec-a2ff80c3-5eaa-4db4-847d-7c046b9fa3ef.png",
+    "refs": [
+      "artbook/chapter_one_before_choices/clean_color/39.png",
+      "artbook/chapter_one_before_choices/clean_color/27.png"
+    ],
+    "frames": [
+      "court-scroll",
+      "court-box",
+      "war-bronze",
+      "war-relief"
+    ],
+    "prompt": "Make a professional four-cell prop extraction sheet FOR SPRITE PRODUCTION from the attached adventure illustrations. EXACTLY 2 equal rows × 2 equal columns, ONE large whole isolated asset per quadrant, margins around each, no frames or visible borders. Landscape image. The only background across the entire sheet is perfectly uniform neon pure chroma key GREEN rgb(0,255,0), also visible in all cutouts and gaps. NO green reflections, glow, halos, shadows, paper grain or texture in the GREEN area. No humans, hands, labels, UI, supporting scenery, no floor. Precise thin dark ink edges over delicate realistic watercolor pigments and detail exactly as original. Each extracted prop should match its ORIGINAL shape, colors, material, worn details and perspective closely. Reconstruct only tiny hidden parts behind fingers. All contours completely visible. Cell contents:\nTop left: the white desk scroll tied with one muted indigo ribbon from first image, horizontal, right end visible. Top right: the low wide open rectangular charcoal grey box with gold star-shaped studs and two cylindrical brass seal dies inside on the desk in the first image, keep that angle, no lid. Bottom left: the broken turquoise round bronze relic with a large bite missing in its right edge, held by the old lady in the second image, same diagonal angle and shape, no hand. Bottom right: the intact square beige memorial tablet held by the old man on the right, with a tiny faded blue kneeling human inlay on it, same orientation."
+  },
+  {
+    "id": "props3",
+    "source": "sources/props3.png",
+    "original": "exec-da000c3a-730a-47db-ad83-fec7164e1cd8.png",
+    "refs": [
+      "artbook/chapter_one_before_choices/clean_color/40.png",
+      "artbook/chapter_one_before_choices/clean_color/41.png",
+      "artbook/chapter_one_before_choices/clean_color/42.png"
+    ],
+    "frames": [
+      "river-crate",
+      "river-basket",
+      "cat-ribs",
+      "line-map"
+    ],
+    "prompt": "Make a professional four-cell prop extraction sheet FOR SPRITE PRODUCTION from the attached adventure illustrations. EXACTLY 2 equal rows × 2 equal columns, ONE large whole isolated asset per quadrant, margins around each, no frames or visible borders. Landscape image. The only background across the entire sheet is perfectly uniform neon pure chroma key GREEN rgb(0,255,0), also visible in all cutouts and gaps. NO green reflections, glow, halos, shadows, paper grain or texture in the GREEN area. No humans, hands, labels, UI, supporting scenery, no floor. Precise thin dark ink edges over delicate realistic watercolor pigments and detail exactly as original. Each extracted prop should match its ORIGINAL shape, colors, material, worn details and perspective closely. Reconstruct only tiny hidden parts behind fingers. All contours completely visible. Cell contents:\nTop left: the brown slatted packing crate from the right corner of the first image with its pale wet towel over it, seen slightly from above, no masonry or railings. Top right: the small woven round brown basket from the same wharf. Bottom left: a low tight horizontal cluster of three broken cathedral limestone rib sections from the second image, lying with broken dusty edges and blue painted stripes and a few chips at their base, no platform. Bottom right: the worn parchment map held against the stone by two knights from third image seen in SAME flattened foreshortened perspective, with a small brass marker standing on it, a flat grey pebble on one corner and faint brown inked lines. Only paper, pebble and marker, NO hands or supporting rock."
+  },
+  {
+    "id": "props4",
+    "source": "sources/props4.png",
+    "original": "exec-ff249cbe-266a-4457-9090-a4ed00592bac.png",
+    "refs": [
+      "artbook/chapter_one_before_choices/clean_color/10.png"
+    ],
+    "frames": [
+      "song-hawser"
+    ],
+    "prompt": "Precisely isolate only the taut twisted heavy brown hemp mooring rope held by the seated sailor in the foreground on a perfectly flat pure solid chromakey green #00ff00 field. 3:2 landscape. This is a sprite reference artwork, a single brown richly detailed heavy mooring line in an asymmetrical angled hairpin shape. Its thinner far end slopes from the UPPER RIGHT to LOWER LEFT in one straight line as it approaches the viewer, loops sharply around an invisible post at the left, then runs to the lower right continuing as an increasingly thick rope. Both ends fully inside the picture. Same materials, perspective, shadows within the twists, colors and opaque inked edges as the original watercolor game art. Show the entire rope unobscured, NO hands, bollard, floor, external shadows, loose strands, letters, labels, edges or background texture."
+  }
+]
