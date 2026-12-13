@@ -1,0 +1,31 @@
+{
+  "empty": {
+    "prompt": "This is an approved game background plate, 3:2. Restore the EMPTY location from the exact first image by careful inpainting. Erase just the two people, the rope to the machinery and the entire windlass apparatus, revealing the pale stone paving under them and the lake beyond. It must now be a completely vacant ferry landing. Keep absolutely everything else in the original place, same framing, same perspective, same purple sailcloth canopy, bollard, wall, purple and white city, stone steps at left, buildings on far shore, sunlight and palette, fine ink and watercolor style. No people, boats, vehicles, symbols, added objects or text. Do not zoom out, change camera or add buildings. This is the clean static plate for animated cutouts.",
+    "reference": "artbook/chapter_one_before_choices/clean_color/02.png",
+    "sha256": "c012aec94edb48c09d6e7f17f17948597320e08377383e76c949df2c306f2934"
+  },
+  "cat31": {
+    "prompt": "Edit this exact approved wide 1.90:1 adventure game background to depict the result of one story decision. Lock every untouched area in place. Same lens, crop, arches, lighting direction, mountain on right, canal and blue glass sign on left, foreground composition and paintwork. Keep the two exits OPEN. Only change the central unfinished cathedral and construction features. The soaring rib vaulted ceiling is now COMPLETE at full height in pale warm dressed stone. Entirely remove all timber scaffolds except the stairs and ONE working platform upper left. A single blue mosaic rib near the apex bears the load, sunlight through the upper clerestory illuminates dust and the stone masons who look up. Remove the fallen pieces, now worked into the vault, leave a silhouette of pale dust on floor and the measuring rod. The circular blue window remains in its place. Glorious but credible structural resolution. Hand painted historic gouache and delicate brown ink lines matching the reference. No written signs, no letters, no UI. Small white hooded traveler near foreground stays facing away from camera. Preserve aspect ratio exactly.",
+    "reference": "production/chapter_one/scenes_r1/concepts/cat-r4.png",
+    "sha256": "de65f9716810338663314827241be04d5586580b38cae7ea4c1e154737cfbd92"
+  },
+  "cat32": {
+    "prompt": "Edit this exact approved wide 1.90:1 adventure game background to depict the result of one story decision. Lock every untouched area in place. Same lens, crop, arches, lighting direction, mountain on right, canal and blue glass sign on left, foreground composition and paintwork. Keep the two exits OPEN. Only change the central unfinished cathedral and construction features. A heavy LOW vaulted roof has been completed on the shorter first level of supports instead of the lofty high span originally intended. Build a clear low sturdy, shallow broad ribbed barrel vault of grey limestone anchored just above the big circular back window, occupying much of the upper middle of this image, with small dark geometric cobalt tile inlays. All timber scaffolding removed. Only the original staircase to a maintenance platform at the new lower ceiling remains. Sober, cool, quiet light falls in from the two scenic side arches, the central nave is darker. Planks and unused sections of the original tall arch rib are stacked on the floor. Keep all people. Hand painted historic gouache and delicate brown ink lines matching the reference. No written signs, no letters, no UI. Small white hooded traveler near foreground stays facing away from camera. Preserve aspect ratio exactly.",
+    "reference": "production/chapter_one/scenes_r1/concepts/cat-r4.png",
+    "sha256": "d1e94729ca5fc038c7c34ed837435c26245ac3bfe0cb5ebd7e9c09a45b81fb6a"
+  },
+  "cat33": {
+    "prompt": "Edit this exact approved wide 1.90:1 adventure game background to depict the result of one story decision. Lock every untouched area in place. Same lens, crop, arches, lighting direction, mountain on right, canal and blue glass sign on left, foreground composition and paintwork. Keep the two exits OPEN. Only change the central unfinished cathedral and construction features. The townspeople have chosen to leave the cathedral completely OPEN TO THE SKY and use it as it is. Remove ALL temporary wooden scaffolds and the temporary staircase including its base, remove suspended hoists, no overhead roof, no ceiling or structure at all between the upper stone walls. The entire middle of the picture above the round window is deep clear blue sky with a few bright long clouds. Through this gap direct sunlight floods the central nave. The stone arches at either edge remain as in the original. Where the staircase stood, stack wooden planks low on the floor. Local people have begun entering the church. Leave the circular window intact. Preserve the workers and traveler. Hand painted historic gouache and delicate brown ink lines matching the reference. No written signs, no letters, no UI. Small white hooded traveler near foreground stays facing away from camera. Preserve aspect ratio exactly.",
+    "reference": "production/chapter_one/scenes_r1/concepts/cat-r4.png",
+    "sha256": "19a4d03ad593f3efc74b73285fbe0fce9345dac9c64059f64ec0f5608fcfccc2"
+  },
+  "song11": {
+    "reference": "production\\chapter_one\\last_song_study\\11-gold.png"
+  },
+  "song12": {
+    "reference": "production\\chapter_one\\last_song_study\\12-grey.png"
+  },
+  "song13": {
+    "reference": "production\\chapter_one\\last_song_study\\13-other.png"
+  }
+}

@@ -1,0 +1,266 @@
+extends "res://scripts/chapter/TrialBoard.gd"
+
+const KNIGHT := preload("res://assets/actors/boss_golden_knight_topdown.png")
+const VARN := preload("res://assets/actors/chapter/varn_topdown.png")
+const CRON := preload("res://assets/actors/chapter/cron_topdown.png")
+const RAHN := preload("res://assets/actors/rahn/rahn_anchor.png")
+const POSTS := [Vector2(314, 233), Vector2(314, 477)]
+const MIRRORS := [Vector2(848, 256), Vector2(427, 473), Vector2(765, 430)]
+const SURVIVAL_BEATS := 23.0
+const ENEMIES := 6
+
+var boss := Vector2.ZERO
+var aim := Vector2.ZERO
+var next_attack := 3.0
+var warning := false
+var last_attack := -10.0
+var health := 72
+var max_health := 72
+var recover_until := -1.0
+var marks := {}
+var leg := 0
+var enemies: Array[Dictionary] = []
+var spawned := 0
+var breaches := 0
+var arrival := 0.0
+var cover := Vector2(333, 348)
+var locked_until := -1.0
+var lunge_start := Vector2.ZERO
+var lunge_end := Vector2.ZERO
+var struck := false
+
+
+func setup() -> void:
+	origin = Vector2(424, 350)
+	player.set_movement_bounds(Rect2(210, 148, 817, 412))
+	match room:
+		"varn":
+			origin = Vector2(325, 360)
+			boss = MIRRORS[0]
+			if "light" in flags:
+				next_attack += 2
+				hud.hint("Свет из колодца задержал Варна")
+			if "mirror" in flags:
+				max_health = 60
+				health = max_health
+				hud.hint("В отражении видны места, куда отступит Варн")
+			hud.instruction = "Поставьте приборы по обе стороны Варна (ПКМ). Удерживайте ЛКМ для залпов и выходите из жёлтых полос."
+		"battle":
+			boss = Vector2(984, 359)
+			next_attack = 0.5
+			hud.instruction = "Ставьте приборы на пути Красных (ПКМ) и держите ЛКМ. Третий прорыв к постам сорвёт оборону."
+		"fight":
+			boss = Vector2(855, 356)
+			player.set_movement_bounds(Rect2(213, 154, 814, 387))
+			hud.instruction = "Уклоняйтесь от выпадов. Стойте за синей заслонкой, чтобы помочь Крону. Рядом с ней E задержит щит."
+	_describe()
+
+
+func _describe() -> void:
+	match room:
+		"varn":
+			hud.objective = "Варн   %d / %d      ·      Зеркало   %d / 3" % [maxi(health, 0), max_health, leg+1]
+		"battle":
+			hud.objective = "Отбито   %d / %d      ·      Прорывы   %d / 3" % [index, ENEMIES, breaches]
+		"fight":
+			hud.objective = "До Крона   %.1f с      ·      %s" % [maxf(0, SURVIVAL_BEATS-arrival) * GameplayMetronome.T, "Под защитой" if _safe() else "На виду"]
+
+
+func pry(contact: Vector2) -> void:
+	if room == "fight" and contact.distance_to(cover) < 112:
+		locked_until = beat + 3.5
+		hud.hint("Заслонка закреплена")
+
+
+func update_board(delta: float) -> void:
+	match room:
+		"varn": _varn()
+		"battle": _battle(delta)
+		"fight": _fight(delta)
+	_describe()
+
+
+func _varn() -> void:
+	var amount := field.impact(boss, 29, marks)
+	# Проход сразу нескольких фронтов не должен пропускать смену зеркала.
+	# Обычные волны складываются, на сильный резонанс Варн реагирует раз в такт.
+	if beat >= recover_until and amount > 0:
+		if amount >= 6:
+			recover_until = beat + 0.88
+			amount = mini(8, amount)
+		health -= amount
+		flash(boss, RED)
+		game.sound.emit("pair" if amount >= 6 else "wave")
+		if health <= 0:
+			game.finish()
+			return
+		if leg < 2 and health * 3 <= max_health * (2-leg):
+			leg += 1
+			boss = MIRRORS[leg]
+			flash(boss, GOLD)
+			warning = false
+			next_attack = beat + 1.8
+			hud.hint("Варн сменил зеркало. Перенесите приборы.")
+	if beat >= next_attack - 1.3 and not warning:
+		aim = player.position
+		warning = true
+	if beat >= next_attack:
+		warning = false
+		last_attack = beat
+		next_attack += 4 - 0.5 * leg
+		var angle := boss.direction_to(aim).angle()
+		field.fire_external(4, boss, &"varn", angle, &"enemy")
+		game.sound.emit("fire")
+		if _in_ray(player.position):
+			damage(6)
+	if player.position.distance_to(boss) < 43:
+		damage(3)
+
+
+func _in_ray(p: Vector2) -> bool:
+	for offset in _angles():
+		var direction := boss.direction_to(aim).rotated(offset)
+		if (p - boss).dot(direction) >= 0 and absf((p - boss).cross(direction)) < 32:
+			return true
+	return false
+
+
+func _angles() -> Array:
+	return [-0.39, 0.0, 0.39] if leg == 2 else [0.0]
+
+
+func _battle(delta: float) -> void:
+	if spawned < ENEMIES and beat >= next_attack:
+		var lane := spawned % 2
+		var target: Vector2 = POSTS[lane]
+		var p := Vector2(940, target.y)
+		enemies.append({"p": p, "lane": lane, "hp": 4, "marks": {}, "rate": 47.0 + spawned * 3.0})
+		field.fire_external(6, p, StringName("scarlet-%d" % spawned), 0, &"enemy")
+		game.sound.emit("fire")
+		next_attack += 4
+		spawned += 1
+	for i in range(enemies.size()-1, -1, -1):
+		var enemy := enemies[i]
+		var target: Vector2 = POSTS[enemy.lane]
+		var p := Vector2(enemy.p).move_toward(target, delta * enemy.rate)
+		enemy.p = p
+		var amount := field.impact(p, 26, enemy.marks)
+		if amount > 0:
+			enemy.hp -= amount
+			flash(p, GOLD)
+		if enemy.hp <= 0:
+			enemies.remove_at(i)
+			index += 1
+			success(p)
+		elif p.distance_to(target) < 38:
+			breaches += 1
+			enemies.remove_at(i)
+			flash(target, RED)
+			hud.hint("Красные прорвались! Перенесите приборы к посту.", RED)
+			if breaches >= 3:
+				game.fail("Оборона постов прорвана")
+				return
+		elif p.distance_to(player.position) < 50:
+			damage(5)
+	if spawned == ENEMIES and enemies.is_empty():
+		game.finish()
+
+
+func _safe() -> bool:
+	return player.position.x <= cover.x and absf(player.position.y - cover.y) <= 76
+
+
+func _fight(delta: float) -> void:
+	if beat > locked_until:
+		cover.y = move_toward(cover.y, 348 + 119 * sin(beat * 0.8), delta * 126)
+	arrival += delta / GameplayMetronome.T * (1.45 if _safe() else 1.0)
+	if arrival >= SURVIVAL_BEATS:
+		game.finish()
+		return
+	if beat - last_attack < 0.72:
+		var t := ease((beat - last_attack) / 0.72, 0.5)
+		boss = lunge_start.lerp(lunge_end, t)
+		if not struck and not _safe() and boss.distance_to(player.position) < 67:
+			struck = true
+			damage(7)
+		return
+	if not warning:
+		boss = boss.move_toward(Vector2(858, player.position.y), 320 * delta)
+		if beat >= next_attack - 1.35:
+			aim = player.position
+			lunge_start = boss
+			lunge_end = boss + boss.direction_to(aim) * (boss.distance_to(aim) + 60)
+			lunge_end = lunge_end.clamp(Vector2(230, 160), Vector2(1000, 530))
+			warning = true
+	elif beat >= next_attack:
+		if _safe():
+			lunge_end.x = maxf(lunge_end.x, cover.x + 42)
+			success(cover, "Щит выдержал выпад")
+		warning = false
+		struck = false
+		last_attack = beat
+		next_attack += 3.5
+		game.sound.emit("fire")
+
+
+func _draw() -> void:
+	match room:
+		"varn":
+			for i in MIRRORS.size():
+				var p: Vector2 = MIRRORS[i]
+				if i == leg or "mirror" in flags:
+					ring(p, 44, GOLD if i == leg else ICE, i == leg)
+			if warning or beat - last_attack < 0.25:
+				for offset in _angles():
+					var end := boss + boss.direction_to(aim).rotated(offset) * 1120
+					draw_line(boss, end, Color(GOLD, 0.25 if warning else 0.84), 64, true)
+					draw_dashed_line(boss, end, INK, 3, 18)
+			var ready := warning or beat - last_attack < 0.25
+			var direction := boss.direction_to(aim if ready else player.position)
+			_actor_frame(VARN, boss, 130, 1 if ready else 0, direction.angle() + PI * 0.5)
+			tag(boss - Vector2(0, 53), "Варн  ·  %d" % maxi(0, health), GOLD)
+		"battle":
+			for i in POSTS.size():
+				var p: Vector2 = POSTS[i]
+				route(Vector2(948, p.y), p, Color(RED, 0.8))
+				ring(p, 39, ICE, false)
+				sprite(BEACON, p, 62)
+				tag(p - Vector2(0, 46), "Пост %d" % (i+1), ICE)
+			for enemy in enemies:
+				var p := Vector2(enemy.p)
+				ring(p, 27, RED, false)
+				sprite(EMITTER, p, 81)
+				for n in 4:
+					draw_rect(Rect2(p.x-21+n*11, p.y-41, 10, 7), RED if n < enemy.hp else INK)
+			sprite(RAHN, boss, 105)
+			tag(boss - Vector2(0, 56), "Рахн", RED)
+		"fight":
+			var refuge := Rect2(205, cover.y-76, cover.x-205, 152)
+			draw_rect(refuge, Color(ICE, 0.3))
+			draw_rect(refuge, ICE, false, 2)
+			draw_line(cover - Vector2(0,82), cover + Vector2(0,82), INK, 22)
+			draw_line(cover - Vector2(0,80), cover + Vector2(0,80), ICE, 13)
+			tag(cover - Vector2(54, 91), "Укрытие", ICE)
+			var cron := Vector2(157, 563 - 345 * arrival/SURVIVAL_BEATS)
+			_actor_frame(CRON, cron, 115, floori(beat * 2) % 2, 0)
+			tag(cron - Vector2(0, 46), "Крон", ICE)
+			if warning:
+				draw_line(lunge_start, lunge_end, Color(RED, 0.31), 128, true)
+				draw_dashed_line(lunge_start, lunge_end, RED, 4, 17)
+			ring(boss, 51, RED, warning)
+			sprite(KNIGHT, boss, 111)
+			for side in [-1,1]:
+				var p := boss + Vector2(side*47, 21*sin(beat*2))
+				draw_circle(p, 17, Color(GOLD, 0.37))
+				draw_circle(p, 9, GOLD)
+				draw_circle(p, 5, WHITE)
+			tag(boss - Vector2(0, 55), "Рыцарь Двух Фонарей", GOLD)
+	super._draw()
+
+
+func _actor_frame(atlas: Texture2D, at: Vector2, span: float, frame: int, angle: float) -> void:
+	var side := atlas.get_height()
+	var region := Rect2(frame * side, 0, side, side)
+	draw_set_transform(at, angle)
+	draw_texture_rect_region(atlas, Rect2(-span / 2, -span / 2, span, span), region)
+	draw_set_transform(Vector2.ZERO, 0)

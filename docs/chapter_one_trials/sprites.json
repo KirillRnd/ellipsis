@@ -1,0 +1,43 @@
+[
+  {
+    "name": "varn",
+    "generated_by": "image_gen.imagegen",
+    "prompt": "Create a single transparent PNG game sprite sheet for original fantasy game Эллипс. It is a horizontal 2:1 atlas with EXACTLY TWO equal square cells side by side, one pose per cell. First two references show mandatory perspective and game art. Copy this exact north-facing 90 degree birds-eye projection. Third reference defines the character costume and held fantasy prop, not the pose or angle.\nEach frame shows the same character Varn, a burly white helmet-headed figure, standing directly under a vertical orthographic camera, facing due NORTH (up the image, away from viewer). We see the TOP of his pale ivory single-crested helmet from directly overhead, the two broad ivory shoulders to either side, off-white padded jacket, warm grey gloves, brass-yellow buckles, and the tops of his two boot tips just north of the shoulders. No face or portrait. Like the game reference, the head and shoulders occlude most of the torso and legs. The ridge on the closed white helm points toward image top. In both gloved hands he cradles the blocky white and gold fantasy light projector from the third reference, a strong readable yellow accent across his forward side, directed north. Left frame Varn at rest. Right frame Varn leaning forward, arms reaching north a little more, device central gold crystal lit. Subtle but distinct movement. Preserve identical anatomy, height, lighting, costume, round compact silhouette and scale across the two poses. Varn is undead and slightly weathered with fine charcoal cracks on the ivory shell, no gore. Hand-drawn ink edge, graphic shadow shapes, sparse watercolor texture, crisp contour, designed to read at only 90x90 pixels. \nRegistration: helmet center at (25%,50%) and (75%,50%) of the whole atlas. Each isolated figure takes 76% of cell width. Leave at least 8% totally clear padding on all four sides of EACH cell. True transparent background alpha, including between cells. No shadows outside the body, no text, cutlines, checker pattern, scenery, background, or other objects. Both figures in exact top-down projection like the first reference, zero camera tilt, facing up the canvas.",
+    "references": [
+      "godot/assets/actors/rahn/rahn_anchor.png",
+      "godot/assets/actors/colorless/colorless_move_sheet.png",
+      "artbook/warn.png"
+    ],
+    "file": "godot/assets/actors/chapter/varn_topdown.png",
+    "sha256": "c621cf77f9f9c910d9d89912463dd358b63f0223116fadb52667eb19be6f7a0a",
+    "preview": "docs/chapter_one_trials/varn.jpg",
+    "alpha": true,
+    "cell": [
+      887,
+      887
+    ],
+    "frames": 2,
+    "game_span": 130
+  },
+  {
+    "name": "cron",
+    "generated_by": "image_gen.imagegen",
+    "prompt": "Create a single transparent PNG game sprite sheet for original fantasy game Эллипс. It is a horizontal 2:1 atlas with EXACTLY TWO equal square cells side by side, one pose per cell. First two references show mandatory perspective and game art. Copy this exact north-facing 90 degree birds-eye projection. Third reference defines the character costume and held staff, not the pose or angle. Fourth reference shows how to prepare two poses of a different character with the right perspective and generous padding. Do not copy the other character or any part of their gear.\nEach frame shows the same character Cron the Blue Knight, standing directly under a vertical orthographic camera, facing due NORTH (up the image, away from viewer). We see the TOP of his silver ridged, pointed armor helmet from directly overhead, the two broad silver pauldrons to either side, blue jewel fastenings, dark gauntlets, and the tops of his two boot tips just north of the shoulders. No face or portrait. Like the game reference, the head and shoulders occlude most of the torso and legs. The ridge on the closed silver helm points toward image top. A long indigo-blue horsehair plume spills from the top of the helm back toward the viewer (bottom of the illustration), over the royal navy cloak trailing immediately behind the pauldrons. In his RIGHT hand on image right, a dark navy staff angled forward, with the bright round sapphire orb inside a polished steel ring at the tip. It must remain distinct and visible even at small size. Left frame Cron taking a step with left foot forward. Right frame Cron advancing with his right foot forward, the plume and cape swinging opposite, blue staff in his right hand as before. Subtle but distinct movement. Preserve identical anatomy, height, lighting, costume, round compact silhouette and scale across the two poses. Hand-drawn ink edge, graphic shadow shapes, sparse watercolor texture, crisp contour, designed to read at only 90x90 pixels. \nRegistration: helmet center at (25%,50%) and (75%,50%) of the whole atlas. Each isolated figure takes 76% of cell width. Leave at least 8% totally clear padding on all four sides of EACH cell, including below the plume. True transparent background alpha, including between cells. No shadows outside the body, no text, cutlines, checker pattern, scenery, background, or other objects. Both figures in exact top-down projection like the first reference, zero camera tilt, facing up the canvas.",
+    "references": [
+      "godot/assets/actors/rahn/rahn_anchor.png",
+      "godot/assets/actors/colorless/colorless_move_sheet.png",
+      "artbook/Cron_new.png",
+      "godot/assets/actors/chapter/varn_topdown.png"
+    ],
+    "file": "godot/assets/actors/chapter/cron_topdown.png",
+    "sha256": "91d790ffa06eded1b16da6bbaf92f4d5490541ce52f09b257f14987c342231d0",
+    "preview": "docs/chapter_one_trials/cron.jpg",
+    "alpha": true,
+    "cell": [
+      887,
+      887
+    ],
+    "frames": 2,
+    "game_span": 115
+  }
+]
