@@ -1557,15 +1557,25 @@ func _finish_prologue() -> void:
 	var progress := _progress()
 	_save_progress()
 	progress.set_story_flag(&"prologue.completed")
-	progress.set_session_location(&"prologue_end", &"announcement", &"prologue_end")
-	progress.set_story_flag(&"prologue.announcement_reached")
+	progress.set_session_location(&"chapter_one", &"bank", &"bank")
 	progress.set_progress_value(&"prologue.room", ROOM_EPILOGUE)
 	progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	progress.set_completion_units(ProgressState.PROLOGUE_COMPLETION_UNITS)
 	progress.commit_scene()
 	prologue_block_completed.emit()
 	prologue_completed.emit()
-	_show_prologue_ending(true)
+	if perform_scene_transition:
+		_enter_chapter.call_deferred()
+	else:
+		_show_prologue_ending(true)
+
+
+func _enter_chapter() -> void:
+	if not is_inside_tree(): return
+	var settings := get_node("/root/Settings") as SettingsMenu
+	settings.require_first_map_destination(false)
+	settings.close_document()
+	get_tree().change_scene_to_file("res://scenes/Chapter.tscn")
 
 
 var _ending_layer: CanvasLayer
@@ -1606,13 +1616,22 @@ func _show_prologue_ending(fade: bool) -> void:
 	menu.disabled = fade
 	menu.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/MainMenu.tscn"))
 	content.add_child(menu)
+	# Pre-chapter 8.0 profiles resume here without replaying the inheritance.
+	if not fade:
+		var enter := Button.new()
+		enter.name = "ContinueToChapter"
+		enter.position = Vector2(460,400)
+		enter.size = Vector2(360,58)
+		enter.text = "На Фиолетовый диск" if _language()=="ru" else "To the Violet disc"
+		enter.add_theme_font_size_override("font_size",23)
+		enter.pressed.connect(_enter_chapter)
+		content.add_child(enter)
+		enter.grab_focus()
 	if fade:
 		var tween := create_tween()
 		tween.tween_property(black, "modulate:a", 1.0, 0.8)
 		tween.tween_property(content, "modulate:a", 1.0, 0.6)
 		tween.tween_callback(func() -> void: menu.disabled = false; menu.grab_focus())
-	else:
-		menu.grab_focus()
 
 func _exit_tree() -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime

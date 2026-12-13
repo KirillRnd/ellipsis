@@ -280,7 +280,9 @@ func _select_slot(slot_index: int) -> void:
 	if error != OK:
 		push_error("Could not open save slot %d: %s" % [slot_index, error_string(error)])
 		return
-	if _progress.story_flag(&"prologue.completed"):
+	if _progress.session_location().get("destination_id")==&"chapter_one" and _progress.story_flag(&"prologue.completed"):
+		get_tree().change_scene_to_file("res://scenes/Chapter.tscn")
+	elif _progress.story_flag(&"prologue.completed"):
 		if _progress.story_flag(&"prologue.announcement_reached"):
 			get_tree().change_scene_to_file(PROLOGUE_SCENE)
 			return

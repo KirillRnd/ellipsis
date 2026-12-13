@@ -90,7 +90,7 @@ func target_at(p: Vector2) -> String:
 		return ""
 	if rm.id=="ferry" and outcome!="":
 		if Rect2(632,579,70,62).has_point(p): return "ferry.02"
-		if Rect2(701,544,88,90).has_point(p): return "ferry.03"
+		if Rect2(712,558,77,76).has_point(p): return "ferry.03"
 		if Rect2(854,410,111,225).has_point(p): return "ferry.01"
 	if rm.id=="ferry" and ferry_rect().grow(5).has_point(p):
 		return "ferry.05"
