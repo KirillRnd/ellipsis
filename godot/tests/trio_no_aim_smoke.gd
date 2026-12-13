@@ -37,6 +37,11 @@ func run() -> void:
 	for fragment in PrologueFourRoomCatalog.trio_order_story()["trio"]["remaining_context"]["fragments"]:
 		check(fragment["key"] != "direction", "remaining tasks omit Yellow aiming")
 	game.queue_free()
-	for i in range(8): await process_frame
+	await process_frame
+	# Frame count alone can finish before the headless audio mixer releases playback.
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_music(0.0)
+	audio.stop_all_sfx()
+	await create_timer(0.5).timeout
 	print("trio_no_aim_smoke: ", "FAIL" if failed else "PASS", " (predicate fixture)")
 	quit(1 if failed else 0)
