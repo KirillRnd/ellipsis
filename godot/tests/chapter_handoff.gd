@@ -1,5 +1,5 @@
 extends SceneTree
-## Two private slots. Exercise the real map mask, scene changes and disk save.
+## Three private slots. Exercise the real map mask, scene changes and disk save.
 var failures := 0
 var checks := 0
 var progress: ProgressState
@@ -100,6 +100,72 @@ func _legacy() -> void:
 	await _slot(1)
 	_check(_in_chapter() and current_scene.active_id=="shore" and current_scene.model.s.results.get("ferry")=="03","slots independent")
 
+var spoken_lines := 0
+var replies := 0
+
+# Read a complete exchange. Wait for the text animation even when the next
+# click could reveal the sentence instantly. Only the displayed controls act.
+func _listen() -> bool:
+	var speech = current_scene.speech
+	var stage = speech._overlay
+	var field := SceneUiContract.GAMEPLAY_RECT
+	for step in 90:
+		if not speech.visible: return true
+		if not _check(current_scene.ui.visible and current_scene.scene_ui.ability_visible(), "visible navigation during conversation"): return false
+		if not _check(field.encloses(stage._panel.get_global_rect()), "conversation inside frame"): return false
+		if speech._options.is_empty():
+			for frame in 600:
+				if not stage.is_typing(): break
+				await process_frame
+			if not _check(not stage.is_typing(), "complete line at " + current_scene.active_id): return false
+			if not _check(stage._dialogue.get_line_count() <= stage._dialogue.get_visible_line_count(), "line fits: " + stage._dialogue.text): return false
+			spoken_lines += 1
+			await _click(Vector2(505, 555))
+		else:
+			var picked := 0
+			for i in speech._options.size():
+				var box: Rect2 = stage.answer_rect(i)
+				if not _check(field.encloses(box), "visible reply: " + speech._options[i].text): return false
+			# Ask the available questions in order, then leave the conversation.
+			var key: String = speech._options[picked].key
+			if not _check(speech._options[picked].number.is_empty(), "unexpected outcome " + key): return false
+			replies += 1
+			await _click(stage.answer_rect(picked).get_center())
+	return _check(false, "conversation did not end in " + current_scene.active_id)
+
+
+func _walk_to_bench() -> void:
+	await _fixture(3, false)
+	if not _check(current_scene is PrologueFourRooms and settings._first_map_required, "walk starts on the map"): return
+	await _click(settings._document_host.map.disc_center(&"violet", settings._document_rendered_rect()))
+	if not _check(_in_chapter() and current_scene.active_id=="bank", "walk reaches near shore"): return
+	await _click(Vector2(479,504))
+	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible, "met Rahn"): return
+	if not await _listen(): return
+	if not _check(current_scene.model.has("Журнал"), "journal received"): return
+	await _click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
+	await _click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
+	await _click(Vector2(266,479))
+	await create_timer(1.0).timeout
+	if not _check(current_scene.model.s.results.get("ferry")=="03", "wave starts crossing"): return
+	if not await _listen(): return
+	await _click(current_scene.canvas.ferry_rect().get_center())
+	await create_timer(2.8).timeout
+	if not _check(current_scene.active_id=="shore", "landed"): return
+	if not await _listen(): return
+	await _click(Vector2(403,311))
+	if not _check(current_scene.active_id=="vh", "entered workshop"): return
+	if not await _listen(): return
+	await _click(Vector2(490,337))
+	if not await _listen(): return
+	await _click(Vector2(565,459))
+	if not _check(current_scene.active_id=="zoom-01", "opened workbench"): return
+	if not await _listen(): return
+	_check(spoken_lines > 30 and replies >= 3, "full dialogue with answers")
+	_check(current_scene.ui.has_node("LeaveDetail"), "workbench has a way back")
+	print("Map to workbench through input: %d lines, %d replies" % [spoken_lines, replies])
+
+
 func _run() -> void:
 	progress = root.get_node("Progress") as ProgressState
 	settings = root.get_node("Settings") as SettingsMenu
@@ -109,6 +175,7 @@ func _run() -> void:
 		return
 	await _map_and_resume()
 	await _legacy()
+	await _walk_to_bench()
 	if is_instance_valid(current_scene): current_scene.queue_free()
 	await _frames(3)
 	var audio := root.get_node("Audio") as AudioRuntime
