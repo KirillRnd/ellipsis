@@ -72,8 +72,16 @@ func _process(delta: float) -> void:
 		if not down:
 			_volley_requires_release = false
 		return
-	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
+	# Preserve fractional beat time while held. Clamping to zero every frame
+	# loses up to one frame per shot, noticeably drifting on a long volley.
+	_volley_cooldown = maxf(-delta if _volley_was_down else 0.0, _volley_cooldown - delta)
 	_advance_volley_input(down and not _volley_input_consumed)
+
+
+func set_field_pointer(point: Vector2) -> void:
+	if _pointer_position != point:
+		_pointer_position = point
+		queue_redraw()
 
 
 func set_volley_down(down: bool) -> void:
@@ -428,7 +436,7 @@ func _advance_volley_input(volley_down: bool) -> void:
 	if not _volley_was_down:
 		if _resonance_field.fire_volley(false):
 			_volley_cooldown = ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
-	elif _volley_cooldown <= 0.0 and _resonance_field.fire_volley(true):
+	elif _volley_cooldown <= 0.00001 and _resonance_field.fire_volley(true):
 		_volley_cooldown += ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 	_volley_was_down = true
 
@@ -716,10 +724,11 @@ func _refresh_selection_hud() -> void:
 var _aim_preview: Node2D
 
 func _draw() -> void:
-	if not _playable or _prying_mode or _equipped_resonators.is_empty():
+	if not _playable or _prying_mode or _input_suspended or _equipped_resonators.is_empty():
 		return
 	var instance := _equipped_resonators[_selected_slot]
 	var color: Color = ResonanceCatalog.color_spec(instance.color_index)["color"]
+	if not _resonance_field.placement_rect.has_point(_pointer_position): return
 	var preview := ResonatorGameplayRules.snap_position(_pointer_position, _resonance_field.placement_rect)
 	draw_circle(preview, 22.0, Color(color, 0.10))
 	draw_arc(preview, 22.0, 0.0, TAU, 32, Color(color, 0.72), 2.0, true)

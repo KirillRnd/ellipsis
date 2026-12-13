@@ -28,6 +28,7 @@ var hint := false
 var clock := 0.0
 var arrival := 0.0
 var hinge := 0.0
+var slide := 0.0
 var settling := 0.0
 var outcome := ""
 var trip := -1.0
@@ -58,6 +59,7 @@ func show_room(next: Dictionary) -> void:
 	arrival = 1.0
 	outcome = host.model.s.results.get(rm.id,"")
 	hinge = 1.0 if outcome!="" else 0.0
+	slide = 1.0 if host.model.did("glass") else 0.0
 	trip = -1.0
 	loaded.clear()
 	exits.clear()
@@ -82,6 +84,12 @@ func refresh() -> void:
 	base = texture(path)
 	queue_redraw()
 
+func conversation_plate() -> Texture2D:
+	if rm.id=="ferry": return texture(CHANGE+"empty.png")
+	if rm.id=="camp": return texture(CHANGE+"camp_after.png")
+	if rm.id=="line": return texture(art.backgrounds.after)
+	return base
+
 func visible_speech() -> bool:
 	return is_instance_valid(host.speech) and host.speech.visible
 
@@ -101,7 +109,8 @@ func target_at(p: Vector2) -> String:
 	var area := INF
 	var selected := ""
 	for x in rm.items:
-		if x.id in ["ferry.04","ferry.05","song.04"]: continue
+		if x.id=="ferry.05": continue
+		if x.id=="zoom-01.03" and box(x.hit).has_point(p-Vector2(52*slide,5*slide)): return x.id
 		var bounds := box(x.hit)
 		if bounds.has_point(p) and bounds.get_area() < area:
 			area = bounds.get_area()
@@ -113,6 +122,9 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	settling += delta
+	if rm.id in ["zoom-01","vh"] and host.model.did("glass") and slide<1.0:
+		slide = minf(1,slide+delta/.35)
+		queue_redraw()
 	if rm.id=="camp" and outcome!="" and not visible_speech() and hinge<1:
 		hinge = minf(1,hinge+delta/1.05)
 		queue_redraw()
@@ -145,7 +157,13 @@ func _draw() -> void:
 		paint_ferry()
 	if rm.id=="camp" and outcome!="": paint_open_gate()
 	if rm.id=="camp": paint_cradle()
+	if rm.id=="secret" and host.model.did("niche"):
+		draw_rect(Rect2(473,436,162,94),Color("775039"))
+		draw_rect(Rect2(478,439,152,86),Color("28202a"))
+		draw_line(Vector2(478,526),Vector2(630,526),Color("ceb08a"),3)
 	if rm.id in ["vh","hub"]: paint_workshop()
+	if rm.id=="zoom-01": paint_stand()
+	paint_repairs()
 	if rm.kind=="arena" and rm.id in host.model.s.cleared: Aftermath.draw(self,rm.id)
 	paint_layers()
 	paint_taken()
@@ -192,6 +210,7 @@ func paint_layers() -> void:
 			b.position.y += 6
 		draw_texture_rect(texture(layer.path),b,false,Color(light[0],light[1],light[2]))
 	for pick in rm.get("placement",[]):
+		if rm.id=="zoom-08" and pick.name=="Слепок второго клейма" and not host.model.did("wax"): continue
 		if host.model.taken(pick.name):
 			continue
 		var region := scaled([pick.x,pick.y,pick.width,pick.height])
@@ -222,7 +241,13 @@ func paint_points() -> void:
 		var p := marker(x)
 		var b := box(x.hit)
 		if x.id in ["vh.01","vh.02","vh.03","hub.01","hub.02","camp.03","ferry.04","song.04"]: continue
-		if x.id=="stores.02" and not m.taken(x.name):
+		if x.id=="gates.01":
+			# The two guards are on the far side of the door.
+			continue
+		if x.id=="lev.05":
+			icon(texture(art.items["Дело"]),p,Vector2(88,65),-.13)
+			continue
+		if x.id=="stores.02" and not m.taken(x.name) and m.s.results.get("lev")=="09":
 			icon(texture(art.items[x.name]),p,b.size,-.16)
 		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not rm.has("placement"):
 			if x.id=="vh.04" and not m.did("vh.01") and not m.absent("vh.01"): continue
@@ -245,8 +270,12 @@ func paint_points() -> void:
 				continue
 			if x.id=="fight.01" and not m.did("rescue") and "fight" not in m.s.cleared: continue
 			if x.id=="war.07" and outcome=="30": continue
+			if x.id=="port.03":
+				figure("porter",Vector2(710,374),Vector2(67,154))
+				figure("porter",Vector2(662,358),Vector2(50,119),Color("cebabe"),true)
+				continue
 			if x.id=="court.05" and outcome=="": continue
-			if x.id=="gates.02" and not m.has("Запечатанное письмо"): continue
+			if x.id=="gates.02" and not m.did("tray"): continue
 			if x.id=="court.04" and outcome=="17": continue
 			var tint := Color("bdc4db") if x.id=="varn.01" else Color.WHITE
 			var feet_offset := Vector2(0,22) if x.id=="hub.02" else Vector2.ZERO
@@ -280,19 +309,19 @@ func paint_workshop() -> void:
 	if visible_speech(): return
 	var m = host.model
 	if rm.id=="vh":
-		if not m.absent("vh.01"): figure("cron",Vector2(490,326),Vector2(119,204))
-		figure("irvel",Vector2(336,371),Vector2(108,210))
-		if not m.absent("vh.03"): figure("warn",Vector2(754,370),Vector2(117,215))
+		if not m.absent("vh.01"): figure("cron",Vector2(490,347),Vector2(124,210))
+		figure("irvel",Vector2(356,377),Vector2(120,226))
+		if not m.absent("vh.03"): figure("warn",Vector2(710,383),Vector2(124,231))
 		foreground([Vector2(160,297),Vector2(249,250),Vector2(499,249),Vector2(568,297),
 			Vector2(568,317),Vector2(160,317)],760)
 		# The instrument projects above the rear edge.
 		foreground([Vector2(279,242),Vector2(321,242),Vector2(321,265),Vector2(279,265)],760)
 		foreground([Vector2(438,232),Vector2(452,232),Vector2(452,257),Vector2(438,257)],760)
 	else:
-		if not m.absent("hub.01"): figure("cron",Vector2(86,342),Vector2(105,187))
-		figure("tiu",Vector2(480,307),Vector2(97,162))
-		foreground([Vector2(159,181),Vector2(250,173),Vector2(294,174),
-			Vector2(293,212),Vector2(160,227)],670)
+		if not m.absent("hub.01"): figure("cron",Vector2(90,379),Vector2(111,211))
+		figure("tiu",Vector2(446,342),Vector2(105,192))
+		foreground([Vector2(159,181),Vector2(245,174),Vector2(265,172),Vector2(295,173),
+			Vector2(295,226),Vector2(160,232)],670)
 
 func ferry_rect() -> Rect2:
 	var t := smoothstep(0,1,arrival) if outcome in ["03","04"] else 0.0
@@ -320,9 +349,11 @@ func paint_ferry() -> void:
 		var y := water+1.4*sin(clock*1.5+j*3)
 		draw_line(Vector2(a,y),Vector2(a+hull.size.x*.11,y+.4),Color("fff1df99"),1.2,true)
 	if outcome.is_empty(): return
-	foreground([Vector2(162,306),Vector2(176,305),Vector2(274,323),Vector2(274,352),Vector2(257,352),
-		Vector2(257,344),Vector2(300,342),Vector2(313,345),Vector2(317,351),Vector2(314,357),
-		Vector2(304,361),Vector2(305,389),Vector2(343,410),Vector2(359,442),Vector2(157,444)],760)
+	foreground([Vector2(165,341),Vector2(191,343),Vector2(196,324),Vector2(217,321),Vector2(241,324),
+		Vector2(245,348),Vector2(260,353),Vector2(261,368),Vector2(275,369),Vector2(275,395),
+		Vector2(284,393),Vector2(285,367),Vector2(277,359),Vector2(276,351),Vector2(283,346),
+		Vector2(297,343),Vector2(312,345),Vector2(326,352),Vector2(327,358),Vector2(320,365),
+		Vector2(316,383),Vector2(338,395),Vector2(359,442),Vector2(157,444)],760)
 	if outcome=="04":
 		# A physical stop at the ratchet, well below Rahn's hands.
 		draw_line(Vector2(710,588),Vector2(762,545),Color("372b22"),10,true)
@@ -344,6 +375,7 @@ func paint_crossing() -> void:
 
 func marker(x: Dictionary) -> Vector2:
 	if x.id=="ferry.05": return ferry_rect().get_center()
+	if x.id=="zoom-01.03": return point(x.target)+Vector2(52,5)*slide
 	return point(x.target)
 
 func paint_cradle() -> void:
@@ -365,6 +397,47 @@ func paint_cradle() -> void:
 	draw_arc(p,12,0,PI,26,Color("a59377"),1.2,true)
 	if not host.model.taken("Первый Синий Резонатор"):
 		icon(host.icons["С"],p,Vector2(48,52))
+
+func paint_stand() -> void:
+	if slide<=0.0: return
+	var offset := Vector2(52,5)*smoothstep(0,1,slide)
+	var src := Rect2(521,193,133,141)
+	# Behind the travelling saddle is a continuation of the same graduated rail.
+	floor_tile(src,Vector2(319,171))
+	var verts := PackedVector2Array([Vector2(538,196),Vector2(634,206),Vector2(636,231),
+		Vector2(623,240),Vector2(614,307),Vector2(605,325),Vector2(529,319),
+		Vector2(525,303),Vector2(531,257),Vector2(542,222),Vector2(533,217)])
+	var uv := PackedVector2Array()
+	for v in verts: uv.append((v-rect.position)/rect.size)
+	for i in verts.size(): verts[i] += offset
+	draw_polygon(verts,PackedColorArray([Color.WHITE]),uv,base)
+	var p := Vector2(571,288)+offset
+	if host.model.did("stand_pin"):
+		icon(texture(art.items["Шплинт из мягкой меди"]),p+Vector2(7,-2),Vector2(53,38),-.55)
+	elif host.model.did("fixed"):
+		draw_line(p-Vector2(16,-11),p+Vector2(27,-14),Color("342222"),8,true)
+		draw_line(p-Vector2(16,-9),p+Vector2(27,-16),Color("b78c5d"),4,true)
+
+func paint_repairs() -> void:
+	var m = host.model
+	match rm.id:
+		"zoom-04":
+			if m.did("drum"): icon(texture(art.items["Железный палец"]),Vector2(262,362),Vector2(79,32),.15)
+			if m.did("bridge"): icon(texture(art.items["Петля от щита"]),Vector2(889,322),Vector2(64,53),-.57)
+		"zoom-06":
+			if m.did("calibrated"):
+				draw_circle(Vector2(957,301),13,Color("d4e5ff55"))
+				draw_circle(Vector2(957,301),6,Color("e8ffff"))
+		"zoom-09":
+			if m.did("plumb"):
+				draw_line(Vector2(455,398),Vector2(456,530),Color("463332"),2,true)
+				icon(texture(art.items["Отвес без шнура"]),Vector2(456,543),Vector2(39,77))
+			if m.did("wedge"): icon(texture(art.items["Каменный клин"]),Vector2(681,408),Vector2(114,52),-1.6)
+		"zoom-10":
+			if m.did("light"):
+				draw_colored_polygon(PackedVector2Array([Vector2(884,243),Vector2(911,243),
+					Vector2(959,464),Vector2(856,464)]),Color("ffe1ad2e"))
+			if m.did("mirror"): icon(texture(art.items["Треснувший отражатель"]),Vector2(922,435),Vector2(94,71))
 
 func paint_open_gate() -> void:
 	# Replace the faulty off-centre gap. Both door leaves turn about the
@@ -417,7 +490,7 @@ func paint_consequences() -> void:
 			match res.get("ferry",""):
 				"03":
 					for x in [142,195]: figure("lamp",Vector2(x,342),Vector2(28,48))
-				"04": figure("rope",Vector2(238,524),Vector2(108,62))
+				"04": figure("rope",Vector2(290,566),Vector2(105,54))
 				"05": figure("ferry",Vector2(49,589),Vector2(201,85))
 		"port":
 			match res.get("lev",""):
@@ -480,7 +553,6 @@ func paint_focus() -> void:
 		draw_circle(p,17,Color("171620cf"))
 		draw_string(ThemeDB.fallback_font,p+Vector2(-16,7),MARKS[route.side],HORIZONTAL_ALIGNMENT_CENTER,32,21,col)
 	for x in rm.items:
-		if x.id in ["ferry.04","song.04"]: continue
 		if x.id!=look_at and not hint: continue
 		var p := marker(x)
 		var col := Color("fff0bd")

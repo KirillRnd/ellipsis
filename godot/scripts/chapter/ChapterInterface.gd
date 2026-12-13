@@ -31,7 +31,7 @@ const ACTIONS := {
 	"zoom-04.03":"Провернуть на зуб", "zoom-04.04":"Дотянуться до скобы", "zoom-04.05":"Прислушаться",
 	"town.01":"Потянуть крышку", "town.02":"Проследить насечки", "town.04":"Спросить о свёртках",
 	"town.05":"Свериться с рисунком", "town.06":"Позвать караульного", "court.04":"Перенести правителя в кресло",
-	"court.05":"Забрать распоряжение", "zoom-05.03":"Сравнить оттиски", "iout.02":"Свериться с Журналом",
+	"court.05":"Забрать распоряжение", "zoom-05.03":"Сравнить оттиски", "iout.02":"Смахнуть пыль с плиты",
 	"hub.04":"Отойти в сторону", "zoom-06.04":"Опустить шток", "zoom-06.05":"Развести губки тисков",
 	"river.02":"Сверить уровень воды", "river.06":"Проверить указатель", "sluice.01":"Проверить ход затвора",
 	"sluice.02":"Осмотреть створ", "sluice.03":"Выставить тяги", "zoom-07.03":"Открыть крышку",
@@ -122,7 +122,7 @@ func clear(parent: Control) -> void:
 		child.queue_free()
 
 const TITLES := {
-	"vh":"Мастерская Крона", "secret":"Медная плита", "hub":"У стойки Тиу",
+	"vh":"Мастерская Крона", "hub":"У стойки Тиу",
 	"vout":"Мол у двух маяков", "iout":"Внешняя стена", "treasure":"В пасти Левиафана",
 	"varn":"Колодец", "recogn":"На рубеже", "fight":"У последнего заслона",
 	"battle":"У горловины", "after":"У нижней дороги", "exit":"У фонаря",
@@ -135,6 +135,7 @@ func location(id: String) -> String:
 func exit_label(id: String) -> String:
 	if host.model.room().kind=="zoom": return "Отойти"
 	if id=="secret": return "Бронзовая плита в нише"
+	if host.active_id=="secret" and not host.model.did("slab"): return "Верхний шов"
 	if id=="sea": return "Выйти в море"
 	for door in host.model.room().routes:
 		if door.to==id and id not in host.model.s.seen:
@@ -144,7 +145,6 @@ func exit_label(id: String) -> String:
 func object_label(x: Dictionary) -> String:
 	if x.id=="secret.02" and not host.model.did("niche"): return "Щель под кромкой"
 	if x.id=="camp.03" and host.model.taken(x.name): return "Пустое гнездо"
-	if x.id=="song.04": return "Записи о песне"
 	return x.name
 
 func redraw_hud() -> void:
@@ -181,6 +181,7 @@ func new_page(title: String, width:=950, height:=600) -> Control:
 	return root
 
 func has_action(x: Dictionary) -> bool:
+	if x.id=="secret.02" and not host.model.did("niche"): return false
 	if x.group=="2.2" and host.model.taken(x.name): return false
 	return x.has("do") or x.group=="2.2" or not host.model.goals_for(x.id).is_empty()
 
@@ -216,6 +217,8 @@ func point_menu(x: Dictionary) -> void:
 	text(c,Rect2(18,8,w-78,42),object_label(x),20,GOLD)
 	button(c,Rect2(w-53,10,39,34),"×",host.close_page,false,22)
 	var line: String = x.revisit if m.taken(x.name) or m.did(x.id) else x.look
+	if x.id=="secret.02" and not m.did("niche"):
+		line = x.need
 	text(c,Rect2(18,51,w-38,88),line,16,SOFT)
 	for i in entries.size():
 		var row: Array = entries[i]
@@ -227,6 +230,7 @@ func point_menu(x: Dictionary) -> void:
 func bag() -> void:
 	var m = host.model
 	var items: Array = m.s.bag.duplicate()
+	items.erase("Журнал")
 	var root := new_page("Сумка     ·     %d" % items.size())
 	if items.is_empty():
 		text(root,Rect2(20,135,910,300),"Пока здесь только свёрнутая подкладка.",21,SOFT,true)
@@ -252,7 +256,7 @@ func bag() -> void:
 		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
 		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),false)
 		return
-	button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
+	if items.size()>1: button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
 	button(root,Rect2(532,520,384,47),"Взять в руку",host.arm_item.bind(selection),true)
 
 var combining := ""
@@ -294,7 +298,7 @@ func plan() -> void:
 	for i in 3:
 		var b := button(root,Rect2(verts[i]-Vector2(42,42),Vector2(84,84)),"",host.swap_color.bind(i))
 		b.add_theme_stylebox_override("normal",skin(Color("e5d7c299"),Color("564531"),42))
-		image(b,Rect2(6,6,72,72),host.icons[m.s.tri[i]])
+		image(b,Rect2(6,6,72,72),ResonatorVisualCatalog.texture_for_instance(host.waves.instruments[i]))
 	for i in 4:
 		var p := Vector2(310,318) if i==3 else (verts[i] as Vector2).lerp(verts[(i+1)%3],0.5)
 		var a: String = m.s.amp[i]
@@ -325,7 +329,10 @@ func menu(finale:=false) -> void:
 		text(c,Rect2(37,76,545,144),"Дорога в Таши-Ло ещё впереди. Письма и наблюдения остались в Журнале. По карте можно вернуться на знакомые диски.",20,LIGHT)
 		button(c,Rect2(36,248,548,50),"Открыть карту",host.document.bind("map"))
 	else:
-		text(c,Rect2(37,65,544,152),"ПКМ   Поставить Резонатор    ·    ЛКМ   Предмет или залп\nE   Ковырялка    ·    Tab   Показать точки и проходы\nI   Сумка    ·    J   Журнал    ·    M   Карта    ·    B   Чертёж\nИгра сохраняется в текущем профиле после действия.",16,SOFT)
+		var bindings := []
+		for action in [&"place_resonator",&"resonator_volley",&"crossbar"]:
+			bindings.append(host.settings.get_action_short_text(action).replace("LMB","ЛКМ").replace("RMB","ПКМ"))
+		text(c,Rect2(37,65,544,169),"%s   Резонатор    ·    %s   Залп, удерживайте для серии\n%s   Ковырялка    ·    Tab   Показать точки и проходы\nI   Сумка    ·    J   Журнал    ·    M   Карта    ·    B   Чертёж\nEsc   Отойти от крупного плана или убрать предмет\nИгра сохраняется после действия." % bindings,16,SOFT)
 		button(c,Rect2(36,248,548,50),"Настройки",host.settings_menu)
 	button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
 	button(c,Rect2(36,372,548,50),"Остаться" if finale else "Продолжить",host.close_page,true)

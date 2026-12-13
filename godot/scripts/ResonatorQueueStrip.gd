@@ -94,7 +94,7 @@ func _draw_vertex(point: Vector2, entry: Dictionary, is_next: bool) -> void:
 	else:
 		draw_string(ThemeDB.fallback_font, point + Vector2(-8.0, 6.0), String(entry.get("symbol", "?")), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 16, Color.WHITE)
 	if is_next:
-		draw_string(ThemeDB.fallback_font, point + Vector2(-23.0, -32.0), "NEXT", HORIZONTAL_ALIGNMENT_CENTER, 46.0, 11, Color(0.98, 0.90, 0.60))
+		draw_string(ThemeDB.fallback_font, point + Vector2(-23.0, -32.0), "NEXT" if TranslationServer.get_locale().begins_with("en") else "СЛЕД.", HORIZONTAL_ALIGNMENT_CENTER, 46.0, 11, Color(0.98, 0.90, 0.60))
 
 
 func _display_entry(display_index: int) -> Dictionary:

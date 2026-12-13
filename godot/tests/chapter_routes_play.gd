@@ -220,7 +220,9 @@ func _key(code: Key) -> void:
 
 func _arm(item: String) -> bool:
 	if not await _press(host.ui,"document",["bag"]): return false
-	for i in range(0,host.model.s.bag.find(item)/16):
+	var pickables: Array = host.model.s.bag.duplicate()
+	pickables.erase("Журнал")
+	for i in range(0,pickables.find(item)/16):
 		if not await _press(host.pages,"change_page",[1]): return false
 	if not await _press(host.pages,"pick",[item]): return false
 	return await _press(host.pages,"arm_item",[item])
@@ -242,7 +244,7 @@ func _interaction(step: String) -> bool:
 			return _fail("decision rejected: " + value)
 	elif host.overlay == "point":
 		if not await _press(host.pages, "act", [x.id, Routes.VERBS[step[0]], value]): return false
-	elif step[0]!="l" and not pry and item=="":
+	elif step[0]!="l" and not pry and item=="" and x.group!="2.3":
 		return _fail("point menu missing: " + x.id)
 	if not await _settled():
 		return false

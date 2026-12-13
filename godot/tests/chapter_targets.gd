@@ -46,7 +46,12 @@ func _run() -> void:
 	print("chapter_targets: %d rooms, %d points, %d exits" % [rooms, points, exits])
 	print("Missed centres (%d): %s" % [misses.size(), misses])
 	print("Unreachable (%d): %s" % [unreachable.size(), unreachable])
-	await create_timer(.8).timeout
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_all_sfx()
+	audio.stop_music(0.0)
+	for frame in 30:
+		OS.delay_msec(10)
+		await process_frame
 	quit(0 if [rooms, points, exits] == [46, 185, 90] and misses.is_empty() and unreachable.is_empty() else 1)
 
 

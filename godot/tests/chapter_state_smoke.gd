@@ -209,7 +209,8 @@ func _restrictions() -> bool:
 	game.move("vout")
 	_check(game.s.room == "port" and not game.error.is_empty(), "мол без рейса закрыт")
 	game.move("song")
-	game.act("song.04", "do")
+	game.act("song.04", "look")
+	_check(game.error.is_empty() and not game._point("song.04").has("do"), "мыс можно осмотреть без ручной записи")
 	game.act("song.07", "do")
 	for number in ["11", "12"]:
 		game.choose(number)

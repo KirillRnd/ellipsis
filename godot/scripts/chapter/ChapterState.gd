@@ -161,8 +161,8 @@ func _arrive(to: String, withdrew := false) -> String:
 	_add(s.seen, to)
 	if to == "ferry" and not taken(JOURNAL):
 		_give(JOURNAL)
-		_add(s.done, "ferry.04")
-		return _record("Рахн передал Журнал. Первая запись — доставить карту Астарима Пеме Норбу в Таши-Ло.", "ferry.04")
+		_add(s.done, "journal_received")
+		return _record("Рахн передал Журнал. Первая запись — доставить карту Астарима Пеме Норбу в Таши-Ло.", "journal_received")
 	if to == "vout" and s.results.has("song"):
 		_add(s.done, "landed")
 	var effects := PackedStringArray()
@@ -581,7 +581,9 @@ func _bind(x: Dictionary, verb: String, item: String) -> void:
 				if edge in [0, 1, 2]:
 					s.amp[edge] = item
 		"zoom-01.03":
-			if tool: flag = "fixed"
+			if tool:
+				flag = "fixed"
+				if item=="Шплинт из мягкой меди": _add(s.done,"stand_pin")
 		"secret.01":
 			if wave: flag = "niche"
 		"zoom-02.03":
@@ -693,6 +695,8 @@ func act(id: String, verb: String, item := "") -> String:
 		"pair", "wave": message = x[verb + "Text"]
 		_: message = x[verb]
 	_bind(x, verb, item)
+	if id=="secret.02" and not did("niche"):
+		message = "Под нижней кромкой узкая щель. В глубине поблёскивает металл."
 	if x.group == "2.2" and not collected and has(x.name):
 		message = "Взято · %s. %s" % [x.name, data.inventory[x.name].keep]
 	match id:
@@ -711,13 +715,6 @@ func act(id: String, verb: String, item := "") -> String:
 			if item == "Серебро": return choose("07")
 		"song.02":
 			if verb == "pry": return choose("13")
-		"song.04":
-			if verb == "do":
-				var options := PackedStringArray()
-				for number in ["11", "12"]:
-					if need_goal(number).is_empty():
-						options.append(choice(number).label)
-				message += " Записи ещё неполны." if options.is_empty() else " " + " · ".join(options)
 		"camp.01":
 			if item == LETTER: return choose("16")
 		"gates.06":
