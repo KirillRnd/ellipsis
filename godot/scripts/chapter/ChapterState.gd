@@ -157,6 +157,12 @@ func _arrive(to: String) -> String:
 	if not effects.is_empty():
 		return _record(" ".join(effects))
 	if returning:
+		if to=="camp" and absent("camp.01"):
+			return "Белый флаг убрали. Через приоткрытые ворота виден двор."
+		if to=="vh" and absent("vh.01"):
+			return "За столом остался Ирвель." if taken("Вставка Крона") else "На верстаке осталась вставка Крона."
+		if to=="hub" and absent("hub.01"):
+			return "Крон оставил дверь открытой. Тиу по-прежнему у окна."
 		for point in room().items:
 			if point.group == "2.2" and taken(point.name):
 				return point.revisit
@@ -321,10 +327,51 @@ func begin_volley() -> void:
 	_cascade = false
 
 
+# A visit by map keeps the room's geography. An empty seat can be examined,
+# but can no longer teach a password or start a conversation with the traveller.
+func absent(id: String) -> bool:
+	match id:
+		"vh.01","vh.03": return "camp" in s.seen
+		"hub.01": return "line" in s.seen
+		"camp.01","camp.02": return s.results.has("camp")
+		"varn.01": return did("varnWon")
+	return false
+
+
+func _vacancy(point: Dictionary) -> Dictionary:
+	var x := point.duplicate()
+	x.group = "2.1"
+	x.erase("do")
+	x.erase("pry")
+	x.use = {}
+	match x.id:
+		"vh.01":
+			x.name = "Место Крона"
+			x.look = "Крон оставил мне место за верстаком." if taken("Вставка Крона") else "На краю верстака Крон оставил для меня вставку."
+		"vh.03":
+			x.name = "Пустое место за столом"
+			x.look = "Постучал дважды. Никто не ответил." if did("vh.03") else "Здесь сидел Варн. На доске два следа от его локтей."
+		"hub.01":
+			x.name = "Распахнутая дверь"
+			x.look = "В прошлый раз Крон придержал её для меня. Теперь под дверью лежит камень."
+		"camp.01":
+			x.name = "Дорога под стеной"
+			x.look = "Древка с белым полотнищем уже нет. У ворот снова пропускают пеших."
+		"camp.02":
+			x.name = "У парапета"
+			x.look = "Отсюда было видно, как Рахн уехал с письмом." if s.results.camp=="16" else "Здесь Рахн передал мне письмо. Печать я так и не сломал."
+		"varn.01":
+			x.name = "Пустой пролёт"
+			x.look = "Слышно, как с козырька капает в колодец."
+	x.revisit = x.look
+	x.fail = "Здесь больше никого нет."
+	return x
+
+
 func _point(id: String) -> Dictionary:
 	for point in room().items:
 		if point.id == id:
-			return point
+			return _vacancy(point) if absent(id) else point
 	return {}
 
 
@@ -365,7 +412,7 @@ func _problem(x: Dictionary, verb: String, item: String) -> String:
 		"ferry.02", "ferry.03":
 			if (wave or pry) and s.results.has("ferry"):
 				return "Переправа уже закончена."
-		"vh.04": ready = did("vh.01")
+		"vh.04": ready = did("vh.01") or absent("vh.01")
 		"zoom-01.03": ready = not (pry or use) or did("glass")
 		"zoom-01.04": ready = not use or did("fixed")
 		"secret.02": ready = did("niche")

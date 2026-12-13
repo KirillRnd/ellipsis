@@ -187,7 +187,8 @@ func opening(room: String) -> Array:
 				parts.append_array(_talk("story03-arrive" + n))
 			if not n.is_empty():
 				parts.append_array(_talk("story03-farewell"))
-		"vh": parts.append_array(_talk("vh-table", true))
+		"vh":
+			if not model.absent("vh.01"): parts.append_array(_talk("vh-table", true))
 		"port":
 			if not s.results.has("lev"):
 				parts.append_array(_talk("port-again" if model.did("landed") else "port-first", true))
@@ -206,7 +207,8 @@ func opening(room: String) -> Array:
 		"zoom-05":
 			if not s.results.has("court"):
 				parts.append_array(_talk("court-desk", true))
-		"hub": parts.append_array(_talk("B01", true))
+		"hub":
+			if not model.absent("hub.01"): parts.append_array(_talk("B01", true))
 		"district": parts.append_array(_talk("B03", true, false))
 		"river":
 			if s.results.has("river"):
@@ -241,6 +243,7 @@ func contact(point: String, number: String, verb: String, item: String) -> Array
 		return outcome(number)
 	if verb == "again":
 		return []
+	if model.absent(point): return []
 	var look := verb == "look"
 	var r: Dictionary = s.results
 	match point:

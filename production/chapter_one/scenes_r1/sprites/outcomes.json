@@ -27,5 +27,15 @@
   },
   "song13": {
     "reference": "production\\chapter_one\\last_song_study\\13-other.png"
+  },
+  "camp_after": {
+    "prompt": "Edit this exact approved adventure game environment plate. Preserve its 3:2 proportions and every architectural detail and location. The army has gone through the gate and the observer has returned much later. Remove BOTH large foreground characters completely (red man and white hood), their shadows, and the distant red army and standards at far left, revealing the same empty creamy stone pavement, empty road and the continuing parapet with blue inset lights. Keep the two small local guards on the wall as background. Retain the deep ultramarine blue-violet gate, flags, gold mosaic circle, small lamps, the clean warm late afternoon lighting and pristine pale walls. The right leaf of the gate stands slightly ajar to admit pedestrians, no crowds. Unchanged framing, angle, proportions, sky, pen lines, paper grain and antique watercolor technique. Absolutely no new foreground objects or people. No text, titles, labels, borders or UI.",
+    "reference": "godot/chapter/art/camp.png",
+    "sha256": "cdecd4107e26ac7b32703a4231bc997c671df3f95a82ef6997690e5345b51bd4"
+  },
+  "cron_after": {
+    "prompt": "Generate a single full-body transparent PNG game sprite that is the exact man from the reference, after a long confrontation, returning to his young friend on a mountain road. Portrait oriented canvas. Keep Kron's canonical costume exactly: faceted steel plate armor, the same completely closed sharply angular helmet and narrow black Y-shaped slit, long flowing deep-blue crest, the two round lapis cloak fasteners and simple iron staff with a circular blue glass finial. Same handmade ink and gouache style, coherent pale evening light, readable even at 230 pixels tall. He has just caught up, standing on his feet in a relaxed 3/4 view turned toward viewer's LEFT, staff grounded left, body and helmet tilted slightly toward his off-screen companion. His long cobalt cape hangs to viewer's right. Show a distinct cut through the cloth at the mid-back: a diagonal torn opening in the blue cape with a ragged detached strip still attached, showing a glimpse of transparent background through the cloth. One shoulder clasp hangs loose; he has not noticed. Keep posture almost normal and friendly. No wounds, absolutely no blood, no skulls, no heroic posing, no ghost effects, no glowing eyes or magical effects. This is a subtle narrative variation for a point-and-click game. Maintain clear black ink contours and close fit to bounding box. Include all of the feet, staff and crest, no cropping. One isolated figure only. True alpha cutout, no ground, no shadow, no outline sticker border, no scenery, no labels.",
+    "reference": "artbook/Cron_new.png",
+    "sha256": "c07dba9e05d7275caf615843b6fe1bccdd87fd9b8357dc7271ad8abd3e363498"
   }
 }

@@ -301,6 +301,7 @@ func _returns() -> bool:
 	game.move("hub")
 	_check(game.blue() == 0 and not game.destinations().has("exit"), "можно пропустить оба Синих")
 	game.fast_travel("indigo")
+	_check(game._point("camp.01").group=="2.1" and not game._point("camp.02").has("do"), "лагерь после передачи письма")
 	game.act("camp.03", "take")
 	game.fast_travel("blue")
 	_check(game.s.room == "hub" and game.blue() == 1, "поздний подбор первого Синего")
@@ -334,7 +335,14 @@ func _returns() -> bool:
 	_check(game.s.room == "exit", "финал после отступления")
 	# Дополнительную морскую историю можно начать после финала. Пока корабль
 	# не пришёл к причалу, путь назад по карте тоже недоступен.
+	game.fast_travel("blue")
+	_check(game.absent("hub.01"), "Крон покинул картографа")
 	game.fast_travel("violet")
+	_check(game.absent("vh.01") and game.absent("vh.03"), "нет двойников за столом")
+	game.act("vh.03","do")
+	_check(not game.error.is_empty() and not game.did("vh.03"), "нельзя задним числом договориться с Варном")
+	game.act("vh.04","take")
+	_check(game.has("Вставка Крона"), "вставка остаётся на верстаке")
 	game.move("port")
 	game.move("song")
 	game.choose("13")

@@ -372,11 +372,13 @@ func _draw() -> void:
 	var accent := GOLD
 	if FACES.has(_speaker):
 		var portrait: Array = FACES[_speaker]
+		if _speaker=="Крон" and flow.s.room in ["return","exit"]:
+			portrait = ["res://chapter/changes/cron_after.png",Rect2(102,16,550,550),"a8d7f6"]
 		accent = Color(portrait[2])
 		var square := Rect2(66 if _speaker == HERO else 1024, 482, 190, 190)
 		draw_rect(square, Color("efe7d4") if portrait[0].begins_with(CHARS) else Color("212936"))
-		if not _faces.has(_speaker): _faces[_speaker] = load(portrait[0])
-		if _faces[_speaker] != null: draw_texture_rect_region(_faces[_speaker], square, portrait[1])
+		if not _faces.has(portrait[0]): _faces[portrait[0]] = load(portrait[0])
+		if _faces[portrait[0]] != null: draw_texture_rect_region(_faces[portrait[0]], square, portrait[1])
 		draw_rect(square, EDGE, false, 2)
 	var x := _text_x()
 	var w := _text_width()

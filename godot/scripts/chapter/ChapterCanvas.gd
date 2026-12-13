@@ -74,6 +74,8 @@ func refresh() -> void:
 		path = CHANGE+rm.id+outcome+".png"
 	if rm.id == "ferry" and not outcome.is_empty():
 		path = CHANGE+"empty.png"
+	if rm.id=="camp" and not outcome.is_empty():
+		path = CHANGE+"camp_after.png"
 	base = texture(path)
 	queue_redraw()
 
@@ -216,7 +218,7 @@ func paint_points() -> void:
 		if x.id=="stores.02" and not m.taken(x.name):
 			icon(texture(art.items[x.name]),p,b.size,-.16)
 		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not rm.has("placement"):
-			if x.id=="vh.04" and not m.did("vh.01"): continue
+			if x.id=="vh.04" and not m.did("vh.01") and not m.absent("vh.01"): continue
 			if x.id=="hub.03" and not m.did("hub.02"): continue
 			if x.id=="secret.02" and not m.did("niche"): continue
 			if x.id=="varn.02" and "varn" not in m.s.cleared: continue
@@ -225,15 +227,22 @@ func paint_points() -> void:
 			if art.items.has(x.name):
 				icon(texture(art.items[x.name]),p,b.size)
 		if FIGURES.has(x.id):
-
-			if x.id=="varn.01" and "varn" in m.s.cleared: continue
+			if m.absent(x.id): continue
+			if x.id=="return.01":
+				var feet := p + Vector2(0,122)
+				draw_set_transform(feet-position,0,Vector2(1,.22))
+				draw_circle(Vector2.ZERO,62,Color("22122558"))
+				draw_set_transform(-position)
+				draw_texture_rect(texture(CHANGE+"cron_after.png"),Rect2(p-Vector2(91.5,122),Vector2(183,244)),false)
+				continue
 			if x.id=="fight.01" and not m.did("rescue") and "fight" not in m.s.cleared: continue
 			if x.id=="war.07" and outcome=="30": continue
 			if x.id=="court.05" and outcome=="": continue
 			if x.id=="gates.02" and not m.has("Запечатанное письмо"): continue
 			if x.id=="court.04" and outcome=="17": continue
 			var tint := Color("bdc4db") if x.id=="varn.01" else Color.WHITE
-			figure(FIGURES[x.id],p,b.size,tint,x.id in ["vh.01","hub.01"])
+			var feet_offset := Vector2(0,22) if x.id=="hub.02" else Vector2.ZERO
+			figure(FIGURES[x.id],p+feet_offset,b.size,tint,x.id in ["vh.01","hub.01"])
 		elif x.id in ["ferry.04","song.04"]:
 			if x.id=="song.04":
 				icon(host.icons.book,p,Vector2(45,42))
