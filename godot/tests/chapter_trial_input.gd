@@ -205,6 +205,8 @@ func _run() -> void:
 			check(false, "Сбой проверки повторного входа")
 		if await _voyages() != true:
 			check(false, "Сбой проверки переправ")
+		if await _steering_key() != true:
+			check(false, "Сбой переназначения румпеля")
 		if await _blue_route() != true:
 			check(false, "Сбой проверки маршрута через маяки")
 		if _amplifiers() != true:
@@ -266,6 +268,28 @@ func _voyages() -> bool:
 		check(b.reflector, "Отражатель поднят волной с судна " + song)
 		check(snapshot == data, "Переправа сохраняет выбор и сумку " + song)
 		await _close()
+	return true
+
+
+func _steering_key() -> bool:
+	var original := InputMap.action_get_events("move_left")
+	var custom := InputEventKey.new()
+	custom.keycode = KEY_J
+	InputMap.action_erase_events("move_left")
+	InputMap.action_add_event("move_left", custom)
+	await _open("sea", DEFAULT.duplicate(true))
+	driver.key(KEY_A, true)
+	await process_frame
+	driver.key(KEY_A, false)
+	check(trial.waiting_for_input and trial.hud.bindings.move_left == "J", "Подсказка румпеля учитывает назначение")
+	driver.key(KEY_J, true)
+	for tick in 5:
+		await process_frame
+	check(not trial.waiting_for_input and trial.player.position.x < trial.board.origin.x, "Работает назначенная клавиша")
+	await _close()
+	InputMap.action_erase_events("move_left")
+	for event in original:
+		InputMap.action_add_event("move_left", event)
 	return true
 
 

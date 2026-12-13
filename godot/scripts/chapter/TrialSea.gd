@@ -13,6 +13,35 @@ const INTERVAL := 4.0
 const FIRST := 3.0
 const RATE := 98.0
 const FIXTURES := preload("res://chapter/people/fixtures.png")
+const SHIP := preload("res://assets/actors/chapter/ship_topdown.png")
+const WATER := preload("res://chapter/art/sea.png")
+const STANDARD := preload("res://chapter/art/ferry.png")
+# Координаты в пространстве рисунка 1280×720. В исходнике судно
+# развёрнуто вправо и лежит на непрозрачном пергаменте.
+const HULL := [
+	Vector2(33, 431), Vector2(49, 268), Vector2(86, 190), Vector2(154, 143),
+	Vector2(167, 162), Vector2(194, 146), Vector2(187, 95), Vector2(159, 53),
+	Vector2(104, 92), Vector2(105, 26), Vector2(90, 1), Vector2(178, 1),
+	Vector2(243, 106), Vector2(296, 93), Vector2(363, 100), Vector2(398, 104),
+	Vector2(431, 76), Vector2(441, 102), Vector2(474, 103), Vector2(467, 51),
+	Vector2(510, 106), Vector2(661, 123), Vector2(838, 177), Vector2(938, 226),
+	Vector2(994, 217), Vector2(977, 258), Vector2(1053, 282), Vector2(1178, 332),
+	Vector2(1263, 334), Vector2(1263, 349), Vector2(1171, 359), Vector2(1110, 381),
+	Vector2(1055, 400), Vector2(1072, 488), Vector2(1038, 465), Vector2(1011, 474),
+	Vector2(959, 474), Vector2(834, 562), Vector2(735, 573), Vector2(511, 624),
+	Vector2(439, 632), Vector2(431, 686), Vector2(419, 640), Vector2(230, 641),
+	Vector2(174, 620), Vector2(113, 594), Vector2(79, 566), Vector2(54, 489),
+]
+const ROCKS := [
+	[Vector2(0, 418), Vector2(42, 431), Vector2(64, 413), Vector2(88, 410),
+		Vector2(104, 426), Vector2(87, 453), Vector2(94, 466), Vector2(40, 481),
+		Vector2(18, 507), Vector2(0, 498)],
+	[Vector2(1165, 126), Vector2(1202, 99), Vector2(1239, 87), Vector2(1279, 76),
+		Vector2(1279, 171), Vector2(1236, 166), Vector2(1214, 143), Vector2(1181, 161)],
+	[Vector2(1148, 599), Vector2(1164, 567), Vector2(1216, 556), Vector2(1252, 531),
+		Vector2(1278, 541), Vector2(1278, 623), Vector2(1213, 642), Vector2(1172, 614)],
+]
+const CENTERS := [Vector2(50, 455), Vector2(1222, 124), Vector2(1215, 585)]
 
 var channel: Array
 var song: String
@@ -23,11 +52,19 @@ var marks := {}
 var lean := 0.0
 var foam_shift := 0.0
 var drift := 0.0
+var hull_texture: Texture2D = SHIP
 
 
 func setup() -> void:
 	origin = Vector2(584, WATERLINE)
 	player.set_movement_bounds(Rect2(264, WATERLINE, 743, 0))
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Игровой корабль в десять раз меньше рисунка. Берём отдельную копию
+	# для отрисовки, иначе канаты и доски мерцают при повороте.
+	var deck := SHIP.get_image()
+	if deck != null and (not deck.is_compressed() or deck.decompress() == OK):
+		deck.resize(208, 117, Image.INTERPOLATE_LANCZOS)
+		hull_texture = ImageTexture.create_from_image(deck)
 	song = game.song if game.song in COURSES else ""
 	channel = COURSES[song]
 	reflector = "reflector" in flags
@@ -44,7 +81,6 @@ func setup() -> void:
 		_:
 			hud.title += "   ·   Портовый фарватер"
 			hud.instruction = "Держите нос судна между буями. Пена укажет, куда вас сносит. Третья пробоина сорвёт высадку."
-	_describe()
 
 
 func _until(i: int) -> float:
@@ -57,6 +93,11 @@ func _foam_y(i: int) -> float:
 
 func _width() -> float:
 	return (80.0 if song == "" else 66.0) + (14.0 if reflector else 0.0)
+
+
+func _buoy_offset() -> float:
+	# Допуск считается от оси корабля, а не от обшивки борта.
+	return _width() + 34.0
 
 
 func _surge() -> bool:
@@ -81,6 +122,7 @@ func _describe() -> void:
 	hud.sea_gear = "На воде пробка" if "float" in flags else ""
 	if reflector:
 		hud.sea_gear = "Вехи горят"
+		hud.controls = "Проведите судно по светлой воде между огнями."
 	elif next_wave > beat:
 		hud.sea_gear = "Волна идёт"
 	match song:
@@ -119,7 +161,7 @@ func update_board(delta: float) -> void:
 	var y := _foam_y(index)
 	if not reflector:
 		for side in [-1, 1]:
-			var buoy := Vector2(x + side * _width(), y)
+			var buoy := Vector2(x + side * _buoy_offset(), y)
 			if field.impact(buoy, 20, marks) > 0:
 				reflector = true
 				success(buoy, "На вехах вспыхнули огни. Держитесь светлой воды.")
@@ -137,15 +179,16 @@ func update_board(delta: float) -> void:
 		if index == channel.size():
 			game.finish()
 			return
-	_describe()
 
 
 func _draw() -> void:
-	for i in 58:
+	for i in 46:
 		var y := 84 + fposmod(i * 97 + beat * RATE, 568)
 		var x := 80 + fposmod(i * 281 + foam_shift, 1012)
-		var wake := Vector2(drift * 0.30, 21)
-		draw_line(Vector2(x, y), Vector2(x, y) + wake, Color("d3f8ff70"), 2, true)
+		var wake := Vector2(drift * 0.26, 15)
+		for j in 4:
+			var p := Vector2(x, y) + wake * (j * 0.33) + Vector2(3 * sin(j * 1.4 + i), 0)
+			draw_circle(p, 0.9 + j * 0.3, Color("e1fbff55"), true, -1.0, true)
 	for i in channel.size():
 		var y := _foam_y(i)
 		if y < 50 or y > 685:
@@ -170,22 +213,25 @@ func _draw_reef(i: int, y: float) -> void:
 				draw_circle(Vector2(x, cy), 13, Color(lamp, 0.45))
 				draw_circle(Vector2(x, cy), 6, WHITE)
 		elif song == "11" and i % 3 == 2:
-			tag(Vector2(x, y - 52), "Отпустите румпель!" if _surge() else "Третью пену пропусти!", GOLD, 17)
+			var hold := _surge() and absf(player.position.x - x) <= _width()
+			tag(Vector2(x, y - 78), "Отпустите румпель!" if hold else "Третью пену пропусти!", GOLD, 17)
 		elif song == "":
 			route(Vector2(x, y + 34), Vector2(x, y - 34))
 	for side in [-1, 1]:
-		var edge: float = x + side * half
-		for j in 28:
-			var px: float = edge + side * (26 + 35 * j)
-			if px > 1118 or px < 50:
+		var edge: float = x + side * _buoy_offset()
+		for j in 17:
+			var px: float = edge + side * (34 + 59 * j)
+			if px > 1140 or px < 32:
 				break
-			var h := 10 + 7 * sin(j * 3.73 + i)
 			var p := Vector2(px, y + 6 * cos(j * 1.34 + i))
-			var rock := PackedVector2Array([p + Vector2(-21, 6), p + Vector2(-14, -h),
-				p + Vector2(8, -h-4), p + Vector2(21, 9), p + Vector2(-5, 12)])
-			draw_colored_polygon(rock, Color("303947"))
-			draw_colored_polygon(PackedVector2Array([rock[0], rock[1], rock[2], p]), Color("706b70"))
-			draw_arc(p, 20 + 3 * sin(j + beat * PI), 0.1, PI - 0.1, 10, Color("d3f8ffb0"), 4, true)
+			var kind := posmod(j + i + side, ROCKS.size())
+			var width := 0.64 + 0.10 * cos(j * 2.67 + i)
+			var height := 0.36 + 0.13 * sin(j * 2.12 + i)
+			var slope := 0.17 * cos(j * 4.23 + i)
+			_cutout(WATER, ROCKS[kind], CENTERS[kind], p, Vector2(width, height), slope)
+			for k in 6:
+				var foam := p + Vector2(-30 + 11 * k, 13 + 6 * cos(k * 1.87 + j + beat * PI))
+				draw_arc(foam, 7 + 4 * sin(k + beat * PI), 0.4, PI, 9, Color("d3f8ff93"), 2, true)
 		var buoy := Vector2(edge, y)
 		if reflector:
 			draw_circle(buoy, 29, Color("ffe6a760"))
@@ -202,21 +248,60 @@ func _draw_boat() -> void:
 		draw_circle(cork, 9, INK)
 		draw_circle(cork, 7, GOLD)
 		draw_circle(cork - Vector2(2, 3), 3, WHITE)
+	for side in [-1, 1]:
+		var trail := PackedVector2Array()
+		for i in 15:
+			var t := float(i) / 14
+			var foam := 2.5 * sin(i * 2.2 - beat * PI)
+			var v := Vector2(side * (30 + foam + 34 * t), 4 + t * 143).rotated(lean)
+			trail.append(p + v)
+			draw_circle(p + v, 3.8 + foam, Color("d9faff74"), true, -1.0, true)
+		draw_polyline(trail, Color("dcf5fc77"), 4, true)
+		for i in 3:
+			var seat := p + Vector2(side * 22, 7 + i * 12).rotated(lean)
+			var blade := seat + Vector2(side * 34, 3 + 9 * sin(beat * TAU)).rotated(lean)
+			draw_line(seat, blade, Color("593829"), 4, true)
+			draw_line(seat, blade, Color("e1ac6f"), 2, true)
+			draw_line(blade, blade + Vector2(side * 8, 2), Color("eed297"), 4, true)
+	_cutout(hull_texture, HULL, Vector2(635, 349), p, Vector2(0.115, 0.115), lean - PI / 2, Color(1.40, 1.33, 1.25))
+	_draw_sail(p)
+
+
+func _draw_sail(p: Vector2) -> void:
+	# Полотнище со знаком порта взято из сцены переправы.
+	var bow := 5.0 + 1.75 * sin(beat * PI)
+	var sail := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for edge in [0, 1]:
+		for i in 9:
+			var t := float(i if edge == 0 else 8 - i) / 8.0
+			var arch := 4 * t * (1 - t)
+			var width := 32.0 if edge == 0 else 40.0
+			var y := -32.0 - bow * arch if edge == 0 else 4.0 - 3.0 * arch
+			sail.append(Vector2(width * (2 * t - 1), y))
+			uv.append(Vector2(119 + 69 * edge, 166 + t * 153) / STANDARD.get_size())
+	draw_set_transform(p + Vector2(2, 6), lean)
+	draw_colored_polygon(sail, Color("22162eb8"))
 	draw_set_transform(p, lean)
+	draw_polygon(sail, PackedColorArray([Color(1.32, 1.22, 1.44)]), uv, STANDARD)
+	sail.append(sail[0])
+	draw_polyline(sail, Color("472746"), 2, true)
+	draw_line(Vector2(-44, 5), Vector2(44, 5), Color("432b2e"), 5, true)
+	draw_line(Vector2(-44, 4), Vector2(44, 4), Color("e2ad62"), 2, true)
 	for side in [-1, 1]:
-		for j in 3:
-			var a := Vector2(side * (18 + j * 2), 8 + j * 11)
-			draw_line(a, a + Vector2(side * 32, 99), Color("dcf5fc77"), 4 - j, true)
-	var hull := PackedVector2Array([Vector2(0, -55), Vector2(23, -22), Vector2(18, 35),
-		Vector2(-18, 35), Vector2(-23, -22), Vector2(0, -55)])
-	draw_colored_polygon(hull, Color("704328"))
-	draw_polyline(hull, INK, 7, true)
-	draw_polyline(hull, GOLD, 3, true)
-	for side in [-1, 1]:
-		var oar := Vector2(side * 48, 21 + 18 * sin(beat * TAU))
-		draw_line(Vector2(side * 12, 12), oar, Color("e1ac6f"), 4, true)
-		draw_line(oar, oar + Vector2(side * 13, 5), Color("eed297"), 8, true)
-	draw_line(Vector2(-34, -13), Vector2(34, -13), INK, 4)
-	draw_colored_polygon(PackedVector2Array([Vector2(-30, -12), Vector2(30, -12), Vector2(20, 10), Vector2(-20, 10)]), Color("cba2e5"))
-	draw_line(Vector2(0, -14), Vector2(0, 25), INK, 4)
+		draw_line(Vector2(0, -57), Vector2(33 * side, -32), Color("d7ac70"), 1.2, true)
+		draw_circle(Vector2(side * 44, 4), 2.5, GOLD)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _cutout(tex: Texture2D, shape: Array, center: Vector2, at: Vector2, extent: Vector2, angle: float, tint := Color.WHITE) -> void:
+	var polygon := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for vertex: Vector2 in shape:
+		polygon.append(((vertex - center) * extent).rotated(angle))
+		uv.append(vertex / Vector2(1280, 720))
+	draw_set_transform(at + Vector2(2, 4))
+	draw_colored_polygon(polygon, Color("12273599"))
+	draw_set_transform(at)
+	draw_polygon(polygon, PackedColorArray([tint]), uv, tex)
 	draw_set_transform(Vector2.ZERO)

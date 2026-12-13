@@ -46,12 +46,15 @@ static func draw(canvas: Control, room_id: String) -> void:
 			# Разобранный настил обрывается у опоры с парными насечками.
 			for i in [0, 1, 2, 4, 7, 8, 11]:
 				var a := Vector2(144 + i * 31, 188 + i * 26)
-				_timbers(c, a, a + Vector2(108, -66 + (i % 3) * 12), 21, Color("889094"))
+				var b := a + Vector2(108, -66 + (i % 3) * 12)
+				_timbers(c, a, b, 21, Color("889094"))
+				if i in [2, 7]:
+					var along := a.direction_to(b)
+					var across := along.orthogonal() * 6
+					for side in [-1, 1]:
+						var mark: Vector2 = a.lerp(b, 0.5) + along * (3 * side)
+						c.draw_line(mark - across, mark + across, Color("dcc498"), 3, true)
 			c.figure("blocks", Vector2(212, 140), Vector2(146, 83), Color("c6d3ea"))
-			for p in [Vector2(268, 216), Vector2(435, 340)]:
-				for dx in [0, 6]:
-					var a: Vector2 = p + Vector2(dx, 0)
-					c.draw_line(a, a + Vector2(4, 9), Color("dcc498"), 3, true)
 		"vault":
 			_timbers(c, Vector2(145, 531), Vector2(231, 531), 37)
 			c.figure("blocks", Vector2(184, 532), Vector2(120, 71))
@@ -88,7 +91,7 @@ static func draw(canvas: Control, room_id: String) -> void:
 					marks.append(Vector2(580, 360) + Vector2((382 + offset) * cos(turn), (209 + offset) * sin(turn)))
 				c.draw_polyline(marks, Color("7d503446"), 5, true)
 			_timbers(c, Vector2(913, 431), Vector2(908, 331), 13)
-			_lamp(c, Vector2(282, 274))
+			c.draw_circle(Vector2(282, 260), 41, Color("ffe18949"))
 		"fight":
 			_cable(c, Vector2(454, 470), Vector2(558, 411), 12)
 			for side in [-1, 1]:

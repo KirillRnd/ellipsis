@@ -28,7 +28,12 @@ var waiting := false
 var sea_cue := ""
 var sea_drift := ""
 var sea_gear := ""
-var controls := "WASD   Ходьба       Пробел   Рывок"
+var controls := ""
+var bindings := {
+	"move_up": "W", "move_left": "A", "move_down": "S", "move_right": "D",
+	"dash": "Пробел", "crossbar": "E", "resonator_volley": "ЛКМ", "place_resonator": "ПКМ"
+}
+var movement := "WASD"
 
 
 func _ready() -> void:
@@ -41,11 +46,17 @@ func _ready() -> void:
 	_add_slot(SceneUiContract.ACTION_PLACE_RECT, AbilityHud.RMB_TEXTURE, AbilityHud.RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
 	var options := get_node_or_null("/root/Settings")
 	if options != null:
+		for action in bindings:
+			var display: String = options.get_action_short_text(action)
+			bindings[action] = {"LMB": "ЛКМ", "RMB": "ПКМ", "SPACE": "Пробел"}.get(display, display)
+		var keys := [bindings.move_up, bindings.move_left, bindings.move_down, bindings.move_right]
+		if "".join(keys) != "WASD":
+			movement = " / ".join(keys)
 		for i in 3:
 			var key: StringName = [&"crossbar", &"resonator_volley", &"place_resonator"][i]
 			var defaults := ["E", "ЛКМ", "ПКМ"]
-			var binding: String = options.get_action_short_text(key)
-			if binding not in [defaults[i], "LMB", "RMB"]:
+			var binding: String = bindings[key]
+			if binding != defaults[i]:
 				slots[i].set_prompt_text(binding)
 
 
@@ -106,7 +117,9 @@ func _draw() -> void:
 	draw_circle(Vector2(536, 40), 4, ICE)
 	_line(objective, 566, 31, 19, PAPER, 510)
 	if waiting:
-		var cue := "Первый шаг (WASD) или установка (ПКМ) начнёт отсчёт." if show_devices else "Нажмите A или D, чтобы отчалить."
+		var cue := "Начните движение (%s) или поставьте прибор (%s)." % [movement, bindings.place_resonator]
+		if not show_devices:
+			cue = "Нажмите %s или %s, чтобы отчалить." % [bindings.move_left, bindings.move_right]
 		_line(cue, 566, 60, 16, GOLD, 510)
 	else:
 		_line(controls, 566, 60, 15, ICE, 510)
@@ -120,9 +133,9 @@ func _draw() -> void:
 		draw_rect(DOCK, INK)
 		draw_rect(DOCK, RULE, false, 2)
 		_line("Румпель", 1112, 145, 17, GOLD, 148, true)
-		_line("A   ←       →   D", 1112, 180, 18, PAPER, 148, true)
-		_line("Пробел · рывок", 1112, 214, 15, ICE, 148, true)
-		_line("ЛКМ · волна", 1112, 246, 15, ICE, 148, true)
+		_line("%s   ←       →   %s" % [bindings.move_left, bindings.move_right], 1112, 180, 18, PAPER, 148, true)
+		_line("%s · рывок" % bindings.dash, 1112, 214, 15, ICE, 148, true)
+		_line("%s · волна" % bindings.resonator_volley, 1112, 246, 15, ICE, 148, true)
 		_line("Течение", 1112, 312, 17, GOLD, 148, true)
 		_line(sea_drift, 1112, 350, 20, ICE, 148, true)
 		_line(sea_cue, 1112, 432, 17, PAPER, 148, true)

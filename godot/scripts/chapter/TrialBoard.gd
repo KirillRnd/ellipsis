@@ -34,9 +34,14 @@ func start(owner_trial) -> void:
 	player.set_movement_bounds(Rect2(215, 150, 810, 410))
 	setup()
 	player.reset_for_encounter(origin)
+	_describe()
 
 
 func setup() -> void:
+	pass
+
+
+func _describe() -> void:
 	pass
 
 
@@ -51,6 +56,8 @@ func step(now: float, delta: float) -> void:
 		if flashes[i].time <= 0:
 			flashes.remove_at(i)
 	update_board(delta)
+	if game._active:
+		_describe()
 
 
 func update_board(_delta: float) -> void:

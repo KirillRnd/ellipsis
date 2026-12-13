@@ -44,26 +44,25 @@ func setup() -> void:
 				max_health = 60
 				health = max_health
 				hud.hint("В отражении видны места, куда отступит Варн")
-			hud.instruction = "Поставьте приборы по обе стороны Варна (ПКМ). Удерживайте ЛКМ для залпов и выходите из жёлтых полос."
+			hud.instruction = "Поставьте приборы по обе стороны Варна (%s). Держите %s для залпов и выходите из жёлтых полос." % [hud.bindings.place_resonator, hud.bindings.resonator_volley]
 		"battle":
 			boss = Vector2(984, 359)
 			next_attack = 0.5
-			hud.instruction = "Ставьте приборы на пути Красных (ПКМ) и держите ЛКМ. Третий прорыв к постам сорвёт оборону."
+			hud.instruction = "Ставьте приборы на пути Красных (%s) и держите %s. Третий прорыв к постам сорвёт оборону." % [hud.bindings.place_resonator, hud.bindings.resonator_volley]
 		"fight":
 			boss = Vector2(855, 356)
 			player.set_movement_bounds(Rect2(213, 154, 814, 387))
-			hud.instruction = "Уклоняйтесь от выпадов. Стойте за синей заслонкой, чтобы помочь Крону. Рядом с ней E задержит щит."
-	_describe()
+			hud.instruction = "Уклоняйтесь от выпадов. За синей заслонкой вы в безопасности. У края заслонки нажмите %s, чтобы её задержать." % hud.bindings.crossbar
 
 
 func _describe() -> void:
 	match room:
 		"varn":
-			hud.objective = "Варн   %d / %d      ·      Зеркало   %d / 3" % [maxi(health, 0), max_health, leg+1]
+			hud.objective = "Одолейте Варна   %d / %d      ·      Зеркало   %d / 3" % [maxi(health, 0), max_health, leg+1]
 		"battle":
-			hud.objective = "Отбито   %d / %d      ·      Прорывы   %d / 3" % [index, ENEMIES, breaches]
+			hud.objective = "Защитите посты   %d / %d      ·      Прорывы   %d / 3" % [index + breaches, ENEMIES, breaches]
 		"fight":
-			hud.objective = "До Крона   %.1f с      ·      %s" % [maxf(0, SURVIVAL_BEATS-arrival) * GameplayMetronome.T, "Под защитой" if _safe() else "На виду"]
+			hud.objective = "Продержитесь до Крона   %.1f с      ·      %s" % [maxf(0, SURVIVAL_BEATS-arrival) * GameplayMetronome.T, "Под защитой" if _safe() else "На виду"]
 
 
 func pry(contact: Vector2) -> void:
@@ -77,7 +76,6 @@ func update_board(delta: float) -> void:
 		"varn": _varn()
 		"battle": _battle(delta)
 		"fight": _fight(delta)
-	_describe()
 
 
 func _varn() -> void:

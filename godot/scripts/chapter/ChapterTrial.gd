@@ -112,7 +112,9 @@ func _start() -> void:
 	hud.show_devices = room != "sea"
 	hud.defeat = ""
 	hud.feedback_left = 0
-	hud.controls = "A / D   Румпель      Пробел   Рывок" if room == "sea" else "WASD   Ходьба      Пробел   Рывок"
+	hud.controls = "%s   Ходьба      %s   Рывок" % [hud.movement, hud.bindings.dash]
+	if room == "sea":
+		hud.controls = "У буя дайте волну (%s), чтобы зажечь огни." % hud.bindings.resonator_volley
 	hud.update_queue(field)
 	board.start(self)
 	# Нельзя случайно пустить часы удерживаемой с предыдущего экрана
@@ -217,7 +219,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("resonator_volley"):
 		get_viewport().set_input_as_handled()
 		if field.placed_count() == 0:
-			hud.hint("Поставьте прибор правой кнопкой мыши")
+			hud.hint("Сначала поставьте прибор (%s)" % hud.bindings.place_resonator)
 		else:
 			_firing = true
 			if _volley <= 0:
