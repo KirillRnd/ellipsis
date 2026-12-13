@@ -1,0 +1,495 @@
+{
+  "backgrounds": {
+    "bank": "res://chapter/art/bank.png",
+    "ferry": "res://chapter/art/ferry.png",
+    "shore": "res://chapter/art/shore.png",
+    "vh": "res://chapter/art/vh.png",
+    "zoom-01": "res://chapter/art/zoom-01.png",
+    "secret": "res://chapter/art/secret.png",
+    "lev": "res://chapter/art/lev.png",
+    "stores": "res://chapter/art/stores.png",
+    "zoom-02": "res://chapter/art/zoom-02.png",
+    "treasure": "res://chapter/art/treasure.png",
+    "zoom-03": "res://chapter/art/zoom-03.png",
+    "port": "res://chapter/art/port.png",
+    "song": "res://chapter/art/song.png",
+    "sea": "res://chapter/art/sea.png",
+    "vout": "res://chapter/art/vout.png",
+    "camp": "res://chapter/art/camp.png",
+    "gates": "res://chapter/art/gates.png",
+    "siege": "res://chapter/art/siege.png",
+    "zoom-04": "res://chapter/art/zoom-04.png",
+    "town": "res://chapter/art/town.png",
+    "court": "res://chapter/art/court.png",
+    "zoom-05": "res://chapter/art/zoom-05.png",
+    "iout": "res://chapter/art/iout.png",
+    "hub": "res://chapter/art/hub.png",
+    "zoom-06": "res://chapter/art/zoom-06.png",
+    "district": "res://chapter/art/district.png",
+    "river": "res://chapter/art/river.png",
+    "sluice": "res://chapter/art/sluice.png",
+    "zoom-07": "res://chapter/art/zoom-07.png",
+    "war": "res://chapter/art/war.png",
+    "traces": "res://chapter/art/traces.png",
+    "zoom-08": "res://chapter/art/zoom-08.png",
+    "cat": "res://chapter/art/cat.png",
+    "vault": "res://chapter/art/vault.png",
+    "zoom-09": "res://chapter/art/zoom-09.png",
+    "varn": "res://chapter/art/varn.png",
+    "zoom-10": "res://chapter/art/zoom-10.png",
+    "road": "res://chapter/art/road.png",
+    "line": "res://chapter/art/line.png",
+    "battle": "res://chapter/art/battle.png",
+    "race": "res://chapter/art/race.png",
+    "after": "res://chapter/art/after.png",
+    "recogn": "res://chapter/art/recogn.png",
+    "fight": "res://chapter/art/fight.png",
+    "return": "res://chapter/art/return.png",
+    "exit": "res://chapter/art/exit.png"
+  },
+  "items": {
+    "Шплинт из мягкой меди": "res://chapter/goods/01_cotter.png",
+    "Пустая шпуля": "res://chapter/goods/02_spool.png",
+    "Гирька с ладьёй": "res://chapter/goods/03_galley_weight.png",
+    "Расписка на долю": "res://chapter/goods/04_receipt.png",
+    "Шкальная полоска": "res://chapter/goods/05_graduations.png",
+    "Деревянная бирка тюка": "res://chapter/goods/06_bale_tag.png",
+    "Выцветшая нить": "res://chapter/goods/07_thread.png",
+    "Пробковый поплавок": "res://chapter/goods/08_float.png",
+    "Серебро": "res://chapter/goods/09_silver.png",
+    "Свободный конец стропа": "res://chapter/goods/10_sling.png",
+    "Костяная чека": "res://chapter/goods/11_bone_pin.png",
+    "Запечатанное письмо": "res://chapter/goods/12_letter.png",
+    "Железный палец": "res://chapter/goods/13_hinge_pin.png",
+    "Петля от щита": "res://chapter/goods/14_strap.png",
+    "Дело": "res://chapter/goods/15_dossier.png",
+    "Печать": "res://chapter/goods/16_stamp.png",
+    "Латунный язычок": "res://chapter/goods/17_pointer.png",
+    "Футляр от стекла": "res://chapter/goods/18_case.png",
+    "Короткая цепочка": "res://chapter/goods/19_chain.png",
+    "Обломок синей шкалы": "res://chapter/goods/20_scale_shard.png",
+    "Меловая шайба": "res://chapter/goods/21_chalk.png",
+    "Пучок льна": "res://chapter/goods/22_flax.png",
+    "Зубчатый сектор": "res://chapter/goods/23_gear_sector.png",
+    "Свинцовая пломба": "res://chapter/goods/24_lead_seal.png",
+    "Восковая лепёшка": "res://chapter/goods/25_wax.png",
+    "Ткань с вышитым знаком": "res://chapter/goods/26_embroidery.png",
+    "Бронзовая накладка": "res://chapter/goods/27_plate.png",
+    "Слепок второго клейма": "res://chapter/goods/28_imprint.png",
+    "Щепа с краской": "res://chapter/goods/29_splinter.png",
+    "Мерка": "res://chapter/goods/30_gauge.png",
+    "Деревянная пята": "res://chapter/goods/31_footing.png",
+    "Каменный клин": "res://chapter/goods/32_wedge.png",
+    "Отвес без шнура": "res://chapter/goods/33_plumb_bob.png",
+    "Скоба люка": "res://chapter/goods/34_staple.png",
+    "Треснувший отражатель": "res://chapter/goods/35_reflector.png",
+    "Разметочный колышек": "res://chapter/goods/36_peg.png",
+    "Стопорная серьга": "res://chapter/goods/37_shackle.png",
+    "Лента победителя": "res://chapter/goods/38_ribbon.png",
+    "Первый Синий Резонатор": "res://chapter/goods/camp-blue.png",
+    "Второй Синий Резонатор": "res://chapter/goods/camp-blue.png",
+    "Журнал": "res://chapter/goods/ferry-journal.png",
+    "Вставка Варна": "res://chapter/goods/varn-center.png",
+    "Вставка Крона": "res://chapter/goods/vh-edge.png",
+    "Вставка из ниши": "res://chapter/goods/secret-edge.png",
+    "Вставка из галереи": "res://chapter/goods/gallery-edge.png"
+  },
+  "layers": {
+    "ferry": [
+      {
+        "id": "ferry-winch",
+        "path": "res://chapter/layers/ferry-winch.png",
+        "light": [
+          0.77,
+          0.76,
+          0.8
+        ],
+        "rect": [
+          814,
+          654,
+          418,
+          287
+        ]
+      }
+    ],
+    "lev": [
+      {
+        "id": "lev-balance",
+        "path": "res://chapter/layers/lev-balance.png",
+        "light": [
+          0.86,
+          0.85,
+          0.9
+        ],
+        "rect": [
+          896,
+          427,
+          240,
+          237
+        ]
+      },
+      {
+        "id": "lev-chest",
+        "path": "res://chapter/layers/lev-chest.png",
+        "light": [
+          0.86,
+          0.85,
+          0.9
+        ],
+        "rect": [
+          1123,
+          400,
+          275,
+          284
+        ]
+      }
+    ],
+    "song": [
+      {
+        "id": "song-hawser",
+        "path": "res://chapter/layers/song-hawser.png",
+        "light": [
+          0.83,
+          0.83,
+          0.86
+        ],
+        "rect": [
+          285,
+          383,
+          1052,
+          641
+        ]
+      }
+    ],
+    "camp": [
+      {
+        "id": "camp-letter",
+        "path": "res://chapter/layers/camp-letter.png",
+        "light": [
+          0.93,
+          0.91,
+          0.89
+        ],
+        "rect": [
+          605,
+          572,
+          66,
+          35
+        ]
+      }
+    ],
+    "court": [
+      {
+        "id": "court-box",
+        "path": "res://chapter/layers/court-box.png",
+        "light": [
+          0.9,
+          0.9,
+          0.91
+        ],
+        "rect": [
+          378,
+          819,
+          290,
+          111
+        ]
+      },
+      {
+        "id": "court-scroll",
+        "path": "res://chapter/layers/court-scroll.png",
+        "light": [
+          0.9,
+          0.9,
+          0.91
+        ],
+        "rect": [
+          356,
+          879,
+          181,
+          87
+        ]
+      }
+    ],
+    "river": [
+      {
+        "id": "river-basket",
+        "path": "res://chapter/layers/river-basket.png",
+        "light": [
+          0.78,
+          0.78,
+          0.81
+        ],
+        "rect": [
+          1240,
+          847,
+          120,
+          101
+        ]
+      },
+      {
+        "id": "river-crate",
+        "path": "res://chapter/layers/river-crate.png",
+        "light": [
+          0.78,
+          0.78,
+          0.81
+        ],
+        "rect": [
+          1296,
+          708,
+          240,
+          271
+        ]
+      }
+    ],
+    "war": [
+      {
+        "id": "war-bronze",
+        "path": "res://chapter/layers/war-bronze.png",
+        "light": [
+          0.8,
+          0.79,
+          0.8
+        ],
+        "rect": [
+          198,
+          561,
+          182,
+          187
+        ]
+      },
+      {
+        "id": "war-relief",
+        "path": "res://chapter/layers/war-relief.png",
+        "light": [
+          0.8,
+          0.79,
+          0.8
+        ],
+        "rect": [
+          1198,
+          576,
+          184,
+          190
+        ]
+      }
+    ],
+    "line": [
+      {
+        "id": "line-map",
+        "path": "res://chapter/layers/line-map.png",
+        "light": [
+          0.88,
+          0.89,
+          0.92
+        ],
+        "rect": [
+          383,
+          692,
+          494,
+          175
+        ]
+      }
+    ]
+  },
+  "actors": {
+    "cron": {
+      "path": "res://chapter/people/allies.png",
+      "rect": [
+        61,
+        34,
+        410,
+        814
+      ]
+    },
+    "irvel": {
+      "path": "res://chapter/people/allies.png",
+      "rect": [
+        542,
+        87,
+        276,
+        757
+      ]
+    },
+    "warn": {
+      "path": "res://chapter/people/allies.png",
+      "rect": [
+        955,
+        53,
+        336,
+        792
+      ]
+    },
+    "tiu": {
+      "path": "res://chapter/people/allies.png",
+      "rect": [
+        1394,
+        74,
+        298,
+        776
+      ]
+    },
+    "orum": {
+      "path": "res://chapter/people/locals.png",
+      "rect": [
+        125,
+        9,
+        257,
+        490
+      ]
+    },
+    "knight": {
+      "path": "res://chapter/people/locals.png",
+      "rect": [
+        595,
+        21,
+        342,
+        468
+      ]
+    },
+    "merchant": {
+      "path": "res://chapter/people/locals.png",
+      "rect": [
+        1151,
+        19,
+        217,
+        481
+      ]
+    },
+    "porter": {
+      "path": "res://chapter/people/locals.png",
+      "rect": [
+        127,
+        525,
+        284,
+        489
+      ]
+    },
+    "guard": {
+      "path": "res://chapter/people/locals.png",
+      "rect": [
+        620,
+        519,
+        243,
+        496
+      ]
+    },
+    "cart": {
+      "path": "res://chapter/people/locals.png",
+      "rect": [
+        1062,
+        613,
+        427,
+        349
+      ]
+    },
+    "receiver": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        22,
+        88,
+        316,
+        236
+      ]
+    },
+    "ferry": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        370,
+        127,
+        361,
+        152
+      ]
+    },
+    "lamp": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        817,
+        29,
+        174,
+        327
+      ]
+    },
+    "fence": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        1099,
+        96,
+        330,
+        238
+      ]
+    },
+    "winch": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        28,
+        388,
+        306,
+        319
+      ]
+    },
+    "buoy": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        429,
+        380,
+        232,
+        327
+      ]
+    },
+    "chest": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        732,
+        424,
+        340,
+        265
+      ]
+    },
+    "rope": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        1103,
+        434,
+        331,
+        258
+      ]
+    },
+    "letter": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        26,
+        792,
+        317,
+        236
+      ]
+    },
+    "stretcher": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        367,
+        779,
+        351,
+        265
+      ]
+    },
+    "flag": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        779,
+        738,
+        259,
+        324
+      ]
+    },
+    "blocks": {
+      "path": "res://chapter/people/fixtures.png",
+      "rect": [
+        1095,
+        785,
+        339,
+        252
+      ]
+    }
+  }
+}

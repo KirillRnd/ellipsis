@@ -1,0 +1,49 @@
+{
+  "prompt": "Create ONE high-quality game sprite atlas, landscape or square. STRICT REGULAR THREE columns by TWO rows of equal size, a transparent gutter at 1/3 and 2/3 width and across the exact horizontal midpoint. SIX totally isolated cutouts for a European hand painted watercolor point-and-click fantasy adventure. Absolutely no visible boxes, no text, no shadows or floor. Everything fits fully within its own cell with transparent margins. Carefully match the individual source character designs; natural side daylight. Top row left: full body of the FIRST image Orum, slender white helmet with central crest and one round red eyeglass, formal floor length ivory ecclesiastical robe thin gold inlay, holding one small golden cube at chest height in greeting. Top middle: full body of the SECOND image Knight of two lamps with precisely two square lanterns at the shoulders, white cloak, gold bands. Closed armored helmet and folded hands, no swords. Top right: the middle-aged merchant from reference three, dark beard and a purple headscarf, standing, full body beige robe and dark brown vest, carrying a small folded purple fabric sample, facing left. Bottom left: a sun-tanned strong dock worker lifting a sack on his shoulders, beige Mediterranean tunic and short purple sash. Bottom middle: a dark Byzantine gate warden in indigo and gold cloth tunic, lamellar vest, carrying only a scroll, stern, standing in 3/4 view. Bottom right: a small two wheel EMPTY wooden handcart like the street peddlers would use in the last reference image, three-quarter view. Isolated, transparent background. No additional imagery. The two rows never touch.",
+  "transparent_background": true,
+  "referenced_image_paths": [
+    "artbook/orum.png",
+    "artbook/golden_knight.png",
+    "production/chapter_one/scenes_r1/before/lev.jpg",
+    "production/chapter_one/scenes_r1/concepts/port-r2.jpg"
+  ],
+  "sha256": "ced14127639bab878432e2f08926d350249286746e630c21710ecc14c181f714",
+  "regions": {
+    "orum": [
+      125,
+      9,
+      257,
+      490
+    ],
+    "knight": [
+      595,
+      21,
+      342,
+      468
+    ],
+    "merchant": [
+      1151,
+      19,
+      217,
+      481
+    ],
+    "porter": [
+      127,
+      525,
+      284,
+      489
+    ],
+    "guard": [
+      620,
+      519,
+      243,
+      496
+    ],
+    "cart": [
+      1062,
+      613,
+      427,
+      349
+    ]
+  }
+}

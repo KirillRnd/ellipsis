@@ -1,0 +1,80 @@
+{
+  "prompt": "Create a transparent sprite atlas of 12 distinct small historic objects from a fantasy adventure game. Painterly sunlit watercolor with dark brown ink outlines, bright color contrast, simple large shapes recognizable at small scale. LANDSCAPE 4 equally sized columns by exactly 3 equally sized rows, centered at x=12.5%,37.5%,62.5%,87.5%, y=16.7%,50%,83.3%. Each isolated object is FULLY VISIBLE, with generous transparent padding all around in its own square cell. No background, frame, text, letters, grid, shared objects or cast shadow. First row left to right: bronze mechanical rectangular receiver block with two separate dark purple circular glass eyes; ancient wooden flat-bottomed unoccupied harbor ferry seen broadside with rope rail and folded purple canopy absolutely no sails; brass antique passage lamp with warm yellow light; plain timber hurdle with cross braces in dark oak. Second row left to right: cobalt copper-banded iron river gate winch console with a bronze handwheel; upright red and white striped harbor buoy; small low medieval wooden pallet with a rope-bound wooden treasure chest; coiled mooring rope with a loop. Bottom row left to right: simple folded parchment sealed red wax; pale wooden plank stretcher with light cloth; purple and gold checkered racing flag on a short upright stick; pair of pale stone carved blocks with antique blue ornament. Draw isolated objects from a slightly elevated viewpoint, each one cleanly separated, full transparency around all. No borders, no shadows, no paper.",
+  "transparent_background": true,
+  "referenced_image_paths": [],
+  "sha256": "7debd298203a2b8f489ab1feb6758d19f82aae6b263f7d944867f0930a9baf81",
+  "regions": {
+    "receiver": [
+      22,
+      88,
+      316,
+      236
+    ],
+    "ferry": [
+      370,
+      127,
+      361,
+      152
+    ],
+    "lamp": [
+      817,
+      29,
+      174,
+      327
+    ],
+    "fence": [
+      1099,
+      96,
+      330,
+      238
+    ],
+    "winch": [
+      28,
+      388,
+      306,
+      319
+    ],
+    "buoy": [
+      429,
+      380,
+      232,
+      327
+    ],
+    "chest": [
+      732,
+      424,
+      340,
+      265
+    ],
+    "rope": [
+      1103,
+      434,
+      331,
+      258
+    ],
+    "letter": [
+      26,
+      792,
+      317,
+      236
+    ],
+    "stretcher": [
+      367,
+      779,
+      351,
+      265
+    ],
+    "flag": [
+      779,
+      738,
+      259,
+      324
+    ],
+    "blocks": [
+      1095,
+      785,
+      339,
+      252
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "prompt": "Game development: create a single production sprite atlas, transparent alpha background, LANDSCAPE, four distinct separate evenly spaced upright full-length people from the four supplied original concept references. Strictly FOUR columns of equal width, one centered per column. All from feet to head entirely inside their column with clear transparent margins, nothing shared, all have same size head. Match each exact design and clothing. Hand-painted fine ink warm watercolor illustrated European point-and-click fantasy adventure, subtle edges for small display, natural daylight. Quiet conversational poses, three-quarter views calmly standing at a workshop, all masks closed, no action and no effects. First column Kron in steel armor, long dark cobalt cloak, blue crest, carrying his vertical staff, looks to the right. Second Irvel, white hood, thin visor, linen tunic, at rest hands folded, looks right. Third Varn stocky ivory coat, curious horned white mask with two circular eye holes, holding a small closed ledger instead of large equipment, looks left. Fourth Tiu with single long slim beak mask, two articulated bird feet, light blue hooded robe, brass instrument and satchel, looks left. They must appear like the supplied references. Maintain 4 clear isolated individual silhouettes esp. feet, crests and cloaks. NO scene, NO text, NO labels, NO grid lines, no background, no cast shadows. No green glow. No weaponry.",
+  "transparent_background": true,
+  "referenced_image_paths": [
+    "artbook/Cron_new.png",
+    "artbook/irvel.png",
+    "artbook/warn.png",
+    "artbook/tiu.png"
+  ],
+  "sha256": "5c2112104019d20b195a8e1fd1b2d12961227a8c26e0a5c86567893a27667cee",
+  "regions": {
+    "cron": [
+      61,
+      34,
+      410,
+      814
+    ],
+    "irvel": [
+      542,
+      87,
+      276,
+      757
+    ],
+    "warn": [
+      955,
+      53,
+      336,
+      792
+    ],
+    "tiu": [
+      1394,
+      74,
+      298,
+      776
+    ]
+  }
+}
