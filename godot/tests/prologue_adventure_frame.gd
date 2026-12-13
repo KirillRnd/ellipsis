@@ -1,0 +1,125 @@
+extends "res://tests/prologue_dev01_input_smoke.gd"
+## .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/prologue_adventure_frame.gd
+
+const SCENE := preload("res://scenes/PrologueFourRooms.tscn")
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _right_click(point: Vector2) -> void:
+	await hover(point)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = root.get_screen_transform() * point
+		event.pressed = down
+		event.button_index = MOUSE_BUTTON_RIGHT
+		Input.parse_input_event(event)
+		await frames(2)
+
+
+func _check_icon(hud: AbilityHud, expected: ResonatorInstance, label: String) -> void:
+	check(hud._place_slot._item == ResonatorVisualCatalog.texture_for_instance(expected), label + " next tool icon")
+
+
+func _visit(index: int, progress: ProgressState) -> void:
+	var label := SceneUiContract.prologue_scene_id(index)
+	progress.reset_for_new_game(false)
+	progress.set_progress_value(&"prologue.room", index)
+	progress.set_progress_value(&"prologue.layout_version", PrologueFourRooms.PROLOGUE_LAYOUT_VERSION)
+	var layout := ["", "", ""]
+	if index >= 2: layout[0] = "prologue-cyan-babylon"
+	if index >= 5: layout[1] = "prologue-green-celtic"
+	if index >= 8: layout[2] = "prologue-yellow-helios"
+	progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids":layout, "edge_item_ids":["","",""]})
+	p = SCENE.instantiate()
+	p.perform_scene_transition = false
+	root.add_child(p)
+	await frames(6)
+	await drain()
+	var equipped := p._equipped_resonators()
+	if index == PrologueFourRooms.ROOM_ARENA_ZG:
+		if p._tutorial_overlay.is_active():
+			p._tutorial_overlay.close_card()
+			await frames(3)
+		check(p.arena.visible and not p.adventure.visible, label + " arena outside adventure frame")
+		_check_icon(p._arena_ability_hud, equipped[0], label)
+		check(p._place_selected(Vector2(492, 393), 0.0), label + " place first")
+		_check_icon(p._arena_ability_hud, equipped[1], label)
+		p.queue_free()
+		await frames(4)
+		return
+	var adventure := p.adventure
+	var window := adventure.get_parent() as Control
+	var expected := SceneUiContract.PLAYFIELD_RECT if index == 0 else SceneUiContract.GAMEPLAY_RECT
+	var background := adventure.get_node("Background") as TextureRect
+	var hud := adventure.get_node("PlayableHud/AbilityHud") as AbilityHud
+	check(p.current_room == index and adventure.visible, label + " loaded")
+	check(window.clip_contents and window.get_global_rect() == expected, label + " clipped to frame")
+	check(background.get_global_rect().encloses(expected), label + " artwork fills the area")
+	check(adventure.global_transform.is_equal_approx(Transform2D.IDENTITY), label + " screen-space input")
+	check(adventure.resonance_field().placement_rect == SceneUiContract.ADVENTURE_PLACEMENT_RECT, label + " shared placement area")
+	check(hud.is_visible_in_tree() == (index != 0), label + " tools available after the workshop")
+	if index != 0:
+		check(hud.get_global_rect() == SceneUiContract.ACTION_DOCK_RECT, label + " tool dock")
+		check(expected.end.x < hud.get_global_rect().position.x, label + " gap before controls")
+		_check_icon(hud, equipped[0], label)
+	else:
+		_check_icon(hud, null, label)
+	for item in adventure.adventure_items():
+		check(expected.encloses(item.current_rect()), label + " unclipped " + item.name)
+		await hover(item.center_position())
+		check(item.hovered, label + " hover " + String(item.definition.item_id))
+	var mentor := adventure.item_by_id(&"astarim")
+	await click(mentor.center_position())
+	check(adventure.is_playable_dialogue_active(), label + " mentor click")
+	await drain()
+	check(mentor.visible, label + " mentor restored")
+	if index == 0:
+		await hover(Vector2(430,382))
+		check(adventure.item_by_id(&"blueprint_table").hovered, "1.1 upper paper contour")
+		await click(Vector2(430,382))
+		check(p.current_room == 1 and settings._document_open, "1.1 paper enters document")
+		await drain()
+	else:
+		var point := Vector2(492, 393)
+		await _right_click(point)
+		var queue := adventure.resonance_field().queue_entries()
+		check(queue.size() == 1 and point.distance_to(queue[0].position) < 0.01, label + " right-click stays under pointer")
+		check(not queue.is_empty() and queue[0].instance == equipped[0], label + " expected instrument placed")
+		_check_icon(hud, equipped[1 % equipped.size()], label)
+		if equipped.size() > 1:
+			await _right_click(Vector2(670, 331))
+			_check_icon(hud, equipped[2 % equipped.size()], label)
+		if equipped.size() == 3:
+			await _right_click(Vector2(746, 291))
+			check(adventure.selected_slot() == 2, label + " directional tap does not advance")
+			_check_icon(hud, equipped[2], label)
+		adventure.set_equipped_resonators([])
+		_check_icon(hud, null, label)
+		if index == PrologueFourRooms.ROOM_ADVENTURE_YZ:
+			# The three starting chapter devices share a colour but have distinct artwork.
+			adventure.set_equipped_resonators(p.permanent_resonators)
+			for i in p.permanent_resonators.size():
+				adventure.select_resonator_slot(i)
+				_check_icon(hud, p.permanent_resonators[i], "violet %d" % i)
+	p.queue_free()
+	settings._dismiss_interface_for_debug_navigation()
+	await frames(4)
+
+
+func _run() -> void:
+	var progress := root.get_node("Progress") as ProgressState
+	progress.persistence_enabled = false
+	settings = root.get_node("Settings") as SettingsMenu
+	for index in [0, 2, 5, 6, 8, 10]:
+		await _visit(index, progress)
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_all_sfx()
+	audio.stop_music(0.0)
+	for frame in 30:
+		OS.delay_msec(10)
+		await process_frame
+	print("prologue_adventure_frame: %d checks, %d failures" % [checks, failures.size()])
+	quit(0 if failures.is_empty() else 1)

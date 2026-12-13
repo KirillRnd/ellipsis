@@ -22,7 +22,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_crossbar_slot = _create_slot(SceneUiContract.ACTION_CROSSBAR_RECT, E_TEXTURE, CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
 	_volley_slot = _create_slot(SceneUiContract.ACTION_VOLLEY_RECT, LMB_TEXTURE, null, "wave", "ВОЛНА")
-	_place_slot = _create_slot(SceneUiContract.ACTION_PLACE_RECT, RMB_TEXTURE, RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
+	_place_slot = _create_slot(SceneUiContract.ACTION_PLACE_RECT, RMB_TEXTURE, null, "resonator", "РЕЗОНАТОР")
 	_queue_strip = ResonatorQueueStrip.new()
 	_queue_strip.position = SceneUiContract.ACTION_QUEUE_RECT.position
 	_queue_strip.size = SceneUiContract.ACTION_QUEUE_RECT.size
@@ -134,6 +134,8 @@ func set_language(language: String) -> void:
 func set_resonator_queue(entries: Array[Dictionary], limit: int, replacement_source_id: int = -1) -> void:
 	if is_instance_valid(_queue_strip):
 		_queue_strip.set_queue(entries, limit, replacement_source_id)
+		# Legacy rooms only supply the placed queue, without a blueprint cycle.
+		_place_slot.set_item_texture(RESONATOR_TEXTURE)
 
 
 func set_resonator_cycle(
@@ -144,6 +146,8 @@ func set_resonator_cycle(
 ) -> void:
 	if is_instance_valid(_queue_strip):
 		_queue_strip.set_cycle(cycle_entries, active_index, queue_entries, replacement_source_id)
+		var next: Dictionary = cycle_entries[posmod(active_index, cycle_entries.size())] if not cycle_entries.is_empty() else {}
+		_place_slot.set_item_texture(next.get("texture"), String(next.get("symbol", "")))
 
 
 func _create_slot(

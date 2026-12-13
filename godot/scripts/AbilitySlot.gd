@@ -11,6 +11,7 @@ const COUNTER_CAPTION_FONT_SIZE := 10
 
 var _prompt: Texture2D
 var _item: Texture2D
+var _item_symbol := ""
 var _kind := ""
 var _caption := ""
 var _prompt_text := ""
@@ -37,6 +38,14 @@ func set_state(readiness: float, enabled: bool, counter: String = "") -> void:
 	_readiness = clampf(readiness, 0.0, 1.0)
 	_enabled = enabled
 	_counter = counter
+	queue_redraw()
+
+
+func set_item_texture(texture: Texture2D, fallback_symbol: String = "") -> void:
+	if _item == texture and _item_symbol == fallback_symbol:
+		return
+	_item = texture
+	_item_symbol = fallback_symbol
 	queue_redraw()
 
 
@@ -77,6 +86,8 @@ func _draw() -> void:
 	elif is_instance_valid(_item):
 		var item_rect := _contain_texture_rect(_item, Rect2(22.0, 18.0, 56.0, 62.0))
 		draw_texture_rect(_item, item_rect, false, Color(1.0, 1.0, 1.0, 0.95 if _enabled else 0.34))
+	elif not _item_symbol.is_empty():
+		draw_string(ThemeDB.fallback_font, Vector2(8, 60), _item_symbol, HORIZONTAL_ALIGNMENT_CENTER, 76, 26, Color(1, 1, 1, 0.95 if _enabled else 0.34))
 
 	if not _prompt_text.is_empty():
 		var lines := _prompt_lines()

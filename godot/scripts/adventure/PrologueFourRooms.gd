@@ -35,7 +35,8 @@ const ARENA_CATALOG := preload("res://scripts/adventure/PrologueArenaCatalog.gd"
 const METRONOME := preload("res://scripts/resonance/GameplayMetronome.gd")
 const LEGACY_PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
 
-@onready var adventure: Adventure = $Adventure
+@onready var _adventure_window: Control = $AdventureWindow
+@onready var adventure: Adventure = $AdventureWindow/Adventure
 @onready var arena: Arena = $Arena
 @onready var resonance_field: ArenaResonanceField = $Arena/ResonanceField
 @onready var player: PlayerController = $Arena/Player
@@ -297,11 +298,40 @@ func _build_resonator_sets() -> void:
 	]
 
 
+func _draw() -> void:
+	draw_rect(SceneUiContract.VIEW_RECT, Color("101520"))
+
+
+func _frame_adventure() -> Transform2D:
+	# Keep input, wave geometry and the HUD in the same screen coordinates as
+	# Chapter. Only the painted plate and its authored hit regions are fitted.
+	var source := SceneUiContract.VIEW_RECT
+	var window := source
+	var art := source
+	if current_room == ROOM_ASTARIM:
+		# No equipment dock yet. Preserve the paper's painted contour and the
+		# workshop table in their original coordinates, clipping only the margins.
+		window = SceneUiContract.PLAYFIELD_RECT
+	elif SceneUiContract.prologue_scene_type(current_room) == SceneUiContract.SceneType.ADVENTURE:
+		window = SceneUiContract.GAMEPLAY_RECT
+		var ratio := window.size / source.size
+		art.size = source.size * maxf(ratio.x, ratio.y)
+		art.position = window.get_center() - art.size * 0.5
+	_adventure_window.position = window.position
+	_adventure_window.size = window.size
+	adventure.position = -window.position
+	var background := adventure.get_node("Background") as TextureRect
+	background.position = art.position
+	background.size = art.size
+	return Transform2D(0.0, art.size / source.size, 0.0, art.position)
+
+
 func _show_room(room_index: int, save: bool = true) -> void:
 	_exit_gate.set_passage_active(false)
 	_dismiss_scene_dialogue()
 	_advance_after_praise = false
 	current_room = clampi(room_index, ROOM_ASTARIM, ROOM_EPILOGUE)
+	var projection := _frame_adventure()
 	_configure_scene_ui()
 	if current_room == ROOM_BLUEPRINT_CYAN:
 		cyan_acquired = true
@@ -347,6 +377,13 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	_arena_hud_layer.visible = false
 	adventure.visible = true
 	var config := PrologueFourRoomCatalog.room(current_room).duplicate(true)
+	for item in config["items"]:
+		if item.has("quad"):
+			item["quad"] = projection * PackedVector2Array(item["quad"])
+		if item.has("rect"):
+			item["rect"] = projection * Rect2(item["rect"])
+		for state in item.get("state_rects", {}):
+			item["state_rects"][state] = projection * Rect2(item["state_rects"][state])
 	config["ui_id"] = SceneUiContract.prologue_scene_id(current_room)
 	adventure.configure_playable_scene(config, _equipped_resonators(), shared_world_state)
 	if current_room == ROOM_ASTARIM:
