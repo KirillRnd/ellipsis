@@ -1,0 +1,140 @@
+extends Node
+
+# The crossing uses the original uncut, non-looping cue. A change of scenery
+# inside a region (including a close-up) must not restart the music.
+const CROSSING := &"rahn_i.continuous"
+const VIOLET := &"chapter.cedar"
+const INDIGO := &"chapter.mosaic"
+const MARCH := &"chapter.imperial"
+const BLUE := &"blue.ambient.shadows_of_stained_glass"
+const COMBAT := &"blue.combat.cathedral_of_rain"
+const SCORES := {
+	CROSSING: ["res://assets/audio/music/rahn_crossing/murex_and_cedar.wav", -6.6],
+	VIOLET: ["res://chapter/music/Cedar Hulls.ogg", -6.0],
+	INDIGO: ["res://chapter/music/Glowing Gold Mosaics.ogg", -7.2],
+	MARCH: ["res://chapter/music/Imperial March of the Blue.ogg", -4.6]
+}
+const EVENTS := {
+	"pry": &"crossbar.install.quick", "place": &"resonator.place.player",
+	"fire": &"wave.launch.purple", "wave": &"wave.launch.blue"
+}
+# Small acoustic accents. Base frequency, decay, pitch ratio at release,
+# amount of filtered noise, gain in dB. The UI has its own mix channel.
+const ACCENTS := {
+	"button": [620, .048, .63, .22, -21], "look": [725, .102, 1.15, .16, -24],
+	"take": [432, .148, 1.5, .15, -17], "use": [380, .097, .7, .23, -18],
+	"book": [112, .27, .7, .93, -20], "travel": [165, .20, .63, .76, -21],
+	"enter": [262, .22, 1.0, .35, -24], "move": [115, .072, .67, .70, -24],
+	"jump": [116, .144, 1.84, .51, -19], "hit": [109, .211, .34, .56, -13],
+	"release": [288, .19, .45, .55, -17], "pair": [659, .35, 1.0, .08, -18],
+	"goal": [392, .49, 1.0, .06, -16], "win": [523, .74, 1.0, .07, -15],
+	"lose": [207, .56, .51, .33, -16]
+}
+const UI := ["book", "button", "look"]
+var _audio: AudioRuntime
+var _score: StringName
+var _clips := {}
+var _players: Array[AudioStreamPlayer] = []
+var _last := {}
+var _next := 0
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_audio = get_node_or_null("/root/Audio") as AudioRuntime
+	for i in range(6):
+		var player := AudioStreamPlayer.new()
+		add_child(player)
+		_players.append(player)
+
+
+func enter(room_id: String, disc: String, kind: String) -> void:
+	var next := _music_for(room_id, disc, kind)
+	if _audio == null or (_score == next and _audio.current_music_cue_id() == next):
+		return
+	var director := _audio.get_node("MusicDirector") as MusicDirector
+	if not director.has_cue(next) and SCORES.has(next):
+		var track := MusicCue.new()
+		track.cue_id = next
+		track.stream = load(SCORES[next][0])
+		track.volume_db = SCORES[next][1]
+		track.loop_enabled = next != CROSSING
+		director.register_runtime_cue(track)
+	if _audio.play_music(next, 1.5 if next == CROSSING else .8):
+		_score = next
+
+
+func _music_for(room_id: String, disc: String, kind: String) -> StringName:
+	match room_id:
+		"bank", "ferry", "shore": return CROSSING
+		"siege", "zoom-04": return MARCH
+		"battle", "race", "fight", "varn", "zoom-10": return COMBAT
+		"recogn": return &"prologue.mood.salt_winds_warning"
+		"return", "exit": return &"prologue.mood.tide_knows_your_name"
+	if kind == "zoom" and not _score.is_empty():
+		return _score
+	match disc:
+		"violet": return VIOLET
+		"indigo": return INDIGO
+	return BLUE
+
+
+func cue(key: String) -> void:
+	if EVENTS.has(key):
+		if _audio != null:
+			_audio.play_global(EVENTS[key])
+		return
+	if not ACCENTS.has(key) or _players.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last.get(key, -1000)) < (165 if key == "move" else 60):
+		return
+	_last[key] = now
+	var params: Array = ACCENTS[key]
+	if not _clips.has(key):
+		_clips[key] = _accent(params, key)
+	var p := _players[_next]
+	_next = (_next + 1) % _players.size()
+	p.bus = &"UI" if key in UI else &"SFX_Player"
+	p.stream = _clips[key]
+	p.pitch_scale = 1.0 if key in ["pair", "goal", "win"] else _rng.randf_range(.966, 1.04)
+	p.volume_db = params[4]
+	p.play()
+
+
+func _accent(params: Array, key: String) -> AudioStreamWAV:
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = 22050
+	var count := roundi(float(params[1]) * stream.mix_rate)
+	var samples := PackedByteArray()
+	samples.resize(count * 2)
+	var phase := 0.0
+	var noise := 0.0
+	var chord := key in ["goal", "win", "pair"]
+	for i in range(count):
+		var t := float(i) / count
+		var envelope := minf(1.0, i / 65.0) * (1.0 - t) * (1.0 - t)
+		phase += TAU * float(params[0]) * lerpf(1.0, params[2], t) / stream.mix_rate
+		noise = .64 * noise + .36 * _rng.randf_range(-1, 1)
+		var note := .72 * sin(phase) + .28 * sin(phase * 2.03)
+		if chord:
+			note = .55 * note + .28 * sin(phase * 1.5) + .17 * sin(phase * 2)
+		var sample := envelope * lerpf(note, noise, params[3])
+		samples.encode_s16(i * 2, roundi(32766 * sample))
+	stream.data = samples
+	return stream
+
+
+func stop_all() -> void:
+	for p in _players:
+		p.stop()
+	if is_instance_valid(_audio):
+		_audio.stop_group(&"dialogue.voice")
+		for id in EVENTS.values():
+			var event := _audio.get_event(id)
+			if event != null:
+				_audio.stop_group(event.get_concurrency_key())
+		if not _score.is_empty() and _audio.current_music_cue_id() == _score:
+			_audio.stop_music(.45)
+	_score = &""

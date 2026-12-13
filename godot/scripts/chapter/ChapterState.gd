@@ -186,6 +186,10 @@ func destinations() -> Dictionary:
 	for disc in STOPS:
 		if STOPS[disc] in s.seen and (disc != room().disc or s.room == "exit"):
 			stops[disc] = STOPS[disc]
+	# После финала можно закончить пропущенные истории и вернуться к отъезду
+	# без повторной обороны, гонки или встречи с Рыцарем.
+	if "exit" in s.seen and s.room != "exit":
+		stops["exit"] = "exit"
 	return stops
 
 

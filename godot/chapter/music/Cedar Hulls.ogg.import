@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cwylm7mv12pbl"
+path="res://.godot/imported/Cedar Hulls.ogg-02f29efd5b85ef06406993bc22dd3ac7.oggvorbisstr"
+
+[deps]
+
+source_file="res://chapter/music/Cedar Hulls.ogg"
+dest_files=["res://.godot/imported/Cedar Hulls.ogg-02f29efd5b85ef06406993bc22dd3ac7.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

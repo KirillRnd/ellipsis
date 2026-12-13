@@ -46,14 +46,20 @@ function Wait-Reply($Path, $Metadata, $Seconds) {
     throw "Timeout waiting for $Path. Request is NOT retried. Use reply -RequestId <same ID> or status; stop ends only this session."
 }
 try {
+    if ($Command -in @('help','list','start','goto')) {
+        $chapterData = Join-Path $repo 'godot/chapter/data.json'
+        if (Test-Path -LiteralPath $chapterData) {
+            $ids += (Get-Content -LiteralPath $chapterData -Raw -Encoding UTF8 | ConvertFrom-Json).rooms.PSObject.Properties.Name
+        }
+    }
     if ($Command -in @('help','list')) {
-        Show-Json @{version=$version; capture=@{format='JPEG';extension='.jpg';quality=0.85;viewport=@(1280,720);png_duplicate=$false}; scenes=$ids; presets=@{entry='Normal entry/dialogue; prerequisites prepared for later scenes, selected outcome unsolved';interactive='Same entry, then actual Enter input dismisses introduction/tutorial'}; commands=@('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure'); measurement='measure -Name <name> -Duration 0.5..30; actual frame_post_draw wall intervals, optional field CPU timers; captures occur outside the measured interval'; renderers=@('gl_compatibility','forward_plus'); checkpoint='durable_game_save_resume; not a live wave/combat snapshot'; runbook='docs/v8/qa/DIRECT_SCENE_ENTRY.md'}
+        Show-Json @{version=$version; capture=@{format='JPEG';extension='.jpg';quality=0.85;viewport=@(1280,720);png_duplicate=$false}; scenes=$ids; presets=@{entry='Prologue with prerequisites or chapter room with opening dialogue and no seeded outcomes';interactive='Dismiss prologue introduction by Enter or open chapter room without automatic dialogue'}; commands=@('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure'); measurement='measure -Name <name> -Duration 0.5..30; actual frame_post_draw wall intervals, optional field CPU timers; captures occur outside the measured interval'; renderers=@('gl_compatibility','forward_plus'); checkpoint='durable_game_save_resume; not a live wave/combat snapshot'; runbook='docs/v8/qa/DIRECT_SCENE_ENTRY.md'}
         return
     }
     if ($Command -notin @('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure')) { throw 'Unknown command. Use help.' }
     if ($Timeout -le 0 -or $Timeout -gt 120) { throw 'Timeout must be >0 and <=120 seconds.' }
     if ($Duration -lt 0 -or $Duration -gt 30) { throw 'Duration must be 0..30 seconds.' }
-    if ($Command -in @('start','goto') -and $Scene -notin $ids) { throw "Unknown scene '$Scene'. Use list." }
+    if ($Command -in @('start','goto') -and $Scene -cnotin $ids) { throw "Unknown scene '$Scene'. Use list." }
     if ($Command -in @('checkpoint','restore','measure') -and $Name -notmatch '^[A-Za-z0-9_-]{1,48}$') { throw 'Checkpoint/measurement name: letters/digits/_/- only, 1..48 characters.' }
     if ($Command -in @('click','hover','drag') -and ($X -lt 0 -or $X -ge 1280 -or $Y -lt 0 -or $Y -ge 720)) { throw 'X/Y must be inside viewport 1280x720.' }
     if ($Command -eq 'drag' -and ($ToX -lt 0 -or $ToX -ge 1280 -or $ToY -lt 0 -or $ToY -ge 720)) { throw 'ToX/ToY must be inside viewport.' }
@@ -75,7 +81,7 @@ try {
         foreach ($child in @('requests','responses','receipts','captures','checkpoints','profile','saves')) { New-Item -ItemType Directory -Path (Join-Path $dir $child) | Out-Null }
         Write-Json (Join-Path $dir 'config.json') @{version=$version;session=$Session;scene=$Scene;language=$Language;preset=$Preset}
         $arguments = "--path `"$(Join-Path $repo 'godot')`" --windowed --resolution 1280x720 --log-file `"$(Join-Path $dir 'engine.log')`""
-        if (-not $MainMenu) { $arguments += " --rendering-method $Renderer --script res://scripts/qa/DirectSceneEntry.gd -- --qa-session `"$dir`"" }
+        if (-not $MainMenu) { $arguments += " --rendering-method $Renderer --script res://scripts/qa/ChapterSceneEntry.gd -- --qa-session `"$dir`"" }
         # A helper retains redirected streams for the entire session, after this CLI returns.
         $helperPath = Join-Path $PSScriptRoot 'host.ps1'
         $hostExe = (Get-Process -Id $PID).Path

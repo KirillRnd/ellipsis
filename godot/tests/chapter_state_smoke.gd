@@ -37,7 +37,7 @@ func _initialize() -> void:
 	if progress:
 		progress.persistence_enabled = false
 	data = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json"))
-	for test in [_graph, _routes, _mixes, _restrictions, _arenas, _cascade, _actions]:
+	for test in [_graph, _routes, _mixes, _restrictions, _arenas, _cascade, _actions, _returns]:
 		if test.call() != true:
 			_check(false, "%s прерван" % test.get_method())
 	print("chapter_state_smoke: %d checks, %d failures" % [checks, failures])
@@ -141,6 +141,10 @@ func _routes() -> bool:
 		_check(game.s.room == "vh", "возврат после финала")
 		game.fast_travel("blue")
 		_check(game.s.room == "hub" and game.s.results.values() == EXPECTED[index], "обратно на Синий")
+		game.move("road")
+		_check(not game.blocked("line").is_empty(), "уже пройденный рубеж не запускается снова")
+		game.fast_travel("exit")
+		_check(game.s.room == "exit" and game.s.results.values() == EXPECTED[index], "снова у отправления")
 	return true
 
 
@@ -281,4 +285,66 @@ func _actions() -> bool:
 				counts.use += 1
 				_check(game.error.is_empty() and game.did(x.id), x.id + " / " + item + " / " + game.error)
 	_check(counts.values() == [44, 79, 61, 12, 10], "матрица взаимодействий " + str(counts))
+	return true
+
+
+func _returns() -> bool:
+	if not _play("ferry p3 shore vh port vout camp t2 1#16 gates siege zoom-04 p3 p4 siege town iout"):
+		return false
+	_check(not game.blocked("secret").is_empty(), "городская плита закрыта")
+	game.act("iout.02", "pry")
+	game.move("secret")
+	game.move("vh")
+	_check(game.destinations() == {"indigo": "camp"}, "до посещения Синего хаба через тайник не попасть на Синий")
+	game.move("secret")
+	game.move("iout")
+	game.move("hub")
+	_check(game.blue() == 0 and not game.destinations().has("exit"), "можно пропустить оба Синих")
+	game.fast_travel("indigo")
+	game.act("camp.03", "take")
+	game.fast_travel("blue")
+	_check(game.s.room == "hub" and game.blue() == 1, "поздний подбор первого Синего")
+	game.move("road")
+	game.move("line")
+	game.move("battle")
+	game.fast_travel("violet")
+	_check(game.s.room == "battle" and not game.error.is_empty(), "нельзя телепортироваться из боя")
+	game.move("line")
+	game.act("line.05", "pry")
+	_check(game.blocked("battle").is_empty() and not game.blocked("race").is_empty(), "отступление к старту")
+	game.act("line.05", "do")
+	_check(game.destinations().is_empty() and not game.blocked("road").is_empty(), "после запуска остаётся трасса")
+	game.move("race")
+	game.act("race.01", "wave")
+	game.restore(game.s)
+	_check(not game.did("lastLight") and not game.blocked("after").is_empty(), "отступление не заменяет победу")
+	game.s.cleared.append("race")
+	game.act("race.01", "wave")
+	game.choose("23")
+	game.move("after")
+	game.move("recogn")
+	game.move("fight")
+	game.restore(game.s)
+	_check(game.s.room == "fight" and not game.blocked("return").is_empty(), "до вмешательства Крона")
+	game.s.cleared.append("fight")
+	game.act("fight.03", "pry")
+	game.act("fight.01", "do")
+	game.move("return")
+	game.move("exit")
+	_check(game.s.room == "exit", "финал после отступления")
+	# Дополнительную морскую историю можно начать после финала. Пока корабль
+	# не пришёл к причалу, путь назад по карте тоже недоступен.
+	game.fast_travel("violet")
+	game.move("port")
+	game.move("song")
+	game.choose("13")
+	game.fast_travel("exit")
+	_check(game.s.room == "song" and game.destinations().is_empty(), "отплытие после финала")
+	game.move("sea")
+	game.s.cleared.append("sea")
+	game.act("sea.02", "wave")
+	game.act("sea.01", "do")
+	game.move("vout")
+	game.fast_travel("exit")
+	_check(game.s.room == "exit" and "13" in game.s.witnessed, "возврат после поздней морской истории")
 	return true
