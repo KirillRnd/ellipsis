@@ -165,11 +165,8 @@ func _ready() -> void:
 	_tutorial_overlay.finished.connect(_on_tutorial_finished)
 	add_child(_tutorial_overlay)
 	_scene_dialogue_overlay = INTERLUDE_OVERLAY_SCENE.instantiate() as InterludeOverlay
-	_scene_dialogue_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
-	_scene_dialogue_overlay.allow_input_over_settings = true
 	_scene_dialogue_overlay.finished.connect(_on_scene_dialogue_finished)
 	add_child(_scene_dialogue_overlay)
-	_scene_dialogue_overlay.layer = 1500
 	_exit_gate = preload("res://scenes/ExitGate.tscn").instantiate() as ExitGate
 	# Match the side rope pegs marked by the author to the arena edge.
 	_exit_gate.use_passage_textures(preload("res://assets/prologue/passage/closed.png"), preload("res://assets/prologue/passage/open.png"), 400.0, Vector2(580.5,280), 524.0)
@@ -360,7 +357,9 @@ func _show_room(room_index: int, save: bool = true) -> void:
 		var progress := _progress()
 		progress.set_completion_units(current_room)
 		progress.commit_scene()
-	if current_room == ROOM_EPILOGUE and not legacy_acquired:
+	# Loading between accepting a destination and leaving the map already
+	# has the inheritance flag. Resume the map transaction in that case too.
+	if current_room == ROOM_EPILOGUE:
 		_show_astarim_map_scene()
 		return
 	if current_room == ROOM_LEGACY_BLUEPRINT:
@@ -472,9 +471,9 @@ func _show_blueprint_scene() -> void:
 	if current_room == ROOM_BLUEPRINT_CYAN:
 		if (is_instance_valid(settings) and settings._blueprint_lesson_complete()) or _progress().story_flag(&"prologue.first_blueprint_instruction_complete"):
 			return
-		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room), &"first_blueprint_instruction")
+		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room), &"first_blueprint_instruction", true)
 	elif current_room != ROOM_LEGACY_BLUEPRINT:
-		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room))
+		_show_scene_dialogue(PrologueFourRoomCatalog.scene_dialogue(current_room), &"", true)
 
 
 func _show_legacy_scene() -> void:
@@ -498,7 +497,12 @@ func _show_legacy_scene() -> void:
 	adventure.set_background(PrologueFourRoomCatalog.FINAL_SHIP)
 	adventure.visible = true
 	_play_room_music(current_room)
-	_show_legacy_dialogue()
+	var show_notice := _legacy_phase == &"received" and not _legacy_grant_notice_shown
+	if show_notice:
+		_legacy_grant_notice_shown = true
+		_save_progress()
+		_progress().commit_scene()
+	_show_legacy_dialogue(show_notice)
 
 
 func _show_legacy_dialogue(notice: bool = false) -> void:
@@ -574,15 +578,7 @@ func _update_legacy_pickup() -> void:
 	_receive_violet_legacy()
 	_legacy_phase = &"received"
 	_legacy_dialogue_index = 0
-	var show_notice := not _legacy_grant_notice_shown
-	_legacy_grant_notice_shown = true
-	_save_progress()
-	_progress().commit_scene()
 	_show_room(ROOM_LEGACY_BLUEPRINT)
-	# Room entry already opens received; add the existing one-time grant notice.
-	if show_notice:
-		_dismiss_scene_dialogue()
-		_show_legacy_dialogue(true)
 
 
 func _show_astarim_map_scene() -> void:
@@ -662,9 +658,9 @@ func _on_debug_scene_navigation_requested(direction: int) -> void:
 	_show_room(current_room + signi(direction))
 
 
-func _show_scene_dialogue(dialogue: Dictionary, finish_action: StringName = &"") -> void:
+func _show_scene_dialogue(dialogue: Dictionary, finish_action: StringName = &"", over_document := false) -> void:
 	_scene_dialogue_finish_action = finish_action
-	_scene_dialogue_overlay.allow_input_over_settings = current_room != ROOM_EPILOGUE
+	_scene_dialogue_overlay.set_over_document(over_document)
 	if dialogue.is_empty():
 		_on_scene_dialogue_finished()
 		return

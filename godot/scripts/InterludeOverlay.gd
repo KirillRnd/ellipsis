@@ -6,6 +6,8 @@ signal finished
 const DEFAULT_CHARACTERS_PER_SECOND := 34.0
 const DEFAULT_CHARACTERS_PER_SOUND := 2
 const TYPEWRITER_SPEED_MULTIPLIER := 1.7
+const DIALOGUE_LAYER := 50
+const DOCUMENT_DIALOGUE_LAYER := 1500
 const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 const PORTRAIT_TOP_Y := SceneUiContract.INTERLUDE_PORTRAIT_TOP_Y
 const PORTRAIT_SIZE := SceneUiContract.INTERLUDE_PORTRAIT_SIZE
@@ -75,12 +77,12 @@ var _characters_per_sound := DEFAULT_CHARACTERS_PER_SOUND
 var _characters_until_sound := 0
 var _voice_event: StringName = &"dialogue.voice.colorless"
 var _audio: AudioRuntime
-var allow_input_over_settings := false
+var _over_document := false
 var _portrait_voices: Array = []
 
 
 func _ready() -> void:
-	layer = 50
+	layer = DIALOGUE_LAYER
 	_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	_build_ui()
 	visible = false
@@ -208,14 +210,21 @@ func contains_pointer(point: Vector2) -> bool:
 	return _surface.get_global_rect().has_point(point)
 
 
+func set_over_document(enabled: bool) -> void:
+	# Only the instructions on the open Blueprint must run in a paused tree.
+	_over_document = enabled
+	layer = DOCUMENT_DIALOGUE_LAYER if enabled else DIALOGUE_LAYER
+	process_mode = Node.PROCESS_MODE_ALWAYS if enabled else Node.PROCESS_MODE_PAUSABLE
+
+
 func _input(event: InputEvent) -> void:
 	if _in_field and event is InputEventMouse and not contains_pointer(transform.affine_inverse() * event.position):
 		return
 	if not _active:
 		return
 	var settings := get_node_or_null("/root/Settings")
-	if not allow_input_over_settings and is_instance_valid(settings) and (
-		settings.is_open() or settings.is_menu_button_pointer_event(event)
+	if is_instance_valid(settings) and (
+		settings.is_menu_button_pointer_event(event) or (settings.is_open() and not _over_document)
 	):
 		return
 	var advance_requested: bool = (
