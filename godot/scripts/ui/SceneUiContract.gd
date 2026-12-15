@@ -33,6 +33,8 @@ const ARENA_TOP_EXIT_TRIGGER_RECT := Rect2(600.0, 90.0, 80.0, 38.0)
 const DEVELOPER_PLAYFIELD_RECT := Rect2(252.0, 84.0, 840.0, 568.0)
 const CONTEXT_RECT := Rect2(16.0, 662.0, 1248.0, 46.0)
 const SCENE_ID_RECT := Rect2(16.0, 6.0, 544.0, 26.0)
+const ADVENTURE_TITLE_RECT := Rect2(18, 19, 541, 42)
+const PLAYER_LENS_RECT := Rect2(98, 42, 405, 24)
 const DEVELOPER_SCENE_ID_RECT := Rect2(652.0, 18.0, 468.0, 42.0)
 const PLAYER_HEALTH_RECT := Rect2(16.0, 38.0, 544.0, 32.0)
 const BOSS_HEALTH_RECT := Rect2(580.0, 38.0, 340.0, 32.0)
@@ -62,7 +64,7 @@ const PROFILES := {
 		"show_context": false, "show_ability": false,
 	},
 	SceneType.ADVENTURE: {
-		"show_scene_id": true, "show_player_health": true,
+		"show_scene_id": true, "show_player_health": false,
 		"show_context": true, "show_ability": true,
 	},
 	SceneType.ARENA: {

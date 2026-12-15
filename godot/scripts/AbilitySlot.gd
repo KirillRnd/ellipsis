@@ -1,6 +1,8 @@
 class_name AbilitySlot
 extends Control
 
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+
 const FILL_RECT := Rect2(8.0, 8.0, 76.0, 76.0)
 const CAPTION_RECT := Rect2(2.0, 88.0, 88.0, 18.0)
 const CAPTION_FONT_SIZE := 11
@@ -22,6 +24,7 @@ var _enabled := false
 
 
 func _ready() -> void:
+	Surface.watch(self, queue_redraw)
 	custom_minimum_size = Vector2(92.0, 108.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -35,6 +38,8 @@ func configure(prompt: Texture2D, item: Texture2D, kind: String, caption: String
 
 
 func set_state(readiness: float, enabled: bool, counter: String = "") -> void:
+	if _readiness == readiness and _enabled == enabled and _counter == counter:
+		return
 	_readiness = clampf(readiness, 0.0, 1.0)
 	_enabled = enabled
 	_counter = counter
@@ -75,19 +80,27 @@ func set_prompt(prompt: Texture2D, fallback_text: String = "") -> void:
 
 
 func _draw() -> void:
-	draw_rect(FILL_RECT, Color(0.025, 0.030, 0.040, 0.94), true)
-	if _readiness > 0.001:
-		draw_colored_polygon(_clockwise_fill_polygon(_readiness), _fill_color())
-	var border_color := Color(0.78, 0.82, 0.86, 0.95) if _enabled else Color(0.34, 0.36, 0.39, 0.9)
-	draw_rect(FILL_RECT, border_color, false, 2.0)
+	var id := Surface.current(self)
+	var ink := Surface.ink(id)
+	var edge := Surface.PALE_EDGE if id == "coral" else Surface.DARK_EDGE
+	if not _enabled:
+		ink.a = 0.78
+	# Only show the clockwise sweep while the tool is recharging.
+	if _readiness > 0.001 and _readiness < 0.999:
+		draw_colored_polygon(_clockwise_fill_polygon(_readiness), Color(_fill_color(), 0.32))
+		draw_arc(FILL_RECT.get_center(), 38, -PI/2, -PI/2 + TAU*_readiness, 48, ink, 2.5, true)
 
 	if _kind == "wave":
-		_draw_wave_fragment()
+		_draw_wave_fragment(id)
 	elif is_instance_valid(_item):
-		var item_rect := _contain_texture_rect(_item, Rect2(22.0, 18.0, 56.0, 62.0))
-		draw_texture_rect(_item, item_rect, false, Color(1.0, 1.0, 1.0, 0.95 if _enabled else 0.34))
+		var item_rect := _contain_texture_rect(_item, Rect2(15, 11, 62, 72))
+		var shadow := Color("180f0ace")
+		if id != "coral" and _kind == "crossbar":
+			shadow = Color("fff0d6ad")
+		draw_texture_rect(_item, Rect2(item_rect.position + Vector2(1, 2), item_rect.size), false, shadow)
+		draw_texture_rect(_item, item_rect, false, Color(1.0, 1.0, 1.0, 1.0 if _enabled else 0.53))
 	elif not _item_symbol.is_empty():
-		draw_string(ThemeDB.fallback_font, Vector2(8, 60), _item_symbol, HORIZONTAL_ALIGNMENT_CENTER, 76, 26, Color(1, 1, 1, 0.95 if _enabled else 0.34))
+		draw_string(ThemeDB.fallback_font, Vector2(8, 60), _item_symbol, HORIZONTAL_ALIGNMENT_CENTER, 76, 26, ink)
 
 	if not _prompt_text.is_empty():
 		var lines := _prompt_lines()
@@ -99,40 +112,27 @@ func _draw() -> void:
 		for i in range(lines.size()):
 			draw_string(ThemeDB.fallback_font, Vector2(3.0, 14.0 + i * 14.0 if wide else 21.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, width - 2.0, 11, Color.WHITE)
 	elif is_instance_valid(_prompt):
-		draw_texture_rect(_prompt, Rect2(2.0, 1.0, 30.0, 30.0), false)
+		var prompt_rect := Rect2(0, 3, 25, 25)
+		if id == "coral":
+			# White keycaps and the hollow E need dark ink on the pale coral.
+			for offset in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+				draw_texture_rect(_prompt, Rect2(prompt_rect.position + offset, prompt_rect.size), false, Color("2c1b13da"))
+		draw_texture_rect(_prompt, prompt_rect, false)
 	if not _counter.is_empty():
 		var counter_y := 21.0
 		if not _prompt_text.is_empty() and (not _prompt_lines().is_empty()) and ThemeDB.fallback_font.get_string_size(_prompt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 32.0:
 			counter_y = _prompt_lines().size() * 14.0 + 22.0
 			draw_rect(Rect2(COUNTER_RECT.position.x, counter_y - 17.0, COUNTER_RECT.size.x, 21.0), Color(0.025, 0.03, 0.04, 0.96), true)
-		draw_string(
-			ThemeDB.fallback_font,
-			Vector2(COUNTER_RECT.position.x, counter_y),
-			_counter,
-			HORIZONTAL_ALIGNMENT_RIGHT,
-			COUNTER_RECT.size.x,
-			COUNTER_FONT_SIZE,
-			Color.WHITE if _enabled else Color(0.55, 0.55, 0.58)
-		)
+		_caption_text(COUNTER_RECT, counter_y, _counter, COUNTER_FONT_SIZE, ink if counter_y == 21 else Color.WHITE, edge)
 		if not _counter_caption.is_empty():
-			draw_string(
-				ThemeDB.fallback_font,
-				Vector2(COUNTER_CAPTION_RECT.position.x, 80.0),
-				_counter_caption,
-				HORIZONTAL_ALIGNMENT_CENTER,
-				COUNTER_CAPTION_RECT.size.x,
-				COUNTER_CAPTION_FONT_SIZE,
-				Color(0.90, 0.92, 0.94) if _enabled else Color(0.55, 0.55, 0.58)
-			)
-	draw_string(
-		ThemeDB.fallback_font,
-		Vector2(CAPTION_RECT.position.x, 103.0),
-		_caption,
-		HORIZONTAL_ALIGNMENT_CENTER,
-		CAPTION_RECT.size.x,
-		CAPTION_FONT_SIZE,
-		Color(0.90, 0.92, 0.94) if _enabled else Color(0.45, 0.46, 0.49)
-	)
+			_caption_text(COUNTER_CAPTION_RECT, 80, _counter_caption, COUNTER_CAPTION_FONT_SIZE, ink, edge)
+	_caption_text(CAPTION_RECT, 102, _caption, CAPTION_FONT_SIZE, ink, edge)
+
+
+func _caption_text(box: Rect2, y: float, value: String, px: int, ink: Color, edge: Color) -> void:
+	var at := Vector2(box.position.x, y)
+	draw_string_outline(ThemeDB.fallback_font, at, value, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, px, 2, edge)
+	draw_string(ThemeDB.fallback_font, at, value, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, px, ink)
 
 
 func _prompt_lines() -> Array[String]:
@@ -177,7 +177,8 @@ func _contain_texture_rect(texture: Texture2D, bounds: Rect2) -> Rect2:
 	return Rect2(bounds.get_center() - draw_size * 0.5, draw_size)
 
 
-func _draw_wave_fragment() -> void:
-	var color := Color(0.77, 0.30, 1.0, 0.96) if _enabled else Color(0.38, 0.30, 0.42, 0.7)
-	draw_arc(Vector2(49.0, 51.0), 24.0, -2.35, 0.45, 26, color, 7.0, true)
-	draw_arc(Vector2(49.0, 51.0), 15.0, -2.35, 0.45, 20, color.lightened(0.18), 3.0, true)
+func _draw_wave_fragment(id: String) -> void:
+	var tint := Color("503322") if id == "coral" else Color("dce6ff") if id == "chartres" else Color("f6dcff")
+	tint.a = 1.0 if _enabled else 0.66
+	for radius in [19.0, 30.0]:
+		draw_arc(Vector2(37, 61), radius, -2.16, 0.13, 30, tint, 5.0, true)

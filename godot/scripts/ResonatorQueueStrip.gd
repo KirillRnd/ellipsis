@@ -1,6 +1,8 @@
 class_name ResonatorQueueStrip
 extends Control
 
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+
 const TRIANGLE_SIDE := 92.0
 const TRIANGLE_HEIGHT := 79.674337
 const TRIANGLE_POINTS: Array[Vector2] = [
@@ -17,6 +19,7 @@ var _replacement_source_id := -1
 
 
 func _ready() -> void:
+	Surface.watch(self, queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = SceneUiContract.ACTION_QUEUE_RECT.size
 	size = custom_minimum_size
@@ -94,7 +97,11 @@ func _draw_vertex(point: Vector2, entry: Dictionary, is_next: bool) -> void:
 	else:
 		draw_string(ThemeDB.fallback_font, point + Vector2(-8.0, 6.0), String(entry.get("symbol", "?")), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 16, Color.WHITE)
 	if is_next:
-		draw_string(ThemeDB.fallback_font, point + Vector2(-23.0, -32.0), "NEXT" if TranslationServer.get_locale().begins_with("en") else "СЛЕД.", HORIZONTAL_ALIGNMENT_CENTER, 46.0, 11, Color(0.98, 0.90, 0.60))
+		var id := Surface.current(self)
+		var caption := "NEXT" if TranslationServer.get_locale().begins_with("en") else "СЛЕД."
+		var at := point + Vector2(-23.0, -32.0)
+		draw_string_outline(ThemeDB.fallback_font, at, caption, HORIZONTAL_ALIGNMENT_CENTER, 46, 11, 2, Surface.PALE_EDGE if id == "coral" else Surface.DARK_EDGE)
+		draw_string(ThemeDB.fallback_font, at, caption, HORIZONTAL_ALIGNMENT_CENTER, 46, 11, Surface.ink(id))
 
 
 func _display_entry(display_index: int) -> Dictionary:

@@ -50,6 +50,11 @@ func _ready() -> void:
 	size = SceneUiContract.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_priority = 10
+	var frame := preload("res://scripts/ui/HudSurface.gd").new()
+	frame.window = Rect2(0, 80, SceneUiContract.ACTION_DOCK_RECT.position.x, 576)
+	frame.margins_only = true
+	frame.size = size
+	add_child(frame)
 	var window := Control.new()
 	window.position = AREA.position
 	window.size = AREA.size

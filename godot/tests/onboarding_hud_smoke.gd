@@ -86,26 +86,11 @@ func _init() -> void:
 		_fail("mouse motion must update the shared cursor hotspot")
 		return
 
-	var gamepad_start: Vector2 = phase_cursor.get_world_position()
 	Input.action_press("cursor_right")
 	phase_cursor._process(0.1)
 	Input.action_release("cursor_right")
-	if phase_cursor.get_world_position().x <= gamepad_start.x:
-		_fail("right stick must move the shared cursor")
-		return
-	if not is_equal_approx(cursor_visual.size.x, PHASE_CURSOR_SCRIPT.GAMEPAD_SIZE):
-		_fail("gamepad cursor must use the readable gamepad scale")
-		return
-
-	var touch := InputEventScreenTouch.new()
-	touch.position = Vector2(600.0, 360.0)
-	touch.pressed = true
-	phase_cursor._input(touch)
-	if not phase_cursor.get_world_position().is_equal_approx(touch.position):
-		_fail("touch input must place the shared cursor hotspot directly under the tap")
-		return
-	if not is_equal_approx(cursor_visual.size.x, PHASE_CURSOR_SCRIPT.TOUCH_SIZE):
-		_fail("touch cursor must use the readable touch scale")
+	if not is_equal_approx(cursor_visual.size.x, PHASE_CURSOR_SCRIPT.DOCUMENT_SIZE):
+		_fail("the cursor must stay compact over the interlude")
 		return
 
 	if main._state != "interlude":
@@ -150,6 +135,28 @@ func _init() -> void:
 	await process_frame
 	if music_director.get_current_cue_id() != &"blue.combat.cathedral_of_rain":
 		_fail("ordinary Blue Disc battles must use Cathedral of Rain")
+		return
+
+	var gamepad_start: Vector2 = phase_cursor.get_world_position()
+	Input.action_press("cursor_right")
+	phase_cursor._process(0.1)
+	Input.action_release("cursor_right")
+	if phase_cursor.get_world_position().x <= gamepad_start.x:
+		_fail("right stick must move the shared cursor")
+		return
+	if not is_equal_approx(cursor_visual.size.x, PHASE_CURSOR_SCRIPT.GAMEPAD_SIZE):
+		_fail("gamepad cursor must use the readable gamepad scale")
+		return
+
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(600.0, 360.0)
+	touch.pressed = true
+	phase_cursor._input(touch)
+	if not phase_cursor.get_world_position().is_equal_approx(touch.position):
+		_fail("touch input must place the shared cursor hotspot directly under the tap")
+		return
+	if not is_equal_approx(cursor_visual.size.x, PHASE_CURSOR_SCRIPT.TOUCH_SIZE):
+		_fail("touch cursor must use the readable touch scale")
 		return
 
 	if main._tutorial_overlay.is_active() or paused:
@@ -313,7 +320,9 @@ func _init() -> void:
 	session.queue_free()
 	root.get_node("Settings").queue_free()
 	await process_frame
-	await create_timer(0.2).timeout
+	for i in 30:
+		OS.delay_msec(10)
+		await process_frame
 	quit()
 
 

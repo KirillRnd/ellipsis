@@ -2,6 +2,7 @@ class_name SettingsMenu
 extends CanvasLayer
 
 signal language_changed(language: String)
+signal ui_material_changed
 signal bindings_changed
 signal document_closed(document_id: StringName)
 signal blueprint_layout_changed(vertex_instance_ids: Array[StringName])
@@ -117,6 +118,7 @@ var preserve_document_music := false
 var _chapter_map_annotations: Control
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const SETTINGS_RUNTIME_SCRIPT := preload("res://scripts/settings/SettingsRuntime.gd")
+const MATERIAL_PICKER_SCRIPT := preload("res://scripts/settings/UiMaterialPicker.gd")
 const DOCUMENT_HOST_SCRIPT := preload("res://scripts/documents/DocumentHost.gd")
 const ALPHA_MASK_GLOW_SCRIPT := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const GLOBAL_NAVIGATION_HUD_SCRIPT := preload("res://scripts/ui/GlobalNavigationHud.gd")
@@ -167,6 +169,7 @@ const ACTION_TEXT := {
 }
 
 var _settings_runtime = SETTINGS_RUNTIME_SCRIPT.new()
+var _material_picker := MATERIAL_PICKER_SCRIPT.new()
 var _document_host = DOCUMENT_HOST_SCRIPT.new()
 var _navigation_hud = GLOBAL_NAVIGATION_HUD_SCRIPT.new()
 var current_language: String:
@@ -358,6 +361,8 @@ func is_menu_button_pointer_event(event: InputEvent) -> bool:
 func open_settings() -> void:
 	if _is_open:
 		return
+	_layout_general_settings()
+	_material_picker.refresh(current_language)
 	_tree_was_paused = get_tree().paused
 	get_tree().paused = true
 	_is_open = true
@@ -373,10 +378,33 @@ func set_menu_button_visible(enabled: bool) -> void:
 	_menu_button_enabled = enabled
 	if is_instance_valid(_main_menu_button):
 		_main_menu_button.visible = enabled
-	if is_instance_valid(_panel):
-		_panel.offset_top = -280.0 if enabled else -245.0
-		_panel.offset_bottom = 280.0 if enabled else 245.0
+		_layout_general_settings()
 	_refresh_interface_buttons()
+
+
+func _layout_general_settings() -> void:
+	# Main menu has no selected save slot. In chapter one the regular
+	# settings are opened through the chapter menu, with a slot active.
+	var scene := get_tree().current_scene
+	_material_picker.visible = _progress().active_slot > 0 and (scene == null or scene.scene_file_path != MAIN_MENU_SCENE)
+	var extra := 112.0 if _material_picker.visible else 0.0
+	var half_height := (280.0 if _menu_button_enabled else 245.0) + extra / 2.0
+	_panel.offset_top = -half_height
+	_panel.offset_bottom = half_height
+	_bindings_button.position.y = 420.0 + extra
+	_main_menu_button.position.y = 484.0 + extra
+
+
+func get_ui_material() -> String:
+	return _material_picker.material_id
+
+
+func set_ui_material(id: String) -> bool:
+	return _material_picker.select(id)
+
+
+func set_ui_material_context(disc := "", seen: Array = [], rooms: Dictionary = {}) -> void:
+	_material_picker.set_context(disc, seen, rooms)
 
 
 func unlock_blueprint() -> void:
@@ -702,6 +730,12 @@ func _build_ui() -> void:
 	_music_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_panel.add_child(_music_value_label)
 
+	_material_picker.position = Vector2(54, 405)
+	_material_picker.size = Vector2(490, 103)
+	_panel.add_child(_material_picker)
+	_material_picker.setup(_progress())
+	_material_picker.material_changed.connect(ui_material_changed.emit)
+
 	_bindings_button = Button.new()
 	_bindings_button.name = "BindingsButton"
 	_bindings_button.position = Vector2(54, 420)
@@ -720,6 +754,7 @@ func _build_ui() -> void:
 	_main_menu_button.add_theme_stylebox_override("focus", _make_button_style(Color(0.095, 0.12, 0.16, 1.0)))
 	_main_menu_button.pressed.connect(_return_to_main_menu)
 	_panel.add_child(_main_menu_button)
+	_layout_general_settings()
 
 	_build_bindings_ui()
 	_build_document_ui(root)
@@ -1860,7 +1895,7 @@ func _refresh_text() -> void:
 	var is_russian := current_language == "ru"
 	_navigation_hud.set_language(current_language)
 	_title_label.text = "НАСТРОЙКИ" if is_russian else "SETTINGS"
-	_menu_button.text = "☰  МЕНЮ" if is_russian else "☰  MENU"
+	_menu_button.text = "Меню" if is_russian else "Menu"
 	_menu_button.tooltip_text = "Меню и пауза (Esc)" if is_russian else "Menu and pause (Esc)"
 	_blueprint_button.text = ""
 	_blueprint_button.tooltip_text = "Открыть Чертёж" if is_russian else "Open Blueprint"
@@ -1872,6 +1907,7 @@ func _refresh_text() -> void:
 	_map_button.tooltip_text = "Открыть карту Астарима" if is_russian else "Open Astyrim's map"
 	_language_label.text = "Язык" if is_russian else "Language"
 	_screen_label.text = "Режим экрана" if is_russian else "Screen mode"
+	_material_picker.refresh(current_language)
 	_sfx_label.text = "Громкость звуков" if is_russian else "SFX volume"
 	_music_label.text = "Громкость музыки" if is_russian else "Music volume"
 	_bindings_button.text = "ПЕРЕНАЗНАЧИТЬ УПРАВЛЕНИЕ" if is_russian else "REMAP CONTROLS"

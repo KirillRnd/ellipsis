@@ -39,11 +39,27 @@ func _visit(index: int, progress: ProgressState) -> void:
 	await frames(6)
 	await drain()
 	var equipped := p._equipped_resonators()
-	if index == PrologueFourRooms.ROOM_ARENA_ZG:
+	var ui := root.get_node("SceneUI") as SceneUiRuntime
+	check(p._surface.is_visible_in_tree() and p._surface.z_index < p.arena.z_index, label + " material behind arena")
+	check(settings.get_ui_material() == "coral", label + " coral on a new playthrough")
+	if index in [PrologueFourRooms.ROOM_ARENA_ZG, PrologueFourRooms.ROOM_ASTARIM_BOSS]:
 		if p._tutorial_overlay.is_active():
 			p._tutorial_overlay.close_card()
 			await frames(3)
 		check(p.arena.visible and not p.adventure.visible, label + " arena outside adventure frame")
+		check(ui._player_health_bar.visible and ui._player_health_label.visible, label + " player lens")
+		if index == PrologueFourRooms.ROOM_ASTARIM_BOSS:
+			check(p._astarim_boss.combat_running and p.player.controls_enabled, label + " duel active after dialogue and tutorial")
+			check(ui._boss_health_bar.visible, label + " opponent lens")
+			var hp := ui._boss_health_label.text
+			await click(SceneUiContract.BLUEPRINT_BUTTON_RECT.get_center())
+			check(settings._document_open and not ui._boss_health_bar.visible, label + " blueprint covers boss lens")
+			settings.close_document()
+			await frames(3)
+			check(ui._boss_health_bar.visible and ui._boss_health_label.text == hp, label + " lens restored without another hit")
+			p.queue_free()
+			await frames(4)
+			return
 		_check_icon(p._arena_ability_hud, equipped[0], label)
 		check(p._place_selected(Vector2(492, 393), 0.0), label + " place first")
 		_check_icon(p._arena_ability_hud, equipped[1], label)
@@ -51,6 +67,7 @@ func _visit(index: int, progress: ProgressState) -> void:
 		await frames(4)
 		return
 	var adventure := p.adventure
+	check(not ui._player_health_bar.visible and not ui._player_health_label.visible, label + " no player HP in Adventure")
 	var window := adventure.get_parent() as Control
 	var expected := SceneUiContract.PLAYFIELD_RECT if index == 0 else SceneUiContract.GAMEPLAY_RECT
 	var background := adventure.get_node("Background") as TextureRect
@@ -131,7 +148,7 @@ func _run() -> void:
 	var progress := root.get_node("Progress") as ProgressState
 	progress.persistence_enabled = false
 	settings = root.get_node("Settings") as SettingsMenu
-	for index in [0, 2, 5, 6, 8, 10]:
+	for index in [0, 2, 5, 6, 8, 10, 11]:
 		await _visit(index, progress)
 	var audio := root.get_node("Audio") as AudioRuntime
 	audio.stop_all_sfx()

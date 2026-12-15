@@ -1,5 +1,8 @@
 extends Control
 
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+const Plate := preload("res://scripts/ui/MenuPlate.gd")
+
 const INK := Color("141a26")
 const PANEL := Color("1d2534")
 const EDGE := Color("69614f")
@@ -55,8 +58,13 @@ var info := ""
 
 func setup(owner_node) -> void:
 	host = owner_node
+	Surface.watch(host, _material_changed)
 	size = Vector2(1280,720)
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+func _material_changed() -> void:
+	if is_inside_tree() and host.active_id == host.model.s.room:
+		redraw_hud()
 
 static func skin(fill: Color, edge: Color, radius:=5) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -88,7 +96,7 @@ func text(parent: Control, rect: Rect2, caption: String, px:=17, color:=LIGHT, c
 	parent.add_child(l)
 	return l
 
-func image(parent: Control, rect: Rect2, tex: Texture2D) -> void:
+func image(parent: Control, rect: Rect2, tex: Texture2D) -> TextureRect:
 	var img := TextureRect.new()
 	img.texture = tex
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -97,6 +105,7 @@ func image(parent: Control, rect: Rect2, tex: Texture2D) -> void:
 	img.size = rect.size
 	img.mouse_filter = MOUSE_FILTER_IGNORE
 	parent.add_child(img)
+	return img
 
 func button(parent: Control, rect: Rect2, label: String, cb: Callable, active:=false, px:=16) -> Button:
 	var b := Button.new()
@@ -149,6 +158,7 @@ func object_label(x: Dictionary) -> String:
 
 func redraw_hud() -> void:
 	clear(self)
+	var surface := Surface.current(self)
 	var m = host.model
 	var rm: Dictionary = m.room()
 	if host.is_detail():
@@ -158,19 +168,24 @@ func redraw_hud() -> void:
 		leave.add_theme_stylebox_override("hover", skin(LIGHT, GOLD))
 		leave.add_theme_color_override("font_color", INK)
 		leave.add_theme_color_override("font_hover_color", INK)
-	elif host.speech.visible:
-		text(self,Rect2(562,8,198,60),"Esc  ·  выйти из беседы",14,SOFT,true)
-	elif rm.id=="exit":
+	elif rm.id=="exit" and not host.speech.visible:
 		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,true,15)
 	else:
-		text(self,Rect2(562,8,198,60),"Tab  ·  осмотреться",14,SOFT,true)
+		var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
+		Surface.caption(text(self,Rect2(562,8,198,60),hint,14,SOFT,true), surface)
 	for i in 4:
 		if i==1 and not m.has("Журнал"): continue
 		var doc: String = ["bag","book","map","plan"][i]
 		var b := button(self,Rect2(768+i*90,8,84,64),"",host.document.bind(doc))
-		image(b,Rect2(13,1,58,40),host.icons[doc])
-		text(b,Rect2(1,39,82,22),["Сумка","Журнал","Карта","Чертёж"][i],13,LIGHT,true)
-	button(self,Rect2(1130,16,134,46),"Меню",host.document.bind("menu"))
+		for state in ["normal", "hover", "pressed", "focus"]:
+			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var shadow := image(b,Rect2(13,2,62,42),host.icons[doc])
+		shadow.self_modulate = Color("10090599")
+		var icon := image(b,Rect2(11,-1,62,42),host.icons[doc])
+		b.mouse_entered.connect(func(): icon.position.y = -3; icon.self_modulate = Color(1.25, 1.2, 1.1))
+		b.mouse_exited.connect(func(): icon.position.y = -1; icon.self_modulate = Color.WHITE)
+		Surface.caption(text(b,Rect2(1,39,82,22),["Сумка","Журнал","Карта","Чертёж"][i],14,LIGHT,true), surface)
+	Plate.decorate(button(self,SceneUiContract.MENU_BUTTON_RECT,"Меню",host.document.bind("menu")))
 
 func message(value: String) -> void:
 	if is_instance_valid(host.scene_ui):

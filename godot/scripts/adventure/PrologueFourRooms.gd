@@ -1,6 +1,8 @@
 class_name PrologueFourRooms
 extends Node2D
 
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+
 signal room_changed(room_index: int)
 signal prologue_block_completed
 signal prologue_completed
@@ -40,6 +42,7 @@ const LEGACY_PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png
 @onready var arena: Arena = $Arena
 @onready var resonance_field: ArenaResonanceField = $Arena/ResonanceField
 @onready var player: PlayerController = $Arena/Player
+var _surface := Surface.new()
 
 @export var perform_scene_transition := true
 @export_file("*.tscn") var completion_scene_path := "res://scenes/RahnCrossing.tscn"
@@ -122,6 +125,11 @@ var _first_map_destination: StringName = &""
 
 
 func _ready() -> void:
+	# Arena.tscn is at -100. The material must be behind its floor and actors.
+	_surface.z_index = arena.z_index - 1
+	_surface.size = SceneUiContract.VIEW_RECT.size
+	add_child(_surface)
+	arena.framed = true
 	_aim_preview = preload("res://scripts/ui/DirectionAimPreview.gd").new()
 	_aim_preview.z_index = 1000
 	add_child(_aim_preview)
@@ -298,10 +306,6 @@ func _build_resonator_sets() -> void:
 	]
 
 
-func _draw() -> void:
-	draw_rect(SceneUiContract.VIEW_RECT, Color("101520"))
-
-
 func _frame_adventure() -> Transform2D:
 	# Keep input, wave geometry and the HUD in the same screen coordinates as
 	# Chapter. Only the painted plate and its authored hit regions are fitted.
@@ -319,6 +323,8 @@ func _frame_adventure() -> Transform2D:
 		art.position = window.get_center() - art.size * 0.5
 	_adventure_window.position = window.position
 	_adventure_window.size = window.size
+	_surface.window = window if window != source else SceneUiContract.GAMEPLAY_RECT
+	_surface.queue_redraw()
 	adventure.position = -window.position
 	var background := adventure.get_node("Background") as TextureRect
 	background.position = art.position

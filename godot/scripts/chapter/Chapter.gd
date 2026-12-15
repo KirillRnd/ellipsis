@@ -79,8 +79,7 @@ func _ready() -> void:
 	icons.book = good("Журнал")
 	icons["С"] = good("Первый Синий Резонатор")
 	icons.bag = sprite("chest")
-	var back := ColorRect.new()
-	back.color = Color("101520")
+	var back := preload("res://scripts/ui/HudSurface.gd").new()
 	back.size = Vector2(1280,720)
 	back.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(back)
@@ -123,11 +122,13 @@ func _exit_tree() -> void:
 	if is_instance_valid(snd):
 		snd.stop_all()
 	if is_instance_valid(settings):
+		settings.set_ui_material_context()
 		settings.set_menu_button_visible(true)
 
 func show_room(message: String, talk:=true) -> void:
 	close_page()
 	var room := model.room()
+	settings.set_ui_material_context(room.disc, model.s.seen, model.data.rooms)
 	active_id = room.id
 	mode = ""
 	armed = ""

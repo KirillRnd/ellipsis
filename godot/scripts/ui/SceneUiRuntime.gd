@@ -3,6 +3,9 @@ extends CanvasLayer
 
 signal contract_visibility_changed
 
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+const Lens := preload("res://scripts/ui/HealthLens.gd")
+
 const FEEDBACK_SECONDS := 2.0
 const PROLOGUE_TITLES_EN := {
 	"1.1": "ASTYRIM'S REST", "1.2": "CYAN BLUEPRINT", "1.3": "THE CIRCLE", "1.4": "ARENA 1",
@@ -27,9 +30,13 @@ var _document_snapshot: Dictionary = {}
 var _document_depth := 0
 
 var _scene_id_label: Label
-var _player_health_bar: ProgressBar
+var _player_health_bar: Control
+var _player_hp := 30
+var _player_max := 30
 var _player_health_label: Label
-var _boss_health_bar: ProgressBar
+var _boss_health_bar: Control
+var _boss_hp := 0
+var _boss_max := 1
 var _boss_health_label: Label
 var _context_panel: Panel
 var _context_label: Label
@@ -41,7 +48,26 @@ func _ready() -> void:
 	layer = 2000
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
+	_watch_settings.call_deferred()
 	configure(SceneUiContract.SceneType.MAIN_MENU, "0.0", "ГЛАВНОЕ МЕНЮ")
+
+
+func _watch_settings() -> void:
+	# Settings enters the tree after SceneUI.
+	Surface.watch(self, _apply_material)
+	_apply_material()
+
+
+func _apply_material() -> void:
+	var on_frame := current_scene_type in [SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA]
+	var material := Surface.current(self) if on_frame else ""
+	Surface.caption(_scene_id_label, material)
+	Surface.caption(_player_health_label, material)
+	Surface.caption(_boss_health_label, material)
+	if _player_hp > 0 and _player_hp * 10 <= _player_max:
+		_player_health_label.add_theme_color_override("font_color", Color("951a0a") if material == "coral" else Color("ffb298"))
+	var style := _context_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	style.border_color = Surface.rim(material) if on_frame else Color("6b7a8c")
 
 
 func _process(delta: float) -> void:
@@ -69,39 +95,58 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 		if scene_type == SceneUiContract.SceneType.DEVELOPER
 		else SceneUiContract.SCENE_ID_RECT
 	)
+	if scene_type == SceneUiContract.SceneType.ADVENTURE:
+		scene_id_rect = SceneUiContract.ADVENTURE_TITLE_RECT
 	_scene_id_label.position = scene_id_rect.position
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
 	if TranslationServer.get_locale().begins_with("en") and PROLOGUE_TITLES_EN.has(scene_id):
 		_scene_id_label.text = "%s · %s" % [scene_id, PROLOGUE_TITLES_EN[scene_id]]
-	_scene_id_label.add_theme_color_override("font_outline_color", Color(0.10,0.10,0.12,0.95))
-	_scene_id_label.add_theme_constant_override("outline_size", 4)
+	_apply_material()
 	_objective = ""
 	_focus_context = ""
 	_feedback = ""
 	_context_label.text = ""
 	_feedback_left = 0.0
-	if scene_type != SceneUiContract.SceneType.ARENA:
+	if scene_type != SceneUiContract.SceneType.ARENA and _document_depth == 0:
 		clear_boss_health()
 	_refresh_visibility()
 
 
 func set_player_health(current: int, maximum: int = 30) -> void:
 	var safe_maximum := maxi(1, maximum)
-	_player_health_bar.max_value = safe_maximum
-	_player_health_bar.value = clampi(current, 0, safe_maximum)
-	_player_health_label.text = ("COLORLESS  %d/%d" if TranslationServer.get_locale().begins_with("en") else "БЕСЦВЕТНЫЙ  %d/%d") % [maxi(0, current), safe_maximum]
+	var hp := clampi(current, 0, safe_maximum)
+	if _player_hp == hp and _player_max == safe_maximum and not _player_health_label.text.is_empty():
+		return
+	_player_hp = hp
+	_player_max = safe_maximum
+	_player_health_label.text = "%d/%d" % [hp, safe_maximum]
+	_player_health_bar.queue_redraw()
+	_apply_material()
+
+
+func _draw_lens() -> void:
+	Lens.draw(_player_health_bar, Rect2(Vector2.ZERO, _player_health_bar.size), _player_hp, _player_max)
 
 
 func set_boss_health(name: String, current: int, maximum: int) -> void:
 	var safe_maximum := maxi(1, maximum)
-	_boss_health_bar.max_value = safe_maximum
-	_boss_health_bar.value = clampi(current, 0, safe_maximum)
-	_boss_health_label.text = "%s  %d/%d" % [name, maxi(0, current), safe_maximum]
+	var hp := clampi(current, 0, safe_maximum)
 	if name == "АСТАРИМ" and TranslationServer.get_locale().begins_with("en"):
-		_boss_health_label.text = "ASTYRIM  %d/%d" % [maxi(0, current), safe_maximum]
+		name = "ASTYRIM"
+	if _boss_hp != hp or _boss_max != safe_maximum:
+		_boss_hp = hp
+		_boss_max = safe_maximum
+		_boss_health_bar.queue_redraw()
+	_boss_health_label.text = "%s  %d/%d" % [name, hp, safe_maximum]
+	if _boss_present:
+		return
 	_boss_present = true
 	_refresh_visibility()
+
+
+func _draw_boss_lens() -> void:
+	Lens.draw(_boss_health_bar, Rect2(Vector2.ZERO, _boss_health_bar.size), _boss_hp, _boss_max, true)
 
 
 func clear_boss_health() -> void:
@@ -212,8 +257,6 @@ func _refresh_visibility() -> void:
 	var modal_text_active := not navigation_documents_visible()
 	_scene_id_label.visible = bool(_profile.get("show_scene_id", true))
 	var health_visible := bool(_profile.get("show_player_health", false)) and not settings_active and not modal_text_active
-	if current_scene_id in ["1.1", "1.3"]:
-		health_visible = false
 	_player_health_bar.visible = health_visible
 	_player_health_label.visible = health_visible
 	var boss_visible := (
@@ -241,17 +284,27 @@ func _build_ui() -> void:
 	_scene_id_label.add_theme_color_override("font_color", Color(0.96, 0.96, 0.94))
 	root.add_child(_scene_id_label)
 
-	_player_health_bar = _health_bar(SceneUiContract.PLAYER_HEALTH_RECT, Color(0.72, 0.025, 0.04), Color(1.0, 0.18, 0.18))
+	_player_health_bar = Control.new()
+	_player_health_bar.position = SceneUiContract.PLAYER_LENS_RECT.position
+	_player_health_bar.size = SceneUiContract.PLAYER_LENS_RECT.size
+	_player_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_player_health_bar.draw.connect(_draw_lens)
 	_player_health_bar.name = "PlayerHealth"
 	root.add_child(_player_health_bar)
-	_player_health_label = _health_label(SceneUiContract.PLAYER_HEALTH_RECT)
+	_player_health_label = _label(Rect2(22, 38, 74, 32), 18)
 	_player_health_label.name = "PlayerHealthText"
 	root.add_child(_player_health_label)
 
-	_boss_health_bar = _health_bar(SceneUiContract.BOSS_HEALTH_RECT, Color(0.42, 0.12, 0.58), Color(0.82, 0.50, 1.0))
+	var boss := SceneUiContract.BOSS_HEALTH_RECT
+	_boss_health_bar = Control.new()
+	_boss_health_bar.position = Vector2(boss.position.x, SceneUiContract.PLAYER_LENS_RECT.position.y)
+	_boss_health_bar.size = Vector2(boss.size.x, SceneUiContract.PLAYER_LENS_RECT.size.y)
+	_boss_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_health_bar.draw.connect(_draw_boss_lens)
 	_boss_health_bar.name = "BossHealth"
 	root.add_child(_boss_health_bar)
-	_boss_health_label = _health_label(SceneUiContract.BOSS_HEALTH_RECT)
+	_boss_health_label = _label(Rect2(boss.position.x, 6, boss.size.x, 26), 16)
+	_boss_health_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_health_label.name = "BossHealthText"
 	root.add_child(_boss_health_label)
 	clear_boss_health()
@@ -312,36 +365,6 @@ func _add_guide(rect: Rect2, color: Color, label_text: String = "") -> void:
 	guide_label.text = label_text
 	guide_label.add_theme_color_override("font_color", color)
 	_debug_root.add_child(guide_label)
-
-
-func _health_bar(rect: Rect2, fill_color: Color, border_color: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.position = rect.position
-	bar.size = rect.size
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color(0.025, 0.012, 0.016, 0.96)
-	background.border_color = Color(0.32, 0.24, 0.26, 0.96)
-	background.set_border_width_all(2)
-	background.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("background", background)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.border_color = border_color
-	fill.set_border_width_all(1)
-	fill.set_corner_radius_all(3)
-	bar.add_theme_stylebox_override("fill", fill)
-	return bar
-
-
-func _health_label(rect: Rect2) -> Label:
-	var label := _label(rect, 15)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	return label
 
 
 func _label(rect: Rect2, font_size: int) -> Label:

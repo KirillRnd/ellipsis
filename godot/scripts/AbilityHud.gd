@@ -1,6 +1,8 @@
 class_name AbilityHud
 extends Control
 
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+
 const CROSSBAR_TEXTURE := preload("res://assets/items/kovyryalka_driven.png")
 const RESONATOR_TEXTURE := preload("res://assets/actors/resonator_crystal_base.png")
 const LMB_TEXTURE := preload("res://assets/ui/input_prompts/mouse_left.png")
@@ -17,6 +19,7 @@ var _crossbar_help_enabled := false
 
 
 func _ready() -> void:
+	Surface.watch(self, queue_redraw)
 	position = SceneUiContract.ACTION_DOCK_RECT.position
 	size = SceneUiContract.ACTION_DOCK_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -44,8 +47,12 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.032, 0.042, 0.88), true)
-	draw_rect(Rect2(Vector2.ZERO, size).grow(-1.0), Color(0.42, 0.48, 0.55, 0.92), false, 2.0)
+	var id := Surface.current(self)
+	if id.is_empty():
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.025, 0.032, 0.042, 0.88))
+		draw_rect(Rect2(Vector2.ZERO, size).grow(-1.0), Color(0.42, 0.48, 0.55, 0.92), false, 2.0)
+	else:
+		Surface.divider(self, Vector2(78, 177), id)
 
 
 func set_scene_local_visible(is_visible: bool) -> void:
