@@ -1,0 +1,2 @@
+Built-in image_gen / source_zoom-04.jpg
+Game illustration local precise inpaint. Same 3:2 image, copy every object and framing and watercolour texture and viewpoint unchanged except a single detail. Remove the bronze bell hanging at the top right. Leave the wall untouched behind it. Absolutely exact alignment of every other prop. No additions.

@@ -597,30 +597,47 @@ func _bind(x: Dictionary, verb: String, item: String) -> void:
 				if item=="Шплинт из мягкой меди": _add(s.done,"stand_pin")
 		"secret.01":
 			if wave: flag = "niche"
+		"zoom-01.04":
+			if item == "Шкальная полоска": flag = "rule_marked"
 		"zoom-02.03":
 			if item == "Гирька с ладьёй": flag = "weigh"
+			elif item == "Шкальная полоска": flag = "scale_zero"
+			elif item == "Выцветшая нить": flag = "sorted_bale"
 		"zoom-03.04":
 			if tool: flag = "slide"
+			if item == "Свободный конец стропа": _add(s.done, "sling_set")
 		"zoom-03.05":
 			if tool: flag = "hold"
+			if item == "Костяная чека": _add(s.done, "latch_pin")
 		"zoom-03.06":
 			if wave: flag = "shutter"
 		"song.02", "stores.04":
 			if item == "Пробковый поплавок": flag = "float"
 		"sea.02":
 			if wave: flag = "reflector"
+		"gates.03":
+			if wave: flag = "watch_fire"
 		"gates.06":
 			if item == LETTER: flag = "tray"
+			elif pry or verb == "do": flag = "tray_out"
 		"zoom-04.03":
 			if tool: flag = "drum"
+			if item == "Железный палец": _add(s.done, "drum_pin")
 		"zoom-04.04":
 			if tool: flag = "bridge"
+			if item == "Петля от щита": _add(s.done, "bridge_loop")
+		"zoom-05.03":
+			if item == "Печать": flag = "proof_stamp"
 		"town.01":
 			if wave or pry: flag = "latch"
 		"town.02":
 			if wave: _cascade = true
 		"town.05":
-			if wave: _cascade = false
+			if wave:
+				_cascade = false
+				flag = "cascade_complete"
+		"town.06":
+			if item == ORDER: flag = "postern"
 		"court.05": _give(ORDER)
 		"iout.02":
 			if wave or pry: flag = "slab"
@@ -638,7 +655,10 @@ func _bind(x: Dictionary, verb: String, item: String) -> void:
 		"zoom-07.01":
 			if pry: flag = "straight"
 		"zoom-07.03":
-			if item == "Пучок льна": s.bag.erase(item)
+			if item == "Пучок льна":
+				s.bag.erase(item)
+				_add(s.done, "gland_packing")
+			if item == "Зубчатый сектор": _add(s.done, "gland_sector")
 			if verb == "use": flag = "seal"
 		"war.02":
 			if pry: flag = "leverWar"
@@ -648,6 +668,8 @@ func _bind(x: Dictionary, verb: String, item: String) -> void:
 				flag = "case"
 		"zoom-08.04":
 			if item == "Восковая лепёшка": flag = "wax"
+		"zoom-08.05":
+			if pry: flag = "cleared_groove"
 		"cat.01":
 			if item == "Мерка": s.bag.erase(item)
 		"vault.01":
@@ -658,6 +680,8 @@ func _bind(x: Dictionary, verb: String, item: String) -> void:
 			if item == "Мерка": flag = "arch"
 		"zoom-09.04":
 			if pry: flag = "loop"
+			if item == "Короткая цепочка": flag = "hanging_chain"
+			if item == "Деревянная пята": flag = "heel_sample"
 			if item == "Отвес без шнура": flag = "plumb"
 		"zoom-09.05":
 			if item == "Каменный клин": flag = "wedge"

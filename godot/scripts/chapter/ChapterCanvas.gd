@@ -1,6 +1,20 @@
 extends Control
 ## Painted plates remain untouched. Light, actors, pickups, stateful mechanisms,
 ## hover shapes and travelling wave fronts share the same 1280×720 transform.
+const Bench := preload("res://scripts/chapter/ChapterBench.gd")
+const PROP_EXTENT := {
+	"zoom-01.01":Vector2(133,76), "zoom-01.02":Vector2(162,122),
+	"zoom-02.01":Vector2(131,115), "zoom-02.02":Vector2(73,119),
+	"zoom-03.01":Vector2(140,72), "zoom-03.02":Vector2(125,69), "zoom-03.03":Vector2(129,52),
+	"zoom-04.01":Vector2(166,88), "zoom-04.02":Vector2(157,93),
+	"zoom-05.01":Vector2(356,202), "zoom-05.02":Vector2(94,159),
+	"zoom-06.01":Vector2(157,63), "zoom-06.02":Vector2(184,143), "zoom-06.03":Vector2(191,77),
+	"zoom-07.01":Vector2(273,211), "zoom-07.02":Vector2(137,65),
+	"zoom-08.01":Vector2(172,106), "zoom-08.02":Vector2(112,71), "zoom-08.03":Vector2(122,46),
+	"zoom-09.02":Vector2(143,66), "zoom-09.03":Vector2(72,156),
+	"zoom-10.01":Vector2(94,99), "zoom-10.02":Vector2(146,143)
+}
+var bench := Bench.new()
 const Aftermath := preload("res://scripts/chapter/TrialAftermath.gd")
 const Cast := preload("res://scripts/chapter/ChapterCast.gd")
 const FIGURES := {
@@ -70,6 +84,7 @@ static func point(a: Array) -> Vector2:
 func bind(controller) -> void:
 	host = controller
 	add_child(focus)
+	bench.bind(self)
 	art = host.art
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -97,6 +112,7 @@ func show_room(next: Dictionary) -> void:
 	position = frame_rect.position
 	size = frame_rect.size
 	factor = rect.size / point(rm.size)
+	bench.reset()
 	look_at = ""
 	contact = ""
 	hint = false
@@ -184,8 +200,13 @@ func target_at(p: Vector2) -> String:
 	var selected := ""
 	for x in rm.items:
 		if x.id=="ferry.05": continue
-		if x.id=="zoom-01.03" and box(x.hit).has_point(p-Vector2(52*slide,5*slide)): return x.id
 		var bounds := box(x.hit)
+		bounds.position += bench.offset(x.id)
+		if x.id == "zoom-02.03" and Rect2(bench.weight_center()-Vector2(28,27),Vector2(55,83)).has_point(p):
+			return x.id
+		if PROP_EXTENT.has(x.id) and not host.model.taken(x.name):
+			var extent: Vector2 = PROP_EXTENT[x.id]
+			bounds = bounds.merge(Rect2(marker(x)-extent*.5,extent))
 		if not bounds.has_point(p): continue
 		# A marker can touch the hit box of a smaller prop after projection.
 		if marker(x).distance_squared_to(p) <= 9.0: return x.id
@@ -198,6 +219,7 @@ func _process(delta: float) -> void:
 	if rm.is_empty() or is_instance_valid(host.trial):
 		return
 	clock += delta
+	if bench.tick(delta): queue_redraw()
 	if not knocks.is_empty():
 		for id in knocks.keys():
 			knocks[id] -= delta
@@ -247,7 +269,7 @@ func _draw() -> void:
 		draw_rect(Rect2(478,439,152,86),Color("28202a"))
 		draw_line(Vector2(478,526),Vector2(630,526),Color("ceb08a"),3)
 	if rm.id in ["vh","hub"]: paint_workshop()
-	if rm.id=="zoom-01": paint_stand()
+	bench.draw()
 	paint_repairs()
 	if rm.kind=="arena" and rm.id in host.model.s.cleared: Aftermath.draw(self,rm.id)
 	paint_layers()
@@ -321,8 +343,15 @@ func paint_layers() -> void:
 		if rm.id=="zoom-08" and pick.name=="Слепок второго клейма" and not host.model.did("wax"): continue
 		if host.model.taken(pick.name):
 			continue
-		var region := scaled([pick.x,pick.y,pick.width,pick.height])
-		focus.icon(placed_ids[pick.name],texture(art.items[pick.name]),region.get_center(),region.size,deg_to_rad(pick.angle))
+		var id: String = placed_ids[pick.name]
+		var piece := texture(Bench.PROPS+id+".png")
+		var center := marker(host.model._point(id)) + kick(id)
+		var extent: Vector2 = PROP_EXTENT[id]
+		# Perspective and rotation already belong to this particular sprite.
+		# Contact shadows follow the exact silhouette when an object moves.
+		for j in [5,2]:
+			icon(piece,center+Vector2(j*.4,j),extent,0,Color("240f0c44"))
+		focus.icon(id,piece,center,extent)
 
 # These three small props are embedded in the approved wide plates.
 # Reuse the adjacent course of paving in the scene after the item is picked up.
@@ -514,8 +543,7 @@ func paint_crossing() -> void:
 
 func marker(x: Dictionary) -> Vector2:
 	if x.id=="ferry.05": return ferry_rect().get_center()
-	if x.id=="zoom-01.03": return point(x.target)+Vector2(52,5)*slide
-	return point(x.target)
+	return point(x.target) + bench.offset(x.id)
 
 func paint_cradle() -> void:
 	# A brass socket fixed to the stone parapet. Its centre survives the pickup.
@@ -536,26 +564,6 @@ func paint_cradle() -> void:
 	draw_arc(p,12,0,PI,26,Color("a59377"),1.2,true)
 	if not host.model.taken("Первый Синий Резонатор"):
 		focus.icon("camp.03",host.icons["С"],p,Vector2(48,52))
-
-func paint_stand() -> void:
-	if slide<=0.0: return
-	var offset := Vector2(52,5)*smoothstep(0,1,slide)
-	var src := Rect2(521,193,133,141)
-	# Behind the travelling saddle is a continuation of the same graduated rail.
-	floor_tile(src,Vector2(319,171))
-	var verts := PackedVector2Array([Vector2(538,196),Vector2(634,206),Vector2(636,231),
-		Vector2(623,240),Vector2(614,307),Vector2(605,325),Vector2(529,319),
-		Vector2(525,303),Vector2(531,257),Vector2(542,222),Vector2(533,217)])
-	var uv := PackedVector2Array()
-	for v in verts: uv.append((v-rect.position)/rect.size)
-	for i in verts.size(): verts[i] += offset
-	draw_polygon(verts,PackedColorArray([Color.WHITE]),uv,base)
-	var p := Vector2(571,288)+offset
-	if host.model.did("stand_pin"):
-		icon(texture(art.items["Шплинт из мягкой меди"]),p+Vector2(7,-2),Vector2(53,38),-.55)
-	elif host.model.did("fixed"):
-		draw_line(p-Vector2(16,-11),p+Vector2(27,-14),Color("342222"),8,true)
-		draw_line(p-Vector2(16,-9),p+Vector2(27,-16),Color("b78c5d"),4,true)
 
 func paint_repairs() -> void:
 	var m = host.model

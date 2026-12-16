@@ -391,6 +391,7 @@ func act(id: String, verb: String, item: String="") -> void:
 		canvas.impact(id, verb if model.error.is_empty() else "blocked")
 	tell(msg)
 	if model.error.is_empty():
+		canvas.bench.react(id,verb)
 		var num := ""
 		for n in model.s.results.values():
 			if n not in old: num=n

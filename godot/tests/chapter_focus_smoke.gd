@@ -82,7 +82,7 @@ func check_placements() -> void:
 			if piece is Focus.Pickup:
 				check(piece.outline is AdventureSpriteOutline and piece.outline.visible, id + " prologue outline")
 				check(piece.outline._texture == piece.texture and piece.outline._texture_rect == piece.rect, id + " exact alpha and extent")
-				check(is_equal_approx(piece.rotation, deg_to_rad(p.angle)), id + " follows rotation")
+				check(is_zero_approx(piece.rotation) and piece.texture.resource_path == "res://chapter/props/"+id+".png", id + " retains painted orientation")
 				var pos: Vector2 = host.art_space.to_global(canvas.point(host.model._point(id).target))
 				check(piece.global_position.distance_to(pos) < 1.0, id + " original contact")
 		await tab(false)
