@@ -47,6 +47,7 @@ function Wait-Reply($Path, $Metadata, $Seconds) {
 }
 try {
     if ($Command -in @('help','list','start','goto')) {
+        $ids += 'lab'
         $chapterData = Join-Path $repo 'godot/chapter/data.json'
         if (Test-Path -LiteralPath $chapterData) {
             $ids += (Get-Content -LiteralPath $chapterData -Raw -Encoding UTF8 | ConvertFrom-Json).rooms.PSObject.Properties.Name

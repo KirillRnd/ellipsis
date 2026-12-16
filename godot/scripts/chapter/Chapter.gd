@@ -104,7 +104,7 @@ func _ready() -> void:
 	speech.cast_changed.connect(canvas.queue_redraw)
 	speech.finished.connect(_speech_end)
 	speech.ending_requested.connect(ending)
-	show_room("",not qa_interactive)
+	show_room("",not qa_interactive and not get_node("/root/ScenePreview").skip_opening(model.s.room))
 
 func good(name_: String) -> Texture2D:
 	if name_==State.ORDER: return sprite("letter")

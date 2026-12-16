@@ -22,6 +22,7 @@ Audio="*res://scenes/audio/AudioRuntime.tscn"
 Progress="*res://scripts/ProgressState.gd"
 SceneUI="*res://scripts/ui/SceneUiRuntime.gd"
 Settings="*res://scripts/SettingsMenu.gd"
+ScenePreview="*res://scripts/developer/ScenePreview.gd"
 
 [display]
 

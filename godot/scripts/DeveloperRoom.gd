@@ -1,6 +1,7 @@
 extends Control
 
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
+const SceneCatalog := preload("res://scripts/developer/SceneCatalog.gd")
 const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const PLAYER_SCENE := preload("res://scenes/Player.tscn")
 const MAX_RESONATORS := ResonatorGameplayRules.LABORATORY_RESONATOR_LIMIT
@@ -84,6 +85,9 @@ var _clear_button: Button
 var _settings_button: Button
 var _back_button: Button
 var _preset_menu: MenuButton
+var _catalog_button: Button
+var _catalog: SceneCatalog
+var _catalog_layer: CanvasLayer
 var _ability_hud: AbilityHud
 var _gameplay_diag_label: Label
 var _prying_tool_visual: DeveloperResonator
@@ -115,6 +119,8 @@ func _ready() -> void:
 	_rebuild_render_model()
 	_refresh_text()
 	_update_gameplay_hud()
+	if get_node("/root/ScenePreview").returning():
+		_open_catalog()
 	queue_redraw()
 
 
@@ -123,7 +129,37 @@ func _scene_ui() -> SceneUiRuntime:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_catalog):
+		var ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
+		if ui != null: ui.show()
 	_runtime.finish_async_work()
+
+
+func _open_catalog() -> void:
+	if is_instance_valid(_catalog) or _settings_open(): return
+	_cancel_place_input()
+	_advance_volley_input(false)
+	_scene_ui().hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	# Keep every world item (including elevated character parts) below the
+	# picker, without changing draw order or state in the suspended lab.
+	_catalog_layer = CanvasLayer.new()
+	_catalog_layer.name = "SceneCatalogLayer"
+	_catalog_layer.layer = 500
+	add_child(_catalog_layer)
+	_catalog = SceneCatalog.new()
+	_catalog.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_catalog.dismissed.connect(_close_catalog)
+	_catalog_layer.add_child(_catalog)
+	_catalog.open(get_node("/root/ScenePreview").selection)
+
+
+func _close_catalog() -> void:
+	_catalog_layer.queue_free()
+	_catalog_layer = null
+	_catalog = null
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_scene_ui().show()
 
 
 func _process(delta: float) -> void:
@@ -170,6 +206,10 @@ func _reset_cascade_metronome(immediate: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _settings_open():
+		return
+	if event is InputEventKey and event.keycode == KEY_F6 and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()
+		_open_catalog()
 		return
 	if event is InputEventMouseMotion:
 		_update_cursor_from_pointer(event.position)
@@ -742,6 +782,10 @@ func _build_ui() -> void:
 	_mode_button = _button(SceneUiContract.DEVELOPER_MODE_RECT.position, SceneUiContract.DEVELOPER_MODE_RECT.size, _toggle_mode)
 	_mode_button.name = "DeveloperModeButton"
 	add_child(_mode_button)
+	_catalog_button = _button(Vector2(1126, 18), Vector2(138, 42), _open_catalog)
+	_catalog_button.name = "SceneCatalogButton"
+	MenuSkin.button(_catalog_button, "primary")
+	add_child(_catalog_button)
 	_preset_menu = MenuButton.new()
 	_preset_menu.name = "ResonancePresetMenu"
 	_preset_menu.position = SceneUiContract.DEVELOPER_PRESET_RECT.position
@@ -826,6 +870,7 @@ func _refresh_text() -> void:
 	_player_speed_label.text = ("БЕСЦВЕТНЫЙ  ×%.2f" if russian else "COLORLESS  ×%.2f") % _player_speed_scale
 	_cascade_button.text = ("КАСКАД: ВКЛ" if _cascade_enabled else "КАСКАД: ВЫКЛ") if russian else ("CASCADE: ON" if _cascade_enabled else "CASCADE: OFF")
 	_mode_button.text = ("РЕЖИМ: ИГРА" if russian else "MODE: GAMEPLAY") if _gameplay_mode else ("РЕЖИМ: ЛАБ" if russian else "MODE: LAB")
+	_catalog_button.text = "Сцены  ·  F6" if russian else "Scenes  ·  F6"
 	_refresh_preset_menu()
 	if _gameplay_mode:
 		_scene_ui().set_context(

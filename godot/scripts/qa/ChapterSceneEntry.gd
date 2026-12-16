@@ -9,6 +9,18 @@ var _room_ids: Array = []
 
 
 func _goto(scene_id: String, preset: String) -> String:
+	if scene_id == "lab":
+		_release_inputs()
+		await _discard_game()
+		preparation = "developer_lab"
+		progress.deactivate_slot(false)
+		if change_scene_to_file("res://scenes/DeveloperRoom.tscn") != OK: return "laboratory could not be loaded"
+		await _frames(8)
+		if preset == "interactive":
+			await _key_event(KEY_F6,true)
+			await _key_event(KEY_F6,false)
+			await _frames(3)
+		return ""
 	if scene_id in IDS:
 		return await super._goto(scene_id, preset)
 	if _room_ids.is_empty():
@@ -44,6 +56,11 @@ func _open_chapter(scene_id: String, interactive: bool) -> String:
 
 func _discard_game() -> void:
 	await super._discard_game()
+	if current_scene != null:
+		unload_current_scene()
+		await _frames(3)
+		var preview = root.get_node("ScenePreview")
+		if preview.active: preview._restore()
 	if is_instance_valid(_chapter):
 		_chapter.queue_free()
 		_chapter = null
@@ -92,6 +109,17 @@ func _restore(name: String) -> String:
 
 func _status() -> Dictionary:
 	var report := super._status()
+	if current_scene != null:
+		var preview = root.get_node("ScenePreview")
+		report.scene = preview.selection.get("id","") if preview.active else "lab"
+		report.preview = preview.active
+		report.paused = paused
+		report.document = str(settings._open_document_id)
+		if current_scene.scene_file_path == CHAPTER_SCENE:
+			report.scene = current_scene.active_id
+			report.document = current_scene.overlay
+			report.trial = is_instance_valid(current_scene.trial)
+		return report
 	if not is_instance_valid(_chapter) or _chapter.model == null:
 		return report
 	var model = _chapter.model
