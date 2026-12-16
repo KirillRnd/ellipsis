@@ -10,12 +10,14 @@ param(
     [ValidateSet('tap','down','up','hold')][string]$Phase = 'tap',
     [double]$Duration = 0.2, [double]$Timeout = 30,
     [string]$Engine = '', [switch]$MainMenu,
-    [ValidateSet('gl_compatibility','forward_plus')][string]$Renderer = 'gl_compatibility'
+    [ValidateSet('gl_compatibility','forward_plus')][string]$Renderer = 'gl_compatibility',
+    [string]$Resolution = '1280x720'
 )
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $sessions = Join-Path $PSScriptRoot 'sessions'
 $version = 'qa-entry-3'
+$resolutions = @('960x540','1280x720','1600x900','1280x800','1024x768','1920x1080')
 $ids = @('1.1','1.2','1.3','1.4','2.1','2.2','2.3','3.1','3.2','3.3','4.1','4.2','4.3','4.4')
 $qaLaunchLock = $null
 function Write-Json($Path, $Value) {
@@ -46,6 +48,8 @@ function Wait-Reply($Path, $Metadata, $Seconds) {
     throw "Timeout waiting for $Path. Request is NOT retried. Use reply -RequestId <same ID> or status; stop ends only this session."
 }
 try {
+    if ([Array]::IndexOf($resolutions, $Resolution) -lt 0) { throw "Unsupported -Resolution. Choose $($resolutions -join ', ')." }
+    if ($PSBoundParameters.ContainsKey('Resolution') -and $Command -ne 'start') { throw 'Set -Resolution when starting the session.' }
     if ($Command -in @('help','list','start','goto')) {
         $ids += 'lab'
         $chapterData = Join-Path $repo 'godot/chapter/data.json'
@@ -54,7 +58,7 @@ try {
         }
     }
     if ($Command -in @('help','list')) {
-        Show-Json @{version=$version; capture=@{format='JPEG';extension='.jpg';quality=0.85;viewport=@(1280,720);png_duplicate=$false}; scenes=$ids; presets=@{entry='Prologue with prerequisites or chapter room with opening dialogue and no seeded outcomes';interactive='Dismiss prologue introduction by Enter or open chapter room without automatic dialogue'}; commands=@('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure'); measurement='measure -Name <name> -Duration 0.5..30; actual frame_post_draw wall intervals, optional field CPU timers; captures occur outside the measured interval'; renderers=@('gl_compatibility','forward_plus'); checkpoint='durable_game_save_resume; not a live wave/combat snapshot'; runbook='docs/v8/qa/DIRECT_SCENE_ENTRY.md'}
+        Show-Json @{version=$version; resolutions=$resolutions; pointer_space=@(1280,720); capture=@{format='JPEG';extension='.jpg';quality=0.85;viewport=@(1280,720);png_duplicate=$false}; scenes=$ids; presets=@{entry='Prologue with prerequisites or chapter room with opening dialogue and no seeded outcomes';interactive='Dismiss prologue introduction by Enter or open chapter room without automatic dialogue'}; commands=@('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure'); measurement='measure -Name <name> -Duration 0.5..30; actual frame_post_draw wall intervals, optional field CPU timers; captures occur outside the measured interval'; renderers=@('gl_compatibility','forward_plus'); checkpoint='durable_game_save_resume; not a live wave/combat snapshot'; runbook='docs/v8/qa/DIRECT_SCENE_ENTRY.md'}
         return
     }
     if ($Command -notin @('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure')) { throw 'Unknown command. Use help.' }
@@ -80,8 +84,8 @@ try {
         if (Test-Path -LiteralPath $dir) { throw 'Session already exists. Choose a new name; old results are retained.' }
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         foreach ($child in @('requests','responses','receipts','captures','checkpoints','profile','saves')) { New-Item -ItemType Directory -Path (Join-Path $dir $child) | Out-Null }
-        Write-Json (Join-Path $dir 'config.json') @{version=$version;session=$Session;scene=$Scene;language=$Language;preset=$Preset}
-        $arguments = "--path `"$(Join-Path $repo 'godot')`" --windowed --resolution 1280x720 --log-file `"$(Join-Path $dir 'engine.log')`""
+        Write-Json (Join-Path $dir 'config.json') @{version=$version;session=$Session;scene=$Scene;language=$Language;preset=$Preset;resolution=$Resolution}
+        $arguments = "--path `"$(Join-Path $repo 'godot')`" --windowed --resolution $Resolution --log-file `"$(Join-Path $dir 'engine.log')`""
         if (-not $MainMenu) { $arguments += " --rendering-method $Renderer --script res://scripts/qa/ChapterSceneEntry.gd -- --qa-session `"$dir`"" }
         # A helper retains redirected streams for the entire session, after this CLI returns.
         $helperPath = Join-Path $PSScriptRoot 'host.ps1'

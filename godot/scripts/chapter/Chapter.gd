@@ -419,14 +419,19 @@ func act(id: String, verb: String, item: String="") -> void:
 func is_detail() -> bool:
 	return model.room().kind == "zoom" or active_id == "secret"
 
+func detail_return() -> String:
+	if not is_detail(): return ""
+	# The niche is a passage. Keep the opposite end available on the painting.
+	if active_id == "secret" and model.s.get("detail_from","") == "iout":
+		return "iout"
+	return model.room().routes[0].to
+
 func leave_detail() -> void:
 	if not is_detail(): return
 	var source := active_id
 	if speech.visible: speech.skip()
 	if active_id != source: return
-	var target: String = model.room().routes[0].to
-	if source == "secret" and model.s.get("detail_from","") == "iout": target = "iout"
-	move(target)
+	move(detail_return())
 
 func move(to: String) -> void:
 	if canvas.trip>=0: return

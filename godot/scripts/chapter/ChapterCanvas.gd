@@ -130,7 +130,9 @@ func show_room(next: Dictionary) -> void:
 	trip = -1.0
 	loaded.clear()
 	exits.clear()
+	var back: String = host.detail_return()
 	for door in rm.routes:
+		if door.to == back: continue # Only the permanent tab handles this return.
 		var hit := box(door.hit)
 		var polygon := PackedVector2Array()
 		for v in door.polygon:
@@ -675,8 +677,7 @@ func paint_consequences() -> void:
 
 func paint_focus() -> void:
 	for route in rm.routes:
-		if route.side == "back" or host.is_detail() and route.to == rm.routes[0].to:
-			continue # The permanent back tab takes the place of this marker.
+		if not exits.has(route.to): continue
 		var active: bool = look_at == route.to
 		if not active and not hint: continue
 		var poly: PackedVector2Array = exits[route.to]

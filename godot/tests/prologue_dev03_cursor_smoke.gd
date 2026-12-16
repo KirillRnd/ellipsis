@@ -130,6 +130,8 @@ func _run() -> void:
 	var audio := root.get_node("Audio") as AudioRuntime
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
-	await frames(12)
+	for i in 30:
+		OS.delay_msec(10)
+		await process_frame
 	print("PROLOGUE DEV03 ","BASELINE" if baseline else "INPUT"," checks=",checks," failures=",failures.size())
 	quit(0 if failures.is_empty() else 1)

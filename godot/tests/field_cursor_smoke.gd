@@ -68,12 +68,16 @@ func _chapter(id: String) -> void:
 	pointer = host.adventure.field_cursor()
 	for route in host.model.room().routes:
 		await _aim(host.art_space.to_global(host.canvas.point(route.pin)))
+		if route.to == host.detail_return():
+			check(not pointer._needle.visible and host.canvas.look_at != route.to, "no invisible return on " + id)
+			continue
 		_bearing(route.side)
 		check(pointer._visual.modulate == focus_colour, "same bronze in both chapters " + id + " -> " + route.to)
 	if host.is_detail():
 		var leave := host.ui.get_node("LeaveDetail") as Button
 		await _aim(leave.get_global_rect().get_center())
 		_bearing("back")
+		check(pointer._visual.modulate == focus_colour, "return button focuses the compass on " + id)
 	if id == "secret":
 		var seam = host.model._point("secret.02")
 		var pos: Vector2 = host.art_space.to_global(host.canvas.point(seam.target))

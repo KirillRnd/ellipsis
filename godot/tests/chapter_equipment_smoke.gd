@@ -83,5 +83,10 @@ func _run() -> void:
 	_check(count == 60, "all permutations")
 	field.free()
 	adventure.free()
+	# The three real placements have short samples on the mixer thread.
+	root.get_node("Audio").stop_all_sfx()
+	for i in 12:
+		OS.delay_msec(10)
+		await process_frame
 	print("chapter_equipment_smoke: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

@@ -23,6 +23,17 @@ func hover(point: Vector2) -> void:
 	await process_frame
 	await process_frame
 
+func click(at: Vector2) -> void:
+	await hover(host.art_space.to_local(at))
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = at
+		event.global_position = at
+		event.pressed = down
+		root.push_input(event, true)
+	await process_frame
+
 func tab(held: bool) -> void:
 	var e := InputEventKey.new()
 	e.keycode = KEY_TAB
@@ -89,8 +100,44 @@ func check_placements() -> void:
 				else:
 					check(piece.global_position.distance_to(pos) < 1.0, id + " original contact")
 		await tab(false)
+		var old_pin: Vector2 = canvas.point(canvas.rm.routes[0].pin)
+		await click(host.art_space.to_global(old_pin))
+		check(host.active_id == room_id and host.overlay == "", room_id + " has no invisible return")
 		await leave()
 	check(total == 23, "all 23 close-up placements")
+
+func check_niche() -> bool:
+	for source in ["vh", "iout"]:
+		var opposite := "iout" if source == "vh" else "vh"
+		for through in [false, true]:
+			await room(source)
+			host.model.s.done.append("slab")
+			for route in host.model.room().routes:
+				if route.to == "secret":
+					await click(host.art_space.to_global(host.canvas.point(route.pin)))
+					break
+			check(host.active_id == "secret" and host.detail_return() == source, "enter niche from " + source)
+			if through:
+				# Resume through the normal snapshot path, without a QA room override.
+				await leave()
+				host = CHAPTER.instantiate()
+				root.add_child(host)
+				await process_frame
+				check(host.active_id == "secret" and host.detail_return() == source, "resume niche from " + source)
+			await tab(true)
+			check(host.canvas.exits.keys() == [opposite], "Tab highlights only the other side " + opposite)
+			await tab(false)
+			if through:
+				for route in host.model.room().routes:
+					if route.to == opposite:
+						await click(host.art_space.to_global(host.canvas.point(route.pin)))
+						break
+				check(host.active_id == opposite, "cross niche to " + opposite)
+			else:
+				await click(host.ui.get_node("LeaveDetail").get_global_rect().get_center())
+				check(host.active_id == source, "button returns to " + source)
+			await leave()
+	return true
 
 func check_layers() -> void:
 	var count := 0
@@ -153,6 +200,7 @@ func _run() -> void:
 	check(host.canvas.focus.covers("secret.02"), "exposed insert")
 	await leave()
 	await check_placements()
+	check(await check_niche() == true, "niche routes checked")
 	await check_layers()
 	print("chapter_focus_smoke: %d checks, %d failures" % [checks, failures])
 	var audio := root.get_node("Audio") as AudioRuntime

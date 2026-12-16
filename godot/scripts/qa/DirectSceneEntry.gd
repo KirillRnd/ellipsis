@@ -68,6 +68,17 @@ func _boot() -> void:
 		_write("ready.json", {"ok":false,"error":"invalid session config"})
 		quit(2)
 		return
+	# A title bar can take pixels away from a native-size QA window.
+	# Resize only this test run, without changing the saved display settings.
+	var dimensions := String(config.get("resolution", "1280x720")).split_floats("x")
+	if dimensions.size() == 2:
+		var target := Vector2i(int(dimensions[0]), int(dimensions[1]))
+		var screen := DisplayServer.screen_get_size(root.current_screen)
+		if target != root.size and target.x <= screen.x and target.y <= screen.y:
+			root.borderless = true
+			root.position = DisplayServer.screen_get_position(root.current_screen)
+			root.size = target
+			await _frames(3)
 	settings = root.get_node("Settings") as SettingsMenu
 	progress = root.get_node("Progress") as ProgressState
 	progress.save_directory = directory.path_join("saves")
@@ -337,15 +348,54 @@ func _capture(id: String) -> String:
 	capture_info["process_frames"] = Engine.get_process_frames()
 	capture_info["elapsed_msec"] = Time.get_ticks_msec()-started
 	var image := root.get_texture().get_image()
-	if image == null or image.get_size() != Vector2i(1280,720): return "viewport capture is not 1280x720"
+	if image == null or image.is_empty(): return "empty viewport capture"
+	var requested := String(config.get("resolution", "1280x720"))
+	var actual := "%dx%d" % [root.size.x, root.size.y]
+	if actual != requested: return "window is %s, expected %s" % [actual, requested]
+	# The viewport texture excludes the letterbox bars in Keep mode.
+	var expected := _viewport_size()
+	if image.get_size() != expected:
+		return "rendered viewport is %s, expected %s" % [image.get_size(), expected]
+	capture_info["viewport"] = [image.get_width(), image.get_height()]
+	if image.get_width() > 1280:
+		image.resize(1280, roundi(image.get_height() * 1280.0 / image.get_width()), Image.INTERPOLATE_LANCZOS)
+	capture_info["size"] = [image.get_width(), image.get_height()]
 	var path := directory.path_join("captures").path_join(id+".jpg")
-	var error := image.save_jpg(path,CAPTURE_JPEG_QUALITY)
-	if error != OK: return "JPEG write failed: "+str(error)
+	var quality := CAPTURE_JPEG_QUALITY
+	var jpg := image.save_jpg_to_buffer(quality)
+	# Keep qa-entry-3 reference captures at JPEG85. Alternative sizes produce
+	# bounded review copies; record the actual quality separately.
+	if requested != "1280x720":
+		while jpg.size() > 200 * 1024 and quality > .15:
+			quality = snappedf(quality - .10, .01)
+			jpg = image.save_jpg_to_buffer(quality)
+		if jpg.size() > 200 * 1024: return "JPEG preview exceeds 200 KiB"
+	if jpg.is_empty(): return "JPEG encoding failed"
+	var output := FileAccess.open(path, FileAccess.WRITE)
+	if output == null: return "JPEG open failed: "+str(FileAccess.get_open_error())
+	if not output.store_buffer(jpg): return "JPEG write failed: "+str(output.get_error())
+	output.close()
+	capture_info["quality"] = quality
+	capture_info["bytes"] = jpg.size()
 	frame_path = path
 	capture_info["fresh"] = true
 	capture_info["frame"] = path
 	_trace("capture_saved",{"frame":path})
 	return ""
+
+func _viewport_size() -> Vector2i:
+	if root.content_scale_aspect == Window.CONTENT_SCALE_ASPECT_KEEP:
+		var scale := Vector2(root.size) / SceneUiContract.VIEW_RECT.size
+		return Vector2i((SceneUiContract.VIEW_RECT.size * minf(scale.x,scale.y)).round())
+	return root.size
+
+
+func _viewport_pixels() -> Array:
+	# ViewportTexture.get_size() includes an extra scale on canvas_items.
+	# Use the dimensions checked against the actual, unscaled readback.
+	var size := _viewport_size()
+	return [size.x, size.y]
+
 
 func _dialogue_active() -> bool:
 	return is_instance_valid(game) and (game.adventure.is_playable_dialogue_active() or game._scene_dialogue_overlay.is_active())
@@ -372,15 +422,16 @@ func _measure(name: String, seconds: float) -> String:
 		if interval > 50000: slow["over_50_ms"] += 1
 	intervals.sort()
 	if intervals.is_empty(): return "No rendered frame intervals collected"
-	var result := {"cpu":OS.get_processor_name(),"gpu":RenderingServer.get_video_adapter_name(),"renderer":RenderingServer.get_current_rendering_method(),"viewport":[1280,720],"intervals":intervals.size(),"observed_seconds":total/1000000.0,"fps":intervals.size()*1000000.0/total,"p50_ms":intervals[int((intervals.size()-1)*0.5)]/1000.0,"p95_ms":intervals[int((intervals.size()-1)*0.95)]/1000.0,"p99_ms":intervals[int((intervals.size()-1)*0.99)]/1000.0,"max_ms":intervals[-1]/1000.0,"slow_frames":slow,"initial":initial,"final":_status(),"rows":_measurement_rows}
+	var result := {"cpu":OS.get_processor_name(),"gpu":RenderingServer.get_video_adapter_name(),"renderer":RenderingServer.get_current_rendering_method(),"viewport":_viewport_pixels(),"intervals":intervals.size(),"observed_seconds":total/1000000.0,"fps":intervals.size()*1000000.0/total,"p50_ms":intervals[int((intervals.size()-1)*0.5)]/1000.0,"p95_ms":intervals[int((intervals.size()-1)*0.95)]/1000.0,"p99_ms":intervals[int((intervals.size()-1)*0.99)]/1000.0,"max_ms":intervals[-1]/1000.0,"slow_frames":slow,"initial":initial,"final":_status(),"rows":_measurement_rows}
 	_write("measurements/"+name+".json",result)
 	return ""
 
 func _status() -> Dictionary:
-	var data := {"version":VERSION,"session":config.get("session",""),"pid":OS.get_process_id(),"frame":frame_path,"preparation":preparation,"language":settings.current_language,"viewport":[1280,720],"profile":directory.path_join("profile"),"user_data":OS.get_user_data_dir(),"save_directory":progress.save_directory,"renderer":RenderingServer.get_current_rendering_method(),"checkpoint_kind":"durable_game_save_resume"}
-	if not is_instance_valid(game): return data
+	var data := {"version":VERSION,"session":config.get("session",""),"pid":OS.get_process_id(),"frame":frame_path,"preparation":preparation,"language":settings.current_language,"viewport":_viewport_pixels(),"profile":directory.path_join("profile"),"user_data":OS.get_user_data_dir(),"save_directory":progress.save_directory,"renderer":RenderingServer.get_current_rendering_method(),"checkpoint_kind":"durable_game_save_resume"}
+	data["window_size"] = [root.size.x, root.size.y]
 	data["capture_format"] = "jpeg"
-	data["capture_quality"] = CAPTURE_JPEG_QUALITY
+	data["capture_quality"] = capture_info.get("quality", CAPTURE_JPEG_QUALITY)
+	if not is_instance_valid(game): return data
 	data["scene"] = SceneUiContract.prologue_scene_id(game.current_room)
 	data["room_index"] = game.current_room
 	data["dialogue"] = _dialogue_active()

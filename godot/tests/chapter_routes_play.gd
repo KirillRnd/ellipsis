@@ -8,6 +8,7 @@ const Routes := preload("res://tests/chapter_state_smoke.gd")
 const TrialInput := preload("res://tests/chapter_trial_input.gd")
 var full := false
 var victories := 0
+var dialogue_lines := 0
 var host
 var progress: ProgressState
 var route_index := 0
@@ -51,6 +52,7 @@ func _run() -> void:
 		OS.delay_msec(10)
 		await process_frame
 	if full:
+		print("Dialogue lines acknowledged via Enter: %d" % dialogue_lines)
 		print("Full trial victories via input: %d / %d" % [victories, starts])
 		if victories != starts or starts != 27:
 			push_error("Not all expected trials completed by input")
@@ -124,10 +126,29 @@ func _field(id: String, marker: Array, hit: Array) -> bool:
 	return true
 
 
+func _read_line() -> void:
+	if not host.speech._overlay.is_typing():
+		dialogue_lines += 1
+	await _key(KEY_ENTER)
+
+
 func _settled() -> bool:
 	for frame in 2400:
 		if host.speech.visible:
-			host.speech.skip()
+			if not full:
+				host.speech.skip()
+			elif host.speech._options.is_empty():
+				await _read_line()
+			else:
+				# Optional talk after an action. Explicit decisions go through _choice.
+				var leave := -1
+				for i in host.speech._options.size():
+					var key: String = host.speech._options[i].key
+					if key == "" or key in host.speech.flow.LEAVE:
+						leave = i
+						break
+				if leave < 0: return _fail("no option to decline optional talk")
+				await _click(host.speech._choice_rect(leave).get_center())
 		if not host.speech.visible and host.canvas.trip < 0 and host.waves.rays.is_empty():
 			return true
 		await process_frame
@@ -138,7 +159,10 @@ func _travel(to: String) -> bool:
 	for door in host.model.room().routes:
 		if door.to != to:
 			continue
-		if not await _field(to, door.pin, door.hit):
+		if to == host.detail_return():
+			if not await _navigation(host.ui.get_node("LeaveDetail")):
+				return false
+		elif not await _field(to, door.pin, door.hit):
 			return false
 		if not await _settled():
 			return false
@@ -207,7 +231,10 @@ func _choice(number: String) -> bool:
 	for _i in 80:
 		if not speech.visible or not speech._options.is_empty():
 			break
-		speech.advance()
+		if full:
+			await _read_line()
+		else:
+			speech.advance()
 	for i in speech._options.size():
 		if speech._options[i].get("number","")==number:
 			await _click(speech._choice_rect(i).get_center())

@@ -50,7 +50,14 @@ func _run() -> void:
 				_probe(host.canvas, point.id, point.target, point.hit)
 				points += 1
 			for door in data.rooms[id].routes:
-				_probe(host.canvas, door.to, door.pin, door.hit)
+				if door.to == host.detail_return():
+					var back := host.ui.get_node_or_null("LeaveDetail") as Button
+					if back == null or not back.is_visible_in_tree() or not bounds.encloses(back.get_global_rect()):
+						unreachable.append("missing return " + id + " -> " + door.to)
+					if host.canvas.target_at(host.canvas.point(door.pin)) == door.to:
+						misses.append("duplicate return " + id + " -> " + door.to)
+				else:
+					_probe(host.canvas, door.to, door.pin, door.hit)
 				exits += 1
 		host.queue_free()
 		await process_frame

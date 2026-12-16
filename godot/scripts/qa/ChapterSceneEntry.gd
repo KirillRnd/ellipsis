@@ -129,7 +129,6 @@ func _status() -> Dictionary:
 	var playing := is_instance_valid(_chapter.trial)
 	var document: String = _chapter.overlay
 	report.merge({
-		"capture_format": "jpeg", "capture_quality": CAPTURE_JPEG_QUALITY,
 		"scene": s.room, "room_index": room.index, "disc": room.disc, "kind": room.kind,
 		"dialogue": talking, "tutorial": false, "overlay": document, "document": document,
 		"menu": settings._is_open or document == "menu", "paused": paused,
@@ -204,7 +203,7 @@ func _measure(name: String, seconds: float) -> String:
 	var last := intervals.size() - 1
 	_write("measurements/" + name + ".json", {
 		"cpu": OS.get_processor_name(), "gpu": RenderingServer.get_video_adapter_name(),
-		"renderer": RenderingServer.get_current_rendering_method(), "viewport": [1280, 720],
+		"renderer": RenderingServer.get_current_rendering_method(), "viewport": _viewport_pixels(),
 		"intervals": intervals.size(), "observed_seconds": elapsed / 1000000.0,
 		"fps": intervals.size() * 1000000.0 / elapsed, "p50_ms": intervals[int(last * 0.5)] / 1000.0,
 		"p95_ms": intervals[int(last * 0.95)] / 1000.0, "p99_ms": intervals[int(last * 0.99)] / 1000.0,
