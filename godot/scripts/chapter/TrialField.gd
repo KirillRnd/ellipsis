@@ -4,6 +4,7 @@ extends ArenaResonanceField
 ## Приёмники здесь неподвижны и могут реагировать на выбранное ребро.
 
 const REACH := ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
+const Equipment := preload("res://scripts/chapter/ChapterEquipment.gd")
 const STEP := ResonatorGameplayRules.SNAP_STEP
 
 
@@ -31,7 +32,7 @@ var inserts: Array = []
 var previous: Dictionary = {}
 
 
-func setup(vertices: Array, amps: Array) -> void:
+func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
 	clear_field()
 	var echoes := EchoRuntime.new()
 	echoes.returns = amps[3] == "Вставка Варна"
@@ -42,18 +43,17 @@ func setup(vertices: Array, amps: Array) -> void:
 	cycle.clear()
 	cursor = 0
 	previous.clear()
+	var resolved := Equipment.resolved_ids(vertices, ids)
 	for i in 3:
-		var color_index := 1 if vertices[i] == "С" else 0
-		var instance_id := StringName("chapter-%d" % i)
-		var variant: StringName = [&"tyrian", &"lissajous", &"standard"][i]
-		var item := ResonatorInstance.new(instance_id, color_index, variant)
+		var instance_id := resolved[i]
+		var item := Equipment.instance(instance_id)
 		_blueprint_vertex_ids[i] = instance_id
 		devices.append(item)
 		cycle.append({
 			"resonator_instance_id": instance_id,
 			"texture": ResonatorVisualCatalog.texture_for_instance(item),
 			"symbol": vertices[i],
-			"color": ResonanceCatalog.color_spec(color_index).color,
+			"color": ResonanceCatalog.color_spec(item.color_index).color,
 		})
 
 

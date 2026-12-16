@@ -8,7 +8,6 @@ const Trial := preload("res://scripts/chapter/ChapterTrial.gd")
 const Speech := preload("res://scripts/chapter/ChapterSpeech.gd")
 const Sound := preload("res://scripts/chapter/ChapterSound.gd")
 const Book := preload("res://scripts/chapter/ChapterJournal.gd")
-const WorldMap := preload("res://scripts/chapter/ChapterMap.gd")
 const History := preload("res://scripts/content/ChapterOneJournal.gd")
 const SNAPSHOT := &"chapter1.adventure"
 const STORIES := {
@@ -23,10 +22,6 @@ var model: State
 var art: Dictionary
 var icons := {
 	"pry":preload("res://assets/items/kovyryalka_driven.png"),
-	"Ф":preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png"),
-	"map":preload("res://assets/prologue/items/rolled_map_scroll_alpha.png"),
-	"plan":preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png"),
-	"bag":preload("res://chapter/people/fixtures.png"),
 	"fire":preload("res://assets/ui/input_prompts/mouse_left.png")
 }
 var qa_room := ""
@@ -63,10 +58,13 @@ func _ready() -> void:
 	progress = get_node("/root/Progress")
 	settings = get_node("/root/Settings")
 	settings.set_menu_button_visible(false)
+	settings.document_closed.connect(_document_closed)
+	settings.chapter_travel_requested.connect(travel)
+	settings.chapter_gear_changed.connect(_gear_changed)
 	scene_ui = get_node("/root/SceneUI")
 	scene_ui.show()
 	art = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
-	model = State.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")))
+	model = State.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")), art.items)
 	if qa_room!="" and model.data.rooms.has(qa_room):
 		model.s.room = qa_room
 		model.s.seen = [qa_room]
@@ -78,9 +76,10 @@ func _ready() -> void:
 			model.s.done.append("journal_received")
 	else:
 		model.restore(progress.snapshot(SNAPSHOT))
-	icons.book = good("Журнал")
+		model.inherit_blueprint(settings.blueprint_vertex_ids())
+	settings.add_chapter_items(sprite("chest"), good("Журнал"))
+	settings.chapter_navigation_requested.connect(document)
 	icons["С"] = good("Первый Синий Резонатор")
-	icons.bag = sprite("chest")
 	surface.size = SceneUiContract.VIEW_RECT.size
 	add_child(surface)
 	add_child(snd)
@@ -123,6 +122,13 @@ func _exit_tree() -> void:
 	if is_instance_valid(snd):
 		snd.stop_all()
 	if is_instance_valid(settings):
+		settings.set_chapter_navigation(false)
+		settings.chapter_navigation_requested.disconnect(document)
+		settings.document_closed.disconnect(_document_closed)
+		settings.chapter_travel_requested.disconnect(travel)
+		settings.chapter_gear_changed.disconnect(_gear_changed)
+		if settings.owns_documents(model):
+			settings.close_document()
 		settings.set_ui_material_context()
 		settings.set_menu_button_visible(true)
 
@@ -176,11 +182,12 @@ func _update_modal() -> void:
 	var show_hud := not modal and canvas.trip < 0 and (not trial_pending or speech.visible)
 	adventure.get_node("PlayableHud").visible = show_hud
 	ui.visible = show_hud
-	scene_ui.visible = show_hud
+	settings.set_chapter_navigation(show_hud, model.has("Журнал"))
+	scene_ui.visible = show_hud or overlay in ["plan", "map"]
 
 func sync() -> void:
 	if active_id==model.s.room:
-		if waves.prepared!=model.s.tri:
+		if waves.prepared!=model.s.tri or waves.prepared_ids!=model.gear.vertices():
 			waves.restore(model.room(),model.s)
 			_room_hud()
 			ui.message(note)
@@ -231,7 +238,20 @@ func tell(value: String) -> void:
 	note = value if not value.is_empty() else HINT
 	ui.message(note)
 
+func _gear_changed() -> void:
+	if settings.owns_documents(model):
+		snd.cue("place")
+		save_game()
+
+func _document_closed(id: StringName) -> void:
+	if (id==&"map" and overlay=="map") or (id==&"blueprint" and overlay=="plan"):
+		close_page()
+		if id==&"blueprint": sync()
+
 func close_page() -> void:
+	if settings.owns_documents(model):
+		settings.close_document()
+		return
 	overlay = ""
 	for child in pages.get_children():
 		pages.remove_child(child)
@@ -260,7 +280,6 @@ func document(key: String) -> void:
 	snd.cue("book" if key in ["map","book","plan"] else "button")
 	ui.selection = ""
 	ui.combining = ""
-	ui.info = ""
 	ui.page = 0
 	match key:
 		"bag": ui.bag()
@@ -270,15 +289,9 @@ func document(key: String) -> void:
 			book.closed.connect(close_page)
 			book.sound.connect(snd.cue)
 			book.open_book(model)
-		"map":
-			var world := WorldMap.new()
-			pages.add_child(world)
-			world.closed.connect(close_page)
-			world.travel.connect(travel)
-			world.sound.connect(snd.cue)
-			world.read_only = speech.visible
-			world.open_map(model)
-		"plan": ui.plan()
+		"map","plan":
+			var id := &"map" if key=="map" else &"blueprint"
+			settings.open_chapter_document(id, model, speech.visible)
 		"menu","ending": ui.menu(key=="ending")
 
 func ending() -> void:
@@ -297,36 +310,6 @@ func return_to_menu() -> void:
 		return
 	snd.stop_all()
 	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
-
-func swap_color(index: int) -> void:
-	var tri: Array = model.s.tri
-	if tri[index]=="Ф" and tri.count("С")>=model.blue():
-		ui.info = "Сначала освободите Синий на другой вершине." if model.blue()>0 else "Пока есть только три Фиолетовых."
-	else:
-		tri[index] = "С" if tri[index]=="Ф" else "Ф"
-		ui.info = "Следующий залп пройдёт с новой раскладкой."
-		snd.cue("place")
-		sync()
-	ui.plan()
-
-func socket_amp(i: int) -> void:
-	var amp: Array = model.s.amp
-	var id := ui.selection
-	if id=="" or amp[i]==id:
-		amp[i]=""
-		ui.info = "Гнездо свободно."
-	elif not model.has(id) or (i==3)!=(id==Interface.INSERTS[3]):
-		ui.info = "Вставка Варна занимает центр. Остальные ставятся на рёбра."
-		ui.plan()
-		return
-	else:
-		if id in amp: amp[amp.find(id)]=""
-		amp[i]=id
-		ui.info = Interface.EFFECTS[Interface.INSERTS.find(id)]
-	ui.selection = ""
-	snd.cue("place")
-	sync()
-	ui.plan()
 
 func mix(i: int) -> void:
 	close_page()

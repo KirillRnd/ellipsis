@@ -55,6 +55,7 @@ func held(central: bool) -> bool:
 	check(host.adventure.presentation_overlay() == host.speech._overlay,"same prologue conversation")
 	check(root.get_node("SceneUI").visible,"common HUD")
 	if central:
+		host.model.s.bag.append_array(["Первый Синий Резонатор","Вставка Варна"])
 		host.model.s.amp[3] = "Вставка Варна"
 		host.model.s.tri[1] = "С"
 		host.sync()
@@ -97,9 +98,10 @@ func held(central: bool) -> bool:
 	key(KEY_B)
 	await process_frame
 	check(host.overlay=="plan","blueprint during firing")
-	var backdrop := host.pages.find_child("DocumentSurface",true,false) as Control
+	var backdrop := host.settings._document_surface as Control
 	check(backdrop!=null and backdrop.is_visible_in_tree() and backdrop.mouse_filter==Control.MOUSE_FILTER_IGNORE, "paper shadow passes clicks")
-	check(backdrop!=null and backdrop.get_global_rect().is_equal_approx(SceneUiContract.VIEW_RECT)
+	check(backdrop!=null and backdrop.get_global_rect().is_equal_approx(host.settings._document_root.get_global_rect())
+			and host.pages.find_child("DocumentSurface",true,false)==null
 			and not host.pages.find_child("MenuSurface",true,false), "paper lies directly on the full material")
 	key(KEY_ESCAPE)
 	await create_timer(1.1).timeout
@@ -112,30 +114,67 @@ func held(central: bool) -> bool:
 	await process_frame
 	return true
 
+func drag_item(source: Vector2, dest: Vector2, targets: int) -> void:
+	mouse(source,MOUSE_BUTTON_LEFT,true)
+	var motion := InputEventMouseMotion.new()
+	motion.position = dest
+	motion.global_position = dest
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion,true)
+	check(host.settings._blueprint_diagram._targets.size()==targets, "only compatible ink circles light up")
+	mouse(dest,MOUSE_BUTTON_LEFT,false)
+	await process_frame
+	check(host.settings._blueprint_diagram._targets.is_empty(),"no permanent drawing over the paper")
+
+func spare(id: String) -> Vector2:
+	for card in host.settings._blueprint_modifier_card_entries:
+		if str(card.entry.instance_id)==id:
+			return card.rect.get_center()
+	check(false, "missing loose insert "+id)
+	return Vector2.ZERO
+
 func blueprint_sockets() -> void:
 	var inserts := ["Вставка Крона","Вставка из ниши","Вставка из галереи","Вставка Варна"]
+	var settings = host.settings
 	host.model.s.bag.append_array(inserts)
+	host.model.s.bag.append_array(["Первый Синий Резонатор","Второй Синий Резонатор"])
 	key(KEY_B)
 	await process_frame
-	click(Vector2(418,172))
-	await process_frame
-	check(host.ui.info!="", "top printed vertex accepts clicks")
-	# Screen positions read from the bare paper, independent of the hit area calculation.
-	var pins := [Vector2(337,308),Vector2(418,453),Vector2(500,308),Vector2(418,362)]
+	# Centres read from the illustration in the prologue paper area, independent of hit testing.
+	var pins := [Vector2(307,289),Vector2(392,443),Vector2(479,289),Vector2(392,346)]
+	var vertices := [Vector2(393,146),Vector2(222,442),Vector2(564,442)]
+	var original: Array = host.model.gear.vertices()
+	check(settings._blueprint_card_entries.size()==2, "only two loose resonators")
+	await drag_item(spare(inserts[3]), pins[0], 1)
+	await drag_item(spare(inserts[0]), pins[3], 3)
+	check(host.model.s.amp==["","","",""] and settings._blueprint_modifier_card_entries.size()==4, "incompatible drops leave the sheet unchanged")
 	for i in 4:
-		click(Vector2(925,208+i*99))
-		await process_frame
-		check(host.ui.selection==inserts[i],"select insert "+str(i))
-		click(pins[i])
-		await process_frame
+		await drag_item(spare(inserts[i]),pins[i],1 if i==3 else 3)
 		check(host.model.s.amp[i]==inserts[i],"fit insert into printed circle "+str(i))
-	for i in 4:
-		click(pins[i])
-		await process_frame
-		check(host.model.s.amp[i]=="","remove insert from circle "+str(i))
-	click(Vector2(1238,39))
+		check(settings._blueprint_modifier_card_entries.size()==3-i, "installed amplifier leaves inventory")
+	for i in 3:
+		var mount = settings._blueprint_edge_controls[i]
+		var line: Vector2 = vertices[(i+1)%3] - vertices[i]
+		check(absf(Vector2.RIGHT.rotated(mount.rotation).dot(line.normalized())) > 0.999, "insert follows the ink line")
+	await drag_item(vertices[0],vertices[1],3)
+	check(host.model.gear.vertices()==[original[1],original[0],original[2]], "swap two different violet instruments")
+	check(host.model.s.amp==inserts, "swapping vertices leaves all four physical inserts fixed")
+	await drag_item(settings._blueprint_card_entries[0].rect.get_center(),vertices[2],3)
+	check(host.model.s.tri==["Ф","Ф","С"],"spare resonator replaces the instrument in the vertex")
+	await drag_item(pins[0],pins[1],3)
+	check(host.model.s.amp==[inserts[1],inserts[0],inserts[2],inserts[3]],"exchange occupied edges")
+	key(KEY_ESCAPE)
 	await process_frame
-	check(host.overlay=="","close blueprint")
+	key(KEY_B)
+	await process_frame
+	check(settings._blueprint_modifier_card_entries.is_empty() and settings._blueprint_card_entries.size()==2, "no second copy on reopening")
+	check(settings._blueprint_vertex_ids[0]==original[1] and settings._blueprint_vertex_ids[1]==original[0],"keep instrument identities on reopen")
+	for i in 4:
+		await drag_item(pins[i],Vector2(965,480),1 if i==3 else 3)
+		check(host.model.s.amp[i]=="" and settings._blueprint_modifier_card_entries.size()==i+1, "return insert from paper "+str(i))
+	click(settings._document_close_button.get_global_rect().get_center())
+	await process_frame
+	check(host.overlay=="" and not paused and not settings._document_open,"close blueprint")
 
 func visit_closeups() -> bool:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json"))

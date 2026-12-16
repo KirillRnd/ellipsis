@@ -84,6 +84,13 @@ func _click(pos: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	await process_frame
 
 
+func _navigation(button: Button) -> bool:
+	if not button.is_visible_in_tree() or button.disabled:
+		return _fail("inaccessible navigation button: "+str(button.name))
+	await _click(button.get_global_rect().get_center())
+	return true
+
+
 func _press(layer: Control, method: String, args: Array = []) -> bool:
 	for candidate in layer.find_children("*", "Button", true, false):
 		var button := candidate as Button
@@ -219,7 +226,7 @@ func _key(code: Key) -> void:
 
 
 func _arm(item: String) -> bool:
-	if not await _press(host.ui,"document",["bag"]): return false
+	if not await _navigation(host.settings._navigation_hud.bag_button): return false
 	var pickables: Array = host.model.s.bag.duplicate()
 	pickables.erase("Журнал")
 	for i in range(0,pickables.find(item)/16):
@@ -294,16 +301,17 @@ func _revisit() -> bool:
 	var initial: Dictionary = host.model.s.duplicate(true)
 	var trip := {"violet":"vh","indigo":"camp","blue":"hub","exit":"exit"}
 	for disc in trip:
-		var layer: Control = host.pages if host.overlay=="ending" else host.ui
-		if not await _press(layer,"document",["map"]): return false
-		var sheet = host.pages.find_child("ChapterMap",true,false)
+		if host.overlay=="ending":
+			if not await _press(host.pages,"document",["map"]): return false
+		elif not await _navigation(host.settings._map_button): return false
+		var sheet = host.settings._chapter_map
 		if not is_instance_valid(sheet) or disc not in sheet._tabs:
 			return _fail("map stop missing: "+disc)
 		await _click(sheet._center(disc))
 		if not await _settled(): return false
 		if host.active_id!=trip[disc] or host.overlay!="":
 			return _fail("wrong destination: "+disc)
-		if not await _press(host.ui,"document",["book"]): return false
+		if not await _navigation(host.settings._navigation_hud.journal_button): return false
 		var book = host.pages.find_child("ChapterJournal",true,false)
 		if not is_instance_valid(book): return _fail("no journal")
 		await _click(book._tab_rect(book.CHANGES).get_center())

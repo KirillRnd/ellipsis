@@ -7,6 +7,7 @@ signal withdrawn
 signal sound(key: String)
 
 const Field := preload("res://scripts/chapter/TrialField.gd")
+const Equipment := preload("res://scripts/chapter/ChapterEquipment.gd")
 const Hud := preload("res://scripts/chapter/TrialHud.gd")
 const Route := preload("res://scripts/chapter/TrialRoute.gd")
 const Sea := preload("res://scripts/chapter/TrialSea.gd")
@@ -37,6 +38,7 @@ var board
 var clock := GameplayMetronome.new()
 var _positions := Node2D.new()
 var _tri: Array
+var _ids: Array[StringName]
 var _amp: Array
 var _active := false
 var _closed := false
@@ -80,6 +82,7 @@ func begin(room_id: String, state: Dictionary) -> void:
 	if "Пробковый поплавок" in state.get("bag", []) and "float" not in flags:
 		flags.append("float")
 	_tri = state.get("tri", ["Ф", "Ф", "Ф"]).duplicate()
+	_ids = Equipment.resolved_ids(_tri, state.get("vertex_ids", []), state.get("bag", []))
 	_amp = state.get("amp", ["", "", "", ""]).duplicate()
 	_start()
 
@@ -108,7 +111,7 @@ func _start() -> void:
 	_positions.add_child(board)
 	_positions.add_child(field)
 	_positions.add_child(player)
-	field.setup(_tri, _amp)
+	field.setup(_tri, _amp, _ids)
 	field.player = player
 	player.crossbar_drive_impact.connect(_pry)
 	player.hit_points_changed.connect(_health)

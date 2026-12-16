@@ -1,4 +1,5 @@
 extends SceneTree
+const ORDER := [&"player-violet-third", &"player-violet-tyrian", &"player-violet-lissajous"]
 ## Three private slots. Exercise the real map mask, scene changes and disk save.
 var failures := 0
 var checks := 0
@@ -45,6 +46,8 @@ func _fixture(slot: int, old: bool) -> void:
 	progress.set_story_flag(&"prologue.violet_legacy_acquired")
 	progress.set_progress_value(&"prologue.layout_version", PrologueFourRooms.PROLOGUE_LAYOUT_VERSION)
 	progress.set_progress_value(&"prologue.room", 13)
+	if not old:
+		progress.set_snapshot(&"blueprint.layout", {"vertex_instance_ids": ORDER, "edge_item_ids": ["","",""]})
 	if old:
 		progress.set_story_flag(&"prologue.completed")
 		progress.set_story_flag(&"prologue.announcement_reached")
@@ -61,6 +64,10 @@ func _in_chapter() -> bool:
 func _map_and_resume() -> void:
 	await _fixture(1,false)
 	if not _check(current_scene is PrologueFourRooms and settings._document_open and settings._first_map_required,"map restored"): return
+	var blueprint_button := settings._blueprint_button
+	var map_button := settings._map_button
+	var paper := settings._document_sheet
+	var window := settings._document_root
 	var rect := settings._document_rendered_rect()
 	await _click(settings._document_host.map.disc_center(&"blue",rect))
 	_check(not progress.story_flag(&"prologue.completed") and settings._document_open,"no shortcut into blue")
@@ -69,6 +76,19 @@ func _map_and_resume() -> void:
 	_check(not settings._document_open and not paused,"closed prologue map")
 	_check(progress.story_flag(&"prologue.completed") and progress.snapshot(&"player.resonators").equipped.size()==3,"retained inheritance")
 	_check(current_scene.active_id=="bank" and not current_scene.model.has("Журнал"),"quiet bank")
+	for key in ["map","plan"]:
+		var button := map_button if key=="map" else blueprint_button
+		_check(button.is_visible_in_tree(), "same prologue button visible in chapter " + key)
+		await _click(button.get_global_rect().get_center())
+		_check(settings.owns_documents(current_scene.model) and window.is_visible_in_tree() and paper.is_visible_in_tree(), key + " uses the very same document nodes as prologue")
+		_check(settings._document_sheet == paper and settings._document_root == window, "no substitute paper")
+		if key == "map":
+			_check(settings._document_rendered_rect().is_equal_approx(rect), "map projection unchanged at handoff")
+		else:
+			_check(settings._blueprint_vertex_ids == ORDER and settings.blueprint_vertex_ids() == ORDER and current_scene.model.gear.vertices() == ORDER, "chapter uses inherited instruments")
+		current_scene.close_page()
+		await _frames(2)
+		_check(not paused and not settings._document_open and current_scene.overlay=="", "return to bank")
 	await _art_click(Vector2(479,504))
 	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible and current_scene.model.has("Журнал"),"journal on meeting Rahn"): return
 	current_scene.speech.skip()

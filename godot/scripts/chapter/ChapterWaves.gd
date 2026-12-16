@@ -5,8 +5,7 @@ const Rules := preload("res://scripts/resonance/ResonatorGameplayRules.gd")
 const R := Rules.RESONATOR_EFFECT_RADIUS
 const SPEED := Rules.WAVE_STEP_DISTANCE / Rules.METRONOME_PERIOD
 const SNAP := Rules.SNAP_STEP
-const LEGACY := ["tyrian", "lissajous", "violet-sibling-3"]
-const IDS := ["player-violet-tyrian","player-violet-lissajous","player-violet-third"]
+const Equipment := preload("res://scripts/chapter/ChapterEquipment.gd")
 var adventure: Adventure
 var instruments: Array[ResonatorInstance] = []
 var balls := []
@@ -18,6 +17,7 @@ var contacts := 0
 var cursor := 0
 var board := SceneUiContract.ADVENTURE_PLACEMENT_RECT
 var prepared := []
+var prepared_ids: Array[StringName] = []
 
 func bind(scene: Adventure) -> void:
 	adventure = scene
@@ -43,11 +43,10 @@ func restore(room: Dictionary, s: Dictionary) -> void:
 	partial.clear()
 	feedback.clear()
 	prepared = s.tri.duplicate()
+	prepared_ids = Equipment.resolved_ids(prepared, s.get("vertex_ids", []), s.get("bag", []))
 	instruments.clear()
-	for i in 3:
-		var blue: bool = s.tri[i] == "С"
-		instruments.append(ResonatorInstance.new(StringName("blue-%d"%i if blue else IDS[i]),1 if blue else 0,
-			&"standard" if blue else StringName(LEGACY[i]), ResonatorInstance.OwnershipState.BLUEPRINT))
+	for id in prepared_ids:
+		instruments.append(Equipment.instance(id))
 	adventure.configure_playable_scene({"id": room.id, "ui_id": str(room.disc), "title": room.name, "external_background": true}, instruments)
 	var prev: Dictionary = s.get("devices", {}).get(room.id, {})
 	ghost = prev.get("ghost", {}).duplicate()

@@ -1,8 +1,6 @@
 extends Control
 
 const Surface := preload("res://scripts/ui/HudSurface.gd")
-const DocumentSurface := preload("res://scripts/ui/DocumentSurface.gd")
-const Plate := preload("res://scripts/ui/MenuPlate.gd")
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 
 const INK := MenuSkin.INK
@@ -11,14 +9,6 @@ const LIGHT := MenuSkin.PAPER
 const SOFT := MenuSkin.MUTED
 const DISCS := {"violet":"Фиолетовый", "indigo":"Сине-фиолетовый", "blue":"Синий"}
 const TINT := {"violet":Color("deb3ff"),"indigo":Color("bbbaff"),"blue":Color("8dcfff")}
-const INSERTS := ["Вставка Крона","Вставка из ниши","Вставка из галереи","Вставка Варна"]
-const EFFECTS := [
-	"Пара волн срабатывает и при небольшом опоздании одной из них.",
-	"У границы поля волна отражается и возвращается с другой стороны прибора.",
-	"Перенесённый прибор даёт ещё один залп с прежнего места.",
-	"Все волны достигают предела и идут обратно. Ритм сохраняется."
-]
-
 const ACTIONS := {
 	"district.01":"Проверить щиток", "district.04":"Сверить риску",
 	"ferry.02":"Проверить оба окошка", "ferry.03":"Рассмотреть паз", "ferry.05":"Приглядеться к причалу",
@@ -54,7 +44,6 @@ var footer: Label
 var layer: Control
 var selection := ""
 var page := 0
-var info := ""
 
 func setup(owner_node) -> void:
 	host = owner_node
@@ -138,16 +127,6 @@ func item_button(parent: Control, rect: Rect2, cb: Callable, selected: bool) -> 
 			b.add_theme_stylebox_override(state, ring)
 	return b
 
-func socket(parent: Control, center: Vector2, radius: int, cb: Callable, fits:=false) -> Button:
-	var half := Vector2(radius, radius)
-	var b := button(parent, Rect2(center - half, 2 * half), "", cb, "")
-	# Let the printed circle show through. Only a selected insert or the pointer
-	# adds a highlight, without changing the usable area of the socket.
-	b.add_theme_stylebox_override("normal", skin(Color("ffdd7970"), Color("96611d"), radius) if fits else StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("hover", skin(Color("ffdd7970"), Color("96611d"), radius))
-	b.add_theme_stylebox_override("pressed", skin(Color("c28b4d80"), INK, radius))
-	return b
-
 func clear(parent: Control) -> void:
 	for child in parent.get_children():
 		parent.remove_child(child)
@@ -197,19 +176,6 @@ func redraw_hud() -> void:
 	else:
 		var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
 		Surface.caption(text(self,Rect2(562,8,198,60),hint,14,SOFT,true), surface)
-	for i in 4:
-		if i==1 and not m.has("Журнал"): continue
-		var doc: String = ["bag","book","map","plan"][i]
-		var b := button(self,Rect2(768+i*90,8,84,64),"",host.document.bind(doc),"")
-		for state in ["normal", "hover", "pressed", "focus"]:
-			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		var shadow := image(b,Rect2(13,2,62,42),host.icons[doc])
-		shadow.self_modulate = Color("10090599")
-		var icon := image(b,Rect2(11,-1,62,42),host.icons[doc])
-		b.mouse_entered.connect(func(): icon.position.y = -3; icon.self_modulate = Color(1.25, 1.2, 1.1))
-		b.mouse_exited.connect(func(): icon.position.y = -1; icon.self_modulate = Color.WHITE)
-		Surface.caption(text(b,Rect2(1,39,82,22),["Сумка","Журнал","Карта","Чертёж"][i],14,LIGHT,true), surface)
-	Plate.decorate(button(self,SceneUiContract.MENU_BUTTON_RECT,"Меню",host.document.bind("menu"),""))
 
 func message(value: String) -> void:
 	if is_instance_valid(host.scene_ui):
@@ -337,51 +303,6 @@ func pick(item: String) -> void:
 	selection = item
 	host.snd.cue("button")
 	bag()
-
-func plan() -> void:
-	clear(layer)
-	var surface := DocumentSurface.new()
-	layer.add_child(surface)
-	# Keep the layout of the interactive sockets independent of the backdrop.
-	var root := Control.new()
-	root.position = Vector2(105,40)
-	root.size = Vector2(1070,640)
-	layer.add_child(root)
-	var title := text(root,Rect2(29,16,970,48),"Чертёж    /    Резонаторы",25)
-	MenuSkin.title(title)
-	surface.caption(title)
-	button(layer,Rect2(1212,16,52,46),"×",host.close_page,"close",25)
-	var m = host.model
-	surface.sheet = image(root,Rect2(14,73,597,539),DocumentSurface.BLUEPRINT)
-	var paper := DocumentSurface.fitted(surface.sheet.texture, surface.sheet.get_rect())
-	var verts := DocumentSurface.pins(paper, DocumentSurface.VERTICES)
-	var sockets := DocumentSurface.pins(paper, DocumentSurface.EDGES + [DocumentSurface.CENTRE])
-	for i in 3:
-		var b := socket(root,verts[i],42,host.swap_color.bind(i))
-		image(b,Rect2(6,6,72,72),ResonatorVisualCatalog.texture_for_instance(host.waves.instruments[i]))
-	for i in 4:
-		var a: String = m.s.amp[i]
-		var fits := selection!="" and (i==3)==(selection==INSERTS[3])
-		var b := socket(root,sockets[i],31,host.socket_amp.bind(i),fits)
-		if a!="": image(b,Rect2(2,2,58,58),host.good(a))
-	surface.caption(text(root,Rect2(627,66,414,49),"Синих приборов   %d / %d" % [m.s.tri.count("С"),m.blue()],18,LIGHT))
-	for i in 4:
-		var own: bool = m.has(INSERTS[i])
-		var y := 123+i*99
-		if own:
-			var b := item_button(root,Rect2(627,y,411,90),choose_amp.bind(INSERTS[i]),selection==INSERTS[i])
-			image(b,Rect2(6,12,63,63),host.good(INSERTS[i]))
-			text(b,Rect2(77,4,326,26),INSERTS[i]+("    ✓" if INSERTS[i] in m.s.amp else ""),16,GOLD)
-			text(b,Rect2(77,29,326,56),EFFECTS[i],13,SOFT)
-		else:
-			recess(root,Rect2(627,y,411,90))
-			text(root,Rect2(646,y,373,90),"Место для центральной вставки" if i==3 else "Место для вставки на ребро",15,SOFT)
-	surface.caption(text(root,Rect2(625,525,410,96),info if info!="" else "Нажмите на вершину, чтобы сменить цвет. Выберите вставку и гнездо. Повторное нажатие на гнездо снимает вставку.",16,LIGHT))
-
-func choose_amp(id: String) -> void:
-	selection = "" if selection==id else id
-	info = ""
-	plan()
 
 func menu(finale:=false) -> void:
 	var c := new_page("Конец первой главы" if finale else "Эллипс    /    Глава I",620,482)

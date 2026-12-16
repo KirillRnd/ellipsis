@@ -1,16 +1,12 @@
 extends Control
-## Лист и маски принадлежат карте из пролога. Перечень остановок первой
-## главы определяет текущая модель, в том числе после возвращения с финала.
+## Отметки и маршруты первой главы на открытой карте. Лист, его границы
+## и обработчик закрытия принадлежат общему окну документов.
 
 signal closed
 signal travel(disc: String)
-signal sound(key: String)
+signal hint_changed(value: String)
 
-const DocumentSurface := preload("res://scripts/ui/DocumentSurface.gd")
-const SHEET := DocumentSurface.MAP
 const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
-const Surface := preload("res://scripts/ui/HudSurface.gd")
-const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const DISCS := {"blue": &"blue", "indigo": &"blue_violet", "violet": &"violet"}
 const NAMES := {"blue": "Синий", "indigo": "Сине-фиолетовый", "violet": "Фиолетовый"}
 const STOPS := {
@@ -20,24 +16,19 @@ const STOPS := {
 const LABELS := {
 	"vh": "За общим столом", "hub": "У картографа", "exit": "У дорожного фонаря"
 }
-const CLOSE := Rect2(1212, 16, 52, 46)
 const INK := Color("36231c")
 const RUST := Color("853b29")
 const BRASS := Color("b18c4f")
 const IVORY := Color("f5e1b5")
-const VIEW := SceneUiContract.VIEW_RECT
-const BAR := SceneUiContract.CONTEXT_RECT
 
 var model: RefCounted
-var document := MapDocument.new()
+var document: MapDocument
 var sheet_rect := Rect2()
 var current := ""
 var selected := ""
 var _glows := {}
 var _tabs := []
-var _hover_close := false
 var _ink_font: SystemFont
-var _settings: Node
 var read_only := false
 var _sent := false
 
@@ -45,49 +36,48 @@ var _sent := false
 func _ready() -> void:
 	hide()
 	name = "ChapterMap"
-	Surface.watch(self, queue_redraw)
-	get_viewport().size_changed.connect(queue_redraw)
-	z_index = 990
-	size = VIEW.size
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	_settings = get_node_or_null("/root/Settings")
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ink_font = SystemFont.new()
 	_ink_font.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman"])
-	sheet_rect = DocumentSurface.fitted(SHEET, SceneUiContract.MAP_SHEET_RECT)
 	for id in DISCS:
 		var glow := Glow.new()
 		glow.stretch_mode = TextureRect.STRETCH_SCALE
-		glow.position = sheet_rect.position
-		glow.size = sheet_rect.size
 		_glows[id] = glow
 		add_child(glow)
 
 
-func open_map(state: RefCounted) -> void:
+func open_map(state: RefCounted, rendered: Rect2, shared_map: MapDocument) -> void:
 	model = state
+	document = shared_map
+	sheet_rect = rendered
+	for glow: Glow in _glows.values():
+		glow.position = rendered.position
+		glow.size = rendered.size
 	current = "exit" if model.s.room == "exit" else model.room().disc
 	_tabs.clear()
 	var stops: Dictionary = model.destinations()
 	for id in ["exit", "blue", "indigo", "violet"]:
 		if stops.has(id): _tabs.append(id)
 	_sent = false
-	_hover_close = false
 	selected = ""
-	_highlight()
 	show()
-	sound.emit("book")
+	_highlight()
 
 
 func _highlight() -> void:
 	for id in _glows:
 		var glow: Glow = _glows[id]
-		if id in _tabs:
+		if id in _tabs and not read_only:
 			var hover: bool = selected == id
 			var color := Color(1.0, .94, .68, 1) if hover else Color(.52, .82, 1.0, .92)
 			glow.configure(document.disc_glow_mask(DISCS[id]), color, 3.0 if hover else 4.5, 0.0 if hover else .18)
-		glow.set_glow_active(id in _tabs)
+		glow.set_glow_active(id in _tabs and not read_only)
 	queue_redraw()
+	var prompt := "Esc — свернуть"
+	if not _tabs.is_empty() and not read_only:
+		prompt = "← → — выбор     Enter — в путь     " + prompt
+	hint_changed.emit(message() + "     " + prompt)
 
 
 func _center(id: String) -> Vector2:
@@ -102,6 +92,7 @@ func _caption(id: String) -> Rect2:
 
 
 func _at(point: Vector2) -> String:
+	if not sheet_rect.has_point(point): return ""
 	if "exit" in _tabs and Rect2(_center("exit") - Vector2(29, 33), Vector2(219, 66)).has_point(point): return "exit"
 	for id in DISCS:
 		if id in _tabs and _caption(id).has_point(point):
@@ -113,7 +104,7 @@ func _at(point: Vector2) -> String:
 
 
 func _select(id: String) -> void:
-	if selected == id: return
+	if read_only or selected == id: return
 	selected = id
 	_highlight()
 
@@ -121,43 +112,39 @@ func _select(id: String) -> void:
 func _choose(id: String) -> void:
 	if read_only or id.is_empty() or not model.destinations().has(id): return
 	_sent = true
-	sound.emit("travel")
 	travel.emit(id)
 
 
 func _close() -> void:
 	_sent = true
-	sound.emit("book")
 	closed.emit()
 
 
-func _input(event: InputEvent) -> void:
-	if not visible or _sent or (_settings != null and _settings.is_open()): return
-	get_viewport().set_input_as_handled()
+func handle_event(event: InputEvent) -> bool:
+	if not is_visible_in_tree() or _sent: return false
 	if event is InputEventMouse:
 		var point: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-		var over := CLOSE.has_point(point)
-		if over != _hover_close:
-			_hover_close = over
-			queue_redraw()
 		_select(_at(point))
 		if event is InputEventMouseButton and event.pressed:
-			if event.button_index == MOUSE_BUTTON_RIGHT or (event.button_index == MOUSE_BUTTON_LEFT and over):
+			if event.button_index == MOUSE_BUTTON_RIGHT:
 				_close()
+				return true
 			elif event.button_index == MOUSE_BUTTON_LEFT:
 				_choose(selected)
+		return sheet_rect.has_point(point)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_ESCAPE, KEY_M: _close()
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: _choose(selected)
+			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+				_choose(selected)
+				return true
 			KEY_TAB, KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN:
 				if not _tabs.is_empty():
 					var direction := -1 if event.keycode in [KEY_LEFT, KEY_UP] or event.shift_pressed else 1
 					var previous := _tabs.find(selected)
 					if previous < 0 and direction < 0: previous = 0
 					_select(_tabs[posmod(previous + direction, _tabs.size())])
-			_:
-				if event.physical_keycode == KEY_M: _close()
+				return true
+	return false
 
 
 func message() -> String:
@@ -180,17 +167,9 @@ func message() -> String:
 
 func _draw() -> void:
 	if model == null: return
-	DocumentSurface.paint(self, Surface.current(self), SHEET, sheet_rect)
-	draw_texture_rect(SHEET, sheet_rect, false)
-	var font := get_theme_default_font()
-	var disc: String = model.room().disc
-	var title := sheet_rect.position + Vector2(48, 65)
-	draw_string(_ink_font, title, "Карта Астарима", HORIZONTAL_ALIGNMENT_LEFT, 288, 33, INK)
-	draw_line(title + Vector2(1, 18), title + Vector2(240, 18), BRASS, 1.4, true)
-	_diamond(title + Vector2(120, 18), 4, RUST)
-	draw_string(_ink_font, title + Vector2(1, 60), NAMES[disc] + " диск", HORIZONTAL_ALIGNMENT_LEFT, 270, 22, RUST)
+	var at := sheet_rect.position + Vector2(36, 82)
 	var room: String = LABELS.get(model.s.room, model.room().name)
-	draw_multiline_string(_ink_font, title + Vector2(1, 89), room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, INK)
+	draw_multiline_string(_ink_font, at, room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, RUST)
 	for id in DISCS:
 		if id != current and id not in _tabs: continue
 		var box := _caption(id)
@@ -200,12 +179,6 @@ func _draw() -> void:
 			draw_line(Vector2(box.position.x + 17, box.end.y - 2), box.end - Vector2(17, 2), RUST, 1.5, true)
 	if current == "exit" or "exit" in _tabs: _lantern()
 	if current != "exit": _pin(_center(current))
-	draw_style_box(MenuSkin.close_style(_hover_close), CLOSE)
-	draw_string(font, CLOSE.position + Vector2(0, 32), "×", HORIZONTAL_ALIGNMENT_CENTER, CLOSE.size.x, 27, MenuSkin.PAPER if _hover_close else MenuSkin.GOLD)
-	draw_style_box(MenuSkin.inset(Color("170f0cf7"), MenuSkin.EDGE), BAR)
-	draw_string(font, BAR.position + Vector2(17, 30), message(), HORIZONTAL_ALIGNMENT_LEFT, 778, 17, MenuSkin.PAPER)
-	var prompt := "Esc    Свернуть" if _tabs.is_empty() else "←  →    Выбор     Enter    В путь     Esc    Свернуть"
-	draw_string(font, BAR.position + Vector2(810, 29), prompt, HORIZONTAL_ALIGNMENT_RIGHT, 420, 15, IVORY)
 
 
 func _diamond(p: Vector2, radius: float, color: Color) -> void:

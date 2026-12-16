@@ -2,11 +2,12 @@ extends RefCounted
 ## Состояние первой главы. Сцена передаёт сюда только реальные касания волн
 ## и исходы испытаний. В s нет ссылок на узлы.
 
+const Equipment := preload("res://scripts/chapter/ChapterEquipment.gd")
 const JOURNAL := "Журнал"
 const LETTER := "Запечатанное письмо"
 const ORDER := "Распоряжение для караула"
-const BLUE_ONE := "Первый Синий Резонатор"
-const BLUE_TWO := "Второй Синий Резонатор"
+const BLUE_ONE := Equipment.BLUE_ITEMS[0]
+const BLUE_TWO := Equipment.BLUE_ITEMS[1]
 const STOPS := {"violet": "vh", "indigo": "camp", "blue": "hub"}
 const APPROACHES := {
 	"treasure": ["lev", "stores"], "sea": ["port", "song"], "siege": ["gates"],
@@ -17,13 +18,16 @@ const HISTORY_LIMIT := 120
 
 var data: Dictionary
 var s: Dictionary
+var gear: Equipment
+var _items: Dictionary
 var error := ""
 var _cascade := false
 var _return_port := {}
 
 
-func _init(chapter: Dictionary) -> void:
+func _init(chapter: Dictionary, items: Dictionary = {}) -> void:
 	data = chapter
+	_items = items
 	restore({})
 
 
@@ -35,8 +39,9 @@ func restore(saved: Dictionary) -> void:
 		"room": "bank", "seen": ["bank"], "bag": [], "collected": [],
 		"results": {}, "witnessed": [], "spoken": [], "talk": 0,
 		"done": [], "saw": [], "cleared": [], "mixes": [], "history": [],
-		"amp": ["", "", "", ""], "tri": ["Ф", "Ф", "Ф"],
+		"amp": ["", "", "", ""], "tri": ["Ф", "Ф", "Ф"], "vertex_ids": [],
 	}
+	gear = Equipment.new(s, _items)
 	if not data.rooms.has(saved.get("room", "")):
 		return
 	var snapshot := saved.duplicate(true)
@@ -52,10 +57,13 @@ func restore(saved: Dictionary) -> void:
 	for start in s.results.keys():
 		if data.goals.get(s.results[start], {}).get("start", "") != start:
 			s.results.erase(start)
-	if s.amp.size() != 4:
-		s.amp = ["", "", "", ""]
 	if s.tri.size() != 3 or s.tri.count("С") > blue() or s.tri.count("С") + s.tri.count("Ф") != 3:
 		s.tri = ["Ф", "Ф", "Ф"]
+	gear.restore()
+
+
+func inherit_blueprint(vertices: Array) -> void:
+	gear.inherit_blueprint(vertices)
 
 
 func room() -> Dictionary:
@@ -100,8 +108,10 @@ func _give(item: String) -> void:
 	_add(s.collected, item)
 	_add(s.bag, item)
 	if item == BLUE_ONE or item == BLUE_TWO:
-		while s.tri.count("С") < blue():
-			s.tri[s.tri.rfind("Ф")] = "С"
+		var colors: Array = s.tri.duplicate()
+		while colors.count("С") < blue():
+			colors[colors.rfind("Ф")] = "С"
+		gear.set_colors(colors)
 
 
 func _fail(message: String) -> String:
@@ -741,7 +751,7 @@ func mix(index: int) -> String:
 	if pair.a == "Деревянная пята" and not did("loop") and not has("Короткая цепочка"):
 		return _fail(pair.when)
 	match pair.a:
-		BLUE_ONE: s.tri = ["Ф", "С", "С"]
+		BLUE_ONE: gear.set_colors(["Ф", "С", "С"])
 		"Короткая цепочка": _add(s.done, "loop")
 		"Футляр от стекла": _add(s.done, "case")
 	_add(s.mixes, key)

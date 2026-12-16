@@ -83,9 +83,10 @@ func _run() -> void:
 	_check(progress.activate_slot(1) == OK, "read manual selection from file")
 	await _load_chapter()
 	_check(settings.get_ui_material() == "coral", "manual coral survives reload on Violet")
+	current_scene.model.s.bag.append("Вставка Варна")
 	current_scene.document("plan")
 	await process_frame
-	var surface = current_scene.pages.find_child("DocumentSurface",true,false)
+	var surface = settings._document_surface
 	if surface == null:
 		_check(false, "blueprint uses the document surface")
 	else:
