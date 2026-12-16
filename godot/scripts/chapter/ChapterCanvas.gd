@@ -20,6 +20,10 @@ const PROP_EXTENT := {
 var bench := Bench.new()
 const Aftermath := preload("res://scripts/chapter/TrialAftermath.gd")
 const Cast := preload("res://scripts/chapter/ChapterCast.gd")
+const Focus := preload("res://scripts/adventure/AdventureFocus.gd")
+const Scenery := preload("res://scripts/chapter/ChapterSceneryFocus.gd")
+const Painted := preload("res://scripts/chapter/ChapterPaintedActors.gd")
+const Details := preload("res://scripts/chapter/ChapterFieldFocus.gd")
 const FIGURES := {
 	"vh.01":"cron", "vh.02":"irvel", "vh.03":"warn", "stores.05":"merchant",
 	"port.04":"cart", "gates.01":"guard", "gates.05":"lamp",
@@ -31,7 +35,6 @@ const FIGURES := {
 	"fight.03":"fence", "fight.04":"receiver","return.01":"cron",
 	"lev.05":"letter","court.05":"letter","gates.02":"letter"
 }
-const MARKS := {"T":"↑","B":"↓","R":"→","L":"←","TL":"↖","TR":"↗","BL":"↙","BR":"↘","Z":"＋","back":"↓"}
 const CHANGE := "res://chapter/changes/"
 var host
 var art: Dictionary
@@ -129,6 +132,10 @@ func show_room(next: Dictionary) -> void:
 	slide = 1.0 if host.model.did("glass") else 0.0
 	trip = -1.0
 	loaded.clear()
+	_prepare_exits()
+	refresh()
+
+func _prepare_exits() -> void:
 	exits.clear()
 	var back: String = host.detail_return()
 	for door in rm.routes:
@@ -138,12 +145,14 @@ func show_room(next: Dictionary) -> void:
 		for v in door.polygon:
 			polygon.append(hit.position+point(v)*hit.size/100.0)
 		exits[door.to] = polygon
-	refresh()
 
 func refresh() -> void:
 	var s: Dictionary = host.model.s
 	var old := outcome
 	outcome = s.results.get(rm.id,"")
+	if rm.id == "song" and old != outcome and s.room == rm.id:
+		rm = host.model.room()
+		_prepare_exits()
 	if old=="" and outcome!="" and rm.id=="camp": hinge=0.0
 	var path: String = art.backgrounds[rm.id]
 	if rm.id in ["song","cat"] and not outcome.is_empty():
@@ -187,10 +196,12 @@ func texture(path: String) -> Texture2D:
 		loaded[path] = load(path)
 	return loaded[path]
 
-func contact_name(p: Vector2) -> String:
-	if not rect.has_point(p): return ""
+func contact_name(p: Vector2, id: String) -> String:
+	if id.is_empty() or not rect.has_point(p): return ""
+	var subject := focus.subject_at(p)
+	if not subject.is_empty() and subject.id == id: return subject.person
 	var actor := Cast.actor_at(rm.id,p)
-	return "" if actor.is_empty() else Cast.NAMES.get(actor[0],actor[0])
+	return "" if actor.is_empty() or actor[1] != id else Cast.NAMES.get(actor[0],actor[0])
 
 func target_at(p: Vector2) -> String:
 	if not Rect2(position,size).has_point(p):
@@ -200,8 +211,15 @@ func target_at(p: Vector2) -> String:
 	if rm.id=="ferry" and Rect2(702,462,42,27).has_point(p): return "ferry.03"
 	var loose := LooseProps.target(self, p)
 	if loose != "": return loose
+	var subject := focus.subject_at(p)
+	if not subject.is_empty(): return subject.id
 	var actor := Cast.target(rm.id,p)
 	if actor!="": return actor
+	# These two small details sit inside a much wider passage. The notch
+	# itself wins, while the rest of the passage keeps its normal priority.
+	if rm.id in ["stores","cat"]:
+		var detail := Details.target(self,p)
+		if detail in ["stores.04","cat.04"]: return detail
 	for key in exits:
 		if Geometry2D.is_point_in_polygon(p,exits[key]):
 			return key
@@ -209,9 +227,10 @@ func target_at(p: Vector2) -> String:
 	var selected := ""
 	for x in rm.items:
 		if x.id=="ferry.05": continue
-		if x.id=="song.05" and not outcome.is_empty(): continue
+		if not Scenery.visible(self, x.id) or not Details.visible(self,x.id): continue
+		if not outcome.is_empty() and rm.id == "song" and x.id in ["song.01","song.07","song.05","song.03"]: continue
 		var bounds := box(x.hit)
-		bounds.position += bench.offset(x.id)
+		bounds.position += bench.offset(x.id) + Scenery.offset(self,x.id)
 		if x.id == "zoom-02.03" and Rect2(bench.weight_center()-Vector2(28,27),Vector2(55,83)).has_point(p):
 			return x.id
 		if x.id == "zoom-04.06": bounds = bounds.grow_individual(24,7,24,7)
@@ -224,7 +243,14 @@ func target_at(p: Vector2) -> String:
 		if bounds.get_area() < area:
 			area = bounds.get_area()
 			selected = x.id
-	return selected
+	if selected != "" and host.model._point(selected).group != "2.3": return selected
+	var field := Details.target(self,p)
+	if field != "": return field
+	var painted := Painted.target(self, p)
+	if painted != "": return painted
+	if selected != "": return selected
+	var scenery := Scenery.target(self,p)
+	return scenery if scenery != "" else mechanisms.target_at(p)
 
 func _process(delta: float) -> void:
 	if rm.is_empty() or is_instance_valid(host.trial):
@@ -292,12 +318,12 @@ func _draw() -> void:
 		# Fade the fully composed embarkation, including crank and boat.
 		paint_crossing()
 	elif not visible_speech():
-		paint_focus()
+		if not host._paused_field: paint_focus()
 		draw_set_transform(Vector2.ZERO)
 		host.waves.paint(self,position)
 	draw_set_transform(Vector2.ZERO)
 
-func figure(key: String, center: Vector2, extent: Vector2, tint := Color.WHITE, mirror := false) -> void:
+func figure(key: String, center: Vector2, extent: Vector2, tint := Color.WHITE, mirror := false) -> Rect2:
 	var actor: Dictionary = art.actors[key]
 	var region := box(actor.rect)
 	var scale_by := minf(extent.x/region.size.x,extent.y/region.size.y)
@@ -311,6 +337,7 @@ func figure(key: String, center: Vector2, extent: Vector2, tint := Color.WHITE, 
 	if mirror:
 		dest.size.x *= -1
 	draw_texture_rect_region(texture(actor.path),dest,region,tint)
+	return dest
 
 func icon(image: Texture2D, p: Vector2, extent: Vector2, angle := 0.0, tint := Color.WHITE) -> void:
 	var dims := image.get_size() * minf(extent.x/image.get_width(),extent.y/image.get_height())
@@ -365,7 +392,7 @@ func paint_layers() -> void:
 			icon(piece,center+Vector2(j*.4,j),extent,0,Color("240f0c44"))
 		focus.icon(id,piece,center,extent)
 
-func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -> void:
+func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -> Rect2:
 	var dims := image.get_size() * height / image.get_height()
 	draw_set_transform(feet-position,0,Vector2(1,.19))
 	draw_circle(Vector2.ZERO,dims.x*.39,Color("2212254a"))
@@ -373,6 +400,7 @@ func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -
 	var dest := Rect2(feet-Vector2(dims.x*.5,dims.y),dims)
 	if mirror: dest.size.x *= -1
 	draw_texture_rect(image,dest,false)
+	return dest
 
 func paint_points() -> void:
 	var m = host.model
@@ -383,6 +411,7 @@ func paint_points() -> void:
 		focus.fixture("ferry.05", "ferry", hull.get_center(), hull.size)
 	for x in rm.items:
 		if LooseProps.handles(x.id): continue
+		if not Scenery.visible(self, x.id): continue
 		var p := marker(x)
 		var b := box(x.hit)
 		if x.group != "2.3": p += kick(x.id)
@@ -417,22 +446,28 @@ func paint_points() -> void:
 				draw_set_transform(feet-position,0,Vector2(1,.22))
 				draw_circle(Vector2.ZERO,62,Color("22122558"))
 				draw_set_transform(-position)
-				draw_texture_rect(texture(CHANGE+"cron_after.png"),Rect2(p-Vector2(91.5,122),Vector2(183,244)),false)
+				var cron := texture(CHANGE+"cron_after.png")
+				var final_rect := Rect2(p-Vector2(91.5,122),Vector2(183,244))
+				draw_texture_rect(cron,final_rect,false)
+				focus.actor(x.id,"cron_after",final_rect,cron)
 				continue
 			if x.id=="fight.01" and not m.did("rescue") and "fight" not in m.s.cleared: continue
 			if x.id=="war.07" and outcome=="30": continue
 			if x.id=="stores.05":
-				figure("merchant",p,b.size,Color.WHITE,true)
-				foreground([Vector2(471,249),Vector2(505,244),Vector2(516,245),Vector2(517,253),
+				var merchant := figure("merchant",p,b.size,Color.WHITE,true)
+				var scale_front := foreground([Vector2(471,249),Vector2(505,244),Vector2(516,245),Vector2(517,253),
 					Vector2(528,252),Vector2(543,263),Vector2(543,295),Vector2(470,291)],850)
+				focus.actor(x.id,"merchant",merchant,null,"",[scale_front])
 				continue
 			if x.id=="court.05" and outcome=="": continue
-			if x.id=="gates.02" and not m.did("tray"): continue
+			if x.id=="gates.02" and not Details.visible(self,x.id): continue
 			if x.id=="court.04" and outcome=="17": continue
 			var tint := Color("bdc4db") if x.id=="varn.01" else response_tint(x.id)
 			var feet_offset := Vector2(0,22) if x.id=="hub.02" else Vector2.ZERO
-			figure(FIGURES[x.id],p+feet_offset,b.size,tint,x.id in ["vh.01","hub.01"])
-			if x.group != "2.3":
+			var dest := figure(FIGURES[x.id],p+feet_offset,b.size,tint)
+			if x.group == "2.3":
+				focus.actor(x.id, FIGURES[x.id], dest)
+			else:
 				focus.fixture(x.id, FIGURES[x.id], p + feet_offset, b.size)
 		elif x.id=="recogn.02":
 			focus.icon(x.id,host.icons.pry,p,b.size,0.5)
@@ -458,7 +493,7 @@ func paint_contact(p: Vector2, pulse: float, partial: bool, latched: bool) -> vo
 
 # Use the scene's own foreground as the occluder. Coordinates in each mask
 # refer to the unscaled illustration, never to the clickable rectangles.
-func foreground(vertices: Array, width: float) -> void:
+func foreground(vertices: Array, width: float) -> PackedVector2Array:
 	var polygon := PackedVector2Array()
 	var uv := PackedVector2Array()
 	for v in vertices:
@@ -466,23 +501,28 @@ func foreground(vertices: Array, width: float) -> void:
 		polygon.append(rect.position+q)
 		uv.append(q/rect.size)
 	draw_polygon(polygon,PackedColorArray([Color.WHITE]),uv,base)
+	return polygon
 
 func paint_workshop() -> void:
 	var m = host.model
+	var figures := {}
+	var front := []
 	if rm.id=="vh":
-		if not m.absent("vh.01") and not in_dialogue("cron"): figure("cron",Vector2(488,368),Vector2(126,242))
-		if not in_dialogue("irvel"): figure("irvel",Vector2(356,377),Vector2(120,226))
-		if not m.absent("vh.03") and not in_dialogue("warn"): figure("warn",Vector2(710,383),Vector2(124,231))
-		foreground([Vector2(160,297),Vector2(249,250),Vector2(499,249),Vector2(568,297),
-			Vector2(568,317),Vector2(160,317)],760)
+		if not m.absent("vh.01") and not in_dialogue("cron"): figures["vh.01"] = figure("cron",Vector2(488,368),Vector2(126,242))
+		if not in_dialogue("irvel"): figures["vh.02"] = figure("irvel",Vector2(356,377),Vector2(120,226))
+		if not m.absent("vh.03") and not in_dialogue("warn"): figures["vh.03"] = figure("warn",Vector2(710,383),Vector2(124,231))
+		front.append(foreground([Vector2(160,297),Vector2(249,250),Vector2(499,249),Vector2(568,297),
+			Vector2(568,317),Vector2(160,317)],760))
 		# The instrument projects above the rear edge.
-		foreground([Vector2(279,242),Vector2(321,242),Vector2(321,265),Vector2(279,265)],760)
-		foreground([Vector2(438,232),Vector2(452,232),Vector2(452,257),Vector2(438,257)],760)
+		front.append(foreground([Vector2(279,242),Vector2(321,242),Vector2(321,265),Vector2(279,265)],760))
+		front.append(foreground([Vector2(438,232),Vector2(452,232),Vector2(452,257),Vector2(438,257)],760))
 	else:
-		if not m.absent("hub.01") and not in_dialogue("cron"): figure("cron",Vector2(90,379),Vector2(111,211))
-		if not in_dialogue("tiu"): figure("tiu",Vector2(446,342),Vector2(105,192))
-		foreground([Vector2(159,181),Vector2(245,174),Vector2(265,172),Vector2(295,173),
-			Vector2(295,226),Vector2(160,232)],670)
+		if not m.absent("hub.01") and not in_dialogue("cron"): figures["hub.01"] = figure("cron",Vector2(90,379),Vector2(111,211))
+		if not in_dialogue("tiu"): figures["hub.02"] = figure("tiu",Vector2(446,342),Vector2(105,192))
+		front.append(foreground([Vector2(159,181),Vector2(245,174),Vector2(265,172),Vector2(295,173),
+			Vector2(295,226),Vector2(160,232)],670))
+	for id in figures:
+		focus.actor(id, FIGURES[id], figures[id], null, "", front)
 
 func ferry_rect() -> Rect2:
 	var t := smoothstep(0,1,arrival) if outcome in ["03","04"] else 0.0
@@ -542,7 +582,7 @@ func marker(x: Dictionary) -> Vector2:
 	if x.id=="ferry.05": return ferry_rect().get_center()
 	# The suspension ring goes over the hook, not through the timber.
 	if x.id=="zoom-09.03": return point(x.target)+Vector2(30,38)
-	return point(x.target) + bench.offset(x.id)
+	return point(x.target) + bench.offset(x.id) + Scenery.offset(self,x.id)
 
 func paint_cradle() -> void:
 	# A brass socket fixed to the stone parapet. Its centre survives the pickup.
@@ -676,33 +716,22 @@ func paint_consequences() -> void:
 				"23": figure("flag",Vector2(847,403),Vector2(61,102))
 
 func paint_focus() -> void:
+	if look_at == "" and not hint: return
+	Painted.draw(self)
+	Scenery.draw(self)
+	Details.draw(self)
 	for route in rm.routes:
 		if not exits.has(route.to): continue
 		var active: bool = look_at == route.to
 		if not active and not hint: continue
 		var poly: PackedVector2Array = exits[route.to]
-		var col := Color("ffe9ab") if host.model.blocked(route.to)=="" else Color("e6c6b6")
-		draw_colored_polygon(poly,Color(col,0.14 if active else 0.08))
-		poly.append(poly[0])
-		draw_polyline(poly,col,1.8,true)
-		if not hint: continue
+		var col := Focus.LIGHT if host.model.blocked(route.to)=="" else Color("e6c6b6")
+		Focus.passage(self,poly,col,3.0 if active else 2.0)
+		if not hint or (active and host.pointer.distance_to(point(route.pin)) < 30): continue
 		var p := point(route.pin)
-		draw_circle(p,17,Color("171620cf"))
-		draw_string(ThemeDB.fallback_font,p+Vector2(-16,7),MARKS[route.side],HORIZONTAL_ALIGNMENT_CENTER,32,21,col)
-	for x in rm.items:
-		if x.id!=look_at and not hint: continue
-		if focus.covers(x.id): continue
-		# A collected or unavailable sprite should not leave a floating
-		# marker. The seam itself stays discoverable before it opens.
-		if x.group == "2.2":
-			if host.model.taken(x.name): continue
-			if x.id != "secret.02" and (x.get("draft", false) or placed_ids.has(x.name) or x.id in ["stores.02", "camp.02"]):
-				continue
-		var p := marker(x)
-		if not contact.is_empty() and x.id==look_at and not hint:
-			var actor := Cast.actor_at(rm.id,host.pointer)
-			if not actor.is_empty() and actor[1]==x.id: p=actor[2].get_center()
-		var col := Color("fff0bd")
-		draw_arc(p,11,0,TAU,32,Color("392515bd"),4,true)
-		draw_arc(p,11,0,TAU,32,col,1.7,true)
-		draw_circle(p,3,col)
+		if route.side == "Z":
+			for width in [7,3]:
+				for arm in [Vector2(10,0), Vector2(0,10)]:
+					draw_line(p-arm,p+arm,Color("382211") if width==7 else col,width,true)
+		else:
+			PhaseCursor.draw_bearing(self,p,PhaseCursor.BEARINGS[StringName(route.side)],1.45)

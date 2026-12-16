@@ -3,7 +3,7 @@ extends Node2D
 
 signal state_changed(item_id: StringName, state: StringName)
 
-const ADVENTURE_SPRITE_OUTLINE_SCRIPT := preload("res://scripts/adventure/AdventureSpriteOutline.gd")
+const Focus := preload("res://scripts/adventure/AdventureFocus.gd")
 const CombatTargetFeedback := preload("res://scripts/adventure/CombatTargetFeedback.gd")
 
 var definition: AdventureItemDefinition
@@ -36,7 +36,7 @@ func configure(
 	state = initial_state
 	interaction_enabled = initial_enabled
 	visible = initial_visible
-	_sprite_outline = ADVENTURE_SPRITE_OUTLINE_SCRIPT.new()
+	_sprite_outline = Focus.Outline.new()
 	add_child(_sprite_outline)
 	_sync_state_geometry()
 	queue_redraw()
@@ -201,7 +201,7 @@ func _draw() -> void:
 	if state in [&"open", &"activated", &"broken", &"moved"]:
 		fill = Color("698b70")
 	if hovered:
-		outline = Color("fff0a6")
+		outline = Focus.LIGHT
 	_draw_ground_shadow(size)
 	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
 	if active_texture != null:
@@ -283,8 +283,7 @@ func _draw_hover_outline(size: Vector2, color: Color) -> void:
 			size,
 			Vector2(0.0, size.y),
 		])
-	outline.append(outline[0])
-	draw_polyline(outline, color, 3.0, true)
+	Focus.passage(self, outline, color)
 
 
 func _contained_texture_rect(texture: Texture2D, bounds_size: Vector2) -> Rect2:
@@ -348,4 +347,4 @@ func _sync_hover_outline() -> void:
 	var texture_rect := _contained_texture_rect(active_texture, size)
 	if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
 		texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
-	_sprite_outline.configure(active_texture, texture_rect, Color("fff0a6", 0.95), 3.5)
+	Focus.sprite(_sprite_outline, active_texture, texture_rect)

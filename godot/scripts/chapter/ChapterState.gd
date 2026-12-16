@@ -23,6 +23,15 @@ var _items: Dictionary
 var error := ""
 var _cascade := false
 var _return_port := {}
+var _departures := {}
+
+# Same routes after casting off. Each new painting puts the open water,
+# return and headland in different places. Keep hit, arrow and QA pin together.
+const DEPARTURES := {
+	"11":{"port":[107,639,152,60], "sea":[290,134,94,83], "vout":[720,67,103,63]},
+	"12":{"port":[380,228,124,62], "sea":[647,302,100,58], "vout":[669,174,128,73]},
+	"13":{"port":[399,589,143,69], "sea":[887,311,116,54], "vout":[948,189,90,89]},
+}
 
 
 func _init(chapter: Dictionary, items: Dictionary = {}) -> void:
@@ -76,6 +85,16 @@ func room() -> Dictionary:
 				if route.has("revisit"):
 					route.to = route.revisit
 		return _return_port
+	if s.room == "song" and s.results.has("song"):
+		var number: String = s.results.song
+		if not _departures.has(number):
+			var deck: Dictionary = data.rooms.song.duplicate(true)
+			for route in deck.routes:
+				var area: Array = DEPARTURES[number][route.to]
+				route.hit = area
+				route.pin = [area[0]+area[2]*.5, area[1]+area[3]*.5]
+			_departures[number] = deck
+		return _departures[number]
 	return data.rooms[s.room]
 
 

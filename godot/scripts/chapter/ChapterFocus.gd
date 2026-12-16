@@ -3,22 +3,23 @@ extends Node2D
 ## outline. For props interleaved with hands, ropes or lights, draw only the
 ## edge of the mask, as on the prologue worktable, so occlusions stay intact.
 
-const Outline := preload("res://scripts/adventure/AdventureSpriteOutline.gd")
-const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
+const Focus := preload("res://scripts/adventure/AdventureFocus.gd")
+const Glow := Focus.Glow
 const LAYER_POINTS := {
 	"ferry-winch":"ferry.03", "lev-balance":"lev.02", "lev-chest":"lev.04",
 	"song-hawser":"song.02", "camp-letter":"camp.02", "line-map":"line.04",
 	"court-box":"zoom-05", "court-scroll":"zoom-05", "river-basket":"river.05",
 	"war-bronze":"war.02", "war-relief":"war.03"
 }
-const LIGHT := Color("fff0a6", 0.95)
-
 var _nodes := {}
 var _regions := {}
 var _lit := {}
+var _shapes := {}
+var _alpha := {}
+var _sprites := []
 
 class Pickup extends Node2D:
-	var outline := Outline.new()
+	var outline := Focus.Outline.new()
 	var texture: Texture2D
 	var rect := Rect2()
 
@@ -29,7 +30,7 @@ class Pickup extends Node2D:
 		if image == texture and extent == rect.size: return
 		texture = image
 		rect = Rect2(-extent * .5, extent)
-		outline.configure(image, rect, LIGHT, 3.5)
+		Focus.sprite(outline, image, rect)
 		queue_redraw()
 
 	func _draw() -> void:
@@ -42,6 +43,9 @@ func reset() -> void:
 		node.queue_free()
 	_nodes.clear()
 	_regions.clear()
+	_shapes.clear()
+	_alpha.clear()
+	_sprites.clear()
 	_lit.clear()
 
 
@@ -51,19 +55,52 @@ func begin_pass() -> void:
 	for node in _nodes.values():
 		node.hide()
 	_lit.clear()
+	_sprites.clear()
+
+
+func _register(id: String, image: Texture2D, dest: Rect2, angle: float, person := "") -> void:
+	_sprites.append({"id":id, "image":image, "dest":dest, "angle":angle, "person":person})
+
+
+func subject_at(p: Vector2) -> Dictionary:
+	# Front to back, independent of hover and Tab. Never use a glow node
+	# as the hit area, since it is absent until the pointer gets there.
+	for i in range(_sprites.size()-1, -1, -1):
+		var subject: Dictionary = _sprites[i]
+		if subject.has("path"):
+			if Geometry2D.is_point_in_polygon(p,subject.path): return subject
+			continue
+		var dest: Rect2 = subject.dest
+		var local := p
+		if subject.angle != 0.0:
+			local = dest.get_center() + (p - dest.get_center()).rotated(-subject.angle)
+		if not dest.has_point(local): continue
+		var texture: Texture2D = subject.image
+		if not _alpha.has(texture): _alpha[texture] = Focus.alpha_map(texture)
+		if Focus.contains(_alpha[texture], dest, local): return subject
+	return {}
 
 
 func covers(id: String) -> bool:
 	return _lit.has(id)
 
 
-func _wanted(id: String) -> bool:
+func _mark(id: String, key: String) -> void:
+	if not _lit.has(id): _lit[id] = []
+	_lit[id].append(key)
+
+
+func _wanted(id: String, person := "") -> bool:
 	var c = get_parent()
-	return (c.hint or c.look_at == id) and not c.visible_speech() and c.trip < 0 and c.host.overlay == ""
+	# A person and a prop can share a story point but have different actions.
+	# Only Tab reveals both. A pointer selects one physical subject.
+	return (c.hint or (c.look_at == id and c.contact == person)) and not c.host._paused_field
 
 
 func icon(id: String, image: Texture2D, center: Vector2, extent: Vector2, angle := 0.0) -> void:
 	var c = get_parent()
+	var dims := image.get_size() * minf(extent.x / image.get_width(), extent.y / image.get_height())
+	_register(id, image, Rect2(center - dims*.5, dims), angle)
 	if not _wanted(id):
 		c.icon(image, center, extent, angle)
 		return
@@ -74,15 +111,19 @@ func icon(id: String, image: Texture2D, center: Vector2, extent: Vector2, angle 
 	var piece: Pickup = _nodes[id]
 	piece.position = center - c.position
 	piece.rotation = angle
-	piece.set_image(image, image.get_size() * minf(extent.x / image.get_width(), extent.y / image.get_height()))
+	piece.set_image(image, dims)
 	piece.show()
-	_lit[id] = true
+	_mark(id,id)
 
 
 ## Additional painted sprites can register their exact destination right
 ## after drawing. No resampling through inventory icons or hit rectangles.
-func offer(id: String, image: Texture2D, dest: Rect2, angle := 0.0, slot := "") -> void:
-	if not _wanted(id): return
+func offer(id: String, image: Texture2D, dest: Rect2, angle := 0.0, slot := "", person := "") -> void:
+	_register(id, image, dest, angle, person)
+	if _wanted(id, person): _edge(id, image, dest, angle, slot)
+
+
+func _edge(id: String, image: Texture2D, dest: Rect2, angle: float, slot: String) -> void:
 	var key := slot if slot != "" else id
 	if not _nodes.has(key):
 		var glow := Glow.new()
@@ -90,32 +131,73 @@ func offer(id: String, image: Texture2D, dest: Rect2, angle := 0.0, slot := "") 
 		glow.set_mask_padding(4)
 		_nodes[key] = glow
 	var edge: Glow = _nodes[key]
-	if edge.texture != image: edge.configure(image, LIGHT, 3.0, .08)
+	if edge.texture != image: Focus.painted(edge, image)
 	edge.size = dest.size + Vector2(8, 8)
 	edge.pivot_offset = edge.size * .5
 	edge.position = dest.get_center() - get_parent().position - edge.pivot_offset
 	edge.rotation = angle
 	edge.set_glow_active(true)
-	_lit[id] = true
+	_mark(id,key)
+
+
+func surface(id: String, points: PackedVector2Array, slot := "") -> void:
+	# Submitted by the part's draw function on every frame, even when idle.
+	_sprites.append({"id":id, "path":points, "person":""})
+	polygon(id,points,slot)
+
+
+func polygon(id: String, points: PackedVector2Array, slot := "") -> void:
+	if not _wanted(id) or points.size() < 3: return
+	var key := slot if slot != "" else id
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for point in points: bounds = bounds.expand(point)
+	if not bounds.has_area(): return
+	# Moving a part reuses its mask. Deforming it replaces just this slot.
+	var local := Transform2D(0.0, -bounds.position) * points
+	if not _shapes.has(key) or _shapes[key].points != local:
+		_shapes[key] = {"points":local, "mask":Focus.mask(local, Rect2(Vector2.ZERO, bounds.size))}
+	_edge(id, _shapes[key].mask, bounds, 0.0, key)
+
+
+func actor(id: String, key: String, dest: Rect2, image: Texture2D = null,
+		person := "", foreground: Array = []) -> void:
+	var slot := "actor/" + key
+	if not _regions.has(slot):
+		var c = get_parent()
+		var pixels: Image
+		if image == null:
+			var data: Dictionary = c.art.actors[key]
+			pixels = c.texture(data.path).get_image().get_region(Rect2i(c.box(data.rect)))
+		else:
+			pixels = image.get_image()
+		if pixels.is_compressed(): pixels.decompress()
+		if dest.size.x < 0: pixels.flip_x()
+		if not foreground.is_empty():
+			# The body ends at the *visible* edge of the counter or the
+			# window. Use the same polygons as the painted foreground.
+			var scale := Vector2(pixels.get_size()) / dest.size.abs()
+			var project := Transform2D(0, scale, 0, -dest.position * scale)
+			for cut in foreground:
+				Focus.fill_shape(pixels, project * cut, Color.TRANSPARENT)
+		_regions[slot] = ImageTexture.create_from_image(pixels)
+	offer(id, _regions[slot], Rect2(dest.position, dest.size.abs()), 0.0, slot, person)
 
 
 func layer(key: String, image: Texture2D, dest: Rect2, crop := Rect2()) -> void:
 	if not LAYER_POINTS.has(key): return # The crate is scenery.
 	var id: String = LAYER_POINTS[key]
-	if not _wanted(id): return
 	if key == "river-basket" and get_parent().host.model.taken("Пучок льна"): return
 	var mask := _region(key, image, crop) if crop.has_area() else image
 	offer(id, mask, dest, 0, key)
 
 
-func fixture(id: String, key: String, center: Vector2, extent: Vector2) -> void:
-	if not _wanted(id): return
+func fixture(id: String, key: String, center: Vector2, extent: Vector2, slot := "") -> void:
 	var c = get_parent()
 	var actor: Dictionary = c.art.actors[key]
 	var source: Rect2 = c.box(actor.rect)
 	var mask := _region(key, c.texture(actor.path), source)
 	var dims := source.size * minf(extent.x / source.size.x, extent.y / source.size.y)
-	offer(id, mask, Rect2(center - Vector2(dims.x * .5, dims.y - extent.y * .5), dims))
+	offer(id, mask, Rect2(center - Vector2(dims.x * .5, dims.y - extent.y * .5), dims), 0.0, slot)
 
 
 func _region(key: String, image: Texture2D, source: Rect2) -> Texture2D:

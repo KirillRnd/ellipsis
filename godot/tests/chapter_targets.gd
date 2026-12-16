@@ -47,6 +47,23 @@ func _run() -> void:
 					if icon==null or icon.get_width()<=0 or (item==host.State.ORDER and not icon is AtlasTexture):
 						unreachable.append("missing icon: "+item)
 			for point in data.rooms[id].items:
+				# An unrevealed prop has no hit area. Test the empty setting
+				# and the actual object in the state where it exists.
+				if point.id in ["gates.02","court.05","vh.04","hub.03","zoom-08.02","lev.06","after.02","stores.02"]:
+					if host.canvas.target_at(host.canvas.point(point.target)) == point.id:
+						misses.append("invisible object " + point.id)
+					match point.id:
+						"gates.02": host.model.s.done.append("tray")
+						"court.05": host.model.s.results.court = "18"
+						"vh.04": host.model.s.done.append("vh.01")
+						"hub.03": host.model.s.done.append("hub.02")
+						"zoom-08.02": host.model.s.done.append("wax")
+						"lev.06": host.model.s.done.append("lev.01")
+						"after.02": host.model.s.results.line = "23"
+						"stores.02": host.model.s.results.lev = "09"
+					host.canvas.refresh()
+					await process_frame
+					await process_frame
 				_probe(host.canvas, point.id, point.target, point.hit)
 				points += 1
 			for door in data.rooms[id].routes:

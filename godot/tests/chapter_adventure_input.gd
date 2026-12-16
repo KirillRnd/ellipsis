@@ -225,6 +225,37 @@ func visit_closeups() -> bool:
 		await process_frame
 	return true
 
+func port_hover(at: Vector2, id: String, person := "") -> Vector2:
+	var motion := InputEventMouseMotion.new()
+	motion.position = host.art_space.to_global(at)
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	await process_frame
+	await process_frame
+	var focus = host.canvas.focus
+	var subject: String = person if person != "" else host.model._point(id).name
+	check(host.canvas.look_at == id and host.canvas.contact == person, subject + " shares the interaction but has its own hover")
+	var visible_masks := []
+	for slot in focus._nodes:
+		var edge = focus._nodes[slot]
+		if not edge.is_visible_in_tree(): continue
+		visible_masks.append(slot)
+		check(edge is TextureRect and edge.get_global_rect().has_point(motion.position), subject + " glow surrounds pointer")
+	check(focus.covers(id) and visible_masks.size() == 1, subject + " has exactly one visible mask")
+	if person != "":
+		check(visible_masks == ["actor/" + person], subject + " lit without adjacent prop")
+	elif id == "port.04":
+		check(visible_masks == [id], "only cart lit after moving off driver")
+	else:
+		check("actor/Красильщик" not in visible_masks, "only the purple rolls lit in the window")
+	return motion.position
+
+func inspect_port_prop(at: Vector2, id: String) -> void:
+	click(await port_hover(at, id))
+	await process_frame
+	check(not host.speech.visible and host.overlay == "", id + " inspection opens no dialogue or menu")
+	check(host.note == host.model._point(id).look and id in host.model.s.saw, id + " inspection reports what was seen")
+
 func conversation_controls() -> void:
 	host = CHAPTER.instantiate()
 	host.qa_room = "port"
@@ -263,14 +294,22 @@ func conversation_controls() -> void:
 	check(host.model.s.get("speech",{})==before and not host.adventure.is_prying_tool_selected(),"tool strip does not choose dialogue or use tool")
 	key(KEY_ESCAPE)
 	await process_frame
-	click(host.art_space.to_global(Vector2(790, 313)))
+	# Cross directly from a person to the adjacent object without changing
+	# the shared point ID. Coordinates come from the scene, not from hit boxes.
+	var dyer := Vector2(790, 313)
+	await port_hover(dyer, "port.01", "Красильщик")
+	await inspect_port_prop(Vector2(841, 292), "port.01")
+	click(await port_hover(dyer, "port.01", "Красильщик"))
 	await process_frame
-	check(speech.visible and speech._partner=="Красильщик", "window addresses the dyer, not the cart")
+	check(speech.visible and speech._partner=="Красильщик", "the dyer answers in person")
 	check(host.canvas.in_dialogue("Красильщик") and not host.canvas.in_dialogue("Разносчик"), "driver back at the cart during dyer conversation")
 	check(not host.model.has("Выцветшая нить"), "talking does not take the thread")
 	key(KEY_ESCAPE)
 	await process_frame
-	click(host.art_space.to_global(Vector2(445, 416)))
+	var driver := Vector2(445, 416)
+	await port_hover(driver, "port.04", "Разносчик")
+	await inspect_port_prop(Vector2(352, 509), "port.04")
+	click(await port_hover(driver, "port.04", "Разносчик"))
 	await process_frame
 	check(speech.visible and speech._partner=="Разносчик", "cart driver keeps his own topics")
 	check(not speech._options.is_empty(), "driver offers a choice")

@@ -10,8 +10,8 @@ const EMPTY := {
 	"war":"war_empty", "cat":"cat_empty", "line":"line_empty",
 }
 
-# Additional speakers share the conversation of the object or group beside
-# them. A single rectangle drives both their feet and their clickable area.
+# A speaker can share a story point with a prop. The name distinguishes
+# their action. Use these rectangles to place them and pad their silhouettes.
 const COMPANY := {
 	"port": [
 		["porter","port.03",Rect2(617,303,58,111)],
@@ -61,18 +61,23 @@ static func target(id: String, p: Vector2) -> String:
 
 static func draw_company(c) -> void:
 	if c.rm.id=="port" and not c.in_dialogue("Красильщик"):
-		c.standing(Locals.portrait("Красильщик"),Vector2(796,433),146)
-		c.foreground([Vector2(732,272),Vector2(748,258),Vector2(800,257),Vector2(823,263),
+		var dyer := Locals.portrait("Красильщик")
+		var at: Rect2 = c.standing(dyer,Vector2(796,433),146)
+		var sill: PackedVector2Array = c.foreground([Vector2(732,272),Vector2(748,258),Vector2(800,257),Vector2(823,263),
 			Vector2(823,353),Vector2(732,353)],1079)
+		c.focus.actor("port.01","Красильщик",at,dyer,"Красильщик",[sill])
 	for actor in COMPANY.get(c.rm.id,[]):
 		var key: String = actor[0]
 		if c.in_dialogue(key): continue
 		var bounds: Rect2 = actor[2]
+		var dest: Rect2
+		var image: Texture2D
 		if c.art.actors.has(key):
-			c.figure(key,bounds.get_center(),bounds.size,Color.WHITE,key=="cron")
+			dest = c.figure(key,bounds.get_center(),bounds.size,Color.WHITE,key=="cron")
 		else:
-			var image: Texture2D = c.texture(c.CHANGE+"cron_after.png") if key=="cron_after" else Locals.portrait(key)
-			c.standing(image,Vector2(bounds.get_center().x,bounds.end.y),bounds.size.y,key=="Посыльный")
+			image = c.texture(c.CHANGE+"cron_after.png") if key=="cron_after" else Locals.portrait(key)
+			dest = c.standing(image,Vector2(bounds.get_center().x,bounds.end.y),bounds.size.y,key=="Посыльный")
+		c.focus.actor(actor[1],key,dest,image,NAMES.get(key,key))
 
 # Each cut stores the width of the reference composition followed by its
 # outline, clockwise. The coordinates refer to the art, never to hit boxes.

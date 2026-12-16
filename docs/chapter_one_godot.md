@@ -32,7 +32,9 @@
 
 ### Где проходит граница общего кода
 
-У пролога и главы общие [рамка и координаты](../godot/scripts/ui/SceneUiContract.gd), [Adventure](../godot/scripts/Adventure.gd), [курсор](../godot/scripts/PhaseCursor.gd), [панель разговора](../godot/scripts/InterludeOverlay.gd), [шрифт и размеры](../godot/scripts/ui/UiTypography.gd), [поверхность документов](../godot/scripts/ui/DocumentSurface.gd) и [звуки материалов](../godot/scripts/audio/MaterialAudio.gd). [Подсветка главы](../godot/scripts/chapter/ChapterFocus.gd) использует контур и маски пролога. Портрет Бесцветного сохраняет исходную ориентацию. Сценарий реплик, события конкретных головоломок и правила испытаний остаются в коде главы.
+У пролога и главы общие [рамка и координаты](../godot/scripts/ui/SceneUiContract.gd), [Adventure](../godot/scripts/Adventure.gd), [курсор](../godot/scripts/PhaseCursor.gd), [подсветка](../godot/scripts/adventure/AdventureFocus.gd), [панель разговора](../godot/scripts/InterludeOverlay.gd), [шрифт и размеры](../godot/scripts/ui/UiTypography.gd), [поверхность документов](../godot/scripts/ui/DocumentSurface.gd) и [звуки материалов](../godot/scripts/audio/MaterialAudio.gd). Портрет Бесцветного сохраняет исходную ориентацию. Сценарий реплик, события конкретных головоломок и правила испытаний остаются в коде главы.
+
+[Слой главы](../godot/scripts/chapter/ChapterFocus.gd) сопоставляет видимые фигуры и детали с действиями. Наведение выделяет один объект, удержание Tab показывает доступные объекты и переходы вместе. На портовой улице щелчок по Разносчику начинает разговор, по тележке — показывает её описание. Скрытые награды появляются в подсветке после обнаружения.
 
 ## Оформление после 9.1
 
@@ -183,6 +185,7 @@
 .\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/prologue_adventure_frame.gd
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_handoff.gd
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_targets.gd
+.\tools\godot.cmd --headless --path godot --script res://tests/chapter_focus_smoke.gd
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_state_smoke.gd
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_journal_smoke.gd
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_map_smoke.gd

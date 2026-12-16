@@ -155,12 +155,17 @@ func set_field_focus(active := false, side := &"") -> void:
 
 
 func _draw_needle() -> void:
-	# Attached to the compass, never to the scene or the click point.
-	var brass := PackedVector2Array([Vector2(-9, -15), Vector2(0, -30), Vector2(9, -15), Vector2(0, -19)])
-	_needle.draw_colored_polygon(brass, Color("da9b52"))
-	_needle.draw_colored_polygon(PackedVector2Array([brass[0], brass[1], brass[3]]), Color("fff3cf"))
+	draw_bearing(_needle, Vector2(0,-22))
+
+
+static func draw_bearing(canvas: CanvasItem, at: Vector2, bearing := 0.0, scale_by := 1.0) -> void:
+	# Pointer and the overview of exits use the same brass compass point.
+	var shape := PackedVector2Array([Vector2(-9,7),Vector2(0,-8),Vector2(9,7),Vector2(0,3)])
+	var brass := Transform2D(bearing, Vector2.ONE * scale_by, 0.0, at) * shape
+	canvas.draw_colored_polygon(brass, Color("da9b52"))
+	canvas.draw_colored_polygon(PackedVector2Array([brass[0], brass[1], brass[3]]), Color("fff3cf"))
 	brass.append(brass[0])
-	_needle.draw_polyline(brass, Color("382211"), 1.65, true)
+	canvas.draw_polyline(brass, Color("382211"), 1.65*scale_by, true)
 
 
 func _set_pointer_position(value: Vector2) -> void:

@@ -100,6 +100,7 @@ func _scales() -> void:
 	var coordinates := PackedVector2Array()
 	for q in points: coordinates.append(Vector2(.67,.75) + q/Vector2(750,415))
 	c.draw_polygon(points,PackedColorArray([Color("ffdbb0") * c.response_tint("zoom-02.03")]),coordinates,surface)
+	c.focus.polygon("zoom-02.03",Transform2D(.192,p) * points,"zoom-02.03-rider")
 	points.append(points[0])
 	c.draw_polyline(points,Color("432618"),4,true)
 	c.draw_line(Vector2(-18,-14),Vector2(15,-14),Color("fae2ad"),3,true)

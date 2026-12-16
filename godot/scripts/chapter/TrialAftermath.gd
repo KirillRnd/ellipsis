@@ -30,6 +30,9 @@ static func draw(canvas: Control, room_id: String) -> void:
 				var p := Vector2(518 + i * 22, 560)
 				_timbers(c, p, p + Vector2(0, 62 if down else -38), 21)
 			_beam(c, Vector2(504, 560), Vector2(687, 560), 7, STEEL)
+			var edge := 622 if down else 522
+			c.focus.surface("siege.01", PackedVector2Array([Vector2(507,560), Vector2(507,edge),
+				Vector2(683,edge), Vector2(683,560)]))
 			if not down:
 				c.figure("rope", Vector2(680, 578), Vector2(66, 50))
 		"sluice":
@@ -39,6 +42,7 @@ static func draw(canvas: Control, room_id: String) -> void:
 				_beam(c, Vector2(586, 174), p, 6, STEEL)
 				_timbers(c, p - Vector2(0, 24), p + Vector2(0, 24), 43)
 				c.figure("blocks", p, Vector2(69, 53), Color("bcc9dc"))
+				c.focus.fixture("sluice.01", "blocks", p, Vector2(69,53), "sluice/" + str(side))
 			_beam(c, Vector2(586, 174), Vector2(353, 369), 5, STEEL)
 			_lamp(c, Vector2(382, 340))
 			_lamp(c, Vector2(1027, 344))
@@ -55,9 +59,11 @@ static func draw(canvas: Control, room_id: String) -> void:
 						var mark: Vector2 = a.lerp(b, 0.5) + along * (3 * side)
 						c.draw_line(mark - across, mark + across, Color("dcc498"), 3, true)
 			c.figure("blocks", Vector2(212, 140), Vector2(146, 83), Color("c6d3ea"))
+			c.focus.fixture("traces.01", "blocks", Vector2(212,140), Vector2(146,83))
 		"vault":
 			_timbers(c, Vector2(145, 531), Vector2(231, 531), 37)
 			c.figure("blocks", Vector2(184, 532), Vector2(120, 71))
+			c.focus.fixture("vault.01", "blocks", Vector2(184,532), Vector2(120,71))
 			for side in [-1, 1]:
 				var foot := Vector2(833 + side * 31, 558)
 				_timbers(c, foot, foot + Vector2(67, -207), 13)
@@ -66,18 +72,23 @@ static func draw(canvas: Control, room_id: String) -> void:
 				var rung := Vector2(805 + 8 * i, 547 - i * 25)
 				_timbers(c, rung, rung + Vector2(62, 0), 10)
 			c.figure("rope", Vector2(733, 590), Vector2(76, 57))
+			c.focus.fixture("vault.02", "rope", Vector2(733,590), Vector2(76,57))
 		"varn":
 			var hatch := Vector2(707, 601)
 			for i in 4:
 				var p := hatch + Vector2(-40, -15 + 10 * i)
 				_beam(c, p, p + Vector2(80, 0), 10, STEEL)
 			c.draw_arc(hatch, 10, 0, TAU, 22, BRASS, 4, true)
+			c.focus.surface("varn.03", PackedVector2Array([hatch + Vector2(-40,-20),
+				hatch + Vector2(40,-20), hatch + Vector2(40,20), hatch + Vector2(-40,20)]))
 			if c.host.model.did("light"):
 				c.draw_colored_polygon(PackedVector2Array([hatch + Vector2(-38, 0), hatch + Vector2(38, 0),
 					Vector2(639, 292), Vector2(426, 345)]), Color("fff4b531"))
 			for i in 11:
 				var p := Vector2(586, 379) + Vector2.from_angle(2.4 * i) * (31 + i * 5)
-				c.draw_colored_polygon(PackedVector2Array([p, p + Vector2(3, -8), p + Vector2(4 + i, 5)]), Color("dceffff0"))
+				var shard := PackedVector2Array([p, p + Vector2(3, -8), p + Vector2(4 + i, 5)])
+				c.draw_colored_polygon(shard, Color("dceffff0"))
+				if i >= 5: c.focus.surface("varn.01", shard, "shard/" + str(i))
 		"battle":
 			for post in [Vector2(333, 366), Vector2(849, 407)]:
 				_beam(c, post, Vector2(586, 395), 11, STEEL)

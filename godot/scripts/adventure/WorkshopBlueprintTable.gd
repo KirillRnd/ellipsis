@@ -1,6 +1,5 @@
 extends AdventureItem
 
-const GLOW := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const PAPER_CONTOUR := [
 	Vector2(358, 384), Vector2(432, 379), Vector2(491, 402), Vector2(448, 410),
 	Vector2(420, 404), Vector2(400, 398), Vector2(373, 401),
@@ -15,17 +14,11 @@ func configure(item_definition: AdventureItemDefinition, initial_state: StringNa
 	var projection := SceneUiContract.fit_art(SceneUiContract.VIEW_RECT, SceneUiContract.STAGE_RECT)
 	projection.origin -= definition.rect.position
 	_paper_contour = projection * PackedVector2Array(PAPER_CONTOUR)
-	var mask := Image.create(ceili(definition.rect.size.x), ceili(definition.rect.size.y), false, Image.FORMAT_RGBA8)
-	var pixel_size := definition.rect.size / Vector2(mask.get_size())
-	mask.fill(Color.TRANSPARENT)
-	for y in range(mask.get_height()):
-		for x in range(mask.get_width()):
-			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5) * pixel_size, _paper_contour):
-				mask.set_pixel(x,y,Color.WHITE)
-	_paper_glow = GLOW.new()
+	var mask := Focus.mask(_paper_contour, Rect2(Vector2.ZERO, definition.rect.size))
+	_paper_glow = Focus.Glow.new()
 	_paper_glow.stretch_mode = TextureRect.STRETCH_SCALE
 	_paper_glow.size = definition.rect.size
-	_paper_glow.configure(ImageTexture.create_from_image(mask), Color(1.0,0.88,0.48,0.96), 2.0, 0.08)
+	Focus.painted(_paper_glow, mask, 2.0)
 	add_child(_paper_glow)
 	_paper_glow.set_glow_active(false)
 

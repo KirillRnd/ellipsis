@@ -22,6 +22,7 @@ var _scale := Vector2.ONE
 var _known := {}
 var _motion := {}
 var _events := {}
+var _masks := preload("res://scripts/chapter/ChapterDetailMasks.gd").new()
 
 
 func bind(canvas) -> void:
@@ -34,6 +35,7 @@ func reset() -> void:
 	_events.clear()
 	_known.clear()
 	_size = PLATES.get(c.rm.id, Vector2.ZERO)
+	_masks.reset(c, _size if _size != Vector2.ZERO else Vector2(1076,717))
 	if _size == Vector2.ZERO: return
 	_scale = c.rect.size / _size
 	for flag in m.s.done: _known[flag] = true
@@ -64,6 +66,10 @@ func tick(delta: float) -> bool:
 func handles_wave(id: String) -> bool:
 	return id in ["town.01","town.02","town.05","district.01","zoom-04.05",
 		"zoom-06.04","zoom-10.04","gates.03"]
+
+
+func target_at(p: Vector2) -> String:
+	return _masks.target_at(p)
 
 
 func _travel(flag: String, duration := .48) -> float:
@@ -129,6 +135,7 @@ func _panel(points: PackedVector2Array, samples: PackedVector2Array, tint := Col
 
 
 func draw() -> void:
+	_masks.draw()
 	if _size == Vector2.ZERO: return
 	_orient()
 	match c.rm.id:
@@ -174,6 +181,14 @@ func _capstan() -> void:
 		var travel := _travel("drum_pin",.31)
 		_piece("zoom-04.01",Vector2(111+22*travel,251),Vector2(96-34*travel,38),-.08)
 	var lower := _travel("bridge",.83)
+	var bracket := PackedVector2Array([Vector2(601,234),Vector2(606,232),Vector2(606,196),
+		Vector2(610,183),Vector2(617,174),Vector2(627,169),Vector2(642,167),Vector2(651,170),
+		Vector2(660,177),Vector2(664,189),Vector2(664,213),Vector2(679,217),Vector2(662,225),
+		Vector2(647,222),Vector2(648,190),Vector2(643,183),Vector2(636,182),Vector2(628,185),
+		Vector2(623,193),Vector2(622,228),Vector2(633,232),Vector2(614,240)])
+	for i in bracket.size():
+		bracket[i].y += lower*62*(756-bracket[i].x)/183
+	_masks.moving("zoom-04.04", bracket)
 	if lower > 0:
 		var deck := PackedVector2Array([Vector2(573,236),Vector2(602,224),Vector2(602,179),
 			Vector2(626,162),Vector2(667,168),Vector2(671,200),Vector2(756,171),
@@ -197,7 +212,15 @@ func _capstan() -> void:
 		var bell: Texture2D = c.texture(PARTS+"bell.png")
 		_orient(Vector2(657,16),swing)
 		c.draw_texture_rect(bell,Rect2(-34,0,68,64),false)
+		var center: Vector2 = c.rect.position + (Vector2(657,16) + Vector2(0,32).rotated(swing)) * _scale
+		var span := Vector2(68,64) * _scale
+		c.focus.offer("zoom-04.05",bell,Rect2(center - span*.5,span),swing)
 		_orient()
+	else:
+		_masks.moving("zoom-04.05",[Vector2(624,74),Vector2(631,60),Vector2(636,35),
+			Vector2(644,27),Vector2(649,27),Vector2(648,19),Vector2(662,20),Vector2(662,26),
+			Vector2(672,29),Vector2(677,42),Vector2(678,57),Vector2(687,72),Vector2(685,77),
+			Vector2(657,78),Vector2(652,85),Vector2(647,78),Vector2(625,79)])
 
 
 func _writ() -> void:
@@ -205,6 +228,9 @@ func _writ() -> void:
 	var item: String = _events.get("zoom-05.03",{}).get("item","")
 	var press := _travel("proof_stamp")
 	var center := Vector2(688,245)
+	var stroke := -12*t if item not in ["Дело","Печать"] else 0.0
+	_masks.moving("zoom-05.03",[Vector2(644,209+stroke),Vector2(709,209+stroke),
+		Vector2(735,276+stroke),Vector2(731,281+stroke),Vector2(665,280+stroke)])
 	if press > 0.0 or t > 0.0:
 		_orient(center,0,Vector2(1,.75))
 		var ink := Color("88372a") if press > .6 else Color("8c6440")
@@ -231,6 +257,8 @@ func _bench() -> void:
 		# A narrow indication remains at the highest notch after removing the tongue.
 		var lift := maxf(_stroke("zoom-06.04"),_wave("zoom-06.04"))
 		var y := 196 - 84*lift if m.did("calibrated") else 196.0
+		if y < 191:
+			_masks.moving("zoom-06.04",[Vector2(656,y),Vector2(674,y),Vector2(674,201),Vector2(656,201)])
 		_line(Vector2(665,201),Vector2(665,y),DARK,18)
 		_line(Vector2(665,201),Vector2(665,y),BRASS,13)
 		_line(Vector2(662,201),Vector2(662,y),EDGE,2)
@@ -246,15 +274,20 @@ func _bench() -> void:
 	elif _wave("zoom-06.04") > 0:
 		_light(origin,11,LIGHT,_wave("zoom-06.04"))
 	var squeeze := _stroke("zoom-06.05",1.17)
+	var turn := squeeze if m.did("straight") else -squeeze
+	var front := PackedVector2Array([Vector2(12,219),Vector2(41,210),Vector2(90,234),
+		Vector2(90,258),Vector2(61,273),Vector2(60,347),Vector2(20,351),Vector2(20,260),Vector2(12,250)])
+	var shifted := PackedVector2Array()
+	for q in front: shifted.append(q + Vector2(15,-9)*turn)
+	# Stop at the lip of the moving jaw, above the transverse handle.
+	var jaw := shifted.slice(0,5)
+	jaw.append(shifted[7])
+	jaw.append(shifted[8])
+	_masks.moving("zoom-06.05",jaw)
 	if squeeze > 0.0:
 		# Fixed jaw at the back. The nearer jaw slides along the table screw.
-		var turn := squeeze if m.did("straight") else -squeeze
 		if m.did("straight"):
 			_piece("zoom-07.01",Vector2(69,208-33*(1-squeeze)),Vector2(82,64),.33,Color(1,1,1,squeeze))
-		var front := PackedVector2Array([Vector2(12,219),Vector2(41,210),Vector2(90,234),
-			Vector2(90,258),Vector2(61,273),Vector2(60,347),Vector2(20,351),Vector2(20,260),Vector2(12,250)])
-		var shifted := PackedVector2Array()
-		for q in front: shifted.append(q + Vector2(15,-9)*turn)
 		_panel(shifted, front)
 		var pin := Vector2(69,317)
 		var axis := Vector2(63,23).rotated(turn*.68)
@@ -299,12 +332,13 @@ func _plank() -> void:
 	var end := Vector2(541,301)
 	var foot := Vector2(174,356)
 	var board := PackedVector2Array([top,right,end,foot])
+	var turn := absf(cos(PI*progress))
+	var y := .5 - maxf(.03,turn)*.5
+	var face := PackedVector2Array([top.lerp(foot,y),right.lerp(end,y),
+		right.lerp(end,1-y),top.lerp(foot,1-y)])
+	_masks.moving("zoom-08.04",face)
 	if progress > 0:
-		var turn := absf(cos(PI*progress))
-		var y := .5 - turn*.5
 		_poly(board,Color("382718"))
-		var face := PackedVector2Array([top.lerp(foot,y),right.lerp(end,y),
-			right.lerp(end,1-y),top.lerp(foot,1-y)])
 		if turn > .03:
 			var src := board if progress < .5 else PackedVector2Array([foot,end,right,top])
 			_panel(face,src,Color.WHITE.darkened((1-turn)*.46))
@@ -380,15 +414,17 @@ func _arch() -> void:
 
 func _mirror() -> void:
 	var opening := _travel("panel",.63)
+	var slit := PackedVector2Array([Vector2(162,176),Vector2(530,139),Vector2(530,265),Vector2(162,297)])
+	var travel := 99.0*opening
+	var edge := 530-travel
+	var shield := PackedVector2Array([slit[0],Vector2(edge,139+.101*travel),Vector2(edge,265+.087*travel),slit[3]])
+	_masks.moving("zoom-10.03",shield)
 	if opening > 0:
-		var slit := PackedVector2Array([Vector2(162,176),Vector2(530,139),Vector2(530,265),Vector2(162,297)])
-		var travel := 99.0*opening
 		_poly(slit,Color("16171c"))
 		var room: Texture2D = c.texture(c.art.backgrounds.varn)
 		c.draw_texture_rect_region(room,Rect2(431,150,97,113),Rect2(Vector2.ZERO,room.get_size()*Vector2(.23,.41)),Color("635355"))
-		var edge := 530-travel
 		_line(Vector2(edge,147),Vector2(edge,272),Color("100909"),9)
-		_panel([slit[0],Vector2(edge,139+.101*travel),Vector2(edge,265+.087*travel),slit[3]],
+		_panel(shield,
 			[Vector2(162+travel,176-.10*travel),slit[1],slit[2],Vector2(162+travel,297-.087*travel)])
 	var beam := _travel("light",.49)
 	var flash := _wave("zoom-10.04")
@@ -420,8 +456,10 @@ func _gates() -> void:
 		_light(Vector2(375,91),16,EDGE if on else LIGHT,strength)
 	# The letter is painted by ChapterCanvas. Only the receptacle moves here.
 	var extended := _travel("tray_out")*(1.0-_travel("tray"))
+	var y := 247.0+25.0*extended
+	_masks.moving("gates.06",[Vector2(525,230),Vector2(599,230),
+		Vector2(599,maxf(y,257)),Vector2(525,maxf(y,257))])
 	if extended > 0:
-		var y := 247.0+25.0*extended
 		_poly([Vector2(534,242),Vector2(590,242),Vector2(594,y),Vector2(525,y)],DARK)
 		_cut(Rect2(528,231,69,6),Rect2(523,y-4,73,6))
 	if m.did("tray"):
@@ -432,8 +470,10 @@ func _gates() -> void:
 func _town() -> void:
 	var lifted := _travel("latch")
 	var tap := _stroke("town.01")
+	var y := 250.0-lifted*42-tap*4
+	_masks.moving("town.01",[Vector2(589,y-7),Vector2(654,y-7),Vector2(665,242),
+		Vector2(672,248),Vector2(672,273),Vector2(654,276),Vector2(589,274)])
 	if lifted > 0 or tap > 0:
-		var y := 250.0-lifted*42-tap*4
 		c.draw_rect(Rect2(591,y,65,251-y),DARK)
 		_cut(Rect2(592,240,64,10),Rect2(590,y-7,66,10))
 		if lifted > .6:
@@ -450,13 +490,20 @@ func _town() -> void:
 		for j in 2:
 			if id in c.host.waves.partial and j == 1: continue
 			_light(Vector2(716+j*18,180+40*row),5,LIGHT if j == 1 and row == 1 else EDGE,strength)
+	var travel := _travel("postern")
+	var postern := PackedVector2Array([Vector2(416,199),Vector2(419,177),Vector2(431,164),
+		Vector2(444,164),Vector2(454,183),Vector2(454,314),Vector2(416,311)])
+	var shifted := PackedVector2Array()
+	for q in postern: shifted.append(Vector2(416+(q.x-416)*(1-travel*.7),q.y))
+	# The base of the column covers the lower corner of the closed grille.
+	var grille := shifted.duplicate()
+	if grille[4].x > 447:
+		grille[5] = Vector2(grille[4].x,271)
+		grille.insert(6,Vector2(447,291))
+		grille.insert(7,Vector2(447,314))
+	_masks.moving("town.06",grille)
 	if m.did("postern"):
-		var travel := _travel("postern")
-		var postern := PackedVector2Array([Vector2(416,199),Vector2(419,177),Vector2(431,164),
-			Vector2(444,164),Vector2(454,183),Vector2(454,314),Vector2(416,311)])
 		_poly(postern,Color("211b19"))
-		var shifted := PackedVector2Array()
-		for q in postern: shifted.append(Vector2(416+(q.x-416)*(1-travel*.7),q.y))
 		_panel(shifted,postern)
 
 

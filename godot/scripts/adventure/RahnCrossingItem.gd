@@ -6,8 +6,7 @@ var alpha_mask: BitMap
 func configure(item_definition: AdventureItemDefinition, initial_state: StringName, initial_enabled: bool = true, initial_visible: bool = true) -> void:
 	super.configure(item_definition, initial_state, initial_enabled, initial_visible)
 	if definition.texture != null:
-		alpha_mask = BitMap.new()
-		alpha_mask.create_from_image_alpha(definition.texture.get_image(), 0.08)
+		alpha_mask = Focus.alpha_map(definition.texture)
 
 
 func hit_test(world_point: Vector2) -> bool:
@@ -16,12 +15,7 @@ func hit_test(world_point: Vector2) -> bool:
 	if alpha_mask == null or definition.kind == &"door":
 		return true
 	var drawn := _contained_texture_rect(definition.texture, current_rect().size)
-	var point := to_local(world_point)
-	if not drawn.has_point(point):
-		return false
-	var uv := (point - drawn.position) / drawn.size
-	var pixel := Vector2i(uv * Vector2(alpha_mask.get_size()))
-	return alpha_mask.get_bitv(pixel)
+	return Focus.contains(alpha_mask, drawn, to_local(world_point))
 
 
 func interact() -> Dictionary:

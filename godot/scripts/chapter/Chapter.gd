@@ -172,11 +172,13 @@ func _update_modal() -> void:
 	var in_trial := is_instance_valid(trial)
 	var modal := (overlay!="" and overlay!="point") or in_trial
 	var paused_field := modal or overlay=="point" or speech.visible or settings.is_open() or canvas.trip>=0 or trial_pending
-	if paused_field and not _paused_field:
-		adventure.set_volley_down(false)
-		if canvas.hint:
+	if paused_field != _paused_field:
+		if paused_field:
+			adventure.set_volley_down(false)
 			canvas.hint = false
-			canvas.queue_redraw()
+			canvas.look_at = ""
+			canvas.contact = ""
+		canvas.queue_redraw()
 	_paused_field = paused_field
 	adventure.resonance_field().set_process(not paused_field)
 	adventure.visible = not paused_field
@@ -533,9 +535,10 @@ func _process(delta: float) -> void:
 			tell("Одно окно вспыхнуло и погасло." if waves.partial.has("ferry.02") else "Волна погасла.")
 	if cursor != null:
 		pointer = art_space.to_local(cursor.get_world_position())
-	var hover := canvas.target_at(pointer)
+	var over_return := is_detail() and SceneUiContract.DETAIL_BACK.has_point(art_space.to_global(pointer))
+	var hover := "" if over_return else canvas.target_at(pointer)
 	_update_cursor(cursor, hover)
-	var contact := canvas.contact_name(pointer)
+	var contact := canvas.contact_name(pointer, hover)
 	var show_note := pointer.distance_to(last_action_pointer)<6
 	if not show_note and last_action_pointer!=Vector2(-1,-1):
 		last_action_pointer = Vector2(-1,-1)
@@ -573,7 +576,7 @@ func _input(e: InputEvent) -> void:
 			_field_click(e,pointer)
 		return
 	if e is InputEventKey and not e.echo:
-		if e.keycode==KEY_TAB and overlay=="":
+		if e.keycode==KEY_TAB and not _paused_field:
 			canvas.hint=e.pressed
 			canvas.queue_redraw()
 		elif not e.pressed:
@@ -621,12 +624,16 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 			act(id,mode,armed)
 		else:
 			var x := model._point(id)
-			if x.group=="2.3" and x.has("do") and id!="stores.05":
+			var person := canvas.contact_name(p, id)
+			if not person.is_empty() and id != "port.03":
+				# Address the person under the cursor. Never fall through to
+				# the adjacent prop's menu when their dialogue is exhausted.
+				if speech.address(id, person): sync()
+				else: tell(person + " больше ничего не говорит.")
+			elif x.group=="2.3" and x.has("do") and id!="stores.05":
 				act(id,"do")
 			elif id=="stores.05" and not speech.proposals(id).is_empty():
 				discuss(id)
-			elif speech.address(id, canvas.contact_name(p)):
-				sync()
 			elif not ui.has_action(x):
 				act(id,"look")
 			else:

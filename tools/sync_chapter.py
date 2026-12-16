@@ -33,10 +33,9 @@ def publish(original, relative, alpha=False):
 def chapter_data():
     data = read("playdesk/action_map.json")
     rooms = data["rooms"]
-    # The painted chip overlaps the slot's rectangle. Put the in-game inspection
-    # ring on the exposed lip, using the offset pin from the reviewed sheet.
+    # Keep the inspection point on the exposed wood, clear of the chip's alpha.
     slot = next(p for p in rooms["zoom-08"]["items"] if p["id"] == "zoom-08.05")
-    slot["target"] = slot["pin"].copy()
+    slot.update(target=[861,380], pin=[861,380])
 
     # The atlas has editing handles for two personal notes. In play these
     # are observations of the rope and the headland, not duplicate documents.
@@ -65,6 +64,7 @@ def chapter_data():
     points["secret.02"]["need"] = "Щель слишком узкая. Под пальцами чувствуется край крышки."
     points["port.03"]["do"] = "Услышал ответ с улицы. «Третью пену пропусти»."
     points["port.04"]["name"] = "Тележка разносчика"
+    points["port.04"].pop("do", None)  # Address the driver to discuss the grain.
     points["lev.05"]["name"] = "Книга купца"
     points["war.01"]["do"] = "Один дом помнит нижний спуск, другой — место, где поднимали лодки."
     points["zoom-08.01"]["do"] = "На одной накладке оба знака. Птица рядом с цветком."
@@ -88,7 +88,9 @@ def chapter_data():
     position("port.03",706,377,64,143)
     position("port.04",381,521,151,102)
     position("gates.05",328,494,61,72)
-    position("gates.02",881,451,62,47)
+    position("gates.02",837,430,62,47)
+    position("court.05",445,494,86,44)
+    position("song.03",640,282,216,94)
     # The desk skipped the voyage with crew or without the optional song.
     # Keep both painted exits at the pier. The sheltered one is for return trips.
     def route(source, target):

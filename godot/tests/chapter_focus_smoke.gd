@@ -176,6 +176,132 @@ func check_layers() -> void:
 		await leave()
 	check(count == 11, "all interactive keyed layers")
 
+
+func accepts_visible_pixels(c, id: String, node: CanvasItem) -> bool:
+	var mask: Image = node.texture.get_image()
+	var bounds: Rect2 = node.rect if node is Focus.Pickup else Rect2(Vector2(4,4),node.size-Vector2(8,8))
+	# A single contact can light several objects. Probe each separately at
+	# opaque pixels, including thin strokes and mirrored or rotated sprites.
+	for j in 17:
+		for i in 17:
+			var uv := (Vector2(i,j)+Vector2(.5,.5))/17
+			var pixel := Vector2i(uv*Vector2(mask.get_size()))
+			if mask.get_pixelv(pixel).a < .2: continue
+			var projected: Vector2 = node.get_global_transform() * (bounds.position + uv*bounds.size)
+			var point: Vector2 = host.art_space.to_local(projected.round())
+			if c.target_at(point) == id: return true
+	return false
+
+
+func check_chapter() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json"))
+	var totals := {}
+	var people := 0
+	for rid in data.rooms:
+		await room(rid)
+		var m = host.model
+		var c = host.canvas
+		var f: Focus = c.focus
+		# Precondition the reveals only after checking the empty locations.
+		# This is a focus test, not a way of proving a quest is attainable.
+		var hidden := {"vh":"vh.04","hub":"hub.03","lev":"lev.06","stores":"stores.02",
+			"after":"after.02","zoom-08":"zoom-08.02","gates":"gates.02","court":"court.05"}
+		if hidden.has(rid):
+			await tab(true)
+			check(not f.covers(hidden[rid]), rid + " no premature highlight")
+			await tab(false)
+		match rid:
+			"vh": m.s.done.append("vh.01")
+			"hub": m.s.done.append("hub.02")
+			"lev": m.s.done.append("lev.01")
+			"stores": m.s.results.lev = "09"
+			"after": m.s.results.line = "23"
+			"zoom-08": m.s.done.append("wax")
+			"gates": m.s.done.append("tray")
+			"court": m.s.results.court = "18"
+			"secret": m.s.done.append("niche")
+		c.refresh()
+		await tab(true)
+		for x in c.rm.items:
+			check(f.covers(x.id), x.id + " Tab: " + x.name)
+			for key in f._lit.get(x.id, []):
+				check(accepts_visible_pixels(c, x.id, f._nodes[key]), x.id + " no click on mask " + key)
+		for actor in c.Cast.COMPANY.get(rid, []):
+			var slot: String = "actor/" + actor[0]
+			check(f._nodes.has(slot) and f._nodes[slot].is_visible_in_tree(), rid + " Tab: " + slot)
+		for slot in f._nodes:
+			var node = f._nodes[slot]
+			if not node.is_visible_in_tree(): continue
+			if node is Focus.Glow:
+				check(node.material is ShaderMaterial and node.texture.get_image().get_used_rect().has_area(),
+					rid + " nonempty alpha: " + slot)
+				check(node.get_global_rect().intersects(c.get_global_rect()), rid + " on screen: " + slot)
+		await tab(false)
+		for x in c.rm.items:
+			totals[x.group] = totals.get(x.group,0) + 1
+			var pos: Vector2 = c.marker(x)
+			if x.id == "port.01": pos = Vector2(841,292)
+			await hover(pos)
+			check(c.look_at == x.id, "%s pointer went to %s" % [x.id, c.look_at])
+			check(f.covers(x.id) and f._lit.size() == 1, "%s hover %s" % [x.id, f._lit.keys()])
+		for actor in c.Cast.COMPANY.get(rid, []):
+			var at: Rect2 = actor[2]
+			await hover(at.get_center())
+			var slot: String = "actor/" + actor[0]
+			check(c.look_at == actor[1] and f._nodes.has(slot) and f._nodes[slot].is_visible_in_tree(), rid + " hover " + slot)
+			people += 1
+		for route in c.rm.routes:
+			if route.to == host.detail_return(): continue
+			await hover(c.point(route.pin))
+			check(c.look_at == route.to, "%s -> %s hover went to %s" % [rid, route.to, c.look_at])
+		await hover(Vector2(-100,-100))
+		check(f._lit.is_empty(), rid + " pointer left the field")
+		await leave()
+	print("chapter_focus: %d rooms, %s, %d company figures + dyer in chapter_adventure_input" % [data.rooms.size(),totals,people])
+
+
+func check_changes() -> void:
+	for rid in ["vh","hub","camp","song","cat","varn"]:
+		await room(rid)
+		var c = host.canvas
+		var f: Focus = c.focus
+		var m = host.model
+		await tab(true)
+		if rid in ["vh","hub","camp"]:
+			if rid == "camp": m.s.results.camp = "14"
+			else: m.s.seen.append("line" if rid == "hub" else "camp")
+			c.refresh()
+			await redraw()
+			var actor := "camp.01" if rid == "camp" else "actor/cron"
+			check(not f._nodes[actor].is_visible_in_tree(), rid + " departed actor no longer glows")
+			check(f._nodes.has("field/" + rid + ".01/0"), rid + " traces of departure")
+		if rid == "varn":
+			m.s.cleared.erase("varn")
+			c.refresh()
+			await redraw()
+			check(f._nodes.has("actor/warn") and f._nodes["actor/warn"].visible, "Varn before victory")
+			check(not f.covers("varn.02"), "no reward while Varn present")
+		for n in {"song":["11","12","13"],"cat":["31","32","33"]}.get(rid,[]):
+			m.s.results[rid] = n
+			c.refresh()
+			await redraw()
+			if rid == "song":
+				check(f.covers("song.01") and f.covers("song.07"), n + " both pilots")
+				check(not f.covers("song.06") and not f._nodes["song-hawser"].visible, n + " old quay cleared")
+				check(f.covers("song.04") == (n != "11"), n + " headland visibility")
+				for route in c.rm.routes:
+					var pin: Vector2 = c.point(route.pin)
+					check(c.target_at(pin) == route.to and c.Painted.target(c,pin).is_empty(),
+						n + " passage clear of faces: " + route.to)
+			else:
+				check(f.covers("cat.02") and f.covers("cat.04"), n + " vault details")
+			for id in f._lit:
+				for key in f._lit[id]:
+					check(accepts_visible_pixels(c, id, f._nodes[key]), n + " cannot point to " + key)
+		await tab(false)
+		await leave()
+
+
 func _run() -> void:
 	root.get_node("Progress").persistence_enabled = false
 	await room("zoom-01")
@@ -194,14 +320,20 @@ func _run() -> void:
 	await leave()
 	await room("secret")
 	await hover(Vector2(554,481))
-	check(host.canvas.look_at == "secret.02" and not host.canvas.focus.covers("secret.02"), "visible seam, concealed reward")
+	var focus: Focus = host.canvas.focus
+	var seam := "field/secret.02/0"
+	check(host.canvas.look_at == "secret.02" and focus._nodes.has(seam) and focus._nodes[seam].visible, "visible seam")
+	check(not focus._nodes.has("secret.02"), "no reward silhouette before opening")
 	host.model.s.done.append("niche")
 	await redraw()
-	check(host.canvas.focus.covers("secret.02"), "exposed insert")
+	check(focus._nodes.get("secret.02") is Focus.Pickup and focus._nodes["secret.02"].visible, "exposed insert")
+	check(not focus._nodes[seam].visible, "seam replaced by insert")
 	await leave()
 	await check_placements()
 	check(await check_niche() == true, "niche routes checked")
 	await check_layers()
+	await check_chapter()
+	await check_changes()
 	print("chapter_focus_smoke: %d checks, %d failures" % [checks, failures])
 	var audio := root.get_node("Audio") as AudioRuntime
 	audio.stop_all_sfx()

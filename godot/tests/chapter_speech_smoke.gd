@@ -285,7 +285,8 @@ func _conditions() -> void:
 	_key(KEY_1)
 	_finish_lines()
 	_check(events.is_empty() and not speech.visible, "остаться у фонаря")
-	speech.start("exit.01", "", "look")
+	_check(not speech.start("exit.01", "", "look"), "стекло фонаря можно осмотреть без разговора")
+	_check(speech.address("exit.01", "Крон"), "Крон снова предлагает отправиться")
 	_finish_lines()
 	_key(KEY_2)
 	_finish_lines()
@@ -399,6 +400,12 @@ func _responses() -> void:
 
 
 func _decisions() -> void:
+	_at("stores")
+	_check(speech.address("stores.05", "Разносчик"), "на пристани можно обратиться к разносчику")
+	_check(speech._current.get("again") == "port-first/0", "на пристани вопрос о зерне без сцены с тележкой")
+	_check(speech._speaker == "Бесцветный" and speech._partner == "Разносчик", "перед ответом разносчика прозвучал вопрос")
+	_finish_lines()
+	_check(not speech.visible and not speech.flow.heard("port-first/0"), "осмотр пристани оставляет тему в порту")
 	for n in ["08", "09", "11", "12", "14", "15", "17", "18", "19", "28", "29"]:
 		var goal: Dictionary = data.goals[n]
 		_at(goal.room)
