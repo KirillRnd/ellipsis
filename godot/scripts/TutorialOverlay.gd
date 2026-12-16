@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal finished(tutorial_id: String)
 
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const PANEL_SIZE := Vector2(1080, 620)
 const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 
@@ -158,23 +159,16 @@ func _build_ui() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.01, 0.012, 0.018, 0.84)
+	shade.color = MenuSkin.SHADE
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(shade)
 
 	_panel = Panel.new()
 	_panel.size = PANEL_SIZE
-	_panel.position = (Vector2(1280, 720) - PANEL_SIZE) * 0.5
+	_panel.position = SceneUiContract.VIEW_RECT.get_center() - PANEL_SIZE * 0.5
+	_panel.position.y = SceneUiContract.MENU_BUTTON_RECT.end.y + 10
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.028, 0.035, 0.96)
-	panel_style.border_color = Color(0.62, 0.68, 0.72, 0.96)
-	panel_style.set_border_width_all(2)
-	panel_style.corner_radius_top_left = 10
-	panel_style.corner_radius_top_right = 10
-	panel_style.corner_radius_bottom_left = 10
-	panel_style.corner_radius_bottom_right = 10
-	_panel.add_theme_stylebox_override("panel", panel_style)
+	MenuSkin.mount(_panel, 16, 70)
 	root.add_child(_panel)
 
 	_title = Label.new()
@@ -182,7 +176,7 @@ func _build_ui() -> void:
 	_title.size = Vector2(PANEL_SIZE.x - 84, 42)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 28)
-	_title.add_theme_color_override("font_color", Color(0.92, 0.94, 0.96))
+	MenuSkin.title(_title, 1)
 	_panel.add_child(_title)
 
 	_diagram = TutorialDiagram.new()
@@ -198,13 +192,14 @@ func _build_ui() -> void:
 	_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_font_size_override("font_size", 21)
+	_body.add_theme_color_override("font_color", MenuSkin.PAPER)
 	_panel.add_child(_body)
 
 	_footer = Label.new()
 	_footer.position = Vector2(436, 560)
 	_footer.size = Vector2(300, 28)
 	_footer.add_theme_font_size_override("font_size", 15)
-	_footer.add_theme_color_override("font_color", Color(0.67, 0.70, 0.74))
+	_footer.add_theme_color_override("font_color", MenuSkin.MUTED)
 	_panel.add_child(_footer)
 
 	_footer_prompt = TextureRect.new()

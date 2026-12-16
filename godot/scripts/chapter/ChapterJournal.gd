@@ -5,6 +5,8 @@ extends Control
 signal closed
 signal sound(key: String)
 
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
+
 enum { TASKS, EVIDENCE, NOTES, FINISHED, LAPSED, CHANGES }
 const TABS := ["Дела", "Свидетельства", "Заметки", "Завершено", "Минуло", "Перемены"]
 const BLANK := [
@@ -396,7 +398,7 @@ func _rule(x: int, y: int, width: int) -> void:
 
 
 func _cover() -> void:
-	draw_rect(Rect2(0, 0, 1280, 720), Color("100f18bd"))
+	draw_rect(Rect2(0, 0, 1280, 720), MenuSkin.SHADE)
 	var cover := Rect2(86, 93, 1108, 564)
 	for i in 10:
 		_box(Rect2(cover.position + Vector2(5, 11), cover.size).grow(13 - i), Color("06050911"), 25)
@@ -471,13 +473,9 @@ func _tabs() -> void:
 		_text(TABS[i], tab.position + Vector2(5, 33), tab.size.x - 10, _bold if active else _roman, 19, Color("fff3d4"), true)
 		if active:
 			_diamond(tab.position + Vector2(83, 48), 5, GOLD)
-	var center := CLOSE.get_center()
-	draw_circle(center, 27, Color("30160f"), true, -1.0, true)
-	draw_circle(center, 24, GOLD, true, -1.0, true)
-	draw_circle(center, 22, Color("a0462c") if _hover == "close" else Color("62281f"), true, -1.0, true)
-	for side in [-1, 1]:
-		var vector := Vector2(9, 9 * side)
-		draw_line(center - vector, center + vector, Color("fff0ca"), 3, true)
+	var hot := _hover == "close"
+	draw_style_box(MenuSkin.close_style(hot), CLOSE)
+	draw_string(get_theme_default_font(), CLOSE.position + Vector2(0, 35), "×", HORIZONTAL_ALIGNMENT_CENTER, CLOSE.size.x, 27, MenuSkin.PAPER if hot else MenuSkin.GOLD)
 
 
 func _index() -> void:

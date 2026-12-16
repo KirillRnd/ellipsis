@@ -2,13 +2,12 @@ extends Control
 
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 const Plate := preload("res://scripts/ui/MenuPlate.gd")
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 
-const INK := Color("141a26")
-const PANEL := Color("1d2534")
-const EDGE := Color("69614f")
+const INK := MenuSkin.INK
 const GOLD := Color("efce8c")
-const LIGHT := Color("f5eddb")
-const SOFT := Color("bfcbda")
+const LIGHT := MenuSkin.PAPER
+const SOFT := MenuSkin.MUTED
 const DISCS := {"violet":"Фиолетовый", "indigo":"Сине-фиолетовый", "blue":"Синий"}
 const TINT := {"violet":Color("deb3ff"),"indigo":Color("bbbaff"),"blue":Color("8dcfff")}
 const INSERTS := ["Вставка Крона","Вставка из ниши","Вставка из галереи","Вставка Варна"]
@@ -74,13 +73,21 @@ static func skin(fill: Color, edge: Color, radius:=5) -> StyleBoxFlat:
 	s.set_corner_radius_all(radius)
 	return s
 
-func panel(parent: Control, rect: Rect2, fill:=PANEL, border:=EDGE) -> Panel:
+func panel(parent: Control, rect: Rect2, inset: float, header_y: float) -> Panel:
 	var c := Panel.new()
 	c.position = rect.position
 	c.size = rect.size
-	c.add_theme_stylebox_override("panel",skin(fill,border))
 	parent.add_child(c)
+	MenuSkin.mount(c, inset, header_y)
 	return c
+
+func recess(parent: Control, rect: Rect2) -> void:
+	var c := Panel.new()
+	c.position = rect.position
+	c.size = rect.size
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	c.add_theme_stylebox_override("panel", MenuSkin.inset())
+	parent.add_child(c)
 
 func text(parent: Control, rect: Rect2, caption: String, px:=17, color:=LIGHT, centered:=false) -> Label:
 	var l := Label.new()
@@ -107,22 +114,37 @@ func image(parent: Control, rect: Rect2, tex: Texture2D) -> TextureRect:
 	parent.add_child(img)
 	return img
 
-func button(parent: Control, rect: Rect2, label: String, cb: Callable, active:=false, px:=16) -> Button:
+func button(parent: Control, rect: Rect2, label: String, cb: Callable, role:="normal", px:=16) -> Button:
 	var b := Button.new()
 	b.position = rect.position
 	b.size = rect.size
 	b.text = label
 	b.clip_text = true
 	b.add_theme_font_size_override("font_size",px)
-	b.add_theme_stylebox_override("normal",skin(Color("57432f") if active else PANEL,GOLD if active else EDGE))
-	b.add_theme_stylebox_override("hover",skin(Color("38475a"),GOLD))
-	b.add_theme_stylebox_override("pressed",skin(INK,GOLD))
-	b.add_theme_color_override("font_color",GOLD if active else LIGHT)
-	b.add_theme_color_override("font_hover_color",Color.WHITE)
+	if not role.is_empty():
+		MenuSkin.button(b, role)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.pressed.connect(cb)
 	parent.add_child(b)
+	return b
+
+func item_button(parent: Control, rect: Rect2, cb: Callable, selected: bool) -> Button:
+	var b := button(parent, rect, "", cb)
+	if selected:
+		for state in ["normal", "hover"]:
+			var ring := MenuSkin.inset(Color("62411f") if state == "normal" else Color("73502a"), GOLD, 2)
+			b.add_theme_stylebox_override(state, ring)
+	return b
+
+func socket(parent: Control, center: Vector2, radius: int, label: String, cb: Callable, fill: Color) -> Button:
+	var half := Vector2(radius, radius)
+	var b := button(parent, Rect2(center - half, 2 * half), label, cb, "", 23)
+	b.add_theme_stylebox_override("normal", skin(fill, Color("49341e"), radius))
+	b.add_theme_stylebox_override("hover", skin(fill.lightened(.18), GOLD, radius))
+	b.add_theme_stylebox_override("pressed", skin(fill.darkened(.2), GOLD, radius))
+	b.add_theme_color_override("font_color", LIGHT)
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	return b
 
 func clear(parent: Control) -> void:
@@ -162,21 +184,22 @@ func redraw_hud() -> void:
 	var m = host.model
 	var rm: Dictionary = m.room()
 	if host.is_detail():
-		var leave := button(self, Rect2(568, 10, 188, 60), "←   Отойти", host.leave_detail, true, 21)
+		var leave := button(self, Rect2(568, 10, 188, 60), "←   Отойти", host.leave_detail, "", 21)
 		leave.name = "LeaveDetail"
 		leave.add_theme_stylebox_override("normal", skin(GOLD, LIGHT))
 		leave.add_theme_stylebox_override("hover", skin(LIGHT, GOLD))
+		leave.add_theme_stylebox_override("pressed", skin(INK, GOLD))
 		leave.add_theme_color_override("font_color", INK)
 		leave.add_theme_color_override("font_hover_color", INK)
 	elif rm.id=="exit" and not host.speech.visible:
-		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,true,15)
+		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,"primary",15)
 	else:
 		var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
 		Surface.caption(text(self,Rect2(562,8,198,60),hint,14,SOFT,true), surface)
 	for i in 4:
 		if i==1 and not m.has("Журнал"): continue
 		var doc: String = ["bag","book","map","plan"][i]
-		var b := button(self,Rect2(768+i*90,8,84,64),"",host.document.bind(doc))
+		var b := button(self,Rect2(768+i*90,8,84,64),"",host.document.bind(doc),"")
 		for state in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		var shadow := image(b,Rect2(13,2,62,42),host.icons[doc])
@@ -185,7 +208,7 @@ func redraw_hud() -> void:
 		b.mouse_entered.connect(func(): icon.position.y = -3; icon.self_modulate = Color(1.25, 1.2, 1.1))
 		b.mouse_exited.connect(func(): icon.position.y = -1; icon.self_modulate = Color.WHITE)
 		Surface.caption(text(b,Rect2(1,39,82,22),["Сумка","Журнал","Карта","Чертёж"][i],14,LIGHT,true), surface)
-	Plate.decorate(button(self,SceneUiContract.MENU_BUTTON_RECT,"Меню",host.document.bind("menu")))
+	Plate.decorate(button(self,SceneUiContract.MENU_BUTTON_RECT,"Меню",host.document.bind("menu"),""))
 
 func message(value: String) -> void:
 	if is_instance_valid(host.scene_ui):
@@ -194,12 +217,12 @@ func message(value: String) -> void:
 func new_page(title: String, width:=950, height:=600) -> Control:
 	clear(layer)
 	var shade := ColorRect.new()
-	shade.color = Color("050711a2")
+	shade.color = MenuSkin.SHADE
 	shade.size = size
 	layer.add_child(shade)
-	var root := panel(layer,Rect2((1280-width)/2.0,(720-height)/2.0,width,height),INK,EDGE)
-	text(root,Rect2(29,13,width-100,48),title,25,GOLD)
-	button(root,Rect2(width-65,13,46,43),"×",host.close_page,false,25)
+	var root := panel(layer,Rect2((1280-width)/2.0,(720-height)/2.0,width,height),15,65)
+	MenuSkin.title(text(root,Rect2(29,16,width-100,48),title,25,GOLD))
+	button(root,Rect2(width-69,22,46,39),"×",host.close_page,"close",25)
 	return root
 
 func has_action(x: Dictionary) -> bool:
@@ -238,19 +261,19 @@ func point_menu(x: Dictionary) -> void:
 	outside.focus_mode = FOCUS_NONE
 	outside.pressed.connect(host.close_page)
 	layer.add_child(outside)
-	var c := panel(layer,Rect2(pos,Vector2(w,h)),INK,GOLD)
-	text(c,Rect2(18,8,w-78,42),object_label(x),20,GOLD)
-	button(c,Rect2(w-53,10,39,34),"×",host.close_page,false,22)
+	var c := panel(layer,Rect2(pos,Vector2(w,h)),11,54)
+	text(c,Rect2(22,12,w-83,42),object_label(x),20,GOLD)
+	button(c,Rect2(w-57,18,39,32),"×",host.close_page,"close",22)
 	var line: String = x.revisit if m.taken(x.name) or m.did(x.id) else x.look
 	if x.id=="secret.02" and not m.did("niche"):
 		line = x.need
-	text(c,Rect2(18,51,w-38,88),line,16,SOFT)
+	text(c,Rect2(22,59,w-44,84),line,16,SOFT)
 	for i in entries.size():
 		var row: Array = entries[i]
-		var b := button(c,Rect2(16,148+i*46,w-32,40),row[0],row[1],row.size()==3,15)
+		var b := button(c,Rect2(20,148+i*46,w-40,40),row[0],row[1],"primary" if row.size()==3 else "normal",15)
 		if row[0].length()>48:
 			b.text = ""
-			text(b,Rect2(6,0,w-44,40),row[0],14,LIGHT,true)
+			text(b,Rect2(15,0,w-70,40),row[0],14,LIGHT,true)
 
 func bag() -> void:
 	var m = host.model
@@ -266,7 +289,7 @@ func bag() -> void:
 	page = clampi(page,0,pages-1)
 	for i in mini(16,items.size()-page*16):
 		var id: String = items[page*16+i]
-		var b := button(root,Rect2(26+(i%4)*121,82+floori(i/4.0)*112,114,106),"",pick.bind(id),id==selection)
+		var b := item_button(root,Rect2(26+(i%4)*121,82+floori(i/4.0)*112,114,106),pick.bind(id),id==selection)
 		image(b,Rect2(14,3,86,60),host.good(id))
 		text(b,Rect2(4,62,106,43),id,12,LIGHT,true)
 	if pages>1:
@@ -274,7 +297,8 @@ func bag() -> void:
 		text(root,Rect2(98,540,317,38),"%d / %d"%[page+1,pages],15,SOFT,true)
 		button(root,Rect2(431,541,66,38),"→",change_page.bind(1))
 	var inv: Dictionary = m.data.inventory.get(selection,{})
-	image(root,Rect2(614,76,210,157),host.good(selection))
+	recess(root,Rect2(526,80,395,159))
+	image(root,Rect2(618,84,210,151),host.good(selection))
 	text(root,Rect2(526,245,395,54),selection,22,GOLD,true)
 	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
 	if host.speech.visible:
@@ -282,10 +306,10 @@ func bag() -> void:
 		return
 	if not combining.is_empty():
 		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
-		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),false)
+		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),"quiet")
 		return
 	if items.size()>1: button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
-	button(root,Rect2(532,520,384,47),"Взять в руку",host.arm_item.bind(selection),true)
+	button(root,Rect2(532,520,384,47),"Взять в руку",host.arm_item.bind(selection),"primary")
 
 var combining := ""
 
@@ -324,26 +348,26 @@ func plan() -> void:
 	line.width = 3
 	root.add_child(line)
 	for i in 3:
-		var b := button(root,Rect2(verts[i]-Vector2(42,42),Vector2(84,84)),"",host.swap_color.bind(i))
-		b.add_theme_stylebox_override("normal",skin(Color("e5d7c299"),Color("564531"),42))
+		var b := socket(root,verts[i],42,"",host.swap_color.bind(i),Color("e5d7c299"))
 		image(b,Rect2(6,6,72,72),ResonatorVisualCatalog.texture_for_instance(host.waves.instruments[i]))
 	for i in 4:
 		var p := Vector2(310,318) if i==3 else (verts[i] as Vector2).lerp(verts[(i+1)%3],0.5)
 		var a: String = m.s.amp[i]
-		var b := button(root,Rect2(p-Vector2(31,31),Vector2(62,62)),"+" if a=="" else "",host.socket_amp.bind(i),selection!="" and (i==3)==(selection==INSERTS[3]),23)
-		b.add_theme_stylebox_override("normal",skin(Color("92713c") if selection!="" and (i==3)==(selection==INSERTS[3]) else Color("53493a"),Color("392514"),31))
+		var fits := selection!="" and (i==3)==(selection==INSERTS[3])
+		var b := socket(root,p,31,"+" if a=="" else "",host.socket_amp.bind(i),Color("92713c") if fits else Color("53493a"))
 		if a!="": image(b,Rect2(2,2,58,58),host.good(a))
 	text(root,Rect2(627,66,414,49),"Синих приборов   %d / %d" % [m.s.tri.count("С"),m.blue()],18,LIGHT)
 	for i in 4:
 		var own: bool = m.has(INSERTS[i])
 		var y := 123+i*99
 		if own:
-			var b := button(root,Rect2(627,y,411,90),"",choose_amp.bind(INSERTS[i]),selection==INSERTS[i])
+			var b := item_button(root,Rect2(627,y,411,90),choose_amp.bind(INSERTS[i]),selection==INSERTS[i])
 			image(b,Rect2(6,12,63,63),host.good(INSERTS[i]))
 			text(b,Rect2(77,4,326,26),INSERTS[i]+("    ✓" if INSERTS[i] in m.s.amp else ""),16,GOLD)
 			text(b,Rect2(77,29,326,56),EFFECTS[i],13,SOFT)
 		else:
-			text(root,Rect2(634,y,392,82),"Место для центральной вставки" if i==3 else "Место для вставки на ребро",15,SOFT)
+			recess(root,Rect2(627,y,411,90))
+			text(root,Rect2(646,y,373,90),"Место для центральной вставки" if i==3 else "Место для вставки на ребро",15,SOFT)
 	text(root,Rect2(625,525,410,96),info if info!="" else "Нажмите на вершину, чтобы сменить цвет. Выберите вставку и гнездо. Повторное нажатие на гнездо снимает вставку.",16,LIGHT)
 
 func choose_amp(id: String) -> void:
@@ -353,14 +377,15 @@ func choose_amp(id: String) -> void:
 
 func menu(finale:=false) -> void:
 	var c := new_page("Конец первой главы" if finale else "Эллипс    /    Глава I",620,482)
+	recess(c,Rect2(30,78,560,151))
 	if finale:
-		text(c,Rect2(37,76,545,144),"Дорога в Таши-Ло ещё впереди. Письма и наблюдения остались в Журнале. По карте можно вернуться на знакомые диски.",20,LIGHT)
+		text(c,Rect2(46,78,528,151),"Дорога в Таши-Ло ещё впереди. Письма и наблюдения остались в Журнале. По карте можно вернуться на знакомые диски.",20,LIGHT)
 		button(c,Rect2(36,248,548,50),"Открыть карту",host.document.bind("map"))
 	else:
 		var bindings := []
 		for action in [&"place_resonator",&"resonator_volley",&"crossbar"]:
 			bindings.append(host.settings.get_action_short_text(action).replace("LMB","ЛКМ").replace("RMB","ПКМ"))
-		text(c,Rect2(37,65,544,169),"%s   Резонатор    ·    %s   Залп, удерживайте для серии\n%s   Ковырялка    ·    Tab   Показать точки и проходы\nI   Сумка    ·    J   Журнал    ·    M   Карта    ·    B   Чертёж\nEsc   Отойти от крупного плана или убрать предмет\nИгра сохраняется после действия." % bindings,16,SOFT)
+		text(c,Rect2(46,78,528,151),"%s   Резонатор    ·    %s   Залп, удерживайте для серии\n%s   Ковырялка    ·    Tab   Показать точки и проходы\nI   Сумка    ·    J   Журнал    ·    M   Карта    ·    B   Чертёж\nEsc   Отойти от крупного плана или убрать предмет\nИгра сохраняется после действия." % bindings,16,SOFT)
 		button(c,Rect2(36,248,548,50),"Настройки",host.settings_menu)
 	button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
-	button(c,Rect2(36,372,548,50),"Остаться" if finale else "Продолжить",host.close_page,true)
+	button(c,Rect2(36,372,548,50),"Остаться" if finale else "Продолжить",host.close_page,"primary")

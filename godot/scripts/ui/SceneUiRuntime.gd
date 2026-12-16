@@ -61,13 +61,14 @@ func _watch_settings() -> void:
 func _apply_material() -> void:
 	var on_frame := current_scene_type in [SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA]
 	var material := Surface.current(self) if on_frame else ""
-	Surface.caption(_scene_id_label, material)
+	Surface.caption(_scene_id_label, "coral" if current_scene_type == SceneUiContract.SceneType.MAIN_MENU else material)
 	Surface.caption(_player_health_label, material)
 	Surface.caption(_boss_health_label, material)
 	if _player_hp > 0 and _player_hp * 10 <= _player_max:
 		_player_health_label.add_theme_color_override("font_color", Color("951a0a") if material == "coral" else Color("ffb298"))
 	var style := _context_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	style.border_color = Surface.rim(material) if on_frame else Color("6b7a8c")
+	style.border_color = Surface.rim(material) if on_frame else Color("aa8251")
+	style.bg_color = Color(0.025, 0.032, 0.042, 0.94) if on_frame else Color("19130ff2")
 
 
 func _process(delta: float) -> void:
@@ -84,12 +85,6 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	current_scene_id = scene_id
 	current_scene_title = scene_title
 	_profile = SceneUiContract.profile(scene_type)
-	_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if scene_id == "3.3" else TextServer.AUTOWRAP_OFF
-	_context_label.add_theme_font_size_override("font_size", 13 if scene_id == "3.3" else 17)
-	_context_panel.position = Vector2(16, 646) if scene_id == "3.3" else SceneUiContract.CONTEXT_RECT.position
-	_context_panel.size = Vector2(1248, 62) if scene_id == "3.3" else SceneUiContract.CONTEXT_RECT.size
-	_context_label.position.y = 4 if scene_id == "3.3" else 6
-	_context_label.size.y = 54 if scene_id == "3.3" else 34
 	var scene_id_rect := (
 		SceneUiContract.DEVELOPER_SCENE_ID_RECT
 		if scene_type == SceneUiContract.SceneType.DEVELOPER
@@ -97,17 +92,18 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	)
 	if scene_type == SceneUiContract.SceneType.ADVENTURE:
 		scene_id_rect = SceneUiContract.ADVENTURE_TITLE_RECT
+	if scene_type == SceneUiContract.SceneType.DOCUMENT:
+		scene_id_rect.position = Vector2(26, 22)
+	if scene_type == SceneUiContract.SceneType.MAIN_MENU:
+		scene_id_rect = Rect2(26, 677, 390, 28)
+	_scene_id_label.add_theme_font_size_override("font_size", 14 if scene_type == SceneUiContract.SceneType.MAIN_MENU else 18)
 	_scene_id_label.position = scene_id_rect.position
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
 	if TranslationServer.get_locale().begins_with("en") and PROLOGUE_TITLES_EN.has(scene_id):
 		_scene_id_label.text = "%s · %s" % [scene_id, PROLOGUE_TITLES_EN[scene_id]]
 	_apply_material()
-	_objective = ""
-	_focus_context = ""
-	_feedback = ""
-	_context_label.text = ""
-	_feedback_left = 0.0
+	set_context("")
 	if scene_type != SceneUiContract.SceneType.ARENA and _document_depth == 0:
 		clear_boss_health()
 	_refresh_visibility()
@@ -193,12 +189,20 @@ func _refresh_context_text() -> void:
 	else:
 		_context_label.text = _objective
 	var font_size := 13 if current_scene_id == "3.3" else 17
+	var bounds := SceneUiContract.CONTEXT_RECT
+	if current_scene_type == SceneUiContract.SceneType.DEVELOPER:
+		# The lab panel extends to the bottom. Leave Settings and Back accessible.
+		bounds.position.x = SceneUiContract.DEVELOPER_PLAYFIELD_RECT.position.x
+		bounds.size.x = SceneUiContract.CONTEXT_RECT.end.x - bounds.position.x
 	var text_width := _context_label.get_theme_font("font").get_string_size(_context_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var multiline := current_scene_id == "3.3" or text_width > SceneUiContract.CONTEXT_RECT.size.x - 32.0
+	var multiline := current_scene_id == "3.3" or text_width > bounds.size.x - 32.0
 	_context_label.add_theme_font_size_override("font_size", font_size)
 	_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if multiline else TextServer.AUTOWRAP_OFF
-	_context_panel.position = Vector2(16, 646) if multiline else SceneUiContract.CONTEXT_RECT.position
-	_context_panel.size = Vector2(1248, 62) if multiline else SceneUiContract.CONTEXT_RECT.size
+	if multiline:
+		bounds = bounds.grow_individual(0, 16, 0, 0)
+	_context_panel.position = bounds.position
+	_context_panel.size = bounds.size
+	_context_label.size.x = bounds.size.x - 32
 	_context_label.position.y = 4 if multiline else 6
 	_context_label.size.y = 54 if multiline else 34
 

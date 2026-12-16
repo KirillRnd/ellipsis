@@ -4,6 +4,7 @@ extends Control
 ## existing travel history, including saves made before this option existed.
 signal material_changed
 
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const PREFERENCE := &"ui.material"
 const AUTO := "auto"
 const DEFAULT := "coral"
@@ -34,6 +35,7 @@ func setup(progress: ProgressState) -> void:
 	_title.size = Vector2(310, 32)
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 18)
+	_title.add_theme_color_override("font_color", MenuSkin.PAPER)
 	add_child(_title)
 	_automatic.name = "ByDisc"
 	_automatic.position = Vector2(338, 0)
@@ -64,7 +66,7 @@ func setup(progress: ProgressState) -> void:
 		locked.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		locked.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		locked.add_theme_font_size_override("font_size", 13)
-		locked.modulate = Color("979da6")
+		locked.modulate = Color("bcaa90")
 		button.add_child(locked)
 		var caption := Label.new()
 		caption.name = "Caption"
@@ -83,6 +85,7 @@ func setup(progress: ProgressState) -> void:
 	selected.set_border_width_all(2)
 	selected.set_corner_radius_all(4)
 	for button in _buttons.values() + [_automatic]:
+		MenuSkin.button(button, "quiet")
 		button.add_theme_stylebox_override("pressed", selected)
 		button.add_theme_stylebox_override("hover_pressed", selected)
 		button.add_theme_color_override("font_pressed_color", Color("ffe6b0"))
@@ -152,7 +155,7 @@ func refresh(language: String = _language) -> void:
 		else:
 			swatch.texture = Surface.TEXTURES[id]
 			button.tooltip_text = labels[2 + lang] + " · " + labels[4 + lang]
-		caption.modulate = Color("979da6") if button.disabled else Color("ffe6b0") if id == next else Color.WHITE
+		caption.modulate = Color("bcaa90") if button.disabled else Color("ffe6b0") if id == next else Color.WHITE
 	if material_id != next:
 		material_id = next
 		material_changed.emit()

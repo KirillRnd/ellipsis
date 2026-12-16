@@ -3,6 +3,7 @@ extends Control
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 const Lens := preload("res://scripts/ui/HealthLens.gd")
 const Plate := preload("res://scripts/ui/MenuPlate.gd")
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 
 const DOCK := SceneUiContract.ACTION_DOCK_RECT
 const EXIT := Rect2(1096, 16, 168, 48)
@@ -154,11 +155,10 @@ func _draw() -> void:
 		draw_rect(Rect2(x, 92, width, 34), Color(INK, 0.94))
 		_line(feedback, x+8, 115, 17, feedback_color, width-16, true)
 	if not defeat.is_empty():
-		draw_rect(field, Color("060b16a4"))
-		draw_rect(Rect2(304, 266, 564, 204), INK)
-		draw_rect(Rect2(304, 266, 564, 204), RULE, false, 2)
-		_line(defeat, 311, 325, 24, HURT, 550, true)
-		_line("Можно повторить испытание с начала.", 311, 358, 17, PAPER, 550, true)
+		draw_rect(field, MenuSkin.SHADE)
+		MenuSkin.paint(self, Rect2(304, 266, 564, 204), id)
+		_line(defeat, 334, 325, 24, HURT, 504, true)
+		_line("Можно повторить испытание с начала.", 334, 358, 17, PAPER, 504, true)
 		_button(RETRY, "R   Повторить")
 		_button(BACK, "Отступить")
 

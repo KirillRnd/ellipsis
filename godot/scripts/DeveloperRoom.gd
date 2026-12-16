@@ -1,5 +1,6 @@
 extends Control
 
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 const PLAYER_SCENE := preload("res://scenes/Player.tscn")
 const MAX_RESONATORS := ResonatorGameplayRules.LABORATORY_RESONATOR_LIMIT
@@ -79,6 +80,9 @@ var _stats_label: Label
 var _pause_button: Button
 var _cascade_button: Button
 var _mode_button: Button
+var _clear_button: Button
+var _settings_button: Button
+var _back_button: Button
 var _preset_menu: MenuButton
 var _ability_hud: AbilityHud
 var _gameplay_diag_label: Label
@@ -656,18 +660,14 @@ func _build_ui() -> void:
 	side.name = "DeveloperPanel"
 	side.position = SceneUiContract.DEVELOPER_PANEL_RECT.position
 	side.size = SceneUiContract.DEVELOPER_PANEL_RECT.size
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.022, 0.028, 0.039, 0.98)
-	panel_style.border_color = Color(0.40, 0.47, 0.58, 0.92)
-	panel_style.set_border_width_all(2)
-	panel_style.set_corner_radius_all(9)
-	side.add_theme_stylebox_override("panel", panel_style)
+	MenuSkin.mount(side, 10)
 	add_child(side)
 
-	_title_label = _label(Vector2(14, 6), Vector2(198, 40), 17)
+	_title_label = _label(Vector2(14, 13), Vector2(198, 40), 14)
+	MenuSkin.title(_title_label, 1)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(_title_label)
-	_selected_label = _label(Vector2(14, 44), Vector2(198, 34), 14)
+	_selected_label = _label(Vector2(14, 53), Vector2(198, 24), 14)
 	_selected_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(_selected_label)
 
@@ -684,15 +684,20 @@ func _build_ui() -> void:
 		style.border_color = Color(spec["color"], 0.82)
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(5)
+		MenuSkin.button(button)
 		button.add_theme_stylebox_override("normal", style)
+		var selected := MenuSkin.inset(Color(spec["color"], 0.53), MenuSkin.GOLD, 2)
+		button.add_theme_stylebox_override("pressed", selected)
+		button.add_theme_stylebox_override("hover_pressed", selected)
 		button.pressed.connect(_select_color.bind(index))
 		side.add_child(button)
 		_color_buttons.append(button)
 
-	_count_label = _label(Vector2(14, 356), Vector2(198, 24), 14)
+	_count_label = _label(Vector2(14, 351), Vector2(198, 19), 13)
 	_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(_count_label)
-	_stats_label = _label(Vector2(14, 378), Vector2(198, 38), 12)
+	_stats_label = _label(Vector2(14, 370), Vector2(198, 32), 11)
+	_stats_label.add_theme_constant_override("line_spacing", 0)
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(_stats_label)
 
@@ -724,18 +729,15 @@ func _build_ui() -> void:
 	_player_speed_slider.name = "ColorlessSpeedSlider"
 	side.add_child(_player_speed_slider)
 
-	var clear := _button(Vector2(18, 616), Vector2(190, 28), _clear_room)
-	clear.name = "ClearButton"
-	clear.text = "ОЧИСТИТЬ"
-	side.add_child(clear)
-	var settings_button := _button(Vector2(18, 648), Vector2(92, 28), _open_settings)
-	settings_button.name = "SettingsButton"
-	settings_button.text = "⚙"
-	side.add_child(settings_button)
-	var back := _button(Vector2(116, 648), Vector2(92, 28), _return_to_menu)
-	back.name = "BackButton"
-	back.text = "←"
-	side.add_child(back)
+	_clear_button = _button(Vector2(18, 616), Vector2(190, 28), _clear_room)
+	_clear_button.name = "ClearButton"
+	side.add_child(_clear_button)
+	_settings_button = _button(Vector2(18, 648), Vector2(92, 28), _open_settings)
+	_settings_button.name = "SettingsButton"
+	side.add_child(_settings_button)
+	_back_button = _button(Vector2(116, 648), Vector2(92, 28), _return_to_menu)
+	_back_button.name = "BackButton"
+	side.add_child(_back_button)
 
 	_mode_button = _button(SceneUiContract.DEVELOPER_MODE_RECT.position, SceneUiContract.DEVELOPER_MODE_RECT.size, _toggle_mode)
 	_mode_button.name = "DeveloperModeButton"
@@ -745,6 +747,12 @@ func _build_ui() -> void:
 	_preset_menu.position = SceneUiContract.DEVELOPER_PRESET_RECT.position
 	_preset_menu.size = SceneUiContract.DEVELOPER_PRESET_RECT.size
 	_preset_menu.add_theme_font_size_override("font_size", 14)
+	MenuSkin.button(_preset_menu)
+	var popup_theme := Theme.new()
+	popup_theme.set_stylebox("panel", "PopupMenu", MenuSkin.inset(Color("211811"), MenuSkin.EDGE))
+	popup_theme.set_stylebox("hover", "PopupMenu", MenuSkin.close_style(true))
+	popup_theme.set_color("font_color", "PopupMenu", MenuSkin.PAPER)
+	_preset_menu.get_popup().theme = popup_theme
 	_preset_menu.get_popup().id_pressed.connect(_load_preset)
 	add_child(_preset_menu)
 	_gameplay_diag_label = _label(SceneUiContract.DEVELOPER_DIAGNOSTIC_RECT.position, SceneUiContract.DEVELOPER_DIAGNOSTIC_RECT.size, 13)
@@ -763,6 +771,7 @@ func _label(position: Vector2, label_size: Vector2, font_size: int) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", MenuSkin.PAPER)
 	return label
 
 
@@ -771,6 +780,7 @@ func _button(position: Vector2, button_size: Vector2, callback: Callable) -> But
 	button.position = position
 	button.size = button_size
 	button.add_theme_font_size_override("font_size", 15)
+	MenuSkin.button(button)
 	button.pressed.connect(callback)
 	return button
 
@@ -791,6 +801,7 @@ func _slider(
 	slider.max_value = maximum
 	slider.step = step
 	slider.value = value
+	MenuSkin.slider(slider)
 	slider.value_changed.connect(callback)
 	return slider
 
@@ -800,6 +811,9 @@ func _refresh_text() -> void:
 		return
 	var russian := _language == "ru"
 	var spec := ResonanceCatalog.color_spec(_selected_color)
+	_settings_button.text = "Настройки" if russian else "Settings"
+	_back_button.text = "Назад" if russian else "Back"
+	_clear_button.text = "ОЧИСТИТЬ" if russian else "CLEAR"
 	_title_label.text = "КОМНАТА\nРАЗРАБОТЧИКА" if russian else "DEVELOPER\nROOM"
 	_selected_label.text = "%s · %s" % [spec["ru"] if russian else spec["en"], spec["geometry"]]
 	for index in range(_color_buttons.size()):

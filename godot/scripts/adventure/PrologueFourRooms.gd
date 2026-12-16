@@ -1,6 +1,7 @@
 class_name PrologueFourRooms
 extends Node2D
 
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 
 signal room_changed(room_index: int)
@@ -1636,13 +1637,16 @@ func _show_prologue_ending(fade: bool) -> void:
 	black.color = Color.BLACK
 	black.modulate.a = 0.0 if fade else 1.0
 	_ending_layer.add_child(black)
-	var content := Control.new()
-	content.size = black.size
+	var content := Panel.new()
+	content.position = Vector2(204, 160)
+	content.size = Vector2(872, 400)
+	MenuSkin.mount(content, 18, 194)
 	content.modulate.a = 0.0 if fade else 1.0
 	black.add_child(content)
 	var title := Label.new()
-	title.position = Vector2(140,260)
-	title.size = Vector2(1000,150)
+	title.position = Vector2(58, 32)
+	title.size = Vector2(756, 150)
+	MenuSkin.title(title, 1)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1650,10 +1654,11 @@ func _show_prologue_ending(fade: bool) -> void:
 	title.text = "История продолжается на Фиолетовом диске" if _language() == "ru" else "The story continues on the Violet disc"
 	content.add_child(title)
 	var menu := Button.new()
-	menu.position = Vector2(460,470)
+	menu.position = Vector2(256, 298 if not fade else 250)
 	menu.size = Vector2(360,58)
 	menu.text = "В главное меню" if _language() == "ru" else "Main menu"
 	menu.add_theme_font_size_override("font_size", 23)
+	MenuSkin.button(menu)
 	menu.disabled = fade
 	menu.pressed.connect(func() -> void: get_tree().change_scene_to_file("res://scenes/MainMenu.tscn"))
 	content.add_child(menu)
@@ -1661,10 +1666,11 @@ func _show_prologue_ending(fade: bool) -> void:
 	if not fade:
 		var enter := Button.new()
 		enter.name = "ContinueToChapter"
-		enter.position = Vector2(460,400)
+		enter.position = Vector2(256, 222)
 		enter.size = Vector2(360,58)
 		enter.text = "На Фиолетовый диск" if _language()=="ru" else "To the Violet disc"
 		enter.add_theme_font_size_override("font_size",23)
+		MenuSkin.button(enter, "primary")
 		enter.pressed.connect(_enter_chapter)
 		content.add_child(enter)
 		enter.grab_focus()

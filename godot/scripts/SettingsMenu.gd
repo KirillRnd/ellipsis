@@ -12,6 +12,9 @@ signal first_map_destination_selected(destination_id: StringName, destination: D
 signal debug_scene_navigation_requested(direction: int)
 
 
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
+
+
 class InlineOptionSelector:
 	extends Control
 
@@ -34,6 +37,7 @@ class InlineOptionSelector:
 		_main_button.name = "CurrentValue"
 		_main_button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_main_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		MenuSkin.button(_main_button)
 		_main_button.pressed.connect(_toggle_popup)
 		add_child(_main_button)
 
@@ -41,7 +45,7 @@ class InlineOptionSelector:
 		_popup.name = "InlinePopup"
 		_popup.position = Vector2(0.0, size.y + 4.0)
 		_popup.size = Vector2(size.x, 4.0)
-		_popup.z_index = 100
+		_popup.add_theme_stylebox_override("panel", MenuSkin.inset())
 		_popup.visible = false
 		add_child(_popup)
 
@@ -55,6 +59,7 @@ class InlineOptionSelector:
 		item_button.position = Vector2(2.0, 2.0 + index * 40.0)
 		item_button.size = Vector2(maxf(0.0, size.x - 4.0), 40.0)
 		item_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		MenuSkin.button(item_button)
 		item_button.pressed.connect(_select_from_popup.bind(index))
 		_popup.add_child(item_button)
 		_popup.size = Vector2(size.x, 4.0 + _items.size() * 40.0)
@@ -388,7 +393,7 @@ func _layout_general_settings() -> void:
 	var scene := get_tree().current_scene
 	_material_picker.visible = _progress().active_slot > 0 and (scene == null or scene.scene_file_path != MAIN_MENU_SCENE)
 	var extra := 112.0 if _material_picker.visible else 0.0
-	var half_height := (280.0 if _menu_button_enabled else 245.0) + extra / 2.0
+	var half_height := (283.0 if _menu_button_enabled else 250.0) + extra / 2.0
 	_panel.offset_top = -half_height
 	_panel.offset_bottom = half_height
 	_bindings_button.position.y = 420.0 + extra
@@ -644,7 +649,7 @@ func _build_ui() -> void:
 
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.005, 0.008, 0.014, 0.78)
+	shade.color = MenuSkin.SHADE
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_modal_root.add_child(shade)
 
@@ -659,32 +664,22 @@ func _build_ui() -> void:
 	_panel.offset_right = 300.0
 	_panel.offset_bottom = 280.0
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.03, 0.04, 0.99)
-	panel_style.border_color = Color(0.58, 0.64, 0.70, 0.96)
-	panel_style.set_border_width_all(2)
-	panel_style.corner_radius_top_left = 12
-	panel_style.corner_radius_top_right = 12
-	panel_style.corner_radius_bottom_left = 12
-	panel_style.corner_radius_bottom_right = 12
-	panel_style.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-	panel_style.shadow_size = 18
-	_panel.add_theme_stylebox_override("panel", panel_style)
+	MenuSkin.mount(_panel, 16, 82)
 	_modal_root.add_child(_panel)
 
 	_title_label = _make_label(Vector2(38, 28), Vector2(524, 44), 28)
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.add_theme_color_override("font_color", Color(0.92, 0.95, 0.98))
+	MenuSkin.title(_title_label)
 	_panel.add_child(_title_label)
 
 	_close_button = Button.new()
 	_close_button.name = "CloseButton"
 	_close_button.text = "×"
-	_close_button.position = Vector2(536, 18)
-	_close_button.size = Vector2(46, 46)
+	_close_button.position = Vector2(528, 29)
+	_close_button.size = Vector2(40, 40)
 	_close_button.tooltip_text = "Esc"
 	_close_button.add_theme_font_size_override("font_size", 28)
-	_close_button.flat = true
+	MenuSkin.button(_close_button, "close")
 	_close_button.pressed.connect(close_settings)
 	_panel.add_child(_close_button)
 
@@ -718,6 +713,7 @@ func _build_ui() -> void:
 	_panel.add_child(_sfx_slider)
 	_sfx_value_label = _make_label(Vector2(450, 267), Vector2(94, 34), 17)
 	_sfx_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_sfx_value_label.add_theme_color_override("font_color", MenuSkin.GOLD)
 	_panel.add_child(_sfx_value_label)
 
 	_music_label = _make_label(Vector2(54, 326), Vector2(220, 34), 20)
@@ -728,6 +724,7 @@ func _build_ui() -> void:
 	_panel.add_child(_music_slider)
 	_music_value_label = _make_label(Vector2(450, 357), Vector2(94, 34), 17)
 	_music_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_music_value_label.add_theme_color_override("font_color", MenuSkin.GOLD)
 	_panel.add_child(_music_value_label)
 
 	_material_picker.position = Vector2(54, 405)
@@ -742,6 +739,7 @@ func _build_ui() -> void:
 	_bindings_button.size = Vector2(490, 46)
 	_bindings_button.add_theme_font_size_override("font_size", 19)
 	_bindings_button.pressed.connect(_open_bindings)
+	MenuSkin.button(_bindings_button, "primary")
 	_panel.add_child(_bindings_button)
 
 	_main_menu_button = Button.new()
@@ -749,9 +747,7 @@ func _build_ui() -> void:
 	_main_menu_button.position = Vector2(54, 484)
 	_main_menu_button.size = Vector2(490, 48)
 	_main_menu_button.add_theme_font_size_override("font_size", 19)
-	_main_menu_button.add_theme_stylebox_override("normal", _make_button_style(Color(0.045, 0.055, 0.075, 0.98)))
-	_main_menu_button.add_theme_stylebox_override("hover", _make_button_style(Color(0.095, 0.12, 0.16, 1.0)))
-	_main_menu_button.add_theme_stylebox_override("focus", _make_button_style(Color(0.095, 0.12, 0.16, 1.0)))
+	MenuSkin.button(_main_menu_button)
 	_main_menu_button.pressed.connect(_return_to_main_menu)
 	_panel.add_child(_main_menu_button)
 	_layout_general_settings()
@@ -797,6 +793,11 @@ func _build_document_ui(root: Control) -> void:
 	veil.color = Color(0.02, 0.015, 0.01, 0.28)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_root.add_child(veil)
+
+	veil.draw.connect(func():
+		MenuSkin.Surface.paint(veil, get_ui_material(), SceneUiContract.VIEW_RECT.grow(-12), true)
+	)
+	ui_material_changed.connect(veil.queue_redraw)
 
 	_document_title = _make_label(Vector2(100, 14), Vector2(1080, 52), 26)
 	_document_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -850,6 +851,7 @@ func _build_document_ui(root: Control) -> void:
 	close_button.offset_bottom = 62.0
 	close_button.focus_mode = Control.FOCUS_NONE
 	close_button.add_theme_font_size_override("font_size", 28)
+	MenuSkin.button(close_button, "close")
 	close_button.pressed.connect(close_document)
 	_document_root.add_child(close_button)
 
@@ -1106,16 +1108,16 @@ func _populate_blueprint_resonators() -> void:
 	_blueprint_diagram.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blueprint_overlay.add_child(_blueprint_diagram)
 
-	var backing := ColorRect.new()
+	var backing := Panel.new()
 	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backing.color = Color(0.025, 0.020, 0.014, 0.72)
+	MenuSkin.mount(backing, 11, 57)
 	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.add_child(backing)
 
 	var heading := _make_label(Vector2(18, 14), Vector2(394, 38), 19)
 	heading.text = "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if current_language == "ru" else "AVAILABLE RESONATORS"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	MenuSkin.title(heading, 1)
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.add_child(heading)
 
@@ -1178,7 +1180,7 @@ func _populate_blueprint_resonators() -> void:
 	var modifier_heading := _make_label(Vector2(18, 390), Vector2(394, 30), 16)
 	modifier_heading.text = "УСИЛИТЕЛИ РЁБЕР" if current_language == "ru" else "EDGE AMPLIFIERS"
 	modifier_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	modifier_heading.add_theme_color_override("font_color", Color(0.82, 0.70, 1.0))
+	MenuSkin.title(modifier_heading, 1)
 	modifier_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.add_child(modifier_heading)
 	var modifier_index := 0
@@ -1204,7 +1206,7 @@ func _populate_blueprint_resonators() -> void:
 		var item_label := _make_label(Vector2(0, 73), Vector2(116, 30), 14)
 		item_label.text = "Усилитель" if current_language == "ru" else "Amplifier"
 		item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		item_label.add_theme_color_override("font_color", Color(0.93, 0.86, 1.0))
+		item_label.add_theme_color_override("font_color", MenuSkin.PAPER)
 		card.add_child(item_label)
 		modifier_index += 1
 
@@ -1599,27 +1601,35 @@ func _build_bindings_ui() -> void:
 	_bindings_panel.anchor_right = 0.5
 	_bindings_panel.anchor_bottom = 0.5
 	_bindings_panel.offset_left = -430.0
-	_bindings_panel.offset_top = -320.0
+	_bindings_panel.offset_top = -330.0
 	_bindings_panel.offset_right = 430.0
-	_bindings_panel.offset_bottom = 320.0
+	_bindings_panel.offset_bottom = 330.0
 	_bindings_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_bindings_panel.add_theme_stylebox_override("panel", _make_button_style(Color(0.025, 0.03, 0.04, 0.99)))
+	MenuSkin.mount(_bindings_panel, 16, 98)
 	_bindings_panel.visible = false
 	_modal_root.add_child(_bindings_panel)
 
 	_bindings_title = _make_label(Vector2(42, 22), Vector2(776, 42), 28)
 	_bindings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	MenuSkin.title(_bindings_title)
 	_bindings_panel.add_child(_bindings_title)
 	_bindings_help = _make_label(Vector2(42, 62), Vector2(776, 30), 16)
 	_bindings_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bindings_help.add_theme_color_override("font_color", Color(0.68, 0.74, 0.82))
+	_bindings_help.add_theme_color_override("font_color", MenuSkin.MUTED)
 	_bindings_panel.add_child(_bindings_help)
 
 	var scroll := ScrollContainer.new()
 	scroll.name = "BindingsScroll"
-	scroll.position = Vector2(36, 104)
-	scroll.size = Vector2(788, 390)
+	scroll.position = Vector2(36, 112)
+	scroll.size = Vector2(788, 385)
 	_bindings_panel.add_child(scroll)
+	scroll.follow_focus = true
+	var bar := scroll.get_v_scroll_bar()
+	bar.add_theme_stylebox_override("scroll", MenuSkin.inset())
+	bar.add_theme_stylebox_override("grabber", MenuSkin.inset(Color("906d41"), MenuSkin.EDGE))
+	for state in ["grabber_highlight", "grabber_pressed"]:
+		bar.add_theme_stylebox_override(state, MenuSkin.inset(MenuSkin.EDGE, MenuSkin.GOLD))
+	bar.custom_minimum_size.x = 14
 	var list := VBoxContainer.new()
 	list.name = "BindingsList"
 	list.custom_minimum_size.x = 764.0
@@ -1637,12 +1647,14 @@ func _build_bindings_ui() -> void:
 		label.custom_minimum_size.x = 300.0
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 17)
+		label.add_theme_color_override("font_color", MenuSkin.PAPER)
 		row.add_child(label)
 		var button := Button.new()
 		button.name = "%sBinding" % action
 		button.custom_minimum_size = Vector2(444.0, 40.0)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.add_theme_font_size_override("font_size", 16)
+		MenuSkin.button(button, "quiet")
 		button.pressed.connect(_begin_rebind.bind(action))
 		row.add_child(button)
 		_binding_buttons[action] = button
@@ -1657,12 +1669,14 @@ func _build_bindings_ui() -> void:
 	_binding_confirm_button.position = Vector2(252, 536)
 	_binding_confirm_button.size = Vector2(170, 42)
 	_binding_confirm_button.pressed.connect(_confirm_conflicting_binding)
+	MenuSkin.button(_binding_confirm_button, "danger")
 	_bindings_panel.add_child(_binding_confirm_button)
 	_binding_cancel_button = Button.new()
 	_binding_cancel_button.name = "CancelBindingButton"
 	_binding_cancel_button.position = Vector2(438, 536)
 	_binding_cancel_button.size = Vector2(170, 42)
 	_binding_cancel_button.pressed.connect(_cancel_pending_binding)
+	MenuSkin.button(_binding_cancel_button, "normal")
 	_bindings_panel.add_child(_binding_cancel_button)
 
 	_binding_reset_button = Button.new()
@@ -1670,12 +1684,14 @@ func _build_bindings_ui() -> void:
 	_binding_reset_button.position = Vector2(42, 584)
 	_binding_reset_button.size = Vector2(300, 42)
 	_binding_reset_button.pressed.connect(_reset_bindings)
+	MenuSkin.button(_binding_reset_button, "normal")
 	_bindings_panel.add_child(_binding_reset_button)
 	_binding_back_button = Button.new()
 	_binding_back_button.name = "BindingsBackButton"
 	_binding_back_button.position = Vector2(518, 584)
 	_binding_back_button.size = Vector2(300, 42)
 	_binding_back_button.pressed.connect(_return_to_general_settings)
+	MenuSkin.button(_binding_back_button, "primary")
 	_bindings_panel.add_child(_binding_back_button)
 	_set_conflict_controls_visible(false)
 
@@ -1685,6 +1701,7 @@ func _make_label(position: Vector2, size: Vector2, font_size: int) -> Label:
 	label.size = size
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", MenuSkin.PAPER)
 	return label
 
 
@@ -1698,6 +1715,7 @@ func _make_slider(position: Vector2) -> HSlider:
 	slider.value = 100.0
 	slider.tick_count = 11
 	slider.ticks_on_borders = true
+	MenuSkin.slider(slider)
 	return slider
 
 
@@ -1857,6 +1875,18 @@ func _refresh_binding_rows() -> void:
 
 
 func _event_text(event: InputEvent) -> String:
+	if event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		var positive := motion.axis_value > 0
+		if motion.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+			var right := motion.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]
+			var horizontal := motion.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_RIGHT_X]
+			var stick := "Правый стик" if right else "Левый стик"
+			if current_language == "en":
+				stick = "Right stick" if right else "Left stick"
+			var arrow := ("→" if positive else "←") if horizontal else ("↓" if positive else "↑")
+			return "%s  %s" % [stick, arrow]
+		return ("Ось %d %s" if current_language == "ru" else "Axis %d %s") % [event.axis, "+" if positive else "−"]
 	var result := event.as_text()
 	result = result.replace(" (Physical)", "")
 	return result
@@ -1950,6 +1980,8 @@ func _on_screen_mode_selected(index: int) -> void:
 
 
 func _on_selector_popup_opened(selector) -> void:
+	# Godot dispatches GUI input in tree order, independently of z_index.
+	_panel.move_child(selector, -1)
 	if selector != _language_option:
 		_language_option.collapse()
 	if selector != _screen_option:

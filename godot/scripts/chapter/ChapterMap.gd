@@ -9,6 +9,8 @@ signal sound(key: String)
 const TABLE := preload("res://assets/prologue/items/wood_table_background.png")
 const SHEET := preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
 const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
+const Surface := preload("res://scripts/ui/HudSurface.gd")
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const DISCS := {"blue": &"blue", "indigo": &"blue_violet", "violet": &"violet"}
 const NAMES := {"blue": "Синий", "indigo": "Сине-фиолетовый", "violet": "Фиолетовый"}
 const STOPS := {
@@ -44,6 +46,7 @@ var _sent := false
 func _ready() -> void:
 	hide()
 	name = "ChapterMap"
+	Surface.watch(self, queue_redraw)
 	z_index = 990
 	size = VIEW.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -181,6 +184,7 @@ func _draw() -> void:
 	if model == null: return
 	draw_texture_rect(TABLE, VIEW, false)
 	draw_rect(VIEW, Color(.02, .015, .01, .28))
+	Surface.paint(self, Surface.current(self), VIEW.grow(-12), true)
 	draw_texture_rect(SHEET, sheet_rect, false)
 	var font := get_theme_default_font()
 	var disc: String = model.room().disc
@@ -199,12 +203,10 @@ func _draw() -> void:
 			draw_line(Vector2(box.position.x + 17, box.end.y - 2), box.end - Vector2(17, 2), RUST, 1.5, true)
 	if current == "exit" or "exit" in _tabs: _lantern()
 	if current != "exit": _pin(_center(current))
-	draw_rect(CLOSE, Color("4c4131") if _hover_close else Color("221f1de8"))
-	draw_rect(CLOSE, IVORY if _hover_close else BRASS, false, 1.5)
-	draw_string(font, CLOSE.position + Vector2(0, 33), "×", HORIZONTAL_ALIGNMENT_CENTER, CLOSE.size.x, 30, IVORY)
-	draw_rect(BAR, Color("0d0f15f7"))
-	draw_rect(BAR, Color("837a6c"), false, 1.5)
-	draw_string(font, BAR.position + Vector2(17, 30), message(), HORIZONTAL_ALIGNMENT_LEFT, 900, 17, Color("f3f0e9"))
+	draw_style_box(MenuSkin.close_style(_hover_close), CLOSE)
+	draw_string(font, CLOSE.position + Vector2(0, 32), "×", HORIZONTAL_ALIGNMENT_CENTER, CLOSE.size.x, 27, MenuSkin.PAPER if _hover_close else MenuSkin.GOLD)
+	draw_style_box(MenuSkin.inset(Color("170f0cf7"), MenuSkin.EDGE), BAR)
+	draw_string(font, BAR.position + Vector2(17, 30), message(), HORIZONTAL_ALIGNMENT_LEFT, 778, 17, MenuSkin.PAPER)
 	var prompt := "Esc    Свернуть" if _tabs.is_empty() else "←  →    Выбор     Enter    В путь     Esc    Свернуть"
 	draw_string(font, BAR.position + Vector2(810, 29), prompt, HORIZONTAL_ALIGNMENT_RIGHT, 420, 15, IVORY)
 
