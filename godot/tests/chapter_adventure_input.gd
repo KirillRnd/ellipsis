@@ -97,17 +97,45 @@ func held(central: bool) -> bool:
 	key(KEY_B)
 	await process_frame
 	check(host.overlay=="plan","blueprint during firing")
-	var board := host.pages.find_child("BlueprintBoard",true,false) as Control
-	check(board!=null and board.is_visible_in_tree() and board.mouse_filter==Control.MOUSE_FILTER_IGNORE, "blueprint backing passes clicks")
-	check(board!=null and board.get_global_rect().is_equal_approx(board.get_parent().get_node("MenuSurface").get_global_rect()), "blueprint on the shared menu surface")
+	var backdrop := host.pages.find_child("DocumentSurface",true,false) as Control
+	check(backdrop!=null and backdrop.is_visible_in_tree() and backdrop.mouse_filter==Control.MOUSE_FILTER_IGNORE, "paper shadow passes clicks")
+	check(backdrop!=null and backdrop.get_global_rect().is_equal_approx(SceneUiContract.VIEW_RECT)
+			and not host.pages.find_child("MenuSurface",true,false), "paper lies directly on the full material")
 	key(KEY_ESCAPE)
 	await create_timer(1.1).timeout
 	mouse(space,MOUSE_BUTTON_LEFT,false)
 	check(shots.size()==5,"no unintentional volley on close")
+	if not central:
+		await blueprint_sockets()
 	print("Held input, central=",central," frames=",timestamps)
 	host.queue_free()
 	await process_frame
 	return true
+
+func blueprint_sockets() -> void:
+	var inserts := ["Вставка Крона","Вставка из ниши","Вставка из галереи","Вставка Варна"]
+	host.model.s.bag.append_array(inserts)
+	key(KEY_B)
+	await process_frame
+	click(Vector2(418,172))
+	await process_frame
+	check(host.ui.info!="", "top printed vertex accepts clicks")
+	# Screen positions read from the bare paper, independent of the hit area calculation.
+	var pins := [Vector2(337,308),Vector2(418,453),Vector2(500,308),Vector2(418,362)]
+	for i in 4:
+		click(Vector2(925,208+i*99))
+		await process_frame
+		check(host.ui.selection==inserts[i],"select insert "+str(i))
+		click(pins[i])
+		await process_frame
+		check(host.model.s.amp[i]==inserts[i],"fit insert into printed circle "+str(i))
+	for i in 4:
+		click(pins[i])
+		await process_frame
+		check(host.model.s.amp[i]=="","remove insert from circle "+str(i))
+	click(Vector2(1238,39))
+	await process_frame
+	check(host.overlay=="","close blueprint")
 
 func visit_closeups() -> bool:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json"))

@@ -6,8 +6,8 @@ signal closed
 signal travel(disc: String)
 signal sound(key: String)
 
-const TABLE := preload("res://assets/prologue/items/wood_table_background.png")
-const SHEET := preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
+const DocumentSurface := preload("res://scripts/ui/DocumentSurface.gd")
+const SHEET := DocumentSurface.MAP
 const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
@@ -21,7 +21,6 @@ const LABELS := {
 	"vh": "За общим столом", "hub": "У картографа", "exit": "У дорожного фонаря"
 }
 const CLOSE := Rect2(1212, 16, 52, 46)
-const LANTERN := Rect2(86, 513, 219, 66)
 const INK := Color("36231c")
 const RUST := Color("853b29")
 const BRASS := Color("b18c4f")
@@ -47,6 +46,7 @@ func _ready() -> void:
 	hide()
 	name = "ChapterMap"
 	Surface.watch(self, queue_redraw)
+	get_viewport().size_changed.connect(queue_redraw)
 	z_index = 990
 	size = VIEW.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -54,9 +54,7 @@ func _ready() -> void:
 	_settings = get_node_or_null("/root/Settings")
 	_ink_font = SystemFont.new()
 	_ink_font.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman"])
-	var bounds := SceneUiContract.MAP_SHEET_RECT
-	var scaled := SHEET.get_size() * minf(bounds.size.x / SHEET.get_width(), bounds.size.y / SHEET.get_height())
-	sheet_rect = Rect2(bounds.get_center() - scaled * .5, scaled)
+	sheet_rect = DocumentSurface.fitted(SHEET, SceneUiContract.MAP_SHEET_RECT)
 	for id in DISCS:
 		var glow := Glow.new()
 		glow.stretch_mode = TextureRect.STRETCH_SCALE
@@ -93,18 +91,18 @@ func _highlight() -> void:
 
 
 func _center(id: String) -> Vector2:
-	if id == "exit": return Vector2(115, 546)
+	if id == "exit": return Vector2(sheet_rect.position.x + 70, sheet_rect.end.y - 143)
 	return document.disc_center(DISCS[id], sheet_rect)
 
 
 func _caption(id: String) -> Rect2:
 	var at := _center(id)
 	var width := 173 if id == "indigo" else 140
-	return Rect2(at.x - width * .5, 636 if id == "indigo" else 615, width, 26)
+	return Rect2(at.x - width * .5, sheet_rect.end.y - (49 if id == "indigo" else 67), width, 26)
 
 
 func _at(point: Vector2) -> String:
-	if LANTERN.has_point(point) and "exit" in _tabs: return "exit"
+	if "exit" in _tabs and Rect2(_center("exit") - Vector2(29, 33), Vector2(219, 66)).has_point(point): return "exit"
 	for id in DISCS:
 		if id in _tabs and _caption(id).has_point(point):
 			return id
@@ -182,18 +180,17 @@ func message() -> String:
 
 func _draw() -> void:
 	if model == null: return
-	draw_texture_rect(TABLE, VIEW, false)
-	draw_rect(VIEW, Color(.02, .015, .01, .28))
-	Surface.paint(self, Surface.current(self), VIEW.grow(-12), true)
+	DocumentSurface.paint(self, Surface.current(self), SHEET, sheet_rect)
 	draw_texture_rect(SHEET, sheet_rect, false)
 	var font := get_theme_default_font()
 	var disc: String = model.room().disc
-	draw_string(_ink_font, Vector2(85, 88), "Карта Астарима", HORIZONTAL_ALIGNMENT_LEFT, 288, 33, INK)
-	draw_line(Vector2(86, 106), Vector2(325, 106), BRASS, 1.4, true)
-	_diamond(Vector2(205, 106), 4, RUST)
-	draw_string(_ink_font, Vector2(86, 148), NAMES[disc] + " диск", HORIZONTAL_ALIGNMENT_LEFT, 270, 22, RUST)
+	var title := sheet_rect.position + Vector2(48, 65)
+	draw_string(_ink_font, title, "Карта Астарима", HORIZONTAL_ALIGNMENT_LEFT, 288, 33, INK)
+	draw_line(title + Vector2(1, 18), title + Vector2(240, 18), BRASS, 1.4, true)
+	_diamond(title + Vector2(120, 18), 4, RUST)
+	draw_string(_ink_font, title + Vector2(1, 60), NAMES[disc] + " диск", HORIZONTAL_ALIGNMENT_LEFT, 270, 22, RUST)
 	var room: String = LABELS.get(model.s.room, model.room().name)
-	draw_multiline_string(_ink_font, Vector2(86, 177), room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, INK)
+	draw_multiline_string(_ink_font, title + Vector2(1, 89), room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, INK)
 	for id in DISCS:
 		if id != current and id not in _tabs: continue
 		var box := _caption(id)

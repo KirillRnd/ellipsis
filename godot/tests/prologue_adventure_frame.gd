@@ -120,11 +120,11 @@ func _visit(index: int, progress: ProgressState) -> void:
 		check(adventure.item_by_id(&"blueprint_table").hovered, "1.1 upper paper contour")
 		await click(Vector2(430,382))
 		check(p.current_room == 1 and settings._document_open, "1.1 paper enters document")
-		var board := settings._blueprint_backing
-		check(board.is_visible_in_tree() and not settings._map_backing.visible, "blueprint uses its own menu surface")
-		check(board.get_global_rect().encloses(settings._document_sheet.get_global_rect())
-				and board.get_global_rect().encloses(settings._document_inventory.get_global_rect()), "sheet and tray share the backing")
-		check(board.get_node("BlueprintBoard").mouse_filter == Control.MOUSE_FILTER_IGNORE, "paper shadow passes drags")
+		var backdrop := settings._document_surface
+		check(backdrop.is_visible_in_tree() and backdrop.sheet == settings._document_sheet, "original paper rests on the selected material")
+		check(backdrop.get_global_rect().is_equal_approx(settings._document_root.get_global_rect())
+				and backdrop.get_global_rect().encloses(settings._document_inventory.get_global_rect()), "sheet and tray share one backdrop")
+		check(backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE, "paper shadow passes drags")
 		await drain()
 	else:
 		var point := Vector2(492, 393)

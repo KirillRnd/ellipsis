@@ -27,7 +27,10 @@ func _run() -> void:
 	_open("bank")
 	await process_frame
 	_check(sheet.visible and sheet.current == "violet", "начальное место")
+	_check(not sheet.sheet_rect.intersects(Map.BAR) and not sheet.sheet_rect.intersects(Map.CLOSE), "бумага не заходит под кнопки и подсказку")
+	_check(Map.VIEW.grow(-20).encloses(sheet.sheet_rect), "по всем сторонам листа видна фактура")
 	for id in Map.DISCS:
+		_check(sheet.sheet_rect.encloses(sheet._caption(id)), "подпись на бумаге " + id)
 		_click(sheet._center(id))
 	_check(signals.is_empty(), "новая игра не открывает остановки")
 	model.s.seen.append_array(["vh", "camp", "hub"])

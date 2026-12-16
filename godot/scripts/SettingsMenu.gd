@@ -13,7 +13,7 @@ signal debug_scene_navigation_requested(direction: int)
 
 
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
-const BlueprintBoard := preload("res://scripts/ui/BlueprintBoard.gd")
+const DocumentSurface := preload("res://scripts/ui/DocumentSurface.gd")
 
 
 class InlineOptionSelector:
@@ -107,7 +107,6 @@ const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 # Authored centers of the three outer circles in blueprint_sheet_alpha.png (995 × 991).
 # Screen positions are derived from the TextureRect transform; they must never be hand-tuned
 # after a document resize.
-const BLUEPRINT_VERTEX_TEXTURE_POINTS := [Vector2(499, 108), Vector2(200, 625), Vector2(798, 625)]
 const BLUEPRINT_SLOT_TEXTURE_RADIUS := 49.0
 const BLUEPRINT_SNAP_RADIUS := 94.0
 const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_blueprint_scroll_alpha.png")
@@ -215,8 +214,7 @@ var _menu_button: Button
 var _blueprint_button: Button
 var _map_button: Button
 var _document_root: Control
-var _map_backing: Control
-var _blueprint_backing: Panel
+var _document_surface := DocumentSurface.new()
 var _document_title: Label
 var _document_sheet: TextureRect
 var _map_target_highlight
@@ -435,7 +433,7 @@ func open_blueprint() -> void:
 	if _progress().is_blueprint_unlocked():
 		_open_document(
 			"ЧЕРТЁЖ" if current_language == "ru" else "BLUEPRINT",
-			BlueprintBoard.SHEET,
+			DocumentSurface.BLUEPRINT,
 			true,
 			&"blueprint"
 		)
@@ -463,7 +461,7 @@ func open_map() -> void:
 	if _progress().is_map_unlocked():
 		_open_document(
 			"КАРТА АСТАРИМА" if current_language == "ru" else "ASTYRIM'S MAP",
-			preload("res://assets/prologue/items/astarim_map_sheet_alpha.png"),
+			DocumentSurface.MAP,
 			false,
 			&"map"
 		)
@@ -777,44 +775,7 @@ func _build_document_ui(root: Control) -> void:
 	_document_root.visible = false
 	root.add_child(_document_root)
 
-	var shade := ColorRect.new()
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.005, 0.008, 0.012, 0.9)
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	_document_root.add_child(shade)
-
-	_map_backing = Control.new()
-	_map_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_document_root.add_child(_map_backing)
-	_map_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var table := TextureRect.new()
-	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	table.texture = MenuSkin.WOOD
-	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_backing.add_child(table)
-
-	var veil := ColorRect.new()
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.02, 0.015, 0.01, 0.28)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_backing.add_child(veil)
-
-	veil.draw.connect(func():
-		MenuSkin.Surface.paint(veil, get_ui_material(), SceneUiContract.VIEW_RECT.grow(-12), true)
-	)
-	ui_material_changed.connect(veil.queue_redraw)
-
-	# One inlaid board under the sheet and the parts. The outer controls keep
-	# their original screen coordinates, including the drag targets.
-	_blueprint_backing = Panel.new()
-	_blueprint_backing.name = "BlueprintSurface"
-	_blueprint_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_blueprint_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_document_root.add_child(_blueprint_backing)
-	MenuSkin.mount(_blueprint_backing, 10, 68)
-	BlueprintBoard.mount(_blueprint_backing, SceneUiContract.BLUEPRINT_SHEET_RECT, SceneUiContract.DOCUMENT_INVENTORY_RECT.position.x)
+	_document_root.add_child(_document_surface)
 
 	_document_title = _make_label(Vector2(100, 14), Vector2(1080, 52), 26)
 	_document_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -829,6 +790,7 @@ func _build_document_ui(root: Control) -> void:
 	_document_sheet.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_document_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_root.add_child(_document_sheet)
+	_document_surface.sheet = _document_sheet
 
 	_map_target_highlight = ALPHA_MASK_GLOW_SCRIPT.new()
 	_map_target_highlight.name = "MapHintGlow"
@@ -896,8 +858,7 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 			_document_sheet,
 			SceneUiContract.BLUEPRINT_SHEET_RECT if show_resonators else SceneUiContract.PLAYFIELD_RECT,
 		)
-	_map_backing.visible = not show_resonators
-	_blueprint_backing.visible = show_resonators
+	_document_surface.queue_redraw()
 	_document_inventory.visible = show_resonators
 	_blueprint_overlay.visible = show_resonators
 	if show_resonators:
@@ -948,35 +909,15 @@ func _map_target_rect() -> Rect2:
 func _document_rendered_rect() -> Rect2:
 	if not is_instance_valid(_document_sheet) or _document_sheet.texture == null:
 		return Rect2()
-	var texture_size := Vector2(_document_sheet.texture.get_size())
-	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
-		return Rect2()
-	var scale := minf(_document_sheet.size.x / texture_size.x, _document_sheet.size.y / texture_size.y)
-	var rendered_size := texture_size * scale
-	return Rect2(_document_sheet.position + (_document_sheet.size - rendered_size) * 0.5, rendered_size)
+	return DocumentSurface.fitted(_document_sheet.texture, _document_sheet.get_rect())
 
 
 func _blueprint_vertex_positions() -> Array[Vector2]:
-	var positions: Array[Vector2] = []
-	var rendered_rect := _document_rendered_rect()
-	if not rendered_rect.has_area() or _document_sheet.texture == null:
-		return positions
-	var texture_size := Vector2(_document_sheet.texture.get_size())
-	var scale := rendered_rect.size.x / texture_size.x
-	for texture_point in BLUEPRINT_VERTEX_TEXTURE_POINTS:
-		positions.append(rendered_rect.position + texture_point * scale)
-	return positions
+	return DocumentSurface.pins(_document_rendered_rect(), DocumentSurface.VERTICES)
 
 
 func _blueprint_edge_positions() -> Array[Vector2]:
-	var vertices := _blueprint_vertex_positions()
-	if vertices.size() != 3:
-		return []
-	return [
-		vertices[0].lerp(vertices[1], 0.5),
-		vertices[1].lerp(vertices[2], 0.5),
-		vertices[2].lerp(vertices[0], 0.5),
-	]
+	return DocumentSurface.pins(_document_rendered_rect(), DocumentSurface.EDGES)
 
 
 func _blueprint_slot_radius() -> float:
@@ -1111,6 +1052,7 @@ func document_close_rect() -> Rect2:
 
 
 func _populate_blueprint_resonators() -> void:
+	_document_surface.captions.clear()
 	for child in _document_inventory.get_children():
 		_document_inventory.remove_child(child)
 		child.queue_free()
@@ -1131,6 +1073,7 @@ func _populate_blueprint_resonators() -> void:
 	heading.text = "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if current_language == "ru" else "AVAILABLE RESONATORS"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	MenuSkin.title(heading, 1)
+	_document_surface.caption(heading)
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.add_child(heading)
 
@@ -1144,7 +1087,7 @@ func _populate_blueprint_resonators() -> void:
 		empty_label.text = "Пока пусто" if current_language == "ru" else "No Resonators yet"
 		empty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		empty_label.add_theme_color_override("font_color", Color(0.72, 0.67, 0.57))
+		_document_surface.caption(empty_label)
 		empty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_document_inventory.add_child(empty_label)
 		return
@@ -1185,7 +1128,7 @@ func _populate_blueprint_resonators() -> void:
 			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			label.add_theme_font_size_override("font_size", 12)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.80))
+		_document_surface.caption(label)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(label)
 		inventory_index += 1
@@ -1194,6 +1137,7 @@ func _populate_blueprint_resonators() -> void:
 	modifier_heading.text = "УСИЛИТЕЛИ РЁБЕР" if current_language == "ru" else "EDGE AMPLIFIERS"
 	modifier_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	MenuSkin.title(modifier_heading, 1)
+	_document_surface.caption(modifier_heading)
 	modifier_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_document_inventory.add_child(modifier_heading)
 	var modifier_index := 0
@@ -1219,7 +1163,7 @@ func _populate_blueprint_resonators() -> void:
 		var item_label := _make_label(Vector2(0, 73), Vector2(116, 30), 14)
 		item_label.text = "Усилитель" if current_language == "ru" else "Amplifier"
 		item_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		item_label.add_theme_color_override("font_color", MenuSkin.PAPER)
+		_document_surface.caption(item_label)
 		card.add_child(item_label)
 		modifier_index += 1
 

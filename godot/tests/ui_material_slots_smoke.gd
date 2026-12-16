@@ -83,6 +83,18 @@ func _run() -> void:
 	_check(progress.activate_slot(1) == OK, "read manual selection from file")
 	await _load_chapter()
 	_check(settings.get_ui_material() == "coral", "manual coral survives reload on Violet")
+	current_scene.document("plan")
+	await process_frame
+	var surface = current_scene.pages.find_child("DocumentSurface",true,false)
+	if surface == null:
+		_check(false, "blueprint uses the document surface")
+	else:
+		var heading: Label = surface.captions.front()
+		_check(heading.get_theme_color("font_color") == surface.Surface.INK, "blueprint respects manual coral on Violet")
+		settings.set_ui_material("tyre")
+		_check(heading.get_theme_color("font_color") == surface.Surface.LIGHT, "document contrast follows the active material")
+		settings.set_ui_material("coral")
+	current_scene.close_page()
 	current_scene.settings_menu()
 	await process_frame
 	await _click(picker.get_node("ByDisc"))

@@ -60,10 +60,9 @@ func _watch_settings() -> void:
 
 
 func _apply_material() -> void:
-	var on_frame := current_scene_type in [SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA]
-	# Rooms 4.3 and 4.4 also show the ship before opening the document.
-	if current_scene_type == SceneUiContract.SceneType.DOCUMENT and _document_depth == 0:
-		on_frame = true
+	var on_frame := current_scene_type in [
+		SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA, SceneUiContract.SceneType.DOCUMENT,
+	]
 	var material := Surface.current(self) if on_frame else ""
 	var light_backing := _title_on_paper or current_scene_type == SceneUiContract.SceneType.MAIN_MENU
 	Surface.caption(_scene_id_label, "coral" if light_backing else material)
@@ -98,7 +97,7 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	if scene_type == SceneUiContract.SceneType.ADVENTURE:
 		scene_id_rect = SceneUiContract.ADVENTURE_TITLE_RECT
 	if scene_type == SceneUiContract.SceneType.DOCUMENT:
-		scene_id_rect.position = Vector2(68 if _title_on_paper else 26, 22)
+		scene_id_rect.position = SceneUiContract.MAP_SHEET_RECT.position + Vector2(54, 18) if _title_on_paper else Vector2(26, 22)
 	if scene_type == SceneUiContract.SceneType.MAIN_MENU:
 		scene_id_rect = Rect2(26, 677, 390, 28)
 	_scene_id_label.add_theme_font_size_override("font_size", 14 if scene_type == SceneUiContract.SceneType.MAIN_MENU else 18)

@@ -1,6 +1,7 @@
 extends Control
 
 const Surface := preload("res://scripts/ui/HudSurface.gd")
+const DocumentSurface := preload("res://scripts/ui/DocumentSurface.gd")
 const Plate := preload("res://scripts/ui/MenuPlate.gd")
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 
@@ -137,14 +138,14 @@ func item_button(parent: Control, rect: Rect2, cb: Callable, selected: bool) -> 
 			b.add_theme_stylebox_override(state, ring)
 	return b
 
-func socket(parent: Control, center: Vector2, radius: int, label: String, cb: Callable, fill: Color) -> Button:
+func socket(parent: Control, center: Vector2, radius: int, cb: Callable, fits:=false) -> Button:
 	var half := Vector2(radius, radius)
-	var b := button(parent, Rect2(center - half, 2 * half), label, cb, "", 23)
-	b.add_theme_stylebox_override("normal", skin(fill, Color("49341e"), radius))
-	b.add_theme_stylebox_override("hover", skin(fill.lightened(.18), GOLD, radius))
-	b.add_theme_stylebox_override("pressed", skin(fill.darkened(.2), GOLD, radius))
-	b.add_theme_color_override("font_color", LIGHT)
-	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	var b := button(parent, Rect2(center - half, 2 * half), "", cb, "")
+	# Let the printed circle show through. Only a selected insert or the pointer
+	# adds a highlight, without changing the usable area of the socket.
+	b.add_theme_stylebox_override("normal", skin(Color("ffdd7970"), Color("96611d"), radius) if fits else StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("hover", skin(Color("ffdd7970"), Color("96611d"), radius))
+	b.add_theme_stylebox_override("pressed", skin(Color("c28b4d80"), INK, radius))
 	return b
 
 func clear(parent: Control) -> void:
@@ -338,28 +339,32 @@ func pick(item: String) -> void:
 	bag()
 
 func plan() -> void:
-	const BlueprintBoard := preload("res://scripts/ui/BlueprintBoard.gd")
-	var root := new_page("Чертёж    /    Резонаторы",1070,640)
+	clear(layer)
+	var surface := DocumentSurface.new()
+	layer.add_child(surface)
+	# Keep the layout of the interactive sockets independent of the backdrop.
+	var root := Control.new()
+	root.position = Vector2(105,40)
+	root.size = Vector2(1070,640)
+	layer.add_child(root)
+	var title := text(root,Rect2(29,16,970,48),"Чертёж    /    Резонаторы",25)
+	MenuSkin.title(title)
+	surface.caption(title)
+	button(layer,Rect2(1212,16,52,46),"×",host.close_page,"close",25)
 	var m = host.model
-	var sheet := Rect2(14,73,597,539)
-	BlueprintBoard.mount(root, sheet, 627)
-	image(root, sheet, BlueprintBoard.SHEET)
-	var verts := [Vector2(312,132),Vector2(150,408),Vector2(467,408)]
-	var line := Line2D.new()
-	line.points = PackedVector2Array([verts[0],verts[1],verts[2],verts[0]])
-	line.default_color = Color("5e4630")
-	line.width = 3
-	root.add_child(line)
+	surface.sheet = image(root,Rect2(14,73,597,539),DocumentSurface.BLUEPRINT)
+	var paper := DocumentSurface.fitted(surface.sheet.texture, surface.sheet.get_rect())
+	var verts := DocumentSurface.pins(paper, DocumentSurface.VERTICES)
+	var sockets := DocumentSurface.pins(paper, DocumentSurface.EDGES + [DocumentSurface.CENTRE])
 	for i in 3:
-		var b := socket(root,verts[i],42,"",host.swap_color.bind(i),Color("e5d7c299"))
+		var b := socket(root,verts[i],42,host.swap_color.bind(i))
 		image(b,Rect2(6,6,72,72),ResonatorVisualCatalog.texture_for_instance(host.waves.instruments[i]))
 	for i in 4:
-		var p := Vector2(310,318) if i==3 else (verts[i] as Vector2).lerp(verts[(i+1)%3],0.5)
 		var a: String = m.s.amp[i]
 		var fits := selection!="" and (i==3)==(selection==INSERTS[3])
-		var b := socket(root,p,31,"+" if a=="" else "",host.socket_amp.bind(i),Color("92713c") if fits else Color("53493a"))
+		var b := socket(root,sockets[i],31,host.socket_amp.bind(i),fits)
 		if a!="": image(b,Rect2(2,2,58,58),host.good(a))
-	text(root,Rect2(627,66,414,49),"Синих приборов   %d / %d" % [m.s.tri.count("С"),m.blue()],18,LIGHT)
+	surface.caption(text(root,Rect2(627,66,414,49),"Синих приборов   %d / %d" % [m.s.tri.count("С"),m.blue()],18,LIGHT))
 	for i in 4:
 		var own: bool = m.has(INSERTS[i])
 		var y := 123+i*99
@@ -371,7 +376,7 @@ func plan() -> void:
 		else:
 			recess(root,Rect2(627,y,411,90))
 			text(root,Rect2(646,y,373,90),"Место для центральной вставки" if i==3 else "Место для вставки на ребро",15,SOFT)
-	text(root,Rect2(625,525,410,96),info if info!="" else "Нажмите на вершину, чтобы сменить цвет. Выберите вставку и гнездо. Повторное нажатие на гнездо снимает вставку.",16,LIGHT)
+	surface.caption(text(root,Rect2(625,525,410,96),info if info!="" else "Нажмите на вершину, чтобы сменить цвет. Выберите вставку и гнездо. Повторное нажатие на гнездо снимает вставку.",16,LIGHT))
 
 func choose_amp(id: String) -> void:
 	selection = "" if selection==id else id
