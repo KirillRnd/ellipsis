@@ -1,6 +1,9 @@
 extends Control
 ## Painted plates remain untouched. Light, actors, pickups, stateful mechanisms,
 ## hover shapes and travelling wave fronts share the same 1280×720 transform.
+const LooseProps := preload("res://scripts/chapter/ChapterLooseProps.gd")
+const Mechanisms := preload("res://scripts/chapter/ChapterMechanisms.gd")
+var mechanisms := Mechanisms.new()
 const Bench := preload("res://scripts/chapter/ChapterBench.gd")
 const PROP_EXTENT := {
 	"zoom-01.01":Vector2(133,76), "zoom-01.02":Vector2(162,122),
@@ -85,6 +88,7 @@ func bind(controller) -> void:
 	host = controller
 	add_child(focus)
 	bench.bind(self)
+	mechanisms.bind(self)
 	art = host.art
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -113,6 +117,7 @@ func show_room(next: Dictionary) -> void:
 	size = frame_rect.size
 	factor = rect.size / point(rm.size)
 	bench.reset()
+	mechanisms.reset()
 	look_at = ""
 	contact = ""
 	hint = false
@@ -191,6 +196,8 @@ func target_at(p: Vector2) -> String:
 	if rm.id=="ferry" and ferry_rect().grow(4).has_point(p):
 		if p.x<527 or p.y<395: return "ferry.05"
 	if rm.id=="ferry" and Rect2(702,462,42,27).has_point(p): return "ferry.03"
+	var loose := LooseProps.target(self, p)
+	if loose != "": return loose
 	var actor := Cast.target(rm.id,p)
 	if actor!="": return actor
 	for key in exits:
@@ -200,10 +207,12 @@ func target_at(p: Vector2) -> String:
 	var selected := ""
 	for x in rm.items:
 		if x.id=="ferry.05": continue
+		if x.id=="song.05" and not outcome.is_empty(): continue
 		var bounds := box(x.hit)
 		bounds.position += bench.offset(x.id)
 		if x.id == "zoom-02.03" and Rect2(bench.weight_center()-Vector2(28,27),Vector2(55,83)).has_point(p):
 			return x.id
+		if x.id == "zoom-04.06": bounds = bounds.grow_individual(24,7,24,7)
 		if PROP_EXTENT.has(x.id) and not host.model.taken(x.name):
 			var extent: Vector2 = PROP_EXTENT[x.id]
 			bounds = bounds.merge(Rect2(marker(x)-extent*.5,extent))
@@ -220,6 +229,7 @@ func _process(delta: float) -> void:
 		return
 	clock += delta
 	if bench.tick(delta): queue_redraw()
+	if mechanisms.tick(delta): queue_redraw()
 	if not knocks.is_empty():
 		for id in knocks.keys():
 			knocks[id] -= delta
@@ -270,11 +280,11 @@ func _draw() -> void:
 		draw_line(Vector2(478,526),Vector2(630,526),Color("ceb08a"),3)
 	if rm.id in ["vh","hub"]: paint_workshop()
 	bench.draw()
-	paint_repairs()
+	mechanisms.draw()
 	if rm.kind=="arena" and rm.id in host.model.s.cleared: Aftermath.draw(self,rm.id)
 	paint_layers()
-	paint_taken()
 	paint_points()
+	LooseProps.paint(self)
 	paint_consequences()
 	if trip>=0:
 		# Fade the fully composed embarkation, including crank and boat.
@@ -353,25 +363,6 @@ func paint_layers() -> void:
 			icon(piece,center+Vector2(j*.4,j),extent,0,Color("240f0c44"))
 		focus.icon(id,piece,center,extent)
 
-# These three small props are embedded in the approved wide plates.
-# Reuse the adjacent course of paving in the scene after the item is picked up.
-func paint_taken() -> void:
-	var m = host.model
-	if rm.id=="district" and m.taken("Обломок синей шкалы"):
-		floor_tile(Rect2(237,437,34,25),Vector2(272,437))
-	elif rm.id=="cat":
-		if m.has("Мерка"):
-			floor_tile(Rect2(592,492,64,19),Vector2(722,492))
-		if outcome!="31" and m.taken("Деревянная пята"):
-			floor_tile(Rect2(655,486,65,27),Vector2(722,486))
-
-func floor_tile(dest: Rect2, source: Vector2) -> void:
-	# Taper the outer two pixels, keeping the neighbouring grout visible.
-	for pad in [2,1,0]:
-		var area := dest.grow(pad)
-		var uv := Rect2((source-Vector2.ONE*pad)/factor,area.size/factor)
-		draw_texture_rect_region(base,Rect2(rect.position+area.position,area.size),uv,Color(1,1,1,1.0-pad*.34))
-
 func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -> void:
 	var dims := image.get_size() * height / image.get_height()
 	draw_set_transform(feet-position,0,Vector2(1,.19))
@@ -389,6 +380,7 @@ func paint_points() -> void:
 		var hull := ferry_rect()
 		focus.fixture("ferry.05", "ferry", hull.get_center(), hull.size)
 	for x in rm.items:
+		if LooseProps.handles(x.id): continue
 		var p := marker(x)
 		var b := box(x.hit)
 		if x.group != "2.3": p += kick(x.id)
@@ -400,19 +392,21 @@ func paint_points() -> void:
 		if x.id=="lev.05":
 			focus.icon(x.id,texture(art.items["Дело"]),p,Vector2(88,65),-.13)
 			continue
-		if x.id=="stores.02" and not m.taken(x.name) and m.s.results.get("lev")=="09":
-			focus.icon(x.id,texture(art.items[x.name]),p,b.size,-.16)
 		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not placed_ids.has(x.name):
 			if x.id=="vh.04" and not m.did("vh.01") and not m.absent("vh.01"): continue
 			if x.id=="hub.03" and not m.did("hub.02"): continue
 			if x.id=="secret.02" and not m.did("niche"): continue
 			if x.id=="varn.02" and "varn" not in m.s.cleared: continue
-			if x.id=="lev.06" and not m.did("lev.01"): continue
-			if x.id=="after.02" and m.s.results.get("line")!="23": continue
 			# The insert in the gallery remains visible beyond the shields.
 			# Its pickup is gated by ChapterState, not by the room's placement list.
 			if art.items.has(x.name):
-				focus.icon(x.id,texture(art.items[x.name]),p,b.size)
+				var image := texture(art.items[x.name])
+				if x.id in ["zoom-04.06","vh.04","secret.02"]:
+					var span := Vector2.ONE * (112 if x.id == "zoom-04.06" else 94)
+					icon(image,p+Vector2(2,4),span,0,Color("221109be"))
+					focus.icon(x.id,image,p,span)
+				else:
+					focus.icon(x.id,image,p,b.size)
 		if FIGURES.has(x.id):
 			if in_dialogue(FIGURES[x.id]): continue
 			if m.absent(x.id): continue
@@ -445,7 +439,7 @@ func paint_points() -> void:
 				var a := p+Vector2(i*4-4,0)
 				draw_line(a-Vector2(2,4),a+Vector2(1,4),Color("563b32"),1.8,true)
 		var pulse: float = host.waves.feedback.get(x.id,0.0)
-		if x.id=="ferry.02": continue
+		if x.id=="ferry.02" or mechanisms.handles_wave(x.id): continue
 		if pulse > 0 or x.id in m.s.get("lit_points",[]):
 			paint_contact(p,pulse,x.id in host.waves.partial,x.id in m.s.get("lit_points",[]))
 
@@ -542,7 +536,10 @@ func paint_crossing() -> void:
 		draw_circle(Vector2(x,line+37),9,Color("c69d69"))
 
 func marker(x: Dictionary) -> Vector2:
+	if LooseProps.handles(x.id): return LooseProps.center(self, x)
 	if x.id=="ferry.05": return ferry_rect().get_center()
+	# The suspension ring goes over the hook, not through the timber.
+	if x.id=="zoom-09.03": return point(x.target)+Vector2(30,38)
 	return point(x.target) + bench.offset(x.id)
 
 func paint_cradle() -> void:
@@ -564,27 +561,6 @@ func paint_cradle() -> void:
 	draw_arc(p,12,0,PI,26,Color("a59377"),1.2,true)
 	if not host.model.taken("Первый Синий Резонатор"):
 		focus.icon("camp.03",host.icons["С"],p,Vector2(48,52))
-
-func paint_repairs() -> void:
-	var m = host.model
-	match rm.id:
-		"zoom-04":
-			if m.did("drum"): icon(texture(art.items["Железный палец"]),Vector2(262,362),Vector2(79,32),.15)
-			if m.did("bridge"): icon(texture(art.items["Петля от щита"]),Vector2(889,322),Vector2(64,53),-.57)
-		"zoom-06":
-			if m.did("calibrated"):
-				draw_circle(Vector2(957,301),13,Color("d4e5ff55"))
-				draw_circle(Vector2(957,301),6,Color("e8ffff"))
-		"zoom-09":
-			if m.did("plumb"):
-				draw_line(Vector2(455,398),Vector2(456,530),Color("463332"),2,true)
-				icon(texture(art.items["Отвес без шнура"]),Vector2(456,543),Vector2(39,77))
-			if m.did("wedge"): icon(texture(art.items["Каменный клин"]),Vector2(681,408),Vector2(114,52),-1.6)
-		"zoom-10":
-			if m.did("light"):
-				draw_colored_polygon(PackedVector2Array([Vector2(884,243),Vector2(911,243),
-					Vector2(959,464),Vector2(856,464)]),Color("ffe1ad2e"))
-			if m.did("mirror"): icon(texture(art.items["Треснувший отражатель"]),Vector2(922,435),Vector2(94,71))
 
 func paint_open_gate() -> void:
 	# Replace the faulty off-centre gap. Both door leaves turn about the
@@ -683,9 +659,6 @@ func paint_consequences() -> void:
 				"28": figure("blocks",Vector2(756,418),Vector2(83,49))
 				"29": figure("letter",Vector2(768,403),Vector2(47,35))
 				"30": figure("porter",Vector2(693,410),Vector2(61,109))
-			if m.did("meter") and res.has("river"):
-				var level: int = {"24":465,"25":429,"26":378}[res.river]
-				draw_line(Vector2(220,level),Vector2(242,level),Color("46e1ff"),5)
 		"river":
 			if outcome=="26": figure("ferry",Vector2(740,461),Vector2(192,91))
 			if outcome=="25": figure("fence",Vector2(445,523),Vector2(135,91))

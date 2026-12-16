@@ -1,0 +1,2 @@
+Built-in image_gen / districtcrop.jpg
+Use case: precise-object-edit. Edit target is a crop of the already accepted painted adventure background. Remove ONLY the loose little curved blue broken shard lying in the middle on paving and its shadow. Restore continuous light stone pavement with the same blue reflections and brush work. Square. Preserve composition, scale and perspective, exact angle of light, same fine hand-painted watercolor and ink textures, same palette. No additional content. No writing or UI.

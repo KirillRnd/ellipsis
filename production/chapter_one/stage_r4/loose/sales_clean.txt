@@ -1,0 +1,2 @@
+Built-in image_gen / stores02.jpg
+Use case: precise-object-edit. Edit target is a crop of the already accepted painted adventure background. Remove ONLY the single parchment roll resting on the top surface of the burlap bale. Restore the textured woven sack surface and packing cord in the same hand-painted etched watercolor style. Keep scale, perspective, every other detail and object exactly as is. No labels or new objects. Same 400:316 aspect, preserve whole frame.

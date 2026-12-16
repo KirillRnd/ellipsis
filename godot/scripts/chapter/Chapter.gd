@@ -392,6 +392,7 @@ func act(id: String, verb: String, item: String="") -> void:
 	tell(msg)
 	if model.error.is_empty():
 		canvas.bench.react(id,verb)
+		canvas.mechanisms.react(id,verb,item)
 		var num := ""
 		for n in model.s.results.values():
 			if n not in old: num=n

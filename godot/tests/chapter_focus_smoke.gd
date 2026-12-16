@@ -84,7 +84,10 @@ func check_placements() -> void:
 				check(piece.outline._texture == piece.texture and piece.outline._texture_rect == piece.rect, id + " exact alpha and extent")
 				check(is_zero_approx(piece.rotation) and piece.texture.resource_path == "res://chapter/props/"+id+".png", id + " retains painted orientation")
 				var pos: Vector2 = host.art_space.to_global(canvas.point(host.model._point(id).target))
-				check(piece.global_position.distance_to(pos) < 1.0, id + " original contact")
+				if id == "zoom-09.03":
+					check(canvas.target_at(host.art_space.to_local(piece.global_position)) == id, "plumb bob hangs from hook")
+				else:
+					check(piece.global_position.distance_to(pos) < 1.0, id + " original contact")
 		await tab(false)
 		await leave()
 	check(total == 23, "all 23 close-up placements")
