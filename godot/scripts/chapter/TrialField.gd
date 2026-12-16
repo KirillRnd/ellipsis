@@ -121,20 +121,26 @@ func _apply_player_damage() -> void:
 	super._apply_player_damage()
 
 
+## Receiver windows and damage use the same physical front. The sluice
+## keeps separate marks so a single flash can never consume a blue pair.
+func wave_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
+	var total := 0
+	for wave in _runtime.waves:
+		if wave.owner != &"player":
+			continue
+		var returning: bool = wave.age > ResonanceRuntime.RADIAL_WAVE_LIFETIME
+		var mark := -int(wave.id) if returning else int(wave.id)
+		if marks.has(mark) or absf(p.distance_to(wave.origin) - wave.extent) > radius:
+			continue
+		marks[mark] = true
+		total += 1
+	return total
+
+
 ## Одно касание на цель и волну. На обратном пути можно попасть вторично.
 ## Маяк шлюза требует синюю пару, остальным приёмникам достаточно одиночной волны.
 func impact(p: Vector2, radius: float, marks: Dictionary, blue_pair := false) -> int:
-	var total := 0
-	if not blue_pair:
-		for wave in _runtime.waves:
-			if wave.owner != &"player":
-				continue
-			var returning: bool = wave.age > ResonanceRuntime.RADIAL_WAVE_LIFETIME
-			var mark := -int(wave.id) if returning else int(wave.id)
-			if marks.has(mark) or absf(p.distance_to(wave.origin) - wave.extent) > radius:
-				continue
-			marks[mark] = true
-			total += DIRECT_WAVE_DAMAGE
+	var total := 0 if blue_pair else wave_hits(p, radius, marks) * DIRECT_WAVE_DAMAGE
 	for groups in _snapshot.get("groups_by_type", {}).values():
 		for group in groups:
 			if not _group_can_damage_targets(group) or marks.has(group.resonance_key):

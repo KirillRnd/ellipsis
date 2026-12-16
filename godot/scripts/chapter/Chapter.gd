@@ -482,6 +482,7 @@ func begin_trial() -> void:
 func _settle(won: bool) -> void:
 	if not is_instance_valid(trial): return
 	var seconds: float = trial.clock.elapsed_seconds
+	trial.release_field(self)
 	remove_child(trial)
 	trial.queue_free()
 	trial = null

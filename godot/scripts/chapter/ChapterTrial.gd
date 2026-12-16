@@ -12,6 +12,7 @@ const Hud := preload("res://scripts/chapter/TrialHud.gd")
 const Route := preload("res://scripts/chapter/TrialRoute.gd")
 const Sea := preload("res://scripts/chapter/TrialSea.gd")
 const Combat := preload("res://scripts/chapter/TrialCombat.gd")
+const Feedback := preload("res://scripts/chapter/ChapterTrialFeedback.gd")
 const PLAYER := preload("res://scenes/Player.tscn")
 const AREA := SceneUiContract.ARENA_RECT
 const TITLES := {
@@ -37,11 +38,13 @@ var hud: Hud
 var board
 var clock := GameplayMetronome.new()
 var _positions := Node2D.new()
+var _window := Feedback.FieldWindow.new()
 var _tri: Array
 var _ids: Array[StringName]
 var _amp: Array
 var _active := false
 var _closed := false
+var _won := false
 var _volley := 0.0
 var _placement := 0.0
 var _firing := false
@@ -58,13 +61,8 @@ func _ready() -> void:
 	frame.margins_only = true
 	frame.size = size
 	add_child(frame)
-	var window := Control.new()
-	window.position = AREA.position
-	window.size = AREA.size
-	window.clip_contents = true
-	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(window)
-	window.add_child(_positions)
+	add_child(_window)
+	_window.add_child(_positions)
 	_positions.position = -AREA.position
 	hud = Hud.new()
 	add_child(hud)
@@ -96,6 +94,7 @@ func _start() -> void:
 	hud.waiting = true
 	_active = true
 	_closed = false
+	_won = false
 	_firing = false
 	_previous_hp = 30
 	_volley = 0.0
@@ -145,6 +144,8 @@ func _engage() -> void:
 func _process(delta: float) -> void:
 	if not _active:
 		if not hud.defeat.is_empty():
+			board.fade_effects(delta)
+			board.queue_redraw()
 			hud.queue_redraw()
 		return
 	if waiting_for_input:
@@ -167,6 +168,7 @@ func _tick_hud(delta: float) -> void:
 
 func _health(value: int) -> void:
 	if value < _previous_hp:
+		board.feedback.strike(&"player")
 		sound.emit("hit")
 	_previous_hp = value
 	if value <= 0:
@@ -224,6 +226,7 @@ func _input(event: InputEvent) -> void:
 			_placement = ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
 			hud.update_queue(field)
 		else:
+			board.rejected(field.snap_placement_position(at))
 			hud.hint("Выберите соседнюю клетку. Здесь уже есть прибор.")
 	elif event.is_action_pressed("resonator_volley"):
 		get_viewport().set_input_as_handled()
@@ -262,11 +265,17 @@ func fail(reason: String) -> void:
 func finish() -> void:
 	if _active:
 		_closed = true
+		_won = true
 		_active = false
 		player.controls_enabled = false
 		field.hold_result_presentation()
 		sound.emit("win")
 		completed.emit()
+
+
+func release_field(host) -> void:
+	if _won and _window.get_parent() == self:
+		_window.fade(host, board)
 
 
 func _leave() -> void:

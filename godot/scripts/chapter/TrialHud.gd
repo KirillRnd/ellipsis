@@ -108,8 +108,7 @@ func _draw() -> void:
 	var id := Surface.current(self)
 	var text := Surface.ink(id)
 	var hint := Color("233845") if id == "coral" else Color("def2ff")
-	draw_rect(SceneUiContract.CONTEXT_RECT, Color("08090df7"))
-	draw_rect(SceneUiContract.CONTEXT_RECT, Surface.rim(id), false, 1.5)
+	MenuSkin.paint(self, SceneUiContract.CONTEXT_RECT, id, 5)
 	draw_rect(field, RULE, false, 2)
 	if hurt_left > 0:
 		draw_rect(field.grow(-5), Color(HURT, hurt_left * 2.4), false, 10)
@@ -135,7 +134,7 @@ func _draw() -> void:
 	else:
 		_line(controls, 566, 60, 15, hint, 510)
 	_button(EXIT, "Esc   Отступить")
-	_line(instruction, 30, 692, 18, PAPER, 1220)
+	_line(instruction, 36, 691, 17, MenuSkin.PAPER, 1208)
 	if show_devices:
 		Surface.divider(self, Vector2(1186, 261), id)
 	else:
@@ -150,10 +149,10 @@ func _draw() -> void:
 		_line(sea_cue, 1112, 432, 17, text, 148, true)
 		_line(sea_gear, 1112, 580, 15, heading, 148, true)
 	if feedback_left > 0 and defeat.is_empty():
-		var width := minf(920, ThemeDB.fallback_font.get_string_size(feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 42)
+		var width := minf(920, MenuSkin.Type.face().get_string_size(feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 42)
 		var x := 586 - width * 0.5
-		draw_rect(Rect2(x, 92, width, 34), Color(INK, 0.94))
-		_line(feedback, x+8, 115, 17, feedback_color, width-16, true)
+		MenuSkin.paint(self, Rect2(x, 88, width, 42), id, 5)
+		_line(feedback, x+17, 115, 17, feedback_color, width-34, true)
 	if not defeat.is_empty():
 		draw_rect(field, MenuSkin.SHADE)
 		MenuSkin.paint(self, Rect2(304, 266, 564, 204), id)
@@ -170,7 +169,7 @@ func _button(rect: Rect2, caption: String) -> void:
 
 
 func _line(value: String, x: float, y: float, px: int, tint: Color, width: float, centered := false) -> void:
-	var font := ThemeDB.fallback_font
+	var font := MenuSkin.Type.face()
 	while px > 12 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
 		px -= 1
 	var align := HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT

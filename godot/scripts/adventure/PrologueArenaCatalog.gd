@@ -8,8 +8,8 @@ const FABRIC_EXIT_TRIGGER := Rect2(570.0, 143.4, 140.0, 26.0)
 # Внутренние кромки настила на исходных рисунках 1280×720. У ворот
 # верхний упор попадает на ткань даже при движении вдоль дальней стороны.
 const WALKABLE_SURFACES := {
-	"prologue_training": Rect2(128, 90, 1000, 550),
-	"prologue_astarim_ship": Rect2(125, 80, 974, 560),
+	"prologue_training": Rect2(118, 90, 1050, 539),
+	"prologue_astarim_ship": Rect2(112, 78, 1055, 563),
 }
 
 const PROFILES := {

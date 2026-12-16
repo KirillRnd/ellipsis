@@ -52,6 +52,7 @@ var marks := {}
 var lean := 0.0
 var foam_shift := 0.0
 var drift := 0.0
+var scrape_side := 0.0
 var hull_texture: Texture2D = SHIP
 
 
@@ -168,9 +169,11 @@ func update_board(delta: float) -> void:
 				break
 	if y >= WATERLINE:
 		if absf(player.position.x - x) <= _width():
+			feedback.strike(index, .5)
 			success(player.position, "", "cloth")
 		else:
 			misses += 1
+			scrape_side = signf(player.position.x - x)
 			player.take_hit(10)
 			hud.hint("Судно задело камни! Пробоин %d из 3" % misses, RED)
 			if misses == 3:
@@ -233,15 +236,17 @@ func _draw_reef(i: int, y: float) -> void:
 				var foam := p + Vector2(-30 + 11 * k, 13 + 6 * cos(k * 1.87 + j + beat * PI))
 				draw_arc(foam, 7 + 4 * sin(k + beat * PI), 0.4, PI, 9, Color("d3f8ff93"), 2, true)
 		var buoy := Vector2(edge, y)
-		if reflector:
-			draw_circle(buoy, 29, Color("ffe6a760"))
+		var passed := feedback.left(i) * 2.0
+		if reflector or passed > 0:
+			draw_circle(buoy, 29, Color(LIT if passed > 0 else GOLD, maxf(.38,passed*.67)))
 		draw_texture_rect_region(FIXTURES, Rect2(buoy - Vector2(17, 27), Vector2(34, 48)), Rect2(429, 380, 232, 327))
-		if reflector:
-			draw_circle(buoy - Vector2(0, 19), 6, GOLD)
+		if reflector or passed > 0:
+			draw_circle(buoy - Vector2(0, 19), 6, LIT if passed > 0 else GOLD)
 
 
 func _draw_boat() -> void:
-	var p := player.position
+	var shock := feedback.left(&"player") / CombatTargetFeedback.HIT_DURATION
+	var p := player.position + feedback.kick(&"player")
 	if "float" in flags:
 		var cork := p + Vector2(_current(beat + 0.7) * 0.52, -92)
 		draw_line(p, cork, GOLD, 2, true)
@@ -263,8 +268,16 @@ func _draw_boat() -> void:
 			draw_line(seat, blade, Color("593829"), 4, true)
 			draw_line(seat, blade, Color("e1ac6f"), 2, true)
 			draw_line(blade, blade + Vector2(side * 8, 2), Color("eed297"), 4, true)
-	_cutout(hull_texture, HULL, Vector2(635, 349), p, Vector2(0.115, 0.115), lean - PI / 2, Color(1.40, 1.33, 1.25))
+	_cutout(hull_texture, HULL, Vector2(635, 349), p, Vector2(0.115, 0.115), lean - PI / 2, Color(1.40, 1.33, 1.25) * feedback.tint(&"player"))
 	_draw_sail(p)
+	if shock > 0:
+		# Foam is thrown from the struck side of the hull. The sprite
+		# shakes without changing the course or touching the helm.
+		var side := Vector2(scrape_side, 0).rotated(lean)
+		for i in 12:
+			var spray := side.rotated(.23*i - 1.25)
+			var point := p + side*29 + spray*(9 + (1-shock)*(23 + 13*(i%3)))
+			draw_line(point, point + spray*(5 + i%4), Color(WHITE,shock), 3, true)
 
 
 func _draw_sail(p: Vector2) -> void:
@@ -283,7 +296,7 @@ func _draw_sail(p: Vector2) -> void:
 	draw_set_transform(p + Vector2(2, 6), lean)
 	draw_colored_polygon(sail, Color("22162eb8"))
 	draw_set_transform(p, lean)
-	draw_polygon(sail, PackedColorArray([Color(1.32, 1.22, 1.44)]), uv, STANDARD)
+	draw_polygon(sail, PackedColorArray([Color(1.32, 1.22, 1.44) * feedback.tint(&"player")]), uv, STANDARD)
 	sail.append(sail[0])
 	draw_polyline(sail, Color("472746"), 2, true)
 	draw_line(Vector2(-44, 5), Vector2(44, 5), Color("432b2e"), 5, true)

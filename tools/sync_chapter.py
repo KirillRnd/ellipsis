@@ -129,17 +129,37 @@ def write(name, value):
     (OUT/(name+".json")).write_bytes((json.dumps(value, ensure_ascii=False, indent=2)+"\n").encode())
 
 
+ARENA = ATLAS.parent / "stage_r4/arena"
+PAINTED_FLOORS = {
+    "siege": "siege_v2", "battle": "battle_v2", "traces": "traces",
+    "vault": "vault", "varn": "varn", "fight": "fight",
+}
+
+
+def publish_arenas():
+    for key in ("prologue_training", "prologue_astarim_ship"):
+        publish(ARENA / f"{key}_v2.png", f"../assets/arena/{key}_bg.png")
+    return {key: publish(ARENA / f"{source}.png", f"art/{key}.png")
+            for key, source in PAINTED_FLOORS.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-only", action="store_true", help="Update data.json without republishing sprites.")
+    parser.add_argument("--arenas-only", action="store_true", help="Publish just the eight revised arena floors.")
+    args = parser.parse_args()
+    if args.arenas_only:
+        publish_arenas()
+        return
     data = chapter_data()
-    if parser.parse_args().data_only:
+    if args.data_only:
         write("data", data)
         return
     rooms = data["rooms"]
     art = dict(backgrounds={}, items={}, layers={}, actors={})
+    floors = publish_arenas()
     for key, room in rooms.items():
-        art["backgrounds"][key] = publish(room["png"], f"art/{key}.png")
+        art["backgrounds"][key] = floors.get(key) or publish(room["png"], f"art/{key}.png")
     for item in read("pickups/manifest.json"):
         art["items"][item["name"]] = publish("pickups/"+item["png"], "goods/"+Path(item["png"]).name, True)
     for item in read("layers.json")["gear"]:

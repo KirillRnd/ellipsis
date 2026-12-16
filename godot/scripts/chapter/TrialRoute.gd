@@ -8,6 +8,12 @@ const RUINS := [Vector2(318, 232), Vector2(580, 204), Vector2(876, 246), Vector2
 const BRANDS := ["II", "III", "I", "I", "II"]
 const LAP := [Vector2(248, 335), Vector2(386, 192), Vector2(675, 189), Vector2(935, 288),
 	Vector2(943, 430), Vector2(760, 526), Vector2(525, 526), Vector2(281, 501)]
+const HATCH := preload("res://assets/arena/mechanisms/hatch.png")
+const LADDER := preload("res://assets/arena/mechanisms/ladder.png")
+const STONE := preload("res://assets/arena/mechanisms/stone.png")
+const VANE := preload("res://assets/arena/mechanisms/vane.png")
+const PLATE := preload("res://assets/arena/mechanisms/plate.png")
+const WHEEL := preload("res://assets/arena/mechanisms/wheel.png")
 const FIXTURES := preload("res://chapter/people/fixtures.png")
 const FINISH := Vector2(981, 373)
 const TIME_LIMIT := 28.0
@@ -18,6 +24,7 @@ var progress := 0.0
 var locked_until := -1.0
 var released := false
 var hits := {}
+var window_hits := {}
 var reveal := {}
 var visited: Array[int] = []
 var last_fire := -1
@@ -75,6 +82,7 @@ func pry(contact: Vector2) -> void:
 			if index < 3 and absf(contact.x - PASSAGES[index]) <= 76:
 				sway = _gap(index)
 				locked_until = beat + 2.8
+				game.sound.emit("latch")
 				hud.hint("Щит остановлен. Пройдите в просвет.")
 		"sluice":
 			if index < 3 and contact.distance_to(GATES[index]) < 68:
@@ -82,15 +90,14 @@ func pry(contact: Vector2) -> void:
 		"vault":
 			if index < 2 and contact.distance_to(LIFTS[index]) < 63:
 				var landing := Vector2(LIFTS[index].x, LIFTS[index+1].y)
+				feedback.strike(index, .4)
 				player.position = landing
 				origin = landing
 				index += 1
 				success(landing, "Поднялись на следующий ярус", "wood")
 		"race":
 			if _is_signal() and contact.distance_to(LAP[index]) <= 65:
-				if not released: game.sound.emit("receiver")
-				released = true
-				hud.hint("Маяк зажёгся", LIT)
+				_release_vane()
 
 
 func update_board(delta: float) -> void:
@@ -126,8 +133,6 @@ func _deck(delta: float) -> void:
 			player.position.x = maxf(244, player.position.x - GameplayMetronome.speed(2.15)*delta)
 
 
-
-
 func _gap(i: int) -> float:
 	if i == index and beat < locked_until:
 		return sway
@@ -141,7 +146,10 @@ func _walls() -> void:
 		return
 	var x := float(PASSAGES[index])
 	var gap := _gap(index)
-	if absf(player.position.y - gap) > 58:
+	var closed := absf(player.position.y - gap) > 58
+	if feedback.against_stop(index, player.position.x, x - 34, closed):
+		rejected(Vector2(x - 16, player.position.y))
+	if closed:
 		player.position.x = minf(player.position.x, x - 34)
 	elif player.position.x > x + 24:
 		success(player.position, "", "weight")
@@ -155,6 +163,7 @@ func _open_gate() -> void:
 	if released:
 		return
 	released = true
+	feedback.strike(index)
 	success(GATES[index], "Затвор открыт. Идите направо.", "latch")
 
 
@@ -172,6 +181,11 @@ func _sluice(delta: float) -> void:
 	if not released and field.impact(point, 19, hits, true) > 0:
 		_open_gate()
 	if not released:
+		if field.wave_hits(point, 19, window_hits) > 0:
+			feedback.strike(&"partial", .42)
+			game.sound.emit("partial")
+		if feedback.against_stop(&"grate", player.position.x, x - 26):
+			rejected(Vector2(x - 16, player.position.y))
 		player.position.x = minf(player.position.x, x - 26)
 		if "seal" not in flags and absf(player.position.y - point.y) > 48:
 			player.position.x = maxf(player.movement_bounds.position.x, player.position.x - 56 * delta)
@@ -179,6 +193,8 @@ func _sluice(delta: float) -> void:
 		index += 1
 		released = false
 		hits.clear()
+		window_hits.clear()
+		feedback.touch(&"grate", false)
 
 
 func _traces() -> void:
@@ -192,13 +208,16 @@ func _traces() -> void:
 			reveal[i] = beat + 8
 			flash(point, ICE)
 			game.sound.emit("stone")
-		if beat > float(reveal.get(i, -1)) or point.distance_to(player.position) > 42:
-			continue
+		var standing := beat <= float(reveal.get(i, -1)) and point.distance_to(player.position) <= 42
 		if BRANDS[i] != "II":
-			hud.hint("Другая зарубка. Ищите две черты.")
+			if feedback.touch(i, standing):
+				rejected(point)
+				hud.hint("Другая зарубка. Ищите две черты.")
+			continue
+		if not standing:
 			continue
 		visited.append(i)
-		success(point, "Первое клеймо запомнили")
+		success(point, "Первое клеймо запомнили" if index == 0 else "Оба клейма найдены")
 		index += 1
 		if index == 2:
 			game.finish()
@@ -211,13 +230,26 @@ func _rock(i: int) -> Vector2:
 func _vault() -> void:
 	var point: Vector2 = LIFTS[index]
 	if absf(player.position.y - point.y) > 61:
+		flash(player.position, RED)
 		player.position = origin
 		player.take_hit(5)
 		hud.hint("Сорвались. Возвращайтесь по светлому настилу.", RED)
 	if player.position.distance_to(_rock(index)) < 30:
+		var hp := player.hit_points
 		damage(5)
+		if player.hit_points < hp:
+			feedback.strike(&"rock")
 	if index == 2 and player.position.distance_to(point) < 46:
 		game.finish()
+
+
+func _release_vane() -> void:
+	if released: return
+	released = true
+	feedback.strike(index)
+	flash(LAP[index])
+	game.sound.emit("receiver")
+	hud.hint("Маяк зажёгся", LIT)
 
 
 func _race() -> void:
@@ -228,13 +260,13 @@ func _race() -> void:
 		return
 	var point: Vector2 = LAP[index]
 	if _is_signal() and not released and field.impact(point, 20, hits) > 0:
-		released = true
-		flash(point)
-		game.sound.emit("receiver")
+		_release_vane()
+	if feedback.touch(&"vane", _is_signal() and not released and point.distance_to(player.position) <= 50):
+		rejected(point)
+		hud.hint("Лопасть опущена. Нажмите %s или дайте залп." % hud.bindings.crossbar)
 	if point.distance_to(player.position) > 50:
 		return
 	if _is_signal() and not released:
-		hud.hint("Лопасть опущена. Нажмите %s или дайте залп." % hud.bindings.crossbar)
 		return
 	success(point, "", "pin")
 	index += 1
@@ -265,6 +297,16 @@ func _draw() -> void:
 				ring(point, 52, LIT if i < index else GOLD, i == index)
 				var region := Rect2(732, 424, 340, 265) if i == 2 else Rect2(1103, 434, 331, 258)
 				draw_texture_rect_region(FIXTURES, Rect2(point - Vector2(36, 28), Vector2(72, 56)), region)
+				if i <= index:
+					# The bight tightens as the player stays in place. The two
+					# bound ropes remain after the crew has taken the load.
+					var tied := 1.0 if i < index else progress
+					if tied > 0:
+						for side: int in [-1, 1]:
+							var tie := point + Vector2(23 * side, 30)
+							var end := tie.lerp(point + Vector2(-23 * side, -30), tied)
+							draw_line(tie, end, INK, 6, true)
+							draw_line(tie, end, GOLD, 3, true)
 				tag(point + Vector2(0, -58), "Сундук" if i == 2 else "Швартов %d" % (i+1))
 		"siege":
 			for i in PASSAGES.size():
@@ -273,8 +315,14 @@ func _draw() -> void:
 				if i < index:
 					_bar(x, 112, 607, LIT)
 					continue
-				_bar(x, 112, gap - 72, RED)
-				_bar(x, gap + 72, 607, RED)
+				var locked := i == index and beat < locked_until
+				var edge := GOLD if locked else RED
+				var shift := feedback.kick(i).x
+				_bar(x + (shift if player.position.y < gap else 0.0), 112, gap - 72, edge)
+				_bar(x + (shift if player.position.y >= gap else 0.0), gap + 72, 607, edge)
+				if locked:
+					_bolt(Vector2(x, gap - 87))
+					_bolt(Vector2(x, gap + 87))
 				if i == index:
 					route(Vector2(x - 64, gap), Vector2(x + 62, gap))
 			_draw_finish("Галерея")
@@ -282,47 +330,63 @@ func _draw() -> void:
 			for i in GATES.size():
 				var point: Vector2 = GATES[i]
 				var open := i < index or (i == index and released)
-				if not open:
-					_bar(point.x + 65, 110, 611, ICE)
+				var x := point.x + 65
+				if open:
+					var pull := smoothstep(0, CombatTargetFeedback.HIT_DURATION, feedback.left(i))
+					_bar(x, 110, lerpf(135,point.y,pull), LIT)
+					_bar(x, lerpf(586,point.y,pull), 611, LIT)
+				else:
+					_bar(x + (feedback.kick(&"grate").x if i == index else 0.0), 110, 611, ICE)
 				ring(point, 38, LIT if open else ICE, i == index)
 				sprite(BEACON, point, 64)
+				var partial := feedback.left(&"partial")/.42 if i == index else 0.0
+				_lamp(point + Vector2(-10, -5), 1.0 if open else partial, LIT if open else GOLD)
+				_lamp(point + Vector2(10, -5), 1.0 if open else 0.0, LIT)
 				if i == index:
 					if released:
 						route(point, point + Vector2(125, 0))
 					else:
-						tag(point - Vector2(0, 45), "С + С  /  %s" % hud.bindings.crossbar)
+						tag(point - Vector2(0, 45), "С + С  /  %s" % crossbar_key)
 			sprite(EMITTER, Vector2(435 + 270 * (maxi(last_fire, 0) % 3), 365), 68)
 			_draw_finish("Пульт")
 		"traces":
 			for i in RUINS.size():
-				var point: Vector2 = RUINS[i]
+				var point: Vector2 = RUINS[i] + feedback.kick(i)
 				var found := i in visited
 				var lit := found or float(reveal.get(i, -1)) > beat
 				ring(point, 39, LIT if found else (ICE if lit else GOLD), not found)
-				for row in 3:
-					var plank := Rect2(point + Vector2(-30, -24 + 16 * row), Vector2(60, 14))
-					draw_rect(plank, Color("795439"))
-					draw_rect(plank, Color("ddbd85"), false, 1)
-				tag(point + Vector2(0, 6), BRANDS[i] if lit else "?", WHITE if lit else GOLD, 21)
+				sprite(HATCH, point + Vector2(2, 3), 57, Color("21150cc0"))
+				sprite(HATCH, point, 55, feedback.tint(i))
+				if lit:
+					var opacity := 1.0 if found else clampf(float(reveal[i])-beat,.18,1.0)
+					for j in BRANDS[i].length():
+						var p := point + Vector2(10*j - 5*(BRANDS[i].length()-1), 0)
+						draw_line(p - Vector2(2, 17), p + Vector2(2, 15), INK, 8, true)
+						draw_line(p - Vector2(2, 17), p + Vector2(2, 15), Color(LIT if found else WHITE,opacity), 4, true)
 		"vault":
 			for i in LIFTS.size():
 				var point: Vector2 = LIFTS[i]
 				var strip := Rect2(205, point.y - 61, 831, 122)
-				draw_rect(strip, Color("f6dc9938") if i == index else Color("11192977"))
-				draw_rect(strip, GOLD if i == index else Color("675344"), false, 3)
-				var stone := _rock(i)
-				ring(stone, 23, RED, false)
-				draw_circle(stone, 17, Color("69594c"))
-				draw_circle(stone - Vector2(4, 4), 13, Color("b69a73"))
+				draw_rect(strip, Color("f6dc9920") if i == index else Color("23172536"))
+				for y: float in [strip.position.y, strip.end.y]:
+					var rail := Vector2(strip.position.x, y)
+					var end := Vector2(strip.end.x, y)
+					draw_line(rail, end, Color("472719ae"), 6)
+					draw_line(rail, end, GOLD if i == index else Color("a47a54"), 2)
+				var stone := _rock(i) + (feedback.kick(&"rock") if i == index else Vector2.ZERO)
+				ring(stone, 24, RED, false)
+				sprite(STONE, stone + Vector2(2, 3), 45, Color("281915be"))
+				sprite(STONE, stone, 43, feedback.tint(&"rock") if i == index else WHITE)
 				if i < 2:
-					for side in [-16, 16]:
-						draw_line(point + Vector2(side, -111), point + Vector2(side, -56), INK, 5)
-					for j in 5:
-						draw_line(point + Vector2(-16, -58-j*12), point + Vector2(16, -58-j*12), GOLD, 4)
+					sprite(LADDER, point + Vector2(2, -81), 74, Color("25160bce"))
+					sprite(LADDER, point + Vector2(0, -84), 74)
+					for j in 4:
+						if i < index and j < 4 * (1.0 - feedback.left(i)/.4):
+							draw_line(point + Vector2(-14, -63-j*14), point + Vector2(14, -63-j*14), LIT, 3)
 				if i == index:
 					route(origin, point)
 					ring(point, 42)
-					tag(point + Vector2(0, 5), "Лестница · %s" % hud.bindings.crossbar if i < 2 else "Пята ребра")
+					tag(point + Vector2(0, 5), "Лестница · %s" % crossbar_key if i < 2 else "Пята ребра")
 		"race":
 			for i in LAP.size():
 				var point: Vector2 = LAP[i]
@@ -332,23 +396,50 @@ func _draw() -> void:
 				var lit := i < index or (active and released)
 				ring(point, 38, LIT if lit else (GOLD if active else ICE), active)
 				sprite(BEACON, point, 61)
+				if i in [2, 5]:
+					_vane(i, point, lit)
+				if lit:
+					_lamp(point - Vector2(0,7), 1, LIT)
 				var text := "Финиш" if i == 7 else str(i+1)
 				if active and _is_signal() and not released:
-					text += "  ·  %s / волна" % hud.bindings.crossbar
+					text += "  ·  %s / волна" % crossbar_key
 				tag(point - Vector2(0, 44), text, GOLD if active else WHITE)
 	super._draw()
 
 
+func _lamp(p: Vector2, strength: float, light: Color) -> void:
+	draw_circle(p, 8, INK)
+	draw_circle(p, 6, Color("34526e").lerp(light, strength))
+	if strength > 0:
+		draw_circle(p, 15, Color(light, .36*strength))
+		draw_circle(p, 3, Color(WHITE, strength))
+
+
+func _bolt(p: Vector2) -> void:
+	draw_line(p - Vector2(23,0), p + Vector2(23,0), INK, 10)
+	draw_line(p - Vector2(23,0), p + Vector2(23,0), GOLD, 5)
+	draw_circle(p, 7, WHITE)
+	draw_circle(p, 5, INK)
+
+
+func _vane(i: int, point: Vector2, lit: bool) -> void:
+	var side := 1 if i == 2 else -1
+	var closed := smoothstep(0, CombatTargetFeedback.HIT_DURATION, feedback.left(i)) if lit else 1.0
+	var pivot := point + Vector2(-side * 25, -5)
+	if index == i and not lit:
+		pivot.y += feedback.kick(&"vane").x
+	draw_set_transform(pivot, side * (1.0 - closed) * PI * .86)
+	sprite(VANE, Vector2.ZERO, 59, LIT if lit else WHITE)
+	draw_set_transform(Vector2.ZERO, 0)
+
+
 func _draw_finish(label: String) -> void:
 	ring(FINISH, 44, LIT if index == 3 else ICE, index == 3)
-	tag(FINISH + Vector2(0, 5), label)
+	var target := WHEEL if room == "sluice" else PLATE
+	sprite(target, FINISH + Vector2(2, 3), 63, Color("26160e99"))
+	sprite(target, FINISH, 61, LIT if index == 3 else WHITE)
+	tag(FINISH - Vector2(0, 48), label)
 
 
 func _bar(x: float, top: float, bottom: float, tint: Color) -> void:
-	var bar := Rect2(x - 16, top, 32, bottom - top)
-	draw_rect(bar, Color("35313a"))
-	draw_rect(bar.grow(-3), Color(tint, 0.36))
-	draw_rect(bar, INK, false, 2)
-	draw_rect(bar.grow(-3), tint, false, 2)
-	for y in range(int(top) + 10, int(bottom) - 5, 28):
-		draw_circle(Vector2(x, y), 4, GOLD)
+	draw_bar(x, top, bottom, tint, room == "sluice")
