@@ -34,6 +34,8 @@ var qa_interactive := false
 var trial: Control
 var speech := Speech.new()
 var snd := Sound.new()
+var surface := preload("res://scripts/ui/HudSurface.gd").new()
+var art_space := Node2D.new()
 var canvas := Canvas.new()
 var waves := WaveBoard.new()
 var adventure: Adventure = preload("res://scenes/Adventure.tscn").instantiate()
@@ -79,13 +81,12 @@ func _ready() -> void:
 	icons.book = good("Журнал")
 	icons["С"] = good("Первый Синий Резонатор")
 	icons.bag = sprite("chest")
-	var back := preload("res://scripts/ui/HudSurface.gd").new()
-	back.size = Vector2(1280,720)
-	back.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(back)
+	surface.size = SceneUiContract.VIEW_RECT.size
+	add_child(surface)
 	add_child(snd)
 	canvas.bind(self)
-	add_child(canvas)
+	add_child(art_space)
+	art_space.add_child(canvas)
 	canvas.add_child(adventure)
 	waves.bind(adventure)
 	adventure.resonance_field().volley_fired.connect(_emitted)
@@ -134,7 +135,14 @@ func show_room(message: String, talk:=true) -> void:
 	armed = ""
 	arrival_pending = false
 	deferred_hits.clear()
+	# All hand-placed layers, exits, wave receivers and saved instruments use
+	# the original plate coordinates. Project the whole group exactly once.
+	var old_pointer := art_space.to_global(pointer)
 	canvas.show_room(room)
+	art_space.transform = SceneUiContract.fit_art(canvas.rect, Canvas.box(room.bounds))
+	surface.window = art_space.transform * canvas.rect
+	surface.queue_redraw()
+	pointer = art_space.to_local(old_pointer)
 	adventure.position = -canvas.position
 	waves.restore(room,model.s)
 	_room_hud()
@@ -475,6 +483,7 @@ func begin_trial() -> void:
 	trial.withdrawn.connect(_settle.bind(false),CONNECT_DEFERRED)
 	trial.sound.connect(snd.cue)
 	add_child(trial)
+	art_space.transform = Transform2D.IDENTITY
 	canvas.position=Vector2.ZERO
 	canvas.size=Vector2(1280,720)
 	canvas.queue_redraw()
@@ -543,7 +552,7 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if e is InputEventMouse:
-		pointer = get_global_transform().affine_inverse()*e.position
+		pointer = art_space.to_local(e.position)
 		if overlay=="" and e is InputEventMouseButton and e.pressed and Rect2(canvas.position,canvas.size).has_point(pointer):
 			_field_click(e,pointer)
 		return

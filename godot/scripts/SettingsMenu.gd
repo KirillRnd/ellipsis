@@ -13,6 +13,7 @@ signal debug_scene_navigation_requested(direction: int)
 
 
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
+const BlueprintBoard := preload("res://scripts/ui/BlueprintBoard.gd")
 
 
 class InlineOptionSelector:
@@ -214,6 +215,8 @@ var _menu_button: Button
 var _blueprint_button: Button
 var _map_button: Button
 var _document_root: Control
+var _map_backing: Control
+var _blueprint_backing: Panel
 var _document_title: Label
 var _document_sheet: TextureRect
 var _map_target_highlight
@@ -432,7 +435,7 @@ func open_blueprint() -> void:
 	if _progress().is_blueprint_unlocked():
 		_open_document(
 			"ЧЕРТЁЖ" if current_language == "ru" else "BLUEPRINT",
-			preload("res://assets/prologue/items/blueprint_sheet_alpha.png"),
+			BlueprintBoard.SHEET,
 			true,
 			&"blueprint"
 		)
@@ -780,24 +783,38 @@ func _build_document_ui(root: Control) -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_document_root.add_child(shade)
 
+	_map_backing = Control.new()
+	_map_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_document_root.add_child(_map_backing)
+	_map_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var table := TextureRect.new()
 	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	table.texture = preload("res://assets/prologue/items/wood_table_background.png")
+	table.texture = MenuSkin.WOOD
 	table.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	table.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_document_root.add_child(table)
+	_map_backing.add_child(table)
 
 	var veil := ColorRect.new()
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.color = Color(0.02, 0.015, 0.01, 0.28)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_document_root.add_child(veil)
+	_map_backing.add_child(veil)
 
 	veil.draw.connect(func():
 		MenuSkin.Surface.paint(veil, get_ui_material(), SceneUiContract.VIEW_RECT.grow(-12), true)
 	)
 	ui_material_changed.connect(veil.queue_redraw)
+
+	# One inlaid board under the sheet and the parts. The outer controls keep
+	# their original screen coordinates, including the drag targets.
+	_blueprint_backing = Panel.new()
+	_blueprint_backing.name = "BlueprintSurface"
+	_blueprint_backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_blueprint_backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_document_root.add_child(_blueprint_backing)
+	MenuSkin.mount(_blueprint_backing, 10, 68)
+	BlueprintBoard.mount(_blueprint_backing, SceneUiContract.BLUEPRINT_SHEET_RECT, SceneUiContract.DOCUMENT_INVENTORY_RECT.position.x)
 
 	_document_title = _make_label(Vector2(100, 14), Vector2(1080, 52), 26)
 	_document_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -871,7 +888,7 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 	_clear_map_hover()
 	_document_title.text = title
 	_document_sheet.texture = texture
-	(get_node("/root/SceneUI") as SceneUiRuntime).begin_document(title)
+	(get_node("/root/SceneUI") as SceneUiRuntime).begin_document(title, document_id == &"map")
 	if document_id == &"map":
 		_apply_global_rect(_document_sheet, SceneUiContract.MAP_SHEET_RECT)
 	else:
@@ -879,6 +896,8 @@ func _open_document(title: String, texture: Texture2D, show_resonators: bool = f
 			_document_sheet,
 			SceneUiContract.BLUEPRINT_SHEET_RECT if show_resonators else SceneUiContract.PLAYFIELD_RECT,
 		)
+	_map_backing.visible = not show_resonators
+	_blueprint_backing.visible = show_resonators
 	_document_inventory.visible = show_resonators
 	_blueprint_overlay.visible = show_resonators
 	if show_resonators:
@@ -1107,12 +1126,6 @@ func _populate_blueprint_resonators() -> void:
 	_blueprint_diagram.name = "StaticWaveDiagram"
 	_blueprint_diagram.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_blueprint_overlay.add_child(_blueprint_diagram)
-
-	var backing := Panel.new()
-	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	MenuSkin.mount(backing, 11, 57)
-	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_document_inventory.add_child(backing)
 
 	var heading := _make_label(Vector2(18, 14), Vector2(394, 38), 19)
 	heading.text = "ДОСТУПНЫЕ РЕЗОНАТОРЫ" if current_language == "ru" else "AVAILABLE RESONATORS"

@@ -28,6 +28,7 @@ var _boss_present := false
 var _overlay_states := {}
 var _document_snapshot: Dictionary = {}
 var _document_depth := 0
+var _title_on_paper := false
 
 var _scene_id_label: Label
 var _player_health_bar: Control
@@ -60,8 +61,12 @@ func _watch_settings() -> void:
 
 func _apply_material() -> void:
 	var on_frame := current_scene_type in [SceneUiContract.SceneType.ADVENTURE, SceneUiContract.SceneType.ARENA]
+	# Rooms 4.3 and 4.4 also show the ship before opening the document.
+	if current_scene_type == SceneUiContract.SceneType.DOCUMENT and _document_depth == 0:
+		on_frame = true
 	var material := Surface.current(self) if on_frame else ""
-	Surface.caption(_scene_id_label, "coral" if current_scene_type == SceneUiContract.SceneType.MAIN_MENU else material)
+	var light_backing := _title_on_paper or current_scene_type == SceneUiContract.SceneType.MAIN_MENU
+	Surface.caption(_scene_id_label, "coral" if light_backing else material)
 	Surface.caption(_player_health_label, material)
 	Surface.caption(_boss_health_label, material)
 	if _player_hp > 0 and _player_hp * 10 <= _player_max:
@@ -93,14 +98,14 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 	if scene_type == SceneUiContract.SceneType.ADVENTURE:
 		scene_id_rect = SceneUiContract.ADVENTURE_TITLE_RECT
 	if scene_type == SceneUiContract.SceneType.DOCUMENT:
-		scene_id_rect.position = Vector2(26, 22)
+		scene_id_rect.position = Vector2(68 if _title_on_paper else 26, 22)
 	if scene_type == SceneUiContract.SceneType.MAIN_MENU:
 		scene_id_rect = Rect2(26, 677, 390, 28)
 	_scene_id_label.add_theme_font_size_override("font_size", 14 if scene_type == SceneUiContract.SceneType.MAIN_MENU else 18)
 	_scene_id_label.position = scene_id_rect.position
 	_scene_id_label.size = scene_id_rect.size
 	_scene_id_label.text = scene_id if scene_title.is_empty() else "%s · %s" % [scene_id, scene_title]
-	if TranslationServer.get_locale().begins_with("en") and PROLOGUE_TITLES_EN.has(scene_id):
+	if _document_depth == 0 and TranslationServer.get_locale().begins_with("en") and PROLOGUE_TITLES_EN.has(scene_id):
 		_scene_id_label.text = "%s · %s" % [scene_id, PROLOGUE_TITLES_EN[scene_id]]
 	_apply_material()
 	set_context("")
@@ -195,16 +200,18 @@ func _refresh_context_text() -> void:
 		bounds.position.x = SceneUiContract.DEVELOPER_PLAYFIELD_RECT.position.x
 		bounds.size.x = SceneUiContract.CONTEXT_RECT.end.x - bounds.position.x
 	var text_width := _context_label.get_theme_font("font").get_string_size(_context_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var multiline := current_scene_id == "3.3" or text_width > bounds.size.x - 32.0
+	var multiline := current_scene_id == "3.3" or text_width > bounds.size.x - 32.0 or "\n" in _context_label.text
 	_context_label.add_theme_font_size_override("font_size", font_size)
 	_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if multiline else TextServer.AUTOWRAP_OFF
 	if multiline:
-		bounds = bounds.grow_individual(0, 16, 0, 0)
+		# Share the extra height between the two margins below the playfield.
+		var margin := minf(bounds.position.y - SceneUiContract.PLAYFIELD_RECT.end.y, SceneUiContract.VIEW_RECT.end.y - bounds.end.y)
+		var extra := maxf(0, margin - 4)
+		bounds = bounds.grow_individual(0, extra, 0, extra)
 	_context_panel.position = bounds.position
 	_context_panel.size = bounds.size
-	_context_label.size.x = bounds.size.x - 32
-	_context_label.position.y = 4 if multiline else 6
-	_context_label.size.y = 54 if multiline else 34
+	_context_label.position.y = 3 if multiline else 6
+	_context_label.size = bounds.size - 2 * _context_label.position
 
 
 func set_overlay_active(overlay_type: int, active: bool) -> void:
@@ -212,7 +219,7 @@ func set_overlay_active(overlay_type: int, active: bool) -> void:
 	_refresh_visibility()
 
 
-func begin_document(title: String) -> void:
+func begin_document(title: String, title_on_paper := false) -> void:
 	if _document_depth == 0:
 		_document_snapshot = {
 			"type": current_scene_type,
@@ -221,6 +228,7 @@ func begin_document(title: String) -> void:
 			"context": _objective,
 		}
 	_document_depth += 1
+	_title_on_paper = title_on_paper
 	configure(SceneUiContract.SceneType.DOCUMENT, current_scene_id, title.to_upper())
 
 
@@ -232,6 +240,7 @@ func end_document() -> void:
 		return
 	var snapshot := _document_snapshot.duplicate(true)
 	_document_snapshot.clear()
+	_title_on_paper = false
 	configure(int(snapshot["type"]), String(snapshot["id"]), String(snapshot["title"]))
 	set_context(String(snapshot["context"]))
 

@@ -155,7 +155,7 @@ func configure_playable_scene(
 		String(config.get("title", "ADVENTURE PLACEHOLDER")),
 		float(config.get("horizon_y", 390.0))
 	)
-	_resonance_field.configure(DEFAULT_PLACEMENT_RECT)
+	_resonance_field.configure(DEFAULT_PLACEMENT_RECT.intersection(_field_rect))
 	_restore_blueprint_modifiers()
 	for item_data in config.get("items", []):
 		var definition := AdventureItemDefinition.from_dict(item_data)

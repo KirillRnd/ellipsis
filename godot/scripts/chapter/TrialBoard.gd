@@ -88,9 +88,11 @@ func sprite(tex: Texture2D, center: Vector2, span: float, tint := Color.WHITE) -
 func tag(at: Vector2, caption: String, tint := WHITE, px := 15) -> void:
 	var font := ThemeDB.fallback_font
 	var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 18
-	var x := clampf(at.x - width * 0.5, AREA.position.x + 2, AREA.end.x - width - 2)
-	draw_rect(Rect2(x, at.y - px - 4, width, px + 10), Color(INK, 0.91))
-	draw_string(font, Vector2(x, at.y), caption, HORIZONTAL_ALIGNMENT_CENTER, width, px, tint)
+	var box := Rect2(at.x - width * 0.5, at.y - px - 4, width, px + 10)
+	var inner := AREA.grow(-2)
+	box.position = box.position.clamp(inner.position, inner.end - box.size)
+	draw_rect(box, Color(INK, 0.91))
+	draw_string(font, box.position + Vector2(0, px + 4), caption, HORIZONTAL_ALIGNMENT_CENTER, width, px, tint)
 
 
 func ring(p: Vector2, r: float, color := GOLD, active := true) -> void:

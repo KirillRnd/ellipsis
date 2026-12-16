@@ -113,7 +113,7 @@ func _field(id: String, marker: Array, hit: Array) -> bool:
 				break
 	if host.canvas.target_at(p) != id:
 		return _fail("no hit area for " + id)
-	await _click(p)
+	await _click(host.art_space.to_global(p).round())
 	return true
 
 
@@ -172,7 +172,7 @@ func _fire(x: Dictionary, pair: bool) -> bool:
 		count = 3 if "С" in x.pair else 2
 	var offsets := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP]
 	for i in count:
-		await _click(q + offsets[i] * 72, MOUSE_BUTTON_RIGHT)
+		await _click(host.art_space.to_global(q + offsets[i] * 72).round(), MOUSE_BUTTON_RIGHT)
 		if host.waves.balls.size() != i + 1:
 			return _fail("resonator placement %d" % (i + 1))
 	await _key(KEY_SPACE)

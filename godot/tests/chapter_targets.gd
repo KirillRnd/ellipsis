@@ -30,6 +30,15 @@ func _run() -> void:
 			unreachable.append("room " + id)
 		else:
 			rooms += 1
+			var picture: Rect2 = host.canvas.get_global_rect()
+			var bounds: Rect2 = host.canvas.box(data.rooms[id].bounds)
+			var art: Rect2 = host.canvas.box(data.rooms[id].art)
+			var ratio := bounds.size / art.size
+			var size := (art.size * minf(ratio.x, ratio.y)).round()
+			if (not bounds.grow(0.01).encloses(picture) or not picture.size.is_equal_approx(size)
+					or picture.get_center().distance_to(bounds.get_center()) > 0.75
+					or not host.surface.window.is_equal_approx(picture)):
+				unreachable.append("frame " + id + " " + str(picture))
 			if id=="bank":
 				for item in data.inventory:
 					var icon: Texture2D = host.good(item)
@@ -57,7 +66,10 @@ func _run() -> void:
 
 func _probe(canvas, id: String, center: Array, hit: Array) -> void:
 	var p := Vector2(center[0], center[1])
-	var actual: String = canvas.target_at(p)
+	var pixel: Vector2 = canvas.get_parent().to_global(p).round()
+	if not canvas.get_global_rect().has_point(pixel):
+		unreachable.append("outside picture " + canvas.rm.id + " -> " + id)
+	var actual: String = canvas.target_at(canvas.get_parent().to_local(pixel))
 	if actual == id:
 		return
 	var label: String = canvas.rm.id + " -> " + id

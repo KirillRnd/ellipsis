@@ -16,12 +16,19 @@ mouse_filter = 2
 
 [node name="Adventure" parent="AdventureWindow" instance=ExtResource("2")]
 
-[node name="Arena" parent="." instance=ExtResource("3")]
+[node name="ArenaCanvas" type="CanvasLayer" parent="."]
+layer = 1
 
-[node name="ResonanceField" type="Node2D" parent="Arena"]
+[node name="ArenaWindow" type="Control" parent="ArenaCanvas"]
+clip_contents = true
+mouse_filter = 2
+
+[node name="Arena" parent="ArenaCanvas/ArenaWindow" instance=ExtResource("3")]
+
+[node name="ResonanceField" type="Node2D" parent="ArenaCanvas/ArenaWindow/Arena"]
 script = ExtResource("4")
 
-[node name="Player" parent="Arena" instance=ExtResource("5")]
+[node name="Player" parent="ArenaCanvas/ArenaWindow/Arena" instance=ExtResource("5")]
 
 [node name="PhaseCursor" type="CanvasLayer" parent="."]
 layer = 2000

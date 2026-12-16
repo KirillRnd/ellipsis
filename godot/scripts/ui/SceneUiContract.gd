@@ -114,6 +114,16 @@ static func prologue_scene_id(room_index: int) -> String:
 	return ids[clampi(room_index, 0, ids.size() - 1)]
 
 
+## Fit a whole authored plate, including its nonzero origin, inside the HUD.
+## Round to pixels to keep the edge of the material flush with the illustration.
+static func fit_art(source: Rect2, bounds: Rect2) -> Transform2D:
+	var ratio := bounds.size / source.size
+	var extent := (source.size * minf(ratio.x, ratio.y)).round()
+	var factor := extent / source.size
+	var corner := (bounds.get_center() - extent * 0.5).round()
+	return Transform2D(0.0, factor, 0.0, corner - source.position * factor)
+
+
 static func prologue_scene_type(room_index: int) -> int:
 	if room_index in [1, 4, 7, 12, 13]:
 		return SceneType.DOCUMENT

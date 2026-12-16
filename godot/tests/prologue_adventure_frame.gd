@@ -42,11 +42,16 @@ func _visit(index: int, progress: ProgressState) -> void:
 	var ui := root.get_node("SceneUI") as SceneUiRuntime
 	check(p._surface.is_visible_in_tree() and p._surface.z_index < p.arena.z_index, label + " material behind arena")
 	check(settings.get_ui_material() == "coral", label + " coral on a new playthrough")
-	if index in [PrologueFourRooms.ROOM_ARENA_ZG, PrologueFourRooms.ROOM_ASTARIM_BOSS]:
+	if p._is_arena_room(index):
 		if p._tutorial_overlay.is_active():
 			p._tutorial_overlay.close_card()
 			await frames(3)
-		check(p.arena.visible and not p.adventure.visible, label + " arena outside adventure frame")
+		check(p.arena.visible and not p.adventure.visible, label + " arena active")
+		var projection := p.arena.get_global_transform_with_canvas()
+		var deck := projection * SceneUiContract.VIEW_RECT
+		check(deck.is_equal_approx(Rect2(81,84,1010,568)), label + " full arena plate visible")
+		check(p._surface.window.is_equal_approx(deck) and p.arena.get_parent().clip_contents, label + " effects stay in frame")
+		check(p.arena.global_transform.is_equal_approx(Transform2D.IDENTITY), label + " collision coordinates unchanged")
 		check(ui._player_health_bar.visible and ui._player_health_label.visible, label + " player lens")
 		if index == PrologueFourRooms.ROOM_ASTARIM_BOSS:
 			check(p._astarim_boss.combat_running and p.player.controls_enabled, label + " duel active after dialogue and tutorial")
@@ -61,22 +66,30 @@ func _visit(index: int, progress: ProgressState) -> void:
 			await frames(4)
 			return
 		_check_icon(p._arena_ability_hud, equipped[0], label)
-		check(p._place_selected(Vector2(492, 393), 0.0), label + " place first")
-		_check_icon(p._arena_ability_hud, equipped[1], label)
+		await _right_click(Vector2(20,300))
+		check(p._arena_placements == 0, label + " no placement on frame")
+		var target := Vector2(492,393)
+		await _right_click(projection * target)
+		check(p._arena_placements == 1 and p._arena_pointer_position.distance_to(target) < 1.0, label + " place under pointer")
+		_check_icon(p._arena_ability_hud, equipped[1 % equipped.size()], label)
+		await click(Vector2(20,300))
+		check(p._arena_short_launches == 0, label + " no volley on frame")
+		await click(projection * target)
+		check(p._arena_short_launches == 1, label + " click inside arena fires")
 		p.queue_free()
 		await frames(4)
 		return
 	var adventure := p.adventure
 	check(not ui._player_health_bar.visible and not ui._player_health_label.visible, label + " no player HP in Adventure")
 	var window := adventure.get_parent() as Control
-	var expected := SceneUiContract.PLAYFIELD_RECT if index == 0 else SceneUiContract.GAMEPLAY_RECT
+	var expected := Rect2(135 if index == 0 else 49, 84, 1010, 568)
 	var background := adventure.get_node("Background") as TextureRect
 	var hud := adventure.get_node("PlayableHud/AbilityHud") as AbilityHud
 	check(p.current_room == index and adventure.visible, label + " loaded")
-	check(window.clip_contents and window.get_global_rect() == expected, label + " clipped to frame")
-	check(background.get_global_rect().encloses(expected), label + " artwork fills the area")
+	check(window.clip_contents and window.get_global_rect().is_equal_approx(expected), label + " clipped to frame")
+	check(background.get_global_rect().is_equal_approx(expected) and background.stretch_mode == TextureRect.STRETCH_SCALE, label + " full artwork in frame")
 	check(adventure.global_transform.is_equal_approx(Transform2D.IDENTITY), label + " screen-space input")
-	check(adventure.resonance_field().placement_rect == SceneUiContract.ADVENTURE_PLACEMENT_RECT, label + " shared placement area")
+	check(adventure.resonance_field().placement_rect.is_equal_approx(SceneUiContract.ADVENTURE_PLACEMENT_RECT.intersection(expected)), label + " shared placement area")
 	check(hud.is_visible_in_tree() == (index != 0), label + " tools available after the workshop")
 	if index != 0:
 		check(hud.get_global_rect() == SceneUiContract.ACTION_DOCK_RECT, label + " tool dock")
@@ -92,7 +105,7 @@ func _visit(index: int, progress: ProgressState) -> void:
 	await click(mentor.center_position())
 	check(adventure.is_playable_dialogue_active(), label + " mentor click")
 	var overlay := adventure.presentation_overlay()
-	check(overlay._surface.get_global_rect() == expected, label + " conversation clipped to field")
+	check(overlay._surface.get_global_rect().is_equal_approx(expected), label + " conversation clipped to field")
 	check(hud.is_visible_in_tree() == (index != 0), label + " tool dock unchanged during dialogue")
 	await drain()
 	check(mentor.visible, label + " mentor restored")
@@ -107,6 +120,11 @@ func _visit(index: int, progress: ProgressState) -> void:
 		check(adventure.item_by_id(&"blueprint_table").hovered, "1.1 upper paper contour")
 		await click(Vector2(430,382))
 		check(p.current_room == 1 and settings._document_open, "1.1 paper enters document")
+		var board := settings._blueprint_backing
+		check(board.is_visible_in_tree() and not settings._map_backing.visible, "blueprint uses its own menu surface")
+		check(board.get_global_rect().encloses(settings._document_sheet.get_global_rect())
+				and board.get_global_rect().encloses(settings._document_inventory.get_global_rect()), "sheet and tray share the backing")
+		check(board.get_node("BlueprintBoard").mouse_filter == Control.MOUSE_FILTER_IGNORE, "paper shadow passes drags")
 		await drain()
 	else:
 		var point := Vector2(492, 393)
@@ -148,7 +166,7 @@ func _run() -> void:
 	var progress := root.get_node("Progress") as ProgressState
 	progress.persistence_enabled = false
 	settings = root.get_node("Settings") as SettingsMenu
-	for index in [0, 2, 5, 6, 8, 10, 11]:
+	for index in [0, 2, 3, 5, 6, 8, 9, 10, 11]:
 		await _visit(index, progress)
 	var audio := root.get_node("Audio") as AudioRuntime
 	audio.stop_all_sfx()

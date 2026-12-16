@@ -248,10 +248,10 @@ func point_menu(x: Dictionary) -> void:
 	for number in m.goals_for(x.id):
 		if number in ["21","22","24","25","26","30","31","32","33"] and m.need_goal(number).is_empty():
 			entries.append([m.choice(number).label,host.choose.bind(number),true])
-	var field := SceneUiContract.GAMEPLAY_RECT
+	var field: Rect2 = host.surface.window
 	var h := mini(int(field.size.y),165+entries.size()*46)
 	var w := 497
-	var p: Vector2 = host.canvas.marker(x)
+	var p: Vector2 = host.art_space.to_global(host.canvas.marker(x))
 	var pos := Vector2(p.x+40 if p.x<field.get_center().x else p.x-w-40, p.y-h*0.5)
 	pos = pos.clamp(field.position, field.end - Vector2(w,h))
 	var outside := Button.new()
@@ -338,9 +338,12 @@ func pick(item: String) -> void:
 	bag()
 
 func plan() -> void:
+	const BlueprintBoard := preload("res://scripts/ui/BlueprintBoard.gd")
 	var root := new_page("Чертёж    /    Резонаторы",1070,640)
 	var m = host.model
-	image(root,Rect2(14,73,597,539),preload("res://assets/prologue/items/blueprint_sheet_alpha.png"))
+	var sheet := Rect2(14,73,597,539)
+	BlueprintBoard.mount(root, sheet, 627)
+	image(root, sheet, BlueprintBoard.SHEET)
 	var verts := [Vector2(312,132),Vector2(150,408),Vector2(467,408)]
 	var line := Line2D.new()
 	line.points = PackedVector2Array([verts[0],verts[1],verts[2],verts[0]])

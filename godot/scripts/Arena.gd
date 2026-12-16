@@ -31,16 +31,11 @@ func set_background(background_id: String) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if framed:
-		# Crop only the margins. Arena positions, gates and input stay in screen space.
-		var area := Rect2(0, 80, SceneUiContract.ACTION_DOCK_RECT.position.x, 576)
-		var ratio := _background.get_size() / VIEW_RECT.size
-		draw_texture_rect_region(_background, area, Rect2(area.position * ratio, area.size * ratio))
-	else:
-		draw_texture_rect(_background, VIEW_RECT, false)
+	draw_texture_rect(_background, VIEW_RECT, false)
 	if _draw_guides:
 		_draw_floor_grid()
-		_draw_border()
+		if not framed:
+			_draw_border()
 
 
 func _draw_floor_grid() -> void:

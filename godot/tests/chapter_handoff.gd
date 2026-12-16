@@ -18,6 +18,10 @@ func _check(ok: bool, label: String) -> bool:
 func _frames(n:=10) -> void:
 	for i in n: await process_frame
 
+func _art_click(point: Vector2, code:=MOUSE_BUTTON_LEFT) -> void:
+	await _click(current_scene.art_space.to_global(point).round(), code)
+
+
 func _click(pos: Vector2, code:=MOUSE_BUTTON_LEFT) -> void:
 	for down in [true,false]:
 		var e := InputEventMouseButton.new()
@@ -65,13 +69,13 @@ func _map_and_resume() -> void:
 	_check(not settings._document_open and not paused,"closed prologue map")
 	_check(progress.story_flag(&"prologue.completed") and progress.snapshot(&"player.resonators").equipped.size()==3,"retained inheritance")
 	_check(current_scene.active_id=="bank" and not current_scene.model.has("Журнал"),"quiet bank")
-	await _click(Vector2(479,504))
+	await _art_click(Vector2(479,504))
 	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible and current_scene.model.has("Журнал"),"journal on meeting Rahn"): return
 	current_scene.speech.skip()
 	await _frames()
-	await _click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
-	await _click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
-	await _click(Vector2(266,479))
+	await _art_click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
+	await _art_click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
+	await _art_click(Vector2(266,479))
 	await create_timer(1.0).timeout
 	print("receiver: ",current_scene.active_id," / ",current_scene.model.s.results," / ",current_scene.note," / ",current_scene.waves.balls.size())
 	if not _check(current_scene.model.s.results.get("ferry")=="03" and current_scene.speech.visible,"two waves and dialogue"): return
@@ -83,7 +87,7 @@ func _map_and_resume() -> void:
 	_check(ChapterOneJournal.path_totals(progress).golden==1,"one result, no duplicates")
 	current_scene.speech.skip()
 	await _frames()
-	await _click(current_scene.canvas.ferry_rect().get_center())
+	await _art_click(current_scene.canvas.ferry_rect().get_center())
 	await create_timer(2.8).timeout
 	_check(current_scene.active_id=="shore" and "03" in current_scene.model.s.witnessed,"crossing after loading")
 	_check(progress.session_location().scene_id==&"shore","saved arrival")
@@ -139,26 +143,26 @@ func _walk_to_bench() -> void:
 	if not _check(current_scene is PrologueFourRooms and settings._first_map_required, "walk starts on the map"): return
 	await _click(settings._document_host.map.disc_center(&"violet", settings._document_rendered_rect()))
 	if not _check(_in_chapter() and current_scene.active_id=="bank", "walk reaches near shore"): return
-	await _click(Vector2(479,504))
+	await _art_click(Vector2(479,504))
 	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible, "met Rahn"): return
 	if not await _listen(): return
 	if not _check(current_scene.model.has("Журнал"), "journal received"): return
-	await _click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
-	await _click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
-	await _click(Vector2(266,479))
+	await _art_click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
+	await _art_click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
+	await _art_click(Vector2(266,479))
 	await create_timer(1.0).timeout
 	if not _check(current_scene.model.s.results.get("ferry")=="03", "wave starts crossing"): return
 	if not await _listen(): return
-	await _click(current_scene.canvas.ferry_rect().get_center())
+	await _art_click(current_scene.canvas.ferry_rect().get_center())
 	await create_timer(2.8).timeout
 	if not _check(current_scene.active_id=="shore", "landed"): return
 	if not await _listen(): return
-	await _click(Vector2(403,311))
+	await _art_click(Vector2(403,311))
 	if not _check(current_scene.active_id=="vh", "entered workshop"): return
 	if not await _listen(): return
-	await _click(Vector2(490,337))
+	await _art_click(Vector2(490,337))
 	if not await _listen(): return
-	await _click(Vector2(565,459))
+	await _art_click(Vector2(565,459))
 	if not _check(current_scene.active_id=="zoom-01", "opened workbench"): return
 	if not await _listen(): return
 	_check(spoken_lines > 30 and replies >= 3, "full dialogue with answers")

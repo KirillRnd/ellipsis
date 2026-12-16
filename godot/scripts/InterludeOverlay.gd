@@ -9,6 +9,7 @@ const TYPEWRITER_SPEED_MULTIPLIER := 1.7
 const DIALOGUE_LAYER := 50
 const DOCUMENT_DIALOGUE_LAYER := 1500
 const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
+const Surface := preload("res://scripts/ui/HudSurface.gd")
 const PORTRAIT_TOP_Y := SceneUiContract.INTERLUDE_PORTRAIT_TOP_Y
 const PORTRAIT_SIZE := SceneUiContract.INTERLUDE_PORTRAIT_SIZE
 const SPEAKER_VOICE_IDS := {
@@ -139,13 +140,21 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	visible = _active
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	_in_field = config.get("in_field", false)
+	_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if _in_field else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	var rect := SceneUiContract.VIEW_RECT
 	if _in_field:
-		rect = SceneUiContract.PLAYFIELD_RECT if scene_ui != null and scene_ui.current_scene_id == "1.1" else SceneUiContract.GAMEPLAY_RECT
+		var frame := get_tree().get_first_node_in_group(Surface.FRAME_GROUP) as Surface
+		rect = frame.window if frame != null else SceneUiContract.GAMEPLAY_RECT
+		# A 3:2 plate leaves less space between the two speakers than a wide one.
+		var side := rect.size.x * 0.5 - 32
+		for portrait in [_left, _right]:
+			portrait.size.x = minf(portrait.size.x, side)
+			portrait.size.y = minf(portrait.size.y, rect.size.y - 24)
 		_left.position = Vector2(32, 24)
 		_right.position = Vector2(rect.size.x - _right.size.x - 32, 24)
 	_surface.position = rect.position
 	_surface.size = rect.size
+	_notice.size.x = minf(700, rect.size.x - _notice.position.x - 26)
 	if scene_ui != null:
 		scene_ui.set_interlude(_active, _in_field)
 	if _active:

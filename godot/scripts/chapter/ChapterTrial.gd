@@ -51,7 +51,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	process_priority = 10
 	var frame := preload("res://scripts/ui/HudSurface.gd").new()
-	frame.window = Rect2(0, 80, SceneUiContract.ACTION_DOCK_RECT.position.x, 576)
+	# Use the same window for the plate, actors, waves and pointer hit tests.
+	frame.window = AREA
 	frame.margins_only = true
 	frame.size = size
 	add_child(frame)

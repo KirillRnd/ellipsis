@@ -50,10 +50,9 @@ func bind(controller) -> void:
 
 func show_room(next: Dictionary) -> void:
 	rm = next
-	var bounds := box(rm.bounds)
-	position = bounds.position
-	size = bounds.size
 	rect = box(rm.art)
+	position = rect.position
+	size = rect.size
 	factor = rect.size / point(rm.size)
 	look_at = ""
 	contact = ""
@@ -101,6 +100,7 @@ func texture(path: String) -> Texture2D:
 	return loaded[path]
 
 func contact_name(p: Vector2) -> String:
+	if not rect.has_point(p): return ""
 	var actor := Cast.actor_at(rm.id,p)
 	return "" if actor.is_empty() else Cast.NAMES.get(actor[0],actor[0])
 
@@ -121,7 +121,10 @@ func target_at(p: Vector2) -> String:
 		if x.id=="ferry.05": continue
 		if x.id=="zoom-01.03" and box(x.hit).has_point(p-Vector2(52*slide,5*slide)): return x.id
 		var bounds := box(x.hit)
-		if bounds.has_point(p) and bounds.get_area() < area:
+		if not bounds.has_point(p): continue
+		# A marker can touch the hit box of a smaller prop after projection.
+		if marker(x).distance_squared_to(p) <= 9.0: return x.id
+		if bounds.get_area() < area:
 			area = bounds.get_area()
 			selected = x.id
 	return selected
@@ -157,7 +160,8 @@ func _draw() -> void:
 	if base==null:
 		return
 	if is_instance_valid(host.trial):
-		draw_texture_rect(base,Rect2(0,0,1280,720),false)
+		# Keep the entire plate in the same frame before, during and after the trial.
+		draw_texture_rect(base, SceneUiContract.ARENA_RECT, false)
 		return
 	draw_set_transform(-position)
 	Cast.draw_set(self,visible_speech())

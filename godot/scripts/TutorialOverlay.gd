@@ -121,7 +121,6 @@ func _localize(value) -> String:
 func _refresh_text() -> void:
 	_title.text = _localize(_config.get("title", ""))
 	_body.text = _localize(_config.get("body", ""))
-	_body.add_theme_font_size_override("font_size", 17 if _tutorial_id == "prologue.arena.trio" else 21)
 	var trio := _tutorial_id == "prologue.arena.trio"
 	var movement := bool(_config.get("movement_lesson", false))
 	if movement:
@@ -129,17 +128,21 @@ func _refresh_text() -> void:
 		if _language == "ru": volley = volley.replace("LMB", "ЛКМ").replace("RMB", "ПКМ")
 		_body.text = _body.text.replace("{volley}", volley)
 		_body.text += "\n\n" + PrologueTutorialCatalog.movement_hint(get_node("/root/Settings"), _language)
-		_body.add_theme_font_size_override("font_size", 19)
 	_diagram.scale = Vector2.ONE * (0.75 if trio else 1.0)
 	_diagram.position = Vector2(277, 78) if trio else Vector2(170, 78)
 	_body.position.y = 350 if trio else (392 if movement else 418)
-	_body.size.y = 188 if trio else (152 if movement else 112)
-	if movement:
-		var font_size := 19
-		while font_size > 15 and _body.get_line_count() * _body.get_theme_font("font").get_height(font_size) > 152.0:
-			font_size -= 1
-			_body.add_theme_font_size_override("font_size", font_size)
-		_body.size.y = 152
+	var body_height := 188 if trio else (152 if movement else 112)
+	var font_size := 17 if trio else (19 if movement else 21)
+	# Long key combinations can wrap. Include the spacing between rendered lines.
+	var spacing := _body.get_theme_constant("line_spacing")
+	_body.add_theme_font_size_override("font_size", font_size)
+	while font_size > 14:
+		var lines := _body.get_line_count()
+		if lines * _body.get_line_height() + (lines - 1) * spacing <= body_height:
+			break
+		font_size -= 1
+		_body.add_theme_font_size_override("font_size", font_size)
+	_body.size.y = body_height
 	_footer.text = _localize({
 		"en": "/ ENTER — CONTINUE",
 		"ru": "/ ENTER — ПРОДОЛЖИТЬ",

@@ -59,11 +59,13 @@ func held(central: bool) -> bool:
 		host.model.s.tri[1] = "С"
 		host.sync()
 	field.volley_fired.connect(emitted)
+	click(Vector2(92,310),MOUSE_BUTTON_RIGHT)
+	check(field.placed_count()==0,"no placement on the material beside the image")
 	for p in [Vector2(246,284),Vector2(394,304),Vector2(688,422)]:
 		click(p,MOUSE_BUTTON_RIGHT)
 	check(field.placed_count()==3,"all instruments placed with RMB")
 	var entries := field.queue_entries()
-	check(entries[0].position == Vector2(246,284),"free Adventure placement")
+	check(host.adventure.to_global(entries[0].position).is_equal_approx(Vector2(246,284)),"free Adventure placement")
 	for entry in entries:
 		var texture := ResonatorVisualCatalog.texture_for_instance(entry.instance)
 		check(texture!=null,"instrument has tangible art")
@@ -88,13 +90,16 @@ func held(central: bool) -> bool:
 	key(KEY_E)
 	check(host.adventure.is_prying_tool_selected(),"tool mode uses prologue cursor")
 	key(KEY_E)
-	click(Vector2(909,496))
+	click(host.art_space.to_global(Vector2(909,496)))
 	await create_timer(.16).timeout
 	check(shots.size()==4,"inspecting an object never fires")
 	mouse(space,MOUSE_BUTTON_LEFT,true)
 	key(KEY_B)
 	await process_frame
 	check(host.overlay=="plan","blueprint during firing")
+	var board := host.pages.find_child("BlueprintBoard",true,false) as Control
+	check(board!=null and board.is_visible_in_tree() and board.mouse_filter==Control.MOUSE_FILTER_IGNORE, "blueprint backing passes clicks")
+	check(board!=null and board.get_global_rect().is_equal_approx(board.get_parent().get_node("MenuSurface").get_global_rect()), "blueprint on the shared menu surface")
 	key(KEY_ESCAPE)
 	await create_timer(1.1).timeout
 	mouse(space,MOUSE_BUTTON_LEFT,false)
@@ -116,7 +121,7 @@ func visit_closeups() -> bool:
 		if id=="secret":
 			var seam = host.model._point("secret.02")
 			var motion := InputEventMouseMotion.new()
-			motion.position = host.canvas.point(seam.target)
+			motion.position = host.art_space.to_global(host.canvas.point(seam.target))
 			motion.global_position = motion.position
 			root.push_input(motion, true)
 			await process_frame
@@ -127,7 +132,7 @@ func visit_closeups() -> bool:
 			await process_frame
 			check(not host.model.taken(seam.name) and host.overlay=="", "no premature pickup")
 			var point := Vector2(554,352)
-			click(point)
+			click(host.art_space.to_global(point))
 			await process_frame
 			for c in host.pages.find_children("*","Button",true,false):
 				check("Ковырялка" not in c.text and "Резонаторы" not in c.text and "Ф+С" not in c.text and "Ф/С" not in c.text,"no tools in menu")
@@ -140,7 +145,7 @@ func visit_closeups() -> bool:
 		if back==null: return false
 		check(back.get_global_rect() == Rect2(568, 10, 188, 60), "stable exit area on "+id)
 		if id == "zoom-02":
-			click(host.canvas.point(host.model._point("zoom-02.03").target))
+			click(host.art_space.to_global(host.canvas.point(host.model._point("zoom-02.03").target)))
 			await process_frame
 			check(host.overlay=="point", "scale popover is open")
 		click(back.get_global_rect().get_center())
@@ -188,14 +193,14 @@ func conversation_controls() -> void:
 	check(host.model.s.get("speech",{})==before and not host.adventure.is_prying_tool_selected(),"tool strip does not choose dialogue or use tool")
 	key(KEY_ESCAPE)
 	await process_frame
-	click(Vector2(790, 313))
+	click(host.art_space.to_global(Vector2(790, 313)))
 	await process_frame
 	check(speech.visible and speech._partner=="Красильщик", "window addresses the dyer, not the cart")
 	check(host.canvas.in_dialogue("Красильщик") and not host.canvas.in_dialogue("Разносчик"), "driver back at the cart during dyer conversation")
 	check(not host.model.has("Выцветшая нить"), "talking does not take the thread")
 	key(KEY_ESCAPE)
 	await process_frame
-	click(Vector2(445, 416))
+	click(host.art_space.to_global(Vector2(445, 416)))
 	await process_frame
 	check(speech.visible and speech._partner=="Разносчик", "cart driver keeps his own topics")
 	check(not speech._options.is_empty(), "driver offers a choice")

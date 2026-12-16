@@ -40,9 +40,11 @@ const LEGACY_PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png
 
 @onready var _adventure_window: Control = $AdventureWindow
 @onready var adventure: Adventure = $AdventureWindow/Adventure
-@onready var arena: Arena = $Arena
-@onready var resonance_field: ArenaResonanceField = $Arena/ResonanceField
-@onready var player: PlayerController = $Arena/Player
+@onready var _arena_canvas: CanvasLayer = $ArenaCanvas
+@onready var _arena_window: Control = $ArenaCanvas/ArenaWindow
+@onready var arena: Arena = $ArenaCanvas/ArenaWindow/Arena
+@onready var resonance_field: ArenaResonanceField = arena.get_node("ResonanceField")
+@onready var player: PlayerController = arena.get_node("Player")
 var _surface := Surface.new()
 
 @export var perform_scene_transition := true
@@ -68,6 +70,7 @@ var _arena_cascade_steps := 0
 var _arena_placements := 0
 var _arena_resonances: Dictionary = {}
 var _volley_was_down := false
+var _volley_requires_release := false
 var _volley_cooldown := 0.0
 var _enemy_volley_index := 0
 var _enemy_resonator_targets: Array[PrologueTrainingTarget] = []
@@ -126,14 +129,17 @@ var _first_map_destination: StringName = &""
 
 
 func _ready() -> void:
-	# Arena.tscn is at -100. The material must be behind its floor and actors.
+	# One canvas transform fits the whole deck, gate, actors, waves and aim.
+	# Physics, saved positions and the metronome stay in authored coordinates.
+	_arena_window.size = SceneUiContract.VIEW_RECT.size
+	_arena_canvas.transform = SceneUiContract.fit_art(SceneUiContract.VIEW_RECT, SceneUiContract.ARENA_RECT)
 	_surface.z_index = arena.z_index - 1
 	_surface.size = SceneUiContract.VIEW_RECT.size
 	add_child(_surface)
 	arena.framed = true
 	_aim_preview = preload("res://scripts/ui/DirectionAimPreview.gd").new()
 	_aim_preview.z_index = 1000
-	add_child(_aim_preview)
+	_arena_window.add_child(_aim_preview)
 	var scene_ui := get_node("/root/SceneUI") as SceneUiRuntime
 	scene_ui.contract_visibility_changed.connect(func() -> void:
 		if not is_inside_tree(): return
@@ -243,7 +249,10 @@ func _process(delta: float) -> void:
 	_volley_cooldown = maxf(0.0, _volley_cooldown - delta)
 	if current_room != ROOM_ASTARIM_BOSS:
 		_advance_purple_opposition(delta)
-	_advance_volley_input(Input.is_action_pressed("resonator_volley"))
+	var down := Input.is_action_pressed("resonator_volley")
+	if not down:
+		_volley_requires_release = false
+	_advance_volley_input(down and not _volley_requires_release)
 	_collect_resonances()
 	_evaluate_arena_completion()
 	var exit_config: Dictionary = _arena_config(current_room).get("exit", {})
@@ -252,11 +261,19 @@ func _process(delta: float) -> void:
 		_show_room(current_room + 1)
 
 
+func _input(event: InputEvent) -> void:
+	# A GUI press can reach the polled action even when the GUI consumes it.
+	if not _arena_active or not event is InputEventMouseButton:
+		return
+	if event.is_action_pressed("resonator_volley"):
+		_volley_requires_release = not player.controls_enabled or not _surface.window.has_point(event.position)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _arena_active or not player.controls_enabled or (_tutorial_overlay != null and _tutorial_overlay.is_active()) or (_scene_dialogue_overlay != null and _scene_dialogue_overlay.is_active()):
 		return
 	if event is InputEventMouseMotion:
-		_arena_pointer_position = event.position
+		_arena_pointer_position = _arena_canvas.transform.affine_inverse() * event.position
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE and _directional_aim_active:
@@ -271,8 +288,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var instance := equipped[_selected_slot]
 	var directional: bool = String(ResonanceCatalog.color_spec(instance.color_index)["geometry"]) == "line"
-	var pointer: Vector2 = event.position if event is InputEventMouseButton else _arena_pointer_position
+	if event is InputEventMouseButton:
+		_arena_pointer_position = _arena_canvas.transform.affine_inverse() * event.position
+	var pointer := _arena_pointer_position
 	if event.is_action_pressed("place_resonator"):
+		if not resonance_field.arena_rect.has_point(pointer):
+			return
 		if directional:
 			_directional_aim_active = true
 			_directional_origin = resonance_field.snap_placement_position(pointer)
@@ -305,29 +326,20 @@ func _build_resonator_sets() -> void:
 
 
 func _frame_adventure() -> Transform2D:
-	# Keep input, wave geometry and the HUD in the same screen coordinates as
-	# Chapter. Only the painted plate and its authored hit regions are fitted.
 	var source := SceneUiContract.VIEW_RECT
-	var window := source
-	var art := source
-	if current_room == ROOM_ASTARIM:
-		# No equipment dock yet. Preserve the paper's painted contour and the
-		# workshop table in their original coordinates, clipping only the margins.
-		window = SceneUiContract.PLAYFIELD_RECT
-	elif SceneUiContract.prologue_scene_type(current_room) == SceneUiContract.SceneType.ADVENTURE:
-		window = SceneUiContract.GAMEPLAY_RECT
-		var ratio := window.size / source.size
-		art.size = source.size * maxf(ratio.x, ratio.y)
-		art.position = window.get_center() - art.size * 0.5
+	var bounds := SceneUiContract.PLAYFIELD_RECT if current_room == ROOM_ASTARIM else SceneUiContract.GAMEPLAY_RECT
+	var projection := SceneUiContract.fit_art(source, bounds)
+	var window := projection * source
 	_adventure_window.position = window.position
 	_adventure_window.size = window.size
-	_surface.window = window if window != source else SceneUiContract.GAMEPLAY_RECT
+	_surface.window = _arena_canvas.transform * source if _is_arena_room(current_room) else window
 	_surface.queue_redraw()
 	adventure.position = -window.position
 	var background := adventure.get_node("Background") as TextureRect
-	background.position = art.position
-	background.size = art.size
-	return Transform2D(0.0, art.size / source.size, 0.0, art.position)
+	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.position = window.position
+	background.size = window.size
+	return projection
 
 
 func _show_room(room_index: int, save: bool = true) -> void:
@@ -478,6 +490,8 @@ func _show_blueprint_scene() -> void:
 
 
 func _show_legacy_scene() -> void:
+	_surface.window = _adventure_window.get_rect()
+	_surface.queue_redraw()
 	if _legacy_phase == &"complete":
 		_show_room.call_deferred(ROOM_EPILOGUE)
 		return
@@ -516,6 +530,8 @@ func _show_legacy_dialogue(notice: bool = false) -> void:
 
 
 func _show_legacy_pickup_arena() -> void:
+	_surface.window = _arena_canvas.transform * SceneUiContract.VIEW_RECT
+	_surface.queue_redraw()
 	_clear_arena_entities(true)
 	resonance_field.clear_field()
 	_arena_active = false
@@ -665,7 +681,10 @@ func _show_scene_dialogue(dialogue: Dictionary, finish_action: StringName = &"",
 	if dialogue.is_empty():
 		_on_scene_dialogue_finished()
 		return
-	_scene_dialogue_overlay.show_interlude(_local_dialogue_presentation(dialogue), _language())
+	var presentation := _local_dialogue_presentation(dialogue)
+	if not over_document:
+		presentation["in_field"] = true
+	_scene_dialogue_overlay.show_interlude(presentation, _language())
 
 
 func _dismiss_scene_dialogue() -> void:
@@ -950,7 +969,8 @@ func _start_arena(room_index: int) -> void:
 	_arena_placements = 0
 	_arena_resonances.clear()
 	_selected_slot = 0
-	_volley_was_down = Input.is_action_pressed("resonator_volley")
+	_volley_was_down = false
+	_volley_requires_release = Input.is_action_pressed("resonator_volley")
 	_volley_cooldown = 0.0
 	_enemy_volley_index = 0
 	_arena_metronome.reset()
@@ -1361,6 +1381,7 @@ func _play_room_music(room_index: int) -> void:
 func _build_arena_ui() -> void:
 	_arena_hud_layer = CanvasLayer.new()
 	_arena_hud_layer.name = "PrologueArenaHud"
+	_arena_hud_layer.layer = _arena_canvas.layer + 1
 	add_child(_arena_hud_layer)
 	_arena_ability_hud = AbilityHud.new()
 	_arena_ability_hud.name = "AbilityHud"
