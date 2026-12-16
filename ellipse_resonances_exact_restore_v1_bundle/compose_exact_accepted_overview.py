@@ -98,6 +98,17 @@ font_candidates = [
 ]
 font_path = next((p for p in font_candidates if Path(p).exists()), None)
 
+if not font_path:
+    # Matplotlib ships the same font on Windows, where the Linux paths are absent.
+    try:
+        from matplotlib import get_data_path
+    except ImportError:
+        pass
+    else:
+        bundled_font = Path(get_data_path()) / "fonts/ttf/DejaVuSans.ttf"
+        if bundled_font.is_file():
+            font_path = str(bundled_font)
+
 if font_path:
     title_font = ImageFont.truetype(font_path, 31)
     panel_font = ImageFont.truetype(font_path, 20)

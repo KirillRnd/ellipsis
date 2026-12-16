@@ -17,12 +17,12 @@ func _run() -> void:
 	root.add_child(showcase)
 	await process_frame
 	await process_frame
-	await _capture("01_initial.png")
+	await _capture("01_initial.jpg")
 
 	showcase.adventure.apply_item_interaction(&"npc_teacher")
 	await process_frame
 	showcase.adventure.presentation_overlay().advance()
-	await _capture("02_dialogue.png")
+	await _capture("02_dialogue.jpg")
 	showcase.adventure.presentation_overlay().advance()
 	await process_frame
 
@@ -34,14 +34,14 @@ func _run() -> void:
 		if showcase.adventure.item_by_id(&"exit_door").state == &"open":
 			break
 	await process_frame
-	await _capture("03_resonance_open.png")
+	await _capture("03_resonance_open.jpg")
 
 	showcase.shared_world_state = AdventureWorldState.new()
 	showcase.load_showcase()
 	await process_frame
 	showcase.adventure.apply_item_interaction(&"pry_barrier", &"pry")
 	await process_frame
-	await _capture("04_prying_open.png")
+	await _capture("04_prying_open.jpg")
 
 	showcase.queue_free()
 	await process_frame
@@ -60,7 +60,7 @@ func _capture(file_name: String) -> void:
 		_failed = true
 		push_error("Could not capture %s: active renderer did not expose a viewport image" % file_name)
 		return
-	var error := image.save_png(OUTPUT_DIR.path_join(file_name))
+	var error := image.save_jpg(OUTPUT_DIR.path_join(file_name),0.85)
 	if error != OK:
 		_failed = true
 		push_error("Could not save %s: %s" % [file_name, error_string(error)])

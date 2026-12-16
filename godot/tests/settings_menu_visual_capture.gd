@@ -27,9 +27,9 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		label = String(args[0]).validate_filename()
-	var output_path := OUTPUT_DIR.path_join("settings_menu_%s.png" % label)
+	var output_path := OUTPUT_DIR.path_join("settings_menu_%s.jpg" % label)
 	var image := root.get_viewport().get_texture().get_image()
-	if image == null or image.save_png(output_path) != OK:
+	if image == null or image.save_jpg(output_path,0.85) != OK:
 		push_error("Could not capture %s" % output_path)
 		quit(1)
 		return

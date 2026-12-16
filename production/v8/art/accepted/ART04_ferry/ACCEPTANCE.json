@@ -1,0 +1,77 @@
+{
+  "status": "AUTHOR_ACCEPTED_LOCKED",
+  "date": "2026-10-02",
+  "authority": "Прямое сообщение автора в постановочном чате",
+  "author_quote": "Сам паром как спрайт безусловно принимаю, его больше никогда не трогаем.",
+  "scope": "Только изображение самого парома; не причалы, фон, сходни или сцена в целом.",
+  "rules": [
+    "Не перерисовывать и не регенерировать.",
+    "Не менять форму, цвет, фактуру, альфа-канал или обрезку.",
+    "Не отражать, не деформировать и не поворачивать изображение ради исправления окружения.",
+    "Использовать готовый ferry.png; согласовывать окружение с ним. Его перенос как целого в сцене разрешён заданным движением."
+  ],
+  "source_revision": "ART04-r1-art-2",
+  "original_placement_metadata": {
+    "id": "ferry",
+    "file": "assets/ferry.png",
+    "size": [
+      300,
+      260
+    ],
+    "alpha": true,
+    "source": "assets/source/ferry_generated_01.png",
+    "generation_ref": "generation_refs/ferry.png",
+    "uniform_scale": 0.166245,
+    "source_alpha_bbox": [
+      58,
+      9,
+      1640,
+      941
+    ],
+    "target_geometry_bbox": [
+      19,
+      40,
+      282,
+      212
+    ],
+    "paste_in_crop": [
+      19,
+      57
+    ],
+    "crop_full_frame": [
+      460,
+      310,
+      760,
+      570
+    ],
+    "anchor_rule": "bottom",
+    "geometry_revision": "ART04-r1-layout-1",
+    "layer": "moving_hull",
+    "state": "all_trip_states",
+    "pivot_px": [
+      150.0,
+      109.08
+    ],
+    "sha256": "fcef16e63d62db750f25e3b7ace451edf0c12177fafbe47bb6bb366b655da326"
+  },
+  "files": {
+    "ferry.png": {
+      "source": "ferry.png",
+      "sha256": "fcef16e63d62db750f25e3b7ace451edf0c12177fafbe47bb6bb366b655da326",
+      "size": [
+        300,
+        260
+      ],
+      "mode": "RGBA"
+    },
+    "ferry_source.png": {
+      "source": "ferry_source.png",
+      "sha256": "6959e560b11766b6dafd63d309f821061e1d670f3f59d3c142c43aa4dee508c0",
+      "size": [
+        1672,
+        941
+      ],
+      "mode": "RGBA"
+    }
+  }
+}

@@ -234,7 +234,7 @@ func _button(command: String, request: Dictionary) -> String:
 	if not phase in ["tap","down","up","hold"]: return "phase must be tap/down/up/hold"
 	if seconds < 0 or seconds > 30: return "duration must be 0..30 seconds"
 	var name := String(request.get("key" if command == "key" else "action",""))
-	var code := OS.find_keycode_from_string(name) if command == "key" else 0
+	var code := _key_code(name) if command == "key" else 0
 	if command == "key" and code == 0: return "unknown key: "+name
 	if command == "action" and not InputMap.has_action(name): return "unknown action: "+name
 	if command == "key":
@@ -266,13 +266,34 @@ func _mouse(point: Vector2, button: int, down: bool) -> void:
 	await _frames(2)
 
 func _key_event(code: int, down: bool) -> void:
-	var event := InputEventKey.new()
-	event.keycode = code
-	event.pressed = down
+	var event := _make_key_event(code, down)
 	Input.parse_input_event(event)
 	if down: held_keys[code] = true
 	else: held_keys.erase(code)
 	await _frames(2)
+
+func _key_code(name: String) -> int:
+	var parts := name.to_upper().split("+")
+	var code := int(OS.find_keycode_from_string(parts[-1]))
+	if code == 0: return 0
+	for i in range(parts.size() - 1):
+		match parts[i]:
+			"CTRL", "CONTROL": code |= KEY_MASK_CTRL
+			"ALT": code |= KEY_MASK_ALT
+			"SHIFT": code |= KEY_MASK_SHIFT
+			"META", "CMD": code |= KEY_MASK_META
+			_: return 0
+	return code
+
+func _make_key_event(code: int, down: bool) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code & KEY_CODE_MASK
+	event.ctrl_pressed = (code & KEY_MASK_CTRL) != 0
+	event.alt_pressed = (code & KEY_MASK_ALT) != 0
+	event.shift_pressed = (code & KEY_MASK_SHIFT) != 0
+	event.meta_pressed = (code & KEY_MASK_META) != 0
+	event.pressed = down
+	return event
 
 func _action_event(action: String, down: bool) -> void:
 	var event := InputEventAction.new()
@@ -285,8 +306,7 @@ func _action_event(action: String, down: bool) -> void:
 
 func _release_inputs() -> void:
 	for code in held_keys:
-		var event := InputEventKey.new()
-		event.keycode = int(code)
+		var event := _make_key_event(int(code), false)
 		Input.parse_input_event(event)
 	for name in held_actions:
 		var event := InputEventAction.new()

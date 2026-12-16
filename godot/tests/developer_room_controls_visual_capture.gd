@@ -23,8 +23,8 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var image := root.get_viewport().get_texture().get_image()
-	var output_path := OUTPUT_DIR.path_join("01_bpm_grid_colorless.png")
-	if image == null or image.save_png(output_path) != OK:
+	var output_path := OUTPUT_DIR.path_join("01_bpm_grid_colorless.jpg")
+	if image == null or image.save_jpg(output_path,0.85) != OK:
 		push_error("Could not capture %s" % output_path)
 		quit(1)
 		return

@@ -5,7 +5,7 @@ var trace: Array[Dictionary] = []
 func _initialize() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args()
 	baseline = "--baseline" in OS.get_cmdline_user_args()
-	output = "res://../review/v8/015_prologue/DEV03/" + ("baseline/" if baseline else "screenshots/")
+	output = "user://qa/prologue_dev03/" + ("baseline/" if baseline else "screenshots/")
 	if not capture: output = "user://qa/prologue_dev03/headless_trace/"
 	_run.call_deferred()
 

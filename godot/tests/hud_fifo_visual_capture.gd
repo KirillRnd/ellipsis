@@ -40,9 +40,9 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var output_path := ProjectSettings.globalize_path(OUTPUT_DIR.path_join("old_sluice_fifo.png"))
+	var output_path := ProjectSettings.globalize_path(OUTPUT_DIR.path_join("old_sluice_fifo.jpg"))
 	var image := root.get_viewport().get_texture().get_image()
-	var error := ERR_CANT_CREATE if image == null else image.save_png(output_path)
+	var error := ERR_CANT_CREATE if image == null else image.save_jpg(output_path,0.85)
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()

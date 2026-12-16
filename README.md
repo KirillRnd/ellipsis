@@ -1,5 +1,23 @@
 # ellipsis
 
+Для работы над первой главой начните с [краткой инструкции проекта](AGENTS.md). Остальные документы открывайте по задаче.
+
+## Проверка текущей ветки
+
+Для запуска из чистой копии нужны Git LFS и Godot 4.7 stable. Скрипты Windows ожидают распакованный редактор в каталоге `Godot_v4.7-stable_win64.exe` в корне проекта. Запускайте команды из корня.
+
+```powershell
+git lfs pull
+.\tools\godot.cmd --headless --path godot --import
+python -B tools/verify_v6_static.py --bundle-only
+.\tools\godot.cmd --headless --path godot --script res://tests/chapter_handoff.gd
+.\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/chapter_routes_play.gd -- full
+```
+
+Для проверки сборки из Git установите шаблоны экспорта Windows 4.7 stable. Команда `python tools/build_windows_release.py --ref HEAD --prepare-only --output build/check-head` создаёт новую папку. Для повторной проверки укажите свободный путь. Без `--ref` сборщик берёт тег `v9`.
+
+Рабочие материалы и старые прогоны хранятся отдельно. Для игры и проверок главы локальный архив не требуется. [Устройство главы и управление](docs/chapter_one_godot.md).
+
 ## Версия 8.0
 
 [Полный GDD текущего состояния](docs/ellipse_gdd_v8_0.md) · [Состав и Windows-сборка](docs/releases/RELEASE_8_0.md).

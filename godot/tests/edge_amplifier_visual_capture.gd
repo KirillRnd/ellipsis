@@ -36,22 +36,22 @@ func _run() -> void:
 		await process_frame
 	main._load_encounter(0, true)
 	await process_frame
-	await _capture("01_cron_physical_pickup.png")
+	await _capture("01_cron_physical_pickup.jpg")
 	main.player.global_position = Vector2(735, 515)
 	main._update_pickups()
 	await process_frame
-	await _capture("02_edge_tutorial_once.png")
+	await _capture("02_edge_tutorial_once.jpg")
 	if main._tutorial_overlay.is_active():
 		main._tutorial_overlay.close_card()
 	await process_frame
 	settings.open_blueprint()
 	await process_frame
-	await _capture("03_blueprint_physical_inventory.png")
+	await _capture("03_blueprint_physical_inventory.jpg")
 	var entry: Dictionary = settings._blueprint_modifier_card_entries[0]["entry"]
 	settings._begin_blueprint_drag(entry, -1, settings._document_inventory.position + Vector2(84, 470))
 	settings._finish_blueprint_drag(settings._blueprint_edge_positions()[0])
 	await process_frame
-	await _capture("04_blueprint_edge_installed.png")
+	await _capture("04_blueprint_edge_installed.jpg")
 	settings.close_document()
 	session.queue_free()
 	await process_frame
@@ -69,7 +69,7 @@ func _run() -> void:
 		field._process(1.0 / 60.0)
 		if field.modifier_flash_count() > 0:
 			break
-	await _capture("05_adventure_amplified_impact.png")
+	await _capture("05_adventure_amplified_impact.jpg")
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
@@ -85,6 +85,6 @@ func _capture(file_name: String) -> void:
 	await process_frame
 	await process_frame
 	var image := root.get_viewport().get_texture().get_image()
-	if image == null or image.save_png(OUTPUT_DIR.path_join(file_name)) != OK:
+	if image == null or image.save_jpg(OUTPUT_DIR.path_join(file_name),0.85) != OK:
 		failed = true
 		push_error("Could not capture %s" % file_name)

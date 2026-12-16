@@ -111,7 +111,10 @@ def main() -> None:
         routes = (logs / "chapter_routes.log").read_text(encoding="utf-8")
         if not re.search(r"chapter_handoff: [1-9]\d* checks, 0 failures", handoff):
             raise RuntimeError("Chapter handoff did not complete")
-        if "Full trial victories via input: 24 / 24" not in routes or "0 failed routes" not in routes:
+        # The test in the selected tree enforces its own expected total (v9: 24, 9.1: 27).
+        victories = re.search(r"(?m)^Full trial victories via input: ([1-9]\d*) / \1\r?$", routes)
+        summary = re.search(r"(?m)^chapter_routes_play: .*?, (\d+) trial starts, 0 failed routes\r?$", routes)
+        if not victories or not summary or victories[1] != summary[1]:
             raise RuntimeError("Full chapter routes did not complete")
     if args.prepare_only:
         print(f"Prepared tree {revision}; checks passed. No export or tag created.")

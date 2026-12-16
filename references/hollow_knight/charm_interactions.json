@@ -1,0 +1,247 @@
+{
+  "scope": "Hollow Knight. Все 15 пар из сводной таблицы Charm Synergies. Другие виды взаимодействия представлены примерами.",
+  "source": "https://hollowknight.wiki/mw/index.php?title=Charm_Synergies&oldid=199818",
+  "pairs": [
+    {
+      "id": 1,
+      "charms": [
+        "Dashmaster",
+        "Sharp Shadow"
+      ],
+      "trigger": "Теневой рывок сквозь врага",
+      "effect": "Урон рывка равен 1,5 урона гвоздя; перезарядка прежняя.",
+      "sources": [
+        "https://hollowknight.wiki/w/Dashmaster",
+        "https://hollowknight.wiki/w/Sharp_Shadow"
+      ]
+    },
+    {
+      "id": 2,
+      "charms": [
+        "Dashmaster",
+        "Sprintmaster"
+      ],
+      "trigger": "Бег",
+      "effect": "Скорость без амулетов 8,3; со Sprintmaster 10; с парой 11,5.",
+      "sources": [
+        "https://hollowknight.wiki/w/Dashmaster",
+        "https://hollowknight.wiki/w/Sprintmaster"
+      ]
+    },
+    {
+      "id": 3,
+      "charms": [
+        "Sprintmaster",
+        "Weaversong"
+      ],
+      "trigger": "Движение паучков",
+      "effect": "Скорость паучков увеличивается на 50%.",
+      "sources": [
+        "https://hollowknight.wiki/w/Sprintmaster",
+        "https://hollowknight.wiki/w/Weaversong"
+      ]
+    },
+    {
+      "id": 4,
+      "charms": [
+        "Grubsong",
+        "Weaversong"
+      ],
+      "trigger": "Попадание паучка",
+      "effect": "Рыцарь получает 3 ДУШИ за попадание; работает и на некоторых целях, не дающих ДУШУ за удар гвоздя.",
+      "sources": [
+        "https://hollowknight.wiki/w/Grubsong",
+        "https://hollowknight.wiki/w/Weaversong"
+      ]
+    },
+    {
+      "id": 5,
+      "charms": [
+        "Grubberfly's Elegy",
+        "Grubsong"
+      ],
+      "trigger": "Рыцарь получает урон",
+      "effect": "Доход ДУШИ от Grubsong возрастает с 15 до 25.",
+      "sources": [
+        "https://hollowknight.wiki/w/Grubberfly's_Elegy",
+        "https://hollowknight.wiki/w/Grubsong"
+      ]
+    },
+    {
+      "id": 6,
+      "charms": [
+        "Fury of the Fallen",
+        "Grubberfly's Elegy"
+      ],
+      "trigger": "Удар гвоздём при одной обычной маске",
+      "effect": "Elegy выпускает красный луч. Добавочная синяя маска отключает луч на последней обычной маске.",
+      "sources": [
+        "https://hollowknight.wiki/w/Fury_of_the_Fallen",
+        "https://hollowknight.wiki/w/Grubberfly's_Elegy"
+      ]
+    },
+    {
+      "id": 7,
+      "charms": [
+        "Grubberfly's Elegy",
+        "Mark of Pride"
+      ],
+      "trigger": "Луч гвоздя при полном здоровье",
+      "effect": "Высота луча увеличивается на 35%, дальность прежняя.",
+      "sources": [
+        "https://hollowknight.wiki/w/Grubberfly's_Elegy",
+        "https://hollowknight.wiki/w/Mark_of_Pride"
+      ]
+    },
+    {
+      "id": 8,
+      "charms": [
+        "Defender's Crest",
+        "Glowing Womb"
+      ],
+      "trigger": "Детёныш сталкивается с целью",
+      "effect": "Контактный урон уменьшается на 5; появляется облако примерно на секунду.",
+      "sources": [
+        "https://hollowknight.wiki/w/Defender's_Crest",
+        "https://hollowknight.wiki/w/Glowing_Womb"
+      ]
+    },
+    {
+      "id": 9,
+      "charms": [
+        "Fury of the Fallen",
+        "Glowing Womb"
+      ],
+      "trigger": "Появление детёныша при одной маске",
+      "effect": "Контактный урон увеличивается на 5; уже созданные детёныши обновляются при смене комнаты.",
+      "sources": [
+        "https://hollowknight.wiki/w/Fury_of_the_Fallen",
+        "https://hollowknight.wiki/w/Glowing_Womb"
+      ]
+    },
+    {
+      "id": 10,
+      "charms": [
+        "Defender's Crest",
+        "Flukenest"
+      ],
+      "trigger": "Горизонтальное заклинание",
+      "effect": "Вместо роя вылетает одна крупная личинка: 3 урона при контакте и облако примерно на 2,2 с.",
+      "sources": [
+        "https://hollowknight.wiki/w/Defender's_Crest",
+        "https://hollowknight.wiki/w/Flukenest"
+      ]
+    },
+    {
+      "id": 11,
+      "charms": [
+        "Defender's Crest",
+        "Spore Shroom"
+      ],
+      "trigger": "Облако спор после лечения",
+      "effect": "Около 40 урона за прежние 4,1 с; интервал между тиками облака 0,15 с.",
+      "sources": [
+        "https://hollowknight.wiki/w/Defender's_Crest",
+        "https://hollowknight.wiki/w/Spore_Shroom"
+      ]
+    },
+    {
+      "id": 12,
+      "charms": [
+        "Deep Focus",
+        "Spore Shroom"
+      ],
+      "trigger": "Облако спор после лечения",
+      "effect": "Радиус увеличивается на 35%.",
+      "sources": [
+        "https://hollowknight.wiki/w/Deep_Focus",
+        "https://hollowknight.wiki/w/Spore_Shroom"
+      ]
+    },
+    {
+      "id": 13,
+      "charms": [
+        "Quick Focus",
+        "Shape of Unn"
+      ],
+      "trigger": "Движение во время лечения",
+      "effect": "Скорость формы Unn удваивается с 6 до 12.",
+      "sources": [
+        "https://hollowknight.wiki/w/Quick_Focus",
+        "https://hollowknight.wiki/w/Shape_of_Unn"
+      ]
+    },
+    {
+      "id": 14,
+      "charms": [
+        "Hiveblood",
+        "Joni's Blessing"
+      ],
+      "trigger": "Потеря синей маски от Joni",
+      "effect": "Hiveblood восстанавливает последнюю такую маску за 20 секунд.",
+      "sources": [
+        "https://hollowknight.wiki/w/Hiveblood",
+        "https://hollowknight.wiki/w/Joni's_Blessing"
+      ]
+    },
+    {
+      "id": 15,
+      "charms": [
+        "Dream Wielder",
+        "Dreamshield"
+      ],
+      "trigger": "Вращающийся щит",
+      "effect": "Размер щита увеличивается на 15%.",
+      "sources": [
+        "https://hollowknight.wiki/w/Dream_Wielder",
+        "https://hollowknight.wiki/w/Dreamshield"
+      ]
+    }
+  ],
+  "three_charms": [
+    {
+      "charms": [
+        "Flukenest",
+        "Defender's Crest",
+        "Shaman Stone"
+      ],
+      "effect": "У облака крупной личинки интервал тиков меняется с 0,1 до 0,075 с, урон облака примерно с 22 до 29.",
+      "source": "https://hollowknight.wiki/w/Flukenest"
+    }
+  ],
+  "ordinary_combinations": [
+    {
+      "charms": [
+        "Longnail",
+        "Mark of Pride"
+      ],
+      "effect": "Дальность гвоздя: +15% и +25%, вместе +40%.",
+      "source": "https://hollowknight.wiki/w/Charm_Synergies"
+    },
+    {
+      "charms": [
+        "Grubsong",
+        "Hiveblood"
+      ],
+      "effect": "Получить ДУШУ за потерянную маску, переждать регенерацию и повторить.",
+      "source": "https://hollowknight.wiki/w/Hiveblood"
+    }
+  ],
+  "world_interactions": [
+    {
+      "charm": "Spore Shroom",
+      "effect": "Понимание Мистера Гриба и грибных табличек.",
+      "source": "https://hollowknight.wiki/w/Spore_Shroom"
+    },
+    {
+      "charm": "Defender's Crest",
+      "effect": "Leg Eater снижает цены на покупку и починку на 20%; Tuk один раз даёт тухлое яйцо.",
+      "source": "https://hollowknight.wiki/w/Defender's_Crest"
+    },
+    {
+      "charm": "Sharp Shadow",
+      "effect": "Дистанция теневого рывка увеличивается на 40%, меняя точку приземления и в платформинге.",
+      "source": "https://hollowknight.wiki/w/Sharp_Shadow"
+    }
+  ]
+}

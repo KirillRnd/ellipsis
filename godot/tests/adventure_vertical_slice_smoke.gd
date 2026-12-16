@@ -152,6 +152,9 @@ func _run() -> void:
 
 	showcase.queue_free()
 	await process_frame
+	root.get_node("Audio").stop_all_sfx()
+	root.get_node("Audio").stop_music(0.0)
+	await create_timer(0.2).timeout
 	if _failures.is_empty():
 		print("adventure_vertical_slice_smoke: PASS")
 		quit(0)

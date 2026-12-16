@@ -34,6 +34,14 @@ foreach ($test in $tests) {
     $start.EnvironmentVariables['APPDATA'] = $profilePath
     $start.EnvironmentVariables['LOCALAPPDATA'] = $profilePath
     $mode = if ($Suite -eq 'visual') { '--windowed --resolution 1280x720' } else { '--headless' }
+    # Only use a fixed clock for tests that declare it in their invocation.
+    # Mixer tests need real time.
+    if ($Suite -eq 'smoke') {
+        $header = Get-Content -LiteralPath $test.FullName -Encoding UTF8 -TotalCount 6
+        if (($header -join " ") -match '(?:^|\s)--fixed-fps\s+(\d+)\b') {
+            $mode += " --fixed-fps $($Matches[1])"
+        }
+    }
     $start.Arguments = "$mode --path `"$projectPath`" --script res://tests/$($test.Name)"
     if ($Suite -eq 'performance' -and $test.BaseName -eq 'resonance_performance_benchmark') {
         $start.Arguments += ' -- --exhaustive'

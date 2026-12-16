@@ -18,7 +18,7 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		label = String(args[0]).validate_filename()
-	var main_output_path := OUTPUT_DIR.path_join("main_menu_%s.png" % label)
+	var main_output_path := OUTPUT_DIR.path_join("main_menu_%s.jpg" % label)
 	if not _capture(main_output_path):
 		push_error("Could not capture %s" % main_output_path)
 		quit(1)
@@ -26,7 +26,7 @@ func _run() -> void:
 	menu._show_profiles()
 	await process_frame
 	await process_frame
-	var profiles_output_path := OUTPUT_DIR.path_join("save_profiles_%s.png" % label)
+	var profiles_output_path := OUTPUT_DIR.path_join("save_profiles_%s.jpg" % label)
 	if not _capture(profiles_output_path):
 		push_error("Could not capture %s" % profiles_output_path)
 		quit(1)
@@ -41,4 +41,4 @@ func _run() -> void:
 
 func _capture(output_path: String) -> bool:
 	var image := root.get_viewport().get_texture().get_image()
-	return image != null and image.save_png(output_path) == OK
+	return image != null and image.save_jpg(output_path,0.85) == OK

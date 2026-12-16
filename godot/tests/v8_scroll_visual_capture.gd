@@ -29,9 +29,9 @@ func run() -> void:
 		await process_frame
 	var settings := root.get_node("Settings") as SettingsMenu
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
-	await capture("01_scroll_idle.png")
+	await capture("01_scroll_idle.jpg")
 	settings._blueprint_button.mouse_entered.emit()
-	await capture("02_scroll_hover.png")
+	await capture("02_scroll_hover.jpg")
 	settings._blueprint_button.mouse_exited.emit()
 	# Capture setup uses a checkpoint. Opening itself uses an actual pointer event.
 	var click := InputEventMouseButton.new()
@@ -45,8 +45,22 @@ func run() -> void:
 	root.push_input(click)
 	await process_frame
 	var opened := settings._document_open and settings._open_document_id == &"blueprint"
-	await capture("03_document_opened.png")
+	await capture("03_document_opened.jpg")
 	settings.close_document()
+	progress.unlock_map()
+	await process_frame
+	await capture("04_both_documents.jpg")
+	settings._navigation_hud.set_language("en")
+	await capture("05_english_caption.jpg")
+	settings._navigation_hud.set_language("ru")
+	scene._show_room(3)
+	await process_frame
+	for _step in range(24):
+		if not scene.adventure.is_playable_dialogue_active():
+			break
+		scene.adventure.presentation_overlay().advance()
+		await process_frame
+	await capture("06_arena.jpg")
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
 	scene.queue_free()
@@ -61,6 +75,6 @@ func run() -> void:
 func capture(filename: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
-	var result := root.get_texture().get_image().save_png(OUTPUT.path_join(filename))
+	var result := root.get_texture().get_image().save_jpg(OUTPUT.path_join(filename),0.85)
 	if result != OK:
 		push_error("Capture failed: %s" % filename)

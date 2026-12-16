@@ -6,7 +6,7 @@ var failures: Array[String] = []
 var capture := false
 var baseline := false
 var checks := 0
-var output := "res://../review/v8/015_prologue/DEV01/screenshots/"
+var output := "user://qa/prologue_dev01/screenshots/"
 
 func _initialize() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args()
@@ -117,7 +117,7 @@ func _run() -> void:
 	settings = root.get_node("Settings") as SettingsMenu
 	if "--english" in OS.get_cmdline_user_args():
 		settings.set_language("en")
-		output = "res://../review/v8/015_prologue/DEV01/screenshots/en/"
+		output = "user://qa/prologue_dev01/screenshots/en/"
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
 	p = load("res://scenes/PrologueFourRooms.tscn").instantiate()
 	p.perform_scene_transition = false

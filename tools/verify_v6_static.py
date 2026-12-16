@@ -7,6 +7,7 @@ accepted resonance assets, input actions and scene routing.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -126,6 +127,11 @@ def verify_catalog() -> None:
 
 def verify_bundle() -> None:
     manifest = json.loads((BUNDLE / "accepted_sources_manifest.json").read_text(encoding="utf-8"))
+    original = manifest["original_block"]
+    for kind in ("script", "overview"):
+        path = ASSETS / Path(original[kind]).name
+        actual = sha256_text_lf(path) if kind == "script" else sha256(path)
+        require(actual == original[f"{kind}_sha256"], f"Hash mismatch: {path.name}")
     late = manifest["accepted_late_resonances"]
     require(len(late) == 6, "Manifest must contain six late resonances")
     for entry in late:
@@ -135,7 +141,6 @@ def verify_bundle() -> None:
             require(path.is_file(), f"Missing accepted {kind}: {filename}")
             actual_hash = sha256_text_lf(path) if kind == "generator" else sha256(path)
             require(actual_hash == entry[f"{kind}_sha256"], f"Hash mismatch: {filename}")
-    require((ASSETS / "ellipse_resonances_all_v2.py").is_file(), "Missing generator for first seven resonances")
 
 
 def verify_project() -> None:
@@ -708,13 +713,17 @@ def verify_spiral_modes() -> None:
 
 def main() -> int:
     checks = (verify_catalog, verify_bundle, verify_project, verify_developer_presets, verify_refactored_architecture, verify_spiral_modes, verify_v6_3_foundation, verify_gameplay_entity_split)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bundle-only", action="store_true", help="Verify the accepted resonance sources independently of the 6.0 scene layout.")
+    if parser.parse_args().bundle_only:
+        checks = (verify_bundle,)
     try:
         for check in checks:
             check()
     except (AssertionError, KeyError, ValueError, OSError) as error:
         print(f"verify_v6_static: FAIL: {error}", file=sys.stderr)
         return 1
-    print("verify_v6_static: PASS")
+    print("verify_v6_static: PASS (bundle only)" if checks == (verify_bundle,) else "verify_v6_static: PASS")
     return 0
 
 

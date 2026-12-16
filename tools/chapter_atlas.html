@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эллипс · Атлас первой главы</title>
+<style>
+:root{color-scheme:dark;--ink:#f2eee5;--muted:#a9b5c3;--dim:#8493a3;--bg:#0e1219;--paper:#171e28;--line:#303b49;--accent:#f0c887;--power:#87d5c2;--violet:#d9a1f2;--indigo:#b7acff;--blue:#8ebffc;--serif:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.48 'Segoe UI',Arial,sans-serif}
+a,button,input,select{font:inherit;color:inherit}
+button,select,input{border:1px solid var(--line);border-radius:7px;background:#1a222e;padding:8px 13px}
+button,select,a,summary{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+button:hover,a:hover,summary:hover{color:#fff3d4;border-color:#938269}
+button[aria-pressed=true],.on{border-color:var(--accent);color:var(--accent);background:#342e28}
+input,select{max-width:100%;min-width:0}
+input[type=checkbox],input[type=range]{accent-color:var(--accent)}
+:focus-visible{outline:2px solid #ffe6aa;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.12}
+h1{font-size:clamp(23px,2.4vw,36px);white-space:nowrap}
+h2{font-size:clamp(29px,3vw,42px)}
+h3{font-size:25px}
+p+p{margin-top:9px}
+small,.small{font-size:13px;color:var(--muted)}
+.kicker{font:600 11px/1.4 'Segoe UI',sans-serif;letter-spacing:1.45px;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+.wrap{max-width:1680px;margin:auto;padding:0 clamp(14px,2.6vw,48px)}
+.mast{border-bottom:1px solid var(--line);background:#111720}
+.mast .wrap,.row,.title,.tools,.tabs,.brand,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mast .wrap,.title,.tools{justify-content:space-between}
+.mast .wrap{padding-top:17px;padding-bottom:16px}
+.brand{gap:15px}
+.brand svg{height:45px;width:62px;flex:none}
+.tabs{gap:5px}
+.tabs a{color:var(--muted);padding:9px 14px;border:1px solid transparent;border-radius:6px;white-space:nowrap;font-weight:500}
+.tabs a[aria-current=page]{color:#ffe1b0;background:#312b23;border-color:#5d4c37}
+.tabs a:hover{color:white;background:#202733}
+main{padding:21px 0 42px}
+.title{margin:7px 0 20px;align-items:end}
+.title p{max-width:720px;color:var(--muted);margin-top:8px}
+.tools{margin-bottom:13px;gap:10px}
+.controls{gap:6px}
+.tools button,.tools select{font-size:14px}
+.tools button[data-band]{display:flex;gap:8px;align-items:center;border-color:transparent;background:none;color:var(--muted);padding:7px 10px}
+.tools button[data-band]::before{content:'';border-radius:50%;height:8px;width:8px;background:var(--disc)}
+.tools button[data-band][aria-pressed=true]{color:var(--disc);border-color:color-mix(in srgb,var(--disc) 32%,transparent);background:color-mix(in srgb,var(--disc) 8%,transparent)}
+.panel{border:1px solid var(--line);background:var(--paper);border-radius:12px;min-width:0}
+.pad{padding:clamp(15px,1.65vw,26px)}
+.graph{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29vw,430px);gap:16px;align-items:start}
+.map{overflow:hidden;position:relative;background:#121923}
+.strip{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.strip button{padding:3px 11px;font-size:14px}
+.legend{display:flex;gap:8px 15px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.legend i{font-style:normal;color:var(--accent);margin-right:4px}
+#window,#inspect,.scroll{overflow:auto;scrollbar-color:#445165 #121720;scrollbar-width:thin}
+#window{height:clamp(440px,calc(100vh - 238px),960px)}
+#inspect{max-height:clamp(495px,calc(100vh - 183px),1015px)}
+#mapCanvas{position:relative;margin:0 auto}
+#plot{width:1056px;position:absolute;top:0;left:0;transform-origin:top left}
+.band{position:absolute;width:100%;border-top:1px solid color-mix(in srgb,var(--disc) 28%,transparent);background:radial-gradient(circle at 1px 1px,#ccd6ff0b 1px,transparent 1.4px) 0 0/16px 16px,linear-gradient(120deg,color-mix(in srgb,var(--disc) 7%,#111722),#111722)}
+.band b{position:absolute;left:25px;top:12px;line-height:27px;font:22px var(--serif);color:var(--disc);background:#1b2030;padding:0 6px;z-index:1}
+.band small{margin-left:14px;color:#a6aec1;font:14px 'Segoe UI',sans-serif}
+#paths{position:absolute;inset:0;pointer-events:none}
+#paths polyline{fill:none;stroke-width:1.6;stroke-linejoin:round}
+#paths .fade{opacity:.13}
+#paths .strong{stroke-width:2.6}
+.node{position:absolute;width:160px;height:80px;text-align:left;background:#1f2936;border:1.5px solid #4b5a6e;color:#edf1f9;border-radius:6px;padding:9px 11px;display:flex;flex-direction:column;justify-content:center;line-height:1.1;gap:5px;isolation:isolate}
+.node .type{letter-spacing:.55px;text-transform:uppercase;font-size:11px;font-weight:600;color:#b1bfce}
+.node strong{font-size:16px;font-weight:600}
+.node:hover,.node.selected{outline:2px solid var(--accent);outline-offset:3px;color:#fff}
+.node.faint{opacity:.34}
+.node.faint:hover,.node.faint:focus{opacity:1}
+.node.pic{justify-content:space-between;padding:7px 9px;border-color:var(--disc);text-shadow:0 1px 3px #000}
+.node.pic img,.node.pic:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;border-radius:5px}
+.node.pic:after{content:'';background:linear-gradient(180deg,#07101880,#05091315 21%,#080d17de 75%);z-index:-1}
+.node.pic .type{background:#121421db;padding:3px 6px;color:#fff;border-radius:4px;font-size:12px}
+.node.pic strong{font:600 16px/1.05 'Segoe UI',sans-serif}
+.nD{border-style:double;border-width:4px;background:#272537;border-color:#716987}
+.nD .type{color:#cdb6ed}
+.nI,.nP,.nN{background:transparent;border-color:transparent;align-items:center;text-align:center;padding:1px 4px;gap:5px}
+.nI .type,.nP .type,.nN .type{font-size:22px;color:var(--accent)}
+.nN .type{color:#c9b8ff}
+.nP .type{color:var(--power)}
+.nP strong{color:var(--power)}
+.nI strong,.nN strong,.nP strong{font-size:16px}
+.node[data-result]:after{outline:2px solid var(--path)}
+.node[data-result]:before{content:attr(data-result);position:absolute;top:-9px;right:-5px;padding:3px 6px;border-radius:4px;background:var(--path);color:#18202a;font-size:12px;font-weight:bold;text-shadow:none}
+.chip.on{color:var(--accent);border-color:#b08c54}
+#planWalk label{cursor:pointer}
+#planWalk input{margin:0}
+#choices .choice{font-size:15px}
+#choiceBody .choice p{max-width:76ch}
+.nS:not(.pic){border-color:#a99066}
+.art{display:block;width:100%;aspect-ratio:1.85;object-fit:cover}
+.artbox{position:relative;overflow:hidden;border-radius:11px 11px 0 0}
+.artbox span{position:absolute;top:13px;left:14px;background:#111720d9;color:#fff;padding:4px 9px;border-radius:5px;font-weight:600;font-size:13px}
+.stack>*+*{margin-top:15px}
+#inspect h2{font-size:29px}
+#inspect .pad{padding:18px 20px}
+#inspect p{font-size:14px}
+.divider{border-top:1px solid var(--line);padding-top:15px}
+.chip,.textbtn{display:inline-flex;align-items:center;gap:6px;background:#242d3a;padding:5px 9px;border:1px solid #364355;color:#d9e3ed;border-radius:6px;font-size:13px;text-align:left}
+.textbtn{border:none;background:none;padding:0;color:var(--accent)}
+.action{display:flex;gap:9px;width:100%;padding:10px 0;text-align:left;align-items:baseline;background:none;border:none;border-bottom:1px solid var(--line);border-radius:0;font-size:14px}
+.action:last-child{border-bottom:none}
+.action b{font-weight:500}
+.action small{display:block;font-size:12px;margin-top:3px}
+.action i{font-style:normal;color:var(--accent)}
+.action.weak i,.green{color:var(--power)}
+.picks{display:flex;gap:5px;flex-wrap:wrap}
+.picks button{font-size:13px;padding:5px 8px}
+.gold{--path:#f3c778}.grey{--path:#becbdd}.other{--path:#9cdaca}
+.picks .selected{color:var(--path);border-color:var(--path)}
+.choice{border-left:2px solid var(--path);padding:0 0 0 12px}
+.choice b,.path{color:var(--path)}
+.choice p{margin:5px 0 8px}
+.choice small{color:#c0ccda}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.split{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:start;gap:18px}
+.sidebar{padding:14px 12px;position:sticky;top:10px;max-height:calc(100vh - 24px);overflow:auto}
+.sidebar a{display:flex;gap:9px;align-items:baseline;padding:8px 11px;color:#c5cfdb;border-radius:5px;font-size:14px}
+.sidebar a[aria-current=true]{background:#34302a;color:#ffe1b0}
+.sidebar a:hover{background:#293441}
+.sidebar .kicker{padding:12px 10px 5px}
+.sidebar code{color:var(--dim);font-size:12px}
+.intro{display:grid;grid-template-columns:minmax(185px,34%) 1fr;gap:20px;align-items:center}
+.intro img{border-radius:8px}
+.sub{font-weight:600;color:var(--muted);font-size:13px;letter-spacing:.3px}
+.track{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.track span{color:#74849a}
+.track .chip{font-size:14px}
+.lane{padding:14px 0;border-top:1px solid var(--line)}
+.lane .row{justify-content:space-between}
+.mini{background:#111822;border-radius:8px;padding:15px}
+.mini strong{display:block;margin-bottom:5px}
+summary{color:var(--accent);cursor:pointer}
+details p{margin-top:8px}
+.sheet{max-width:1350px;margin:auto}
+input[type=search]{width:300px}
+#screens .sidebar a{display:block}
+#screens .sidebar .zoom{padding-left:30px;font-size:13px;color:#9eb8ce}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item .sub{font-size:12px;color:#8fb0c6}
+.item p{margin-top:5px;color:#c6d1de}
+.item h4{font-weight:600}
+.item .row{gap:7px;margin-top:7px}
+.chapterEnd{display:flex;justify-content:space-between;gap:10px 22px;flex-wrap:wrap;padding-top:17px;color:var(--dim);font-size:13px}
+.chapterEnd a{color:var(--muted)}
+#field{width:100%;display:block;border-radius:8px;cursor:crosshair;touch-action:none;background:#0b111a}
+.labgrid{display:grid;grid-template-columns:minmax(280px,35%) 1fr;gap:18px;align-items:start}
+#triangle{display:block;margin:auto;max-height:186px;width:100%}
+.slot{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:8px;margin:9px 0}
+.slot select{width:100%;font-size:14px}
+#timeline{width:100%;flex:1}
+#meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#meters b{display:block;font-size:18px;font-weight:500}
+#meters div{border-top:2px solid #8290a9;padding:7px 0}
+#meters .hit{border-color:var(--power);color:var(--power)}
+#lab label,.labgrid label{font-size:14px}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.compare h3{margin-bottom:10px}
+.compare p{font-size:14px}
+.compare span{color:var(--power)}
+#references a{font-size:13px}
+#references article p{margin:9px 0;font-size:14px}
+#references h3{margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:9px 12px;vertical-align:top;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:500}
+tfoot{color:var(--accent)}
+@media(max-width:1090px){
+  .graph{grid-template-columns:minmax(0,1fr) 315px}
+  .tabs a{padding:7px 10px}
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split{grid-template-columns:232px minmax(0,1fr)}
+}
+@media(max-width:830px){
+ .graph,.labgrid,.split,.intro{grid-template-columns:1fr}
+ .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;text-align:center}
+ .mast .wrap{padding:12px 16px;gap:8px}
+ .tabs a{font-size:13px;padding:6px 2px}
+ #window{height:52vh;min-height:320px}
+ #inspect{max-height:none}
+ .sidebar{position:static;max-height:240px}
+ .brand svg{height:36px;width:48px}
+ .intro img{max-width:360px}
+ .labgrid .pad,.panel.pad{padding:15px}
+ .labgrid{gap:12px}
+ .tools{align-items:flex-start}
+ .tools .controls{max-width:100%}
+ .tools button[data-band]{padding:6px}
+ .grid2,.grid3,.compare{grid-template-columns:1fr}
+ .title{margin-bottom:15px}
+ .strip{padding:9px 12px}
+ #triangle{max-height:138px}
+ .sheet{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+<div class="brand">
+<svg viewBox="0 0 70 48" aria-hidden="true" fill="none" stroke="#eac383" stroke-width="1.5"><ellipse cx="35" cy="24" rx="31" ry="15" transform="rotate(-22 35 24)"/><ellipse cx="35" cy="24" rx="31" ry="15" transform="rotate(22 35 24)" opacity=".6"/><circle cx="35" cy="24" r="4" fill="#eac383"/><circle cx="64" cy="13" r="2" fill="#eac383"/></svg>
+<div><div class="kicker">Эллипс</div><h1>Первая глава</h1></div>
+</div>
+<nav class="tabs" aria-label="Разделы атласа">
+<a href="#atlas">Граф главы</a><a href="#chains">Цепочки</a><a href="#choices">Исходы</a><a href="#screens">Экраны</a><a href="#blueprint">Чертёж</a><a href="#study">Исследование</a>
+</nav>
+</div></header>
+<div class="wrap"><main>
+<section data-page="atlas">
+<div class="tools">
+<div id="discs" class="controls"></div>
+<div class="controls"><select id="trail" aria-label="Выделить цепочку"></select><button id="reset">Весь граф</button></div>
+</div>
+<div id="laneSelect" class="tools" hidden></div>
+<div class="graph">
+<div class="map panel">
+<div class="strip">
+<div class="legend"><span><i>▭</i>Локация</span><span><i>▣</i>Подземелье</span><span><i>●</i>НПС</span><span><i>◆</i>Предмет</span><span><i class="green">◇</i>Усилитель</span><span><i>┄</i>Влияние</span></div>
+<div class="controls"><button id="minus" aria-label="Уменьшить">−</button><button id="scale" title="По ширине">100%</button><button id="plus" aria-label="Увеличить">+</button></div>
+</div>
+<div id="window" tabindex="0" aria-label="Схема трёх дисков"><div id="mapCanvas"><div id="plot"></div></div></div>
+</div>
+<aside id="inspect" class="panel" aria-live="polite"></aside>
+</div>
+<div class="chapterEnd"><span>Стрелки ведут по сценам и действиям. Пунктир показывает, что пригодится в другом месте.</span><a href="../chapter_one_movement_graph.html">Открыть раскладку локаций ↗</a></div>
+</section>
+<section data-page="chains" class="sheet" hidden>
+<div class="title"><div><h2>Цепочки главы</h2><p>Две сюжетные линии, шесть местных дел и четыре находки. Каждый маршрут можно выделить на общей схеме.</p></div></div>
+<div class="split"><nav class="sidebar panel scroll" id="chainList"></nav><div id="chainBody" class="panel pad stack"></div></div>
+</section>
+<section data-page="choices" class="sheet" hidden>
+<div class="title"><div><h2>Девять развилок</h2><p>По одному решению в истории. Открытое дело не даёт очков. Счётчики относятся к разбору маршрута.</p></div></div>
+<div class="tools"><div id="scores" class="row"></div><div class="controls" id="presets"></div></div>
+<div class="tools" id="planWalk"></div>
+<div class="split"><nav class="sidebar panel scroll" id="stories"></nav><div id="choiceBody" class="panel pad stack"></div></div>
+</section>
+<section data-page="screens" id="screens" class="sheet" hidden>
+<div class="title"><div><h2>Экраны и объекты</h2><p id="counts"></p></div>
+<div class="controls"><input type="search" id="query" placeholder="Предмет, действие или место…" aria-label="Поиск по экранам"><select id="category" aria-label="Тип объекта"></select></div></div>
+<div class="split"><nav class="sidebar panel scroll" id="screenList"></nav><div class="panel pad stack" id="screenBody"></div></div>
+</section>
+<section data-page="blueprint" class="sheet" hidden>
+<div class="title"><div><h2>Чертёж</h2><p>Модель круговых волн первой главы. Выберите опыт, затем подвигайте приборы и мишень. В обоих расчётах расстановка и число залпов одинаковы.</p></div><a href="#study">Сравнение свойств →</a></div>
+<div class="tools"><div id="experiments" class="controls"></div><button id="clearLab">Снять вставки</button></div>
+<div class="labgrid">
+<div class="panel pad stack">
+<div class="row"><strong>Сборка</strong><small id="slotCount"></small></div>
+<div class="mini small" id="tempo"></div>
+<svg id="triangle" viewBox="0 0 280 185" aria-label="Рёбра AB, BC, CA и центр" role="img"></svg>
+<div id="slots"></div>
+<label class="row"><input type="checkbox" id="center">Центр · 1.3 Обратный ход</label>
+<label class="slot"><span>Цвет</span><select id="trio"><option value="ff">Ф / Ф / Ф</option><option value="fs">Ф / Ф / С</option><option selected value="ss">Ф / С / С</option></select></label>
+<div class="divider stack" id="buildNotes"></div>
+</div>
+<div class="panel pad stack">
+<div class="tools">
+<div class="controls">
+<select id="active" aria-label="На поле"><option value="2">На поле A и B</option><option value="3">На поле A, B и C</option></select>
+<select id="pair" aria-label="Измеряемое ребро"><option>AB</option><option>BC</option><option>CA</option></select>
+<select id="volleys" aria-label="Залпы"><option value="1">Один залп</option><option value="3">Три залпа</option></select>
+</div></div>
+<canvas id="field" width="1080" height="680" tabindex="0" aria-label="Поле контактов. Tab переводит фокус к полю. Клавиши A, B, C и M выбирают прибор или мишень. Перемещение стрелками."></canvas>
+<div class="row"><button id="play">Пуск</button><input id="timeline" type="range" min="0" max="9" value="0" step=".001" aria-label="Время в периодах"><span id="time"></span><button id="closest">К контакту</button></div>
+<div class="legend"><span>┄ Обычные траектории узлов</span><span style="color:#74dfcf">━ Сборка</span><span style="color:#f5ca7a">◎ Мишень</span><span>Пунктирная окружность · возврат или отражение</span></div>
+<div id="meters"></div><p id="measurement" class="small"></p>
+</div>
+</div>
+<details class="panel pad" style="margin-top:16px"><summary>Как считать контакт и что здесь проверено</summary>
+<div class="stack">
+<p>При 72 ударах в минуту круг проходит 72 пикселя за период T и разворачивается либо гаснет на радиусе 234. Цвет выбирает рисунок резонанса. Метрика учитывает место встречи двух фронтов разных приборов. Отрисовка Лиссажу, проекции и рёбер Делоне лежит за пределами опыта. На Ф/С/С доступна ровно одна пара С + С.</p>
+<p>Белый пунктир показывает путь узлов без вставок за всё время опыта. Зелёная линия показывает путь узлов сборки. Точка ближайшего контакта вычисляется отдельно для выбранной пары. Если встреч несколько, указана ближайшая к центру мишени, при равенстве — более ранняя. Радиус самой мишени принят за ноль. Модель 1.1 расширяет допуск от настоящего узла с 28 до 56 пикселей. Это один способ реализовать широкую волну.</p>
+<p>Все фронты проходят один и тот же путь за такт. Дополнительная волна с прежнего места и отражённая дуга участвуют в проверке только их собственного ребра. Центр разворачивает и их, и основные волны. Старая позиция относится ко второму прибору в порядке AB, BC, CA. Она излучает на первом такте опыта вместе с основным источником. Зеркальные дуги считаются по виртуальным центрам вне поля. После переноса или отражения физический ID сохраняется. При двух приборах работает только AB и при установке — центр. Снимок расстановки фиксирован на время залпа. Перемещение маркера пересчитывает опыт с начала.</p>
+<p>Просветы, подавление, движущиеся цели, урон и препятствия конкретной сцены требуют проверки в Godot. Повторный проход того же узла сам по себе не даёт второго урона. Клавиши A, B, C, M и O выбирают прибор, мишень и прежнее место в поле, стрелки передвигают его.</p>
+</div></details>
+</section>
+<section data-page="study" class="sheet" hidden>
+<div class="title"><div><h2>Исследование усилителей</h2><p>Как одно свойство меняет решение игрока в разных ситуациях. Подборка по девяти играм, геометрия четырёх кандидатов и проверка сочетаний.</p></div><a href="#blueprint">Открыть Чертёж →</a></div>
+<div class="controls" id="studyTabs"></div>
+<div id="studyBody" class="stack" style="margin-top:18px"></div>
+</section>
+<footer class="chapterEnd"><span>Проект главы после пролога · варианты для обсуждения</span><div class="row"><a href="../chapter_one_movement_graph.html">Локации</a></div></footer>
+</main></div>
+<script>
+/* GEOMETRY */
+const data = /* CHAPTER */;
+
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const {nodes,bands,chains,stories,links,screens} = data;
+const escapeText = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function nodeFor(screen){
+  const entry={camp:'flag',varn:'boss',town:'street',gates:'wall',vout:'out',battle:'post',
+               'zoom-04':'gallery','zoom-05':'seal','zoom-06':'case','zoom-08':'wax'};
+  if(entry[screen])return entry[screen];
+  if(nodes[screen]?.screen===screen)return screen;
+  return Object.keys(nodes).find(key=>nodes[key].screen===screen)||nodeFor(screens[screen].parent);
+}
+const names = {S:'Сюжет',P:'Усилитель',L:'Местное дело',D:'Подземелье',I:'Предмет',N:'Персонаж',R:'Локация'};
+const pathNames = {gold:'Золотой',grey:'Серый',other:'Другой'};
+const groupNames = {S:'Сюжет',L:'Местные истории',P:'Усиления'};
+const colors = ['var(--violet)','var(--indigo)','var(--blue)','var(--blue)'];
+const labels = {violet:'Фиолетовый',indigo:'Сине-фиолетовый',blue:'Синий'};
+const selectedPaths = {};
+const chainById=Object.fromEntries(chains.map(c=>[c.id,c]));
+const rewards=new Set();
+function itinerary(choices,loot){
+  const route=['bank','ferry','journal','shore','vh'];
+  const append=sequence=>route.push(...sequence.split(' '));
+  if(loot.has('P1'))append('kron edge vh');
+  if(loot.has('P2'))append('niche vh');
+  if(loot.has('P3'))append('varn vh');
+  append('port');
+  if(choices.lev==='gold')append('store treasure silver merchant store port');
+  else if(choices.lev)append('store merchant store port');
+  if(choices.song==='gold')append('song port song course song landing');
+  if(choices.song==='grey')append('song store song course song landing');
+  if(choices.song==='other')append('song sea landing');
+  append('out flag blue flag letter');
+  append(choices.camp==='other'?'rider siege':'wall siege');
+  append(loot.has('P4')?'gallery third street':'street');
+  if(choices.court)append('court seal gate');
+  append('cityexit');
+  if(loot.has('P2'))append('niche extra niche cityexit');
+  append('hub blue2 hub');
+  if(loot.has('P3'))append('boss core hub');
+  if(loot.size)append('drawing hub');
+  if(choices.river)append('tongue hub');
+  if(['gold','grey'].includes(choices.war))append('case hub');
+  if(choices.river||choices.war||choices.cat){
+    append('fork');
+    if(choices.river)append('river sluice river fork');
+    if(choices.war==='other')append('war fork');
+    else if(choices.war)append('war fork descent traces wax traces descent fork war fork');
+    append(choices.cat?'cat vault cat road':'hub road');
+  }else append('road');
+  append('scout line');
+  if(choices.line==='gold')append('post walk post2 after');
+  if(choices.line==='grey')append('block after');
+  if(choices.line==='other')append('race after ribbon after');
+  append('recogn fight rescue return exit');
+  return route;
+}
+function personalRoute(){
+  const required=['ferry','camp','line'].filter(key=>!selectedPaths[key]);
+  if(required.length)return null;
+  const walk=itinerary(selectedPaths,rewards);
+  return {id:'plan',title:'Моё прохождение',variants:[['От берега до отъезда',walk]]};
+}
+function planOptions(){
+  const next=['ferry','camp','line'].find(id=>!selectedPaths[id]);
+  $('#planWalk').innerHTML=`<div class="controls"><span class="sub">Взять по пути</span>${['P1','P4','P2','P3'].map(id=>`<label class="chip"><input type="checkbox" data-loot="${id}" ${rewards.has(id)?'checked':''}>${chainById[id].title}</label>`).join('')}</div>`+
+    (next?`<a href="#choices/${next}">Осталось решение №${stories[next].number} →</a>`:'<a href="#atlas/plan">Показать моё прохождение →</a>');
+}
+function sceneNotes(key){
+  return Object.entries(stories).filter(([id,s])=>selectedPaths[id]&&s.witness===key).map(([id,s])=>{
+    const c=s.choices[selectedPaths[id]];
+    return `<div class="mini choice ${selectedPaths[id]}"><b>После №${c.number} · ${screens[id].name}</b><p>${c.effect}</p>${c.passage?`<p>${c.passage}</p>`:''}</div>`;
+  }).join('');
+}
+
+const storyAt = key => stories[nodes[key]?.screen] && ['L','S'].includes(nodes[key]?.kind) ? nodes[key].screen : '';
+const sceneChain = key => chains.find(chain=>chain.screen===key)?.id;
+const linkTo = (screen,label='')=>`<a class="chip" href="#screens/${screen}">${escapeText(label || screens[screen].name)} ↗</a>`;
+const graphLink = (key,title='На графе')=>`<a class="chip" href="#atlas/${key}">${title} ↗</a>`;
+const art = key => `<div class="artbox"><img class="art" src="${stories[key].art}" alt="${screens[key].name}"><span>№${stories[key].number} · До выбора</span></div>`;
+const panel = $('#window');
+const plot = $('#plot');
+let focusNode='ferry', route=null, lane=0, zoom=1, activePage='', filterNode=false;
+const mapColors = {main:'#e1bc85',way:'#8096ac',benefit:'#64bfae',strong:'#ffe39e'};
+const limit = (value,min,max)=>Math.max(min,Math.min(value,max));
+
+function makeMap(){
+  $('#trail').innerHTML='<option value="">Выделить цепочку</option>'+chains.map(c=>`<option value="${c.id}">${c.id} · ${c.title}</option>`).join('');
+  $('#discs').innerHTML=bands.map((b,i)=>`<button data-band="${i}" style="--disc:${colors[i]}">${b.title}</button>`).join('');
+  plot.style.height=data.height+'px';
+  const markers=Object.entries(mapColors).map(([type,color])=>`<marker id="arrow-${type}" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path fill="${color}" d="M0 0 L8 4 L0 8 Z"/></marker>`).join('');
+  plot.innerHTML=bands.map((b,i)=>`<div class="band" style="--disc:${colors[i]};top:${b.top}px;height:${b.height}px"><b>${b.title}<small>${b.place}</small></b></div>`).join('')
+    +`<svg id="paths" width="1056" height="${data.height}" aria-hidden="true"><defs>${markers}</defs><g></g></svg>`
+    +Object.entries(nodes).map(([key,n])=>{
+      const story=storyAt(key);
+      const type=story?`№${stories[story].number} · ${n.kind==='L'?'Местная':'Сюжет'}`:({P:'◇',N:'●',I:'◆',D:'▣ Испытание'}[n.kind]||names[n.kind]);
+      return `<button class="node n${n.kind} ${story?'pic':''}" data-node="${key}" style="left:${n.x*8-80}px;top:${n.y*8-40}px;--disc:${colors[n.band]}" title="${names[n.kind]} · ${n.label}">${story?`<img alt="" src="${stories[story].art}">`:''}<span class="type">${type}</span><strong>${n.label}</strong></button>`;
+    }).join('');
+}
+function resizeMap(){
+  const old=zoom;
+  zoom=Number($('#scale').dataset.zoom)||Math.max(.75,panel.clientWidth/1056);
+  plot.style.transform=`scale(${zoom})`;
+  $('#mapCanvas').style.width=1056*zoom+'px';
+  $('#mapCanvas').style.height=data.height*zoom+'px';
+  $('#scale').textContent=Math.round(zoom*100)+'%';
+  panel.scrollTop*=zoom/old;
+  panel.scrollLeft*=zoom/old;
+}
+function showBand(i){
+  panel.scrollTop=bands[i].top*zoom;
+  panel.scrollLeft=0;
+  bandIndicator();
+}
+function bandIndicator(){
+  let current=0;
+  bands.forEach((b,i)=>{if(b.top*zoom<=panel.scrollTop+panel.clientHeight*.36)current=i});
+  if(panel.scrollHeight-panel.scrollTop-panel.clientHeight<2)current=3;
+  $$('[data-band]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===current)));
+}
+function revealNode(key){
+  const n=nodes[key], x=n.x*8*zoom,y=n.y*8*zoom;
+  if(y-45*zoom<panel.scrollTop||y+45*zoom>panel.scrollTop+panel.clientHeight)
+    panel.scrollTop=Math.max(0,y-panel.clientHeight*.4);
+  if(x-84*zoom<panel.scrollLeft||x+84*zoom>panel.scrollLeft+panel.clientWidth)
+    panel.scrollLeft=x-panel.clientWidth*.5;
+  bandIndicator();
+}
+function highlight(){
+  const path=route?.variants[lane][1]||[];
+  const steps=new Set(path.slice(1).map((id,i)=>path[i]+' '+id));
+  const selected=new Set(path);
+  const related=links.filter(l=>l.a===focusNode||l.b===focusNode);
+  if(!route&&filterNode) related.forEach(l=>{selected.add(l.a);selected.add(l.b)});
+  const drawn=new Set(), results=[];
+  for(const l of links){
+    const forward=l.a+' '+l.b, back=l.b+' '+l.a;
+    const reverse=links.find(r=>r.a===l.b&&r.b===l.a);
+    const isActive=route?steps.has(forward):filterNode&&related.includes(l);
+    if(reverse&&route&&steps.has(back)&&!isActive)continue;
+    if(drawn.has(back))continue;
+    drawn.add(forward);
+    const visible=!route&&!filterNode||isActive;
+    const color=isActive?'strong':l.kind;
+    const twoWays=reverse&&(!route||steps.has(back));
+    results.push([isActive,`<polyline class="${visible?isActive?'strong':'':'fade'}" points="${l.points.join(' ')}" stroke="${mapColors[color]}" ${l.kind==='benefit'?'stroke-dasharray="5 6"':''} marker-end="url(#arrow-${color})" ${twoWays?`marker-start="url(#arrow-${color})"`:''}/>`]);
+  }
+  $('#paths g').innerHTML=results.sort((a,b)=>a[0]-b[0]).map(r=>r[1]).join('');
+  $$('.node').forEach(button=>{
+    const key=button.dataset.node;
+    const scene=storyAt(key),outcome=selectedPaths[scene];
+    if(outcome){button.dataset.result='№'+stories[scene].choices[outcome].number;button.style.setProperty('--path',({gold:'#f3c778',grey:'#becbdd',other:'#9cdaca'})[outcome])}
+    else delete button.dataset.result;
+    button.classList.toggle('selected',key===focusNode);
+    button.classList.toggle('faint',selected.size>0&&!selected.has(key)&&key!==focusNode);
+    button.setAttribute('aria-pressed',String(key===focusNode));
+  });
+}
+function chainLinks(key){
+  return chains.filter(c=>c.variants.some(([,walk])=>walk.includes(key))).map(c=>`<a class="chip" href="#chains/${c.id}">${c.id} · ${c.title}</a>`).join('');
+}
+function choiceRows(key,all){
+  const s=stories[key],current=selectedPaths[key];
+  const picks=Object.entries(s.choices).map(([path,c])=>`<button class="${path} ${current===path?'selected':''}" data-choice="${key}" data-path="${path}" aria-pressed="${path===current}">№${c.number} ${pathNames[path]}</button>`).join('');
+  const visible=Object.entries(s.choices).filter(([path])=>all||current===path);
+  return `<div class="picks">${picks}<button data-choice="${key}" data-path="">${all?'Оставить открытым':'До'}</button></div>`+
+    visible.map(([path,c])=>`<div class="choice ${path}"><b>№${c.number} · ${pathNames[path]}</b><p>${c.action}</p><small>Действие · ${screens[c.at].name}</small><div class="sub" style="margin-top:8px">След · ${screens[s.witness].name}</div><p>${c.effect}</p>${c.passage?`<p>${c.passage}</p>`:''}<div class="controls">${linkTo(c.at,'Действие')}${linkTo(s.witness,'Последствие')}</div></div>`).join('');
+}
+function inspector(){
+  const key=focusNode,n=nodes[key],screen=screens[n.screen],story=storyAt(key);
+  const connections=links.filter(l=>l.a===key||l.b===key);
+  const path=route?.variants[lane][1]||[];
+  const laneLinks=path.map((id,i)=>`<button class="chip ${id===key?'on':''}" data-pick="${id}">${i+1} · ${nodes[id].label}</button>`).join('');
+  const group=(title,list)=>list.length?`<div class="divider"><div class="sub">${title}</div>${list.map(l=>{
+    const dest=l.a===key?l.b:l.a;
+    return `<button data-pick="${dest}" class="action ${l.kind==='benefit'?'weak':''}"><i>${l.a===key?'→':'←'}</i><span><b>${nodes[dest].label}</b>${l.note?`<small>${l.note}</small>`:''}</span></button>`
+  }).join('')}</div>`:'';
+  const intro=screen.notes[0]?.[1]||screen.items.find(i=>i.action)?.action;
+  const clue={
+    gate:screen.notes.find(([name])=>name.includes('Решётка'))?.[1],
+    plates:screen.notes.find(([name])=>name.includes('Сигнальная стойка'))?.[1],
+    yardgate:screen.notes.find(([name])=>name.includes('Засов'))?.[1],
+    letter:screen.notes.find(([name])=>name.includes('Письмо'))?.[1],
+    vh:screen.notes.find(([name])=>name.includes('общим столом'))?.[1],
+    street:'Осада позади. Дальше можно пройти к выходу, свернуть к окну писца или вернуться к вороту галереи.',
+    rider:stories.camp.choices.other.action,
+    boss:chainById.P3.lead,
+    gallery:chainById.P4.lead,
+    seal:'Получить распоряжение у того, кому теперь принадлежит право последней подписи. На обратном пути оно открывает калитку.',
+    orum:'Орум требует назвать того, кто отвечает за последнюю подпись. Решение остаётся за Бесцветным.',
+    descent:'Видно обратную сторону засова. От развилки к опоре ведёт открытая обходная дорога.',
+    treasure:'До встречи с купцом можно спуститься в пасть за грузом. На блоке виден свободный строп, под салазками лежит чека.',
+    silver:'Вытащить салазки, освободить створку волной и вернуться с серебром прямо к купцу.',
+    wax:'Сохранить оттиск в футляре Тиу или позвать хозяина к опоре. Бронзовая накладка несёт знаки обеих семей.',
+    post2:'Закрепить тягу на общей отметке. Подход снова откроется после отбоя.',
+    journal:'Рахн вручает Журнал до выбора у парома. Здесь хранятся наблюдения, текущие дела и свидетельства.',rescue:chainById.S2.result,return:'Крон уже нежить. Своей смерти он не заметил и идёт дальше вместе с Бесцветным.',drawing:'В трёх вершинах стоят физические приборы. Каждое ребро принимает одну из трёх вставок. Центр Варна действует на всю сборку.',varn:chainById.P3.lead,kron:chainById.P1.lead,edge:chainById.P1.result,extra:chainById.P2.result,core:chainById.P3.result,third:chainById.P4.result,scout:chainById.S2.lead,block:stories.line.choices.grey.action,post:stories.line.choices.gold.action};
+  const description=story?stories[story].before:clue[key]||screen.items.find(i=>i.name===n.label)?.action||intro;
+  $('#inspect').innerHTML=(story?art(story):'')+`<div class="pad stack"><div class="kicker">${bands[n.band].title} · ${names[n.kind]}</div><h2>${story?screen.name:n.label}</h2>
+  ${description?`<p>${description}</p>`:''}
+  ${story?choiceRows(story,false):''}${story?'':sceneNotes(n.screen)}
+  <div class="controls">${linkTo(n.screen,'Экран')}${story?`<a class="chip" href="#choices/${story}">Все исходы ↗</a>`:''}${n.kind==='P'?'<a class="chip" href="#blueprint">Чертёж ↗</a>':''}</div>
+  ${route?`<div class="divider stack"><a href="${route.id==='plan'?'#choices':'#chains/'+route.id}">${route.id==='plan'?'':route.id+' · '}${route.title} ↗</a><p>${route.variants[lane][0]}</p><div class="controls">${laneLinks}</div></div>`:''}
+  ${group('Дальше',connections.filter(l=>l.a===key&&l.kind!=='benefit'))}
+  ${group('Что пригодится',connections.filter(l=>l.kind==='benefit'))}
+  ${group('Откуда пришли',connections.filter(l=>l.b===key&&l.kind!=='benefit'))}
+  <div class="divider controls">${chainLinks(key)}</div></div>`;
+  $('#inspect').scrollTop=0;
+}
+function selectNode(key,move=true){
+  focusNode=key;
+  filterNode=!route;
+  highlight();
+  inspector();
+  if(move)revealNode(key);
+}
+function setMap(key,index,clear=false){
+  route=key==='plan'?personalRoute():chainById[key];
+  lane=route?.variants[index]?Number(index):0;
+  $('#trail').value=route?.id==='plan'?'':route?.id||'';
+  $('#laneSelect').hidden=!route;
+  $('#laneSelect').innerHTML=route?`<div class="controls"><select id="lanes" aria-label="Вариант прохождения">${route.variants.map(([v],i)=>`<option value="${i}" ${i===lane?'selected':''}>${v}</option>`).join('')}</select><a class="chip" href="#chains/${key}">Зачем идти ↗</a></div>`:'';
+  if(route?.id==='plan')$('#laneSelect').innerHTML='<div class="controls"><strong>Моё прохождение</strong><small>Порядок местных дел выбран для просмотра. Приборы забираем по пути.</small></div><a class="chip" href="#choices">Изменить выбор</a>';
+  else if(route)$('#lanes').onchange=e=>setMap(key,e.target.value);
+  const first=route?route.variants[lane][1][0]:nodes[key]?key:'ferry';
+  resizeMap();
+  if(clear||!key){filterNode=false;showBand(0)}
+  else filterNode=!route;
+  focusNode=first;
+  highlight();
+  inspector();
+  revealNode(first);
+}
+$('#trail').onchange=e=>setMap(e.target.value,0);
+$('#reset').onclick=()=>setMap('',0,true);
+panel.onscroll=bandIndicator;
+$('#discs').onclick=e=>{
+  const button=e.target.closest('[data-band]');
+  if(!button)return;
+  const index=Number(button.dataset.band);
+  if(!route){filterNode=false;focusNode=['ferry','flag','river','line'][index];highlight();inspector()}
+  showBand(index);
+};
+for(const [id,delta] of [['plus',.13],['minus',-.13],['scale',0]]){
+  $('#'+id).onclick=()=>{
+    $('#scale').dataset.zoom=delta?limit(zoom+delta,.35,1.9):panel.clientWidth/1056;
+    resizeMap();
+  };
+}
+window.addEventListener('resize',()=>{if(activePage==='atlas')resizeMap()});
+function renderChain(id){
+  const c=chains.find(entry=>entry.id===id)||chains[0];
+  $('#chainList').innerHTML=Object.entries(groupNames).map(([group,label])=>`<div class="kicker">${label}</div>`+
+    chains.filter(item=>item.id[0]===group).map(item=>`<a href="#chains/${item.id}" aria-current="${c===item}"><code>${item.id}</code>${item.title}</a>`).join('')).join('');
+  const scene=c.screen, result=stories[scene]?art(scene):'';
+  const dest=c.id==='S1'?['ferry','camp','line']:[scene];
+  $('#chainBody').innerHTML=`<div class="${result?'intro':'stack'}">${result}<div class="stack"><div class="kicker">${groupNames[c.id[0]]} · ${c.id}</div><h2>${c.title}</h2><p>${c.lead}</p><div class="controls">${linkTo(scene)}${c.id[0]==='P'?`<a class="chip" href="#blueprint/${({P1:'wide',P2:'mirror',P3:'center',P4:'memory'})[c.id]}">Попробовать вставку ↗</a>`:''}${dest.filter(k=>stories[k]).map(k=>`<a class="chip" href="#choices/${k}">Исходы №${stories[k].number} ↗</a>`).join('')}</div></div></div>
+    <div class="grid2"><div class="mini"><strong>Что меняется</strong>${c.result}</div><div class="mini"><strong>Другой способ пройти</strong>${c.bypass}</div></div>
+    <div>${c.variants.map(([title,path],i)=>`<div class="lane"><div class="row"><strong>${title}</strong><a class="textbtn" href="#atlas/${c.id}/${i}">Выделить путь →</a></div><div class="track">${path.map(id=>graphLink(id,nodes[id].label)).join('<span>→</span>')}</div></div>`).join('')}</div>`;
+}
+function renderChoices(key){
+  if(!stories[key])key='ferry';
+  planOptions();
+  const current=stories[key];
+  const values=Object.values(selectedPaths);
+  $('#scores').innerHTML=Object.entries(pathNames).map(([p,label])=>`<strong class="path ${p}">${label} · ${values.filter(v=>v===p).length}</strong>`).join('')+`<span class="muted">Открыто · ${9-values.length}</span>`;
+  $('#presets').innerHTML=Object.entries(pathNames).map(([p,label])=>`<button data-preset="${p}">Все · ${label}</button>`).join('')+'<button data-preset="">Сбросить</button>';
+  $('#stories').innerHTML=Object.entries(labels).map(([disc,label])=>`<div class="kicker">${label}</div>`+Object.keys(stories).filter(id=>screens[id].disc===disc).map(id=>{
+    const story=stories[id],path=selectedPaths[id];
+    return `<a aria-current="${key===id}" href="#choices/${id}"><code>№${story.number}</code><span>${screens[id].name}${path?`<br><small class="path ${path}">№${story.choices[path].number} · ${pathNames[path]}</small>`:''}</span></a>`
+  }).join('')).join('');
+  $('#choiceBody').innerHTML=`<div class="intro">${art(key)}<div class="stack"><div class="kicker">${labels[screens[key].disc]} · ${['ferry','camp','line'].includes(key)?'Рахн':'Местная история'}</div><h2>${screens[key].name}</h2><p>${current.before}</p><div class="controls">${graphLink(nodeFor(key))}<a class="chip" href="#chains/${sceneChain(key)}">Цепочка ↗</a></div></div></div>
+  <div class="sub">Отметить решение для своего прохождения</div>${choiceRows(key,true)}
+  <p class="small">Для сквозного маршрута нужны три встречи с Рахном — №02, №38 и №42. Остальные истории можно пропустить. Решения можно менять и сопоставлять в пределах этой страницы.</p>`;
+}
+
+const categories={'all':'Все объекты','2.2':'Подборы',wave:'Приёмники','2.4':'Прочие действия','2.1':'Осмотры','2.3':'НПС',gear:'Снаряжение и документы',handoff:'Передача',tool:'Ковырялка'};
+const icons={'2.2':'◆',wave:'◉','2.4':'□','2.1':'○','2.3':'●',gear:'◇',handoff:'↗'};
+const norm=text=>text.toLowerCase().replaceAll('ё','е');
+let screenKey='bank';
+$('#category').innerHTML=Object.entries(categories).map(([v,name])=>`<option value="${v}">${name}</option>`).join('');
+function renderScreens(key,reset=false){
+  if(reset){$('#query').value='';$('#category').value='all'}
+  const group=$('#category').value, q=norm($('#query').value.trim());
+  const results={};
+  for(const [id,s] of Object.entries(screens)){
+    const name=norm(s.name+' '+s.role);
+    const items=s.items.filter(i=>{
+      const msg=norm(i.name+' '+i.type+' '+i.action);
+      return (group==='all'||group===i.group||(group==='tool'&&msg.includes('ковырялк')))&&(msg.includes(q)||name.includes(q));
+    });
+    const notes=s.notes.filter(note=>{
+      const msg=norm(note.join(' '));
+      return (group==='all'||group==='tool'&&msg.includes('ковырялк'))&&(msg.includes(q)||name.includes(q));
+    });
+    if(items.length||notes.length||group==='all'&&name.includes(q))results[id]={...s,items,notes};
+  }
+  screenKey=results[key]?key:Object.keys(results)[0];
+  const count=Object.keys(results).length;
+  $('#counts').textContent=`36 локаций и 10 крупных планов. ${data.kinds['2.2']} подбора, ${data.kinds.wave+data.kinds['2.4']} мест взаимодействия, ${data.kinds['2.1']} осмотров.`;
+  $('#screenList').innerHTML=`<div class="kicker">Экраны · ${count} / 46</div>`+Object.entries(labels).map(([disc,label])=>{
+    const ids=Object.keys(results).filter(id=>screens[id].disc===disc);
+    return ids.length?`<div class="kicker">${label}</div>`+ids.map(id=>`<a class="${screens[id].parent?'zoom':''}" href="#screens/${id}" data-screen="${id}" aria-current="${screenKey===id}">${screens[id].parent?'↳ '+screens[id].role+' · ':''}${screens[id].name}</a>`).join(''):'';
+  }).join('');
+  if(!count){$('#screenBody').innerHTML='<p>Совпадений нет.</p><button id="emptyReset">Сбросить фильтры</button>';$('#emptyReset').onclick=()=>renderScreens('bank',true);return}
+  const current=results[screenKey], parent=current.parent||screenKey, zoom=Object.keys(screens).find(k=>screens[k].parent===screenKey);
+  const related=Object.entries(stories).filter(([id,s])=>id===parent||s.witness===parent||Object.values(s.choices).some(v=>v.at===parent));
+  const cross=Object.entries(screens).flatMap(([id,room])=>room.items.filter(i=>i.links.includes(screenKey)&&id!==screenKey).map(i=>linkTo(id,i.name+' · '+room.name)));
+  $('#screenBody').innerHTML=`<div class="kicker">${labels[current.disc]} · ${current.role}</div><h2>${current.name}</h2>
+  <div class="controls">${graphLink(nodeFor(screenKey))}${current.parent?linkTo(parent,'← Общий план'):''}${zoom?linkTo(zoom,screens[zoom].role+' · '+screens[zoom].name):''}${related.map(([id,s])=>`<a class="chip" href="#choices/${id}">Выбор №${s.number} ↗</a>`).join('')}<a class="chip" href="../chapter_one_movement_graph.html#${screenKey}">Раскладка ↗</a></div>
+  ${sceneNotes(screenKey)}
+  ${!current.parent&&stories[parent]?`<p>${stories[parent].before}</p>`:''}
+  ${current.notes.map(([title,text])=>`<div class="mini">${title?`<strong>${title}</strong>`:''}${text}</div>`).join('')}
+  <div>${current.items.map(item=>`<div class="item"><div class="sub">${icons[item.group]} &nbsp;${item.type}</div><h4>${escapeText(item.name)}</h4>${item.action?`<p>${escapeText(item.action)}</p>`:''}${item.links.length?`<div class="row">${item.links.map(id=>linkTo(id)).join('')}</div>`:''}</div>`).join('')}</div>
+  ${cross.length?`<div class="divider stack"><strong>Связанные предметы с других экранов</strong><div class="controls">${cross.join('')}</div></div>`:''}`;
+}
+$('#query').oninput=$('#category').onchange=()=>renderScreens(screenKey);
+
+const amps={
+  wide:{id:'1.1',name:'Широкая волна',owner:'P1',rule:'Полоса попадания выбранной пары вдвое шире.',status:'Поддержан автором · способ расчёта на пробу',
+    arena:'На осадном мостке оставляю пару на позиции, с которой узел проходит рядом с краем цели. Освободившееся окно трачу на переход за щит.',
+    adventure:'На двух городских пластинах сохраняю удачную постановку Ф + Ф. Если узел Ф + С едва проходит мимо второй, переношу широкую полосу на смешанное ребро.',
+    limit:'Центр встречи остаётся на месте. Если расширить только рисунок, игра не изменится. В опыте удвоен запас от реального узла до точечной цели.'},
+  mirror:{id:'4.4',name:'Отражение',owner:'P2',rule:'У края поля волна один раз отражается, сохраняя скорость и общий запас пути.',status:'Новый кандидат · ребро',
+    arena:'На узкой площадке Старого Шлюза ставлю пару вдоль кромки, в стороне от центра. Прямой узел остаётся в проходе, отражённая дуга встречает вторую волну сбоку.',
+    adventure:'У Тиу ищу постановку, при которой дальний маяк лежит на оси прямого контакта, а ближний к стене — на дуге отражения. Если места мало, использую саму кромку поля.',
+    limit:'Отражает только внешняя граница. В середине большого поля эффекта может не быть. В опыте одна отражённая дуга не получает нового запаса хода.'},
+  memory:{id:'4.3',name:'Старая позиция',owner:'P4',rule:'После переноса второго прибора ближайший залп звучит также с его прежнего места.',status:'Новый кандидат · ребро',
+    arena:'Когда Варн меняет сторону, переставляю дальний прибор заранее. Ещё на один залп могу накрыть и его прежний подход. За момент переноса отвечаю сам.',
+    adventure:'На городских пластинах оставляю один Фиолетовый на месте. Второй переношу к Синему. На первом общем залпе прежняя позиция работает по Ф + Ф, новая — по Ф + С.',
+    limit:'У прежней и новой волн один физический источник. Они не резонируют друг с другом. Учитывается последняя позиция перед переносом, затем след исчезает. Для статичной головоломки с одной целью выигрыш мал.'},
+  center:{id:'1.3',name:'Обратный ход',owner:'P3',rule:'На предельном радиусе каждая первичная волна один раз идёт обратно.',status:'Авторский кандидат · центр Варна',
+    arena:'У двух постов оставляю приборы на месте, выпускаю серию и иду в горловину. Возврат старой волны пересечёт прямую волну другого прибора там, где обычная серия оставляла зазор.',
+    adventure:'У затворов пробую дать три залпа из прежней позиции перед перестановкой Синих. Поздний узел возникает у второго маяка лишь при подходящих расстояниях. Привычный обход с перестановкой остаётся.',
+    limit:'Два одинаковых синхронных круга на обратном ходе повторяют прежний путь. Новое место даёт встреча волн разных выпусков. Урон и повторная активация зависят от правил цели.'}
+};
+const pairs=['AB','BC','CA'];
+const demos={wide:[216,84],mirror:[120,96],memory:[120,144],center:[330,168],full:[288,60]};
+let build,base,trial,time=0,frame=null,marker=3,drag=null;
+const field=$('#field'),ctx=field.getContext('2d');
+const period=60/data.rules.bpm;
+$('#tempo').innerHTML=`<strong>Единый ритм · ${data.rules.bpm} BPM</strong>Такт ${period.toFixed(3).replace('.',',')} с · ${data.rules.step} px за такт<br>Скорость всех волн ${(data.rules.step/period).toFixed(1).replace('.',',')} px/с`;
+const edgeOptions=['','wide','mirror','memory'];
+$('#slots').innerHTML=pairs.map((pair,i)=>`<label class="slot"><span>${pair}</span><select data-slot="${i}">${edgeOptions.map(key=>`<option value="${key}">${key?amps[key].id+' · '+amps[key].name:'Свободно'}</option>`).join('')}</select></label>`).join('');
+$('#experiments').innerHTML=Object.keys(demos).map(id=>`<button data-experiment="${id}">${id==='full'?'Сборка 3 + 1':amps[id].id+' · '+amps[id].name}</button>`).join('');
+function preset(id){
+  if(!demos[id])id='center';
+  build={old:[336,168],points:[[144,168],[192,168],[264,288]],target:[...demos[id]],slots:id==='full'?['wide','mirror','memory']:[id==='center'?'':id,'',''],center:['center','full'].includes(id),active:id==='full'?3:2,pair:0,volleys:['center','full'].includes(id)?3:1};
+  if(['mirror','memory'].includes(id)){build.points=[[96,72],[288,72],[264,288]];build.old=[96,216]}
+  $('#trio').value=id==='full'?'ss':'ff';
+  marker=3;
+  updateLab();
+  $$('[data-experiment]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.experiment===id)));
+}
+function diagram(){
+  const coords=[[140,25],[32,156],[248,156]];
+  const palette=$('#trio').value==='ff'?'ФФФ':$('#trio').value==='fs'?'ФФС':'ФСС';
+  const lines=build.slots.map((key,i)=>{
+    const [x,y]=coords[i],[u,v]=coords[(i+1)%3];
+    return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${key?'#e4be83':'#4d5a6e'}" stroke-width="${key?4:2}" ${i>0&&build.active===2?'stroke-dasharray="6 6"':''}/><text x="${(x+u)/2+[-16,0,16][i]}" y="${(y+v)/2+[-8,22,-8][i]}" fill="#edce9c">${key?amps[key].id:pairs[i]}</text>`;
+  });
+  const ends=coords.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="22" fill="${palette[i]==='Ф'?'#573777':'#23528a'}" stroke="#cbc7f9" opacity="${i<build.active?1:.5}"/><text x="${x}" y="${y+5}" fill="white">${'ABC'[i]}·${palette[i]}</text>`);
+  $('#triangle').innerHTML=`<g text-anchor="middle" font-size="14">${lines.join('')}${ends.join('')}<circle cx="140" cy="111" r="22" stroke="#86d8c3" fill="${build.center?'#275951':'#192630'}"/><text x="140" y="116" fill="#c6fff0">${build.center?'1.3':'—'}</text></g>`;
+  $('#slotCount').textContent=`Рёбра ${build.slots.filter(Boolean).length}/3 · Центр ${Number(build.center)}/1`;
+  const live=build.slots.filter((key,i)=>key&&(build.active===3||i===0));
+  if(build.center)live.push('center');
+  const pair=pairs[build.pair];
+  const first=palette['ABC'.indexOf(pair[0])],second=palette['ABC'.indexOf(pair[1])];
+  const shape=first!==second?'проекция Лиссажу':first==='С'?'рёбра Делоне':'Лиссажу 2:1';
+  $('#buildNotes').innerHTML=`<div class="sub">${pair} · ${first} + ${second} · ${shape}</div>`+live.map(key=>`<p class="small"><a href="#chains/${amps[key].owner}">${amps[key].id} ↗</a> ${amps[key].rule}</p>`).join('')+
+    (build.active===2?'<p class="small">На поле только AB. Чтобы задействовать другие рёбра, выберите «На поле A, B и C».</p>':'')+
+    (live.includes('memory')?'<p class="small">Маркер со штрихом — прежнее место второго прибора. Его можно передвинуть.</p>':'')+
+    '<p class="small">При выборе занятой вставки рёбра обмениваются находками.</p>';
+}
+function drawField(){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,540,340);
+  const palette=['#d7adff','#91c8ff','#efaf70'];
+  function circle(x,y,r,stroke,fill='transparent',width=1){
+    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
+  }
+  ctx.fillStyle='#283544';
+  for(let x=0;x<540;x+=18)for(let y=0;y<340;y+=18)ctx.fillRect(x,y,1.3,1.3);
+  function tracks(result,color,dash,width){
+    ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;
+    ctx.beginPath();
+    for(const track of result.tracks){
+      ctx.moveTo(track[0][0],track[0][1]);
+      for(const [x,y] of track)ctx.lineTo(x,y);
+    }
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  tracks(trial,'#62dbc2',[],2.2);
+  tracks(base,'#dbe1fa',[3,5],1);
+  for(const front of trial.fronts){
+    if(front.edge>=0&&front.edge!==build.pair)continue;
+    const r=WaveStudy.radius(front,time);
+    if(r===null)continue;
+    ctx.setLineDash((time-front.start)*front.speed>data.rules.range?[6,4]:front.mirror?[2,3]:[]);
+    circle(...front.origin,r,palette[front.source]+'9a');
+  }
+  ctx.setLineDash([]);
+  const [x,y]=build.target;
+  if(trial.fronts.some(f=>f.memory)){
+    ctx.setLineDash([3,3]);circle(...build.old,14,'#e7c384','#3f3423',2);ctx.setLineDash([]);
+    ctx.fillStyle='#ffdea4';ctx.font='bold 13px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(pairs[build.slots.indexOf('memory')][1]+'′',build.old[0],build.old[1]);
+  }
+  const nearest=trial.closest;
+  circle(x,y,trial.tolerance,'#e7c384ab','#e9bb6114');
+  if(nearest){
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nearest.x,nearest.y);ctx.strokeStyle='#e7c384';ctx.stroke();
+    circle(nearest.x,nearest.y,4,'#102521','#a1fff1',1.3);
+  }
+  circle(x,y,7,'#ffdea4','#674829',2);
+  circle(x,y,2,'#ffdea4','#ffdea4');
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 12px Segoe UI';
+  build.points.slice(0,build.active).forEach(([x,y],i)=>{
+    circle(x,y,12,palette[i],'#151c2a',2);
+    ctx.fillStyle=palette[i];ctx.fillText('ABC'[i],x,y);
+  });
+  if(document.activeElement===field)circle(...(whichPoint()),16,'#fff');
+  $('#time').textContent=time.toFixed(2)+' T';
+  $('#timeline').value=time;
+}
+function stop(){
+  cancelAnimationFrame(frame);frame=null;$('#play').textContent='Пуск';
+}
+function calculate(){
+  stop();
+  base=WaveStudy.calculate({...build,slots:['','',''],center:false});
+  trial=WaveStudy.calculate(build);
+  const closest=trial.closest;
+  time=closest?.t||0;
+  $('#timeline').max=trial.duration;
+  $('#closest').disabled=!closest;
+  $('#meters').innerHTML=[base,trial].map((r,i)=>`<div class="${r.hit?'hit':''}"><small>${i?'Со вставками':'Без вставок'}</small><b>${r.hit?'Попадание':'Промах'}</b><small>${r.closest?'До узла '+r.closest.distance.toFixed(1)+' px':'Встречи нет'} · допуск ${r.tolerance} px</small></div>`).join('');
+  $('#measurement').textContent=closest?`Ближайший узел в ${time.toFixed(3)} T. `+closest.fronts.map(i=>{
+    const f=trial.fronts[i];
+    return 'ABC'[f.source]+' · '+(f.mirror?'отражение':f.memory?'след':(time-f.start)*f.speed>data.rules.range?'возврат':'прямой ход')+' от '+f.start.toFixed(2)+' T';
+  }).join(' и ')+'.':'У выбранной пары нет пересечения внутри поля.';
+  drawField();
+}
+function updateLab(){
+  $$('[data-experiment]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  $$('[data-slot]').forEach((el,i)=>el.value=build.slots[i]);
+  $('#center').checked=build.center;
+  $('#active').value=build.active;
+  $('#pair').disabled=build.active===2;
+  $('#pair').selectedIndex=build.pair;
+  $('#volleys').value=build.volleys;
+  diagram();calculate();
+}
+$$('[data-slot]').forEach((select,i)=>select.onchange=()=>{
+  const existing=build.slots.indexOf(select.value);
+  if(select.value&&existing>=0)build.slots[existing]=build.slots[i];
+  build.slots[i]=select.value;
+  if(i>0&&select.value)build.active=3;
+  updateLab();
+});
+$('#center').onchange=e=>{build.center=e.target.checked;updateLab()};
+$('#active').onchange=e=>{build.active=+e.target.value;if(build.active===2){build.pair=0;marker=3}updateLab()};
+$('#trio').onchange=diagram;
+$('#pair').onchange=e=>{build.pair=e.target.selectedIndex;updateLab()};
+$('#volleys').onchange=e=>{build.volleys=+e.target.value;updateLab()};
+$('#clearLab').onclick=()=>{build.slots=['','',''];build.center=false;updateLab()};
+$('#closest').onclick=()=>{stop();time=trial.closest?.t||0;drawField()};
+$('#timeline').oninput=e=>{stop();time=+e.target.value;drawField()};
+$('#play').onclick=()=>{
+  if(frame!==null){stop();return}
+  const start=performance.now(),from=time>=trial.duration-.001||Math.abs(time-(trial.closest?.t||0))<.001?0:time;
+  $('#play').textContent='Пауза';
+  function tick(now){
+    time=Math.min(trial.duration,from+(now-start)/(period*1000));
+    drawField();
+    if(time<trial.duration)frame=requestAnimationFrame(tick);
+    else stop();
+  }
+  frame=requestAnimationFrame(tick);
+};
+function pointer(e){
+  const r=field.getBoundingClientRect();
+  return [(e.clientX-r.left)*540/r.width,(e.clientY-r.top)*340/r.height];
+}
+function whichPoint(){return marker===4?build.old:marker===3?build.target:build.points[marker]}
+function move(x,y){
+  const point=whichPoint();
+  const {snap,margin}=data.rules;
+  const place=(value,bound)=>marker===3?limit(Math.round(value),13,bound-13):
+    limit(Math.round(value/snap),Math.ceil(margin/snap),Math.floor((bound-margin)/snap))*snap;
+  point[0]=place(x,540);
+  point[1]=place(y,340);
+  calculate();
+}
+field.onpointerdown=e=>{
+  const [x,y]=pointer(e);
+  let nearest=20;
+  marker=3;
+  [...build.points,build.target,build.old].forEach(([u,v],i)=>{
+    const d=Math.hypot(u-x,v-y);
+    if((i<build.active||i===3||i===4&&trial.fronts.some(f=>f.memory))&&d<nearest){marker=i;nearest=d}
+  });
+  drag=e.pointerId;field.setPointerCapture(drag);move(x,y);
+};
+field.onpointermove=e=>{if(e.pointerId===drag)move(...pointer(e))};
+field.onlostpointercapture=()=>drag=null;
+field.onkeydown=e=>{
+  const i='abcmo'.indexOf(e.key.toLowerCase());
+  if(i>=0&&(i<build.active||i===3||i===4&&trial.fronts.some(f=>f.memory))){marker=i;drawField();return}
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!delta)return;
+  e.preventDefault();
+  const current=whichPoint();
+  move(...current.map((x,i)=>x+delta[i]*(marker===3?(e.shiftKey?10:1):data.rules.snap)));
+};
+
+const studies={ideas:'Свойства',test:'Проверка геометрии',games:'23 примера из игр',pairs:'15 пар Hollow Knight'};
+function researchView(id){
+  if(!studies[id])id='ideas';
+  $('#studyTabs').innerHTML=Object.entries(studies).map(([k,label])=>`<a href="#study/${k}" class="chip ${id===k?'on':''}">${label}</a>`).join('');
+  const target=$('#studyBody');
+  if(id==='ideas'){
+    target.innerHTML=`<div class="panel pad stack"><h3>Что изменится у игрока</h3>
+    <p>Проверка для ребра — захочется ли поставить ту же пару в другом месте. Для центра — появится ли смысл дождаться следующего такта. В обоих случаях работают уже существующие цели. У затворов можно перенести два Синих вручную, а сектор выправить Ковырялкой.</p>
+    <p class="muted">Общий метроном игры · ${data.rules.bpm} BPM. За T каждая волна проходит ${data.rules.step} px. Каскад выпускает по фронту раз в T. Предел радиуса ${data.rules.range} px. У отражения сохраняется остаток пути, у возврата меняется направление. Слоты и места находок показаны в проектной раскладке.</p></div>
+    <div class="compare">${Object.entries(amps).map(([key,a])=>`<article class="panel pad stack"><div class="kicker">${a.status}</div><h3>${a.id} · ${a.name}</h3><strong>${a.rule}</strong><p><span>Arena</span> · ${a.arena}</p><p><span>Adventure</span> · ${a.adventure}</p><p class="muted">${a.limit}</p><div class="controls"><a class="chip" href="#blueprint/${key}">Загрузить опыт →</a><a class="chip" href="#chains/${a.owner}">${a.owner} · Где взять</a></div></article>`).join('')}</div>
+    <div class="panel pad stack"><h3>Что оставить на проверку</h3>
+    <p><b>1.1 + 1.3.</b> Первая вставка прощает небольшой промах. Вторая даёт новые линии встреч в серии. Их сочетание расширяет полосу вдоль этих линий. На одиночном залпе центр даёт повторный проход по той же геометрии.</p>
+    <p><b>4.3.</b> Самый спорный случай. При удачной перестановке можно за один такт удержать старую цель и навести вторую. На неподвижной расстановке выигрыш исчезает. Проверка — заметит ли игрок старую позицию и станет ли планировать следующий перенос.</p>
+    <p><b>4.4.</b> В углу эффект может оказаться сильнее центра. Если отражения заполнят весь проход, первой проверкой будет ограничение отражения одной ближайшей стороной. В текущем опыте доступен один отскок от любой внешней границы.</p>
+    <p><b>Ковырялка.</b> При заклинившем стопоре можно поддеть его и уйти. Ценность сборки проявляется на расстоянии, под давлением и при нескольких целях. Магического замка, требующего полную сборку, в графе нет.</p>
+    <a href="#study/test">Сравнить покрытие всех шести перестановок →</a></div>`;
+  }else if(id==='test'){
+    const rows={base:'Без вставок',wide:'1.1 на AB',memory:'4.3 на AB',mirror:'4.4 на AB',center:'1.3 в центре',both:'1.1 на AB и центр',edges:'1.1 / 4.4 / 4.3 без центра',all:'1.1 / 4.4 / 4.3',swap:'1.1 / 4.3 / 4.4',rotate:'4.3 / 1.1 / 4.4',reverse:'4.3 / 4.4 / 1.1',forward:'4.4 / 4.3 / 1.1',last:'4.4 / 1.1 / 4.3'};
+    const values=key=>data.study.map(s=>s.results[key].count);
+    const gain=key=>data.study.filter(s=>s.volleys===3).map(s=>s.results[key].gained);
+    const losses=data.study.flatMap(s=>Object.values(s.results)).reduce((total,r)=>total+r.lost,0);
+    target.innerHTML=`<div class="panel pad stack"><h3>Где появляется новое попадание</h3>
+    <p>В каждой расстановке проверены 459 точечных целей на сетке 27 × 17. Берём все три пары Ф/Ф/Ф. Достаточно одного узла в пределах допуска любой пары за всё время опыта. Для вставки 4.3 предполагается один перенос перед первым залпом.</p>
+    <div class="grid2">${data.study.filter(s=>s.volleys===3).map(s=>{
+      const r=s.results;
+      return `<div class="mini stack"><strong>${s.index?'Б · У края':'А · Близкая пара'} / три залпа</strong>${['base','center','edges','all'].map((k,i)=>`<div><div class="row" style="justify-content:space-between"><small>${['Обычная','Только центр','Три ребра','Три ребра и центр'][i]}</small><b>${r[k].count} / 459</b></div><div style="background:#293546;margin-top:5px"><div style="height:5px;width:${100*r[k].count/459}%;background:${['#9aa9bd','#e7c384','#9caff8','#83d9c2'][i]}"></div></div></div>`).join('')}</div>`;
+    }).join('')}</div>
+    <p>Одиночный залп с центром добавил ${values('center')[0]-values('base')[0]} и ${values('center')[2]-values('base')[2]} целей. Серия из трёх добавила ${gain('center').join(' и ')}. У 4.4 в тех же сериях прибавка ${gain('mirror').join(' и ')}. На результат влияют взаимное положение приборов и расстояние до края.</p>
+    <p>В полном комплекте некоторые расстановки накрывают почти всё поле. Это риск для головоломки с одной неподвижной целью. Начать проверку я бы предложил с двух уже существующих пластин, где важен порядок попаданий. Таблица измеряет доступность отдельной точки, порядок здесь не учитывается.</p></div>
+    <div class="panel pad stack"><h3>Сколько точек достижимо</h3><p class="small">Последние шесть строк — все перестановки рёбер AB / BC / CA при установленном центре Варна. Зелёное число — прибавка относительно обычного залпа той же длины.</p>
+    <div class="scroll"><table><thead><tr><th>Вставки</th><th>А · 1 залп</th><th>А · 3 залпа</th><th>Б · 1 залп</th><th>Б · 3 залпа</th></tr></thead><tbody>
+    ${Object.entries(rows).map(([key,title])=>`<tr><td>${title}</td>`+data.study.map(s=>`<td>${s.results[key].count} <small class="green">+${s.results[key].gained}</small></td>`).join('')+'</tr>').join('')}</tbody></table></div>
+    <p>Потерянных попаданий в этих сравнениях — ${losses}. Все четыре правила добавляют контакт или расширяют допуск. Цена выбора возникает при переносе находки на другое ребро. Здесь нет штрафа за пустое гнездо.</p>
+    <details><summary>Условия и координаты</summary><p>Поле 540 × 340 пикселей. Цели от (10, 10) с шагом 20. Абсолютный допуск 28 px, на ребре 1.1 — 56 px. Набор А и Б включает три разных физических прибора. Координата «до» заменяет прежнюю позицию второго прибора ребра 4.3 в каждом опыте.</p>${data.study.filter(s=>s.volleys===1).map(s=>`<p>${s.index?'Б':'А'} · ${s.layout.points.map((p,i)=>'ABC'[i]+' ('+p.join(', ')+')').join(' · ')} · до (${s.layout.old.join(', ')})</p>`).join('')}
+    <p>Расчёт пересечений окружностей с численным поиском ближайшего узла. Интервалы между залпами равны T. Контакт за границей исключён. Это оценка геометрии на двух раскладках, результаты игры на конкретных аренах потребуют отдельного прогона.</p></details></div>
+    <div class="panel pad stack"><h3>Почему получился эллипс</h3><p>Пусть R — радиус разворота, d — путь за такт. Встреча возвращающейся волны A и прямой волны B, выпущенной через k тактов, возможна в точке P, где <b>PA + PB = 2R − kd</b>. На доступной части эллипса оба расстояния не превышают R. Для двух обычных одновременных кругов условие другое, PA = PB.</p>
+    <p>В опыте 1.3 от A до мишени 186 px, от B — 138 px. Сумма 324 px получается при k = 2. Поэтому третий залп встречает первый на обратном ходе. У обоих одна скорость.</p><a href="#blueprint/center">Сравнить один и три залпа →</a></div>`;
+  }else if(id==='games'){
+    target.innerHTML='<div class="panel pad stack"><h3>От свойства к решению</h3><p>В первой строке каждого примера — правило игры. Дальше — возможное решение игрока и вывод для нашей главы. В выборке есть предметы, постоянные способности и сочетания. Ссылки ведут к описаниям механик.</p><select aria-label="Игра" id="gameFilter"><option value="">Все игры</option>'+[...new Set(data.research.map(r=>r.game))].map(game=>`<option>${game}</option>`).join('')+'</select></div><div class="grid3" id="references"></div>';
+    const fill=()=>$('#references').innerHTML=data.research.map((r,i)=>{
+      if($('#gameFilter').value&&$('#gameFilter').value!==r.game)return '';
+      return `<article class="panel pad"><div class="kicker">${String(i+1).padStart(2,'0')} · ${r.game}</div><h3>${r.name}</h3><p>${r.effect}</p><p class="muted">${r.play}</p><p class="divider">${r.lesson}</p><a href="${escapeText(r.url)}" target="_blank" rel="noopener noreferrer">Источник · ${new URL(r.url).hostname.replace('www.','')} ↗</a></article>`;
+    }).join('');
+    $('#gameFilter').onchange=fill;fill();
+  }else{
+    target.innerHTML=`<div class="panel pad stack"><h3>Явные сочетания амулетов</h3><p>В местной подборке собраны 15 пар из сводной таблицы. Их специальные эффекты заданы отдельно. Для сравнения, в «Эллипсе» полоса 1.1 захватывает узлы возврата 1.3 по общему правилу попадания.</p><div class="scroll"><table><thead><tr><th>Пара</th><th>Условие</th><th>Изменение</th></tr></thead><tbody>${data.charms.pairs.map(row=>`<tr><td>${row.id}. ${row.charms.map((name,i)=>`<a href="${row.sources[i]}" target="_blank" rel="noopener">${name}</a>`).join(' + ')}</td><td>${row.trigger}</td><td>${row.effect}</td></tr>`).join('')}</tbody></table></div><a href="${data.charms.source}" target="_blank" rel="noopener">Сводная таблица Hollow Knight Wiki ↗</a></div>`;
+  }
+}
+function navigate(){
+  const [hash,key,index]=location.hash.slice(1).split('/');
+  const old=activePage;
+  const legacy={ 'route-01':'P3','route-02':'L4','route-03':'S1','route-04':'L1','route-05':'L3','route-06':'L5','route-07':'L2','route-08':'P4','layer-S':'S1','layer-P':'P1','layer-L':'L1' };
+  const chain=legacy[hash]||chains.find(c=>c.id===hash)?.id;
+  activePage=chain?'chains':$$('[data-page]').find(el=>el.dataset.page===hash)?.dataset.page||'atlas';
+  $$('[data-page]').forEach(el=>el.hidden=el.dataset.page!==activePage);
+  $$('.tabs a').forEach(el=>el.setAttribute('aria-current',el.hash==='#'+activePage?'page':'false'));
+  stop();
+  if(activePage==='atlas')setMap(key,index);
+  if(activePage==='choices')renderChoices(key);
+  if(activePage==='chains')renderChain(chain||key);
+  if(activePage==='screens')renderScreens(key,true);
+  if(activePage==='study')researchView(key);
+  if(activePage==='blueprint'&&(!build||key))preset(key);
+  if(activePage==='blueprint'&&build)drawField();
+  if(old!==activePage||innerWidth<831||window.scrollY>100)window.scrollTo(0,0);
+  const currentLink=$('[data-page]:not([hidden]) .sidebar [aria-current=true]');
+  if(currentLink){const nav=currentLink.parentElement;nav.scrollTop=currentLink.offsetTop-nav.clientHeight/2}
+}
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button,a,[data-loot]');
+  if(!button)return;
+  const el=button.dataset;
+  if(el.loot){if(button.checked)rewards.add(el.loot);else rewards.delete(el.loot);return}
+  if(el.node||el.pick){
+    selectNode(el.node||el.pick,Boolean(el.pick));
+    if(innerWidth<831)$('#inspect').scrollIntoView({block:'start'});
+  }
+  if(el.experiment)preset(el.experiment);
+  if(el.choice){
+    if(el.path)selectedPaths[el.choice]=el.path;
+    else delete selectedPaths[el.choice];
+    if(activePage==='choices')renderChoices(el.choice);
+    else if(route?.id==='plan'){const focus=focusNode;setMap('plan',0);selectNode(focus)}
+    else{highlight();inspector()}
+  }
+  if(el.preset!==undefined){
+    for(const id of Object.keys(stories)){
+      if(el.preset)selectedPaths[id]=el.preset;else delete selectedPaths[id];
+    }
+    renderChoices(location.hash.split('/')[1]);
+  }
+  if(el.screen){
+    e.preventDefault();
+    history.replaceState(null,'',button.hash);
+    renderScreens(el.screen);
+    if(innerWidth<831)$('#screenBody').scrollIntoView({block:'start'});
+  }else if(button.tagName==='A'&&button.getAttribute('href')===location.hash){
+    e.preventDefault();navigate();
+  }
+});
+makeMap();
+window.addEventListener('hashchange',navigate);
+navigate();
+
+</script>
+</body>
+</html>

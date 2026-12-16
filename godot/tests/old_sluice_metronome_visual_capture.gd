@@ -26,14 +26,14 @@ func _run() -> void:
 
 	dungeon._load_encounter(6, true)
 	await process_frame
-	await _capture("01_red_pair_shared_radius.png")
+	await _capture("01_red_pair_shared_radius.jpg")
 
 	dungeon._load_encounter(7, true)
 	await process_frame
 	dungeon._rahn_boss._physics_process(GameplayMetronome.seconds(3.1))
 	dungeon.resonance_field._process(0.0)
 	await process_frame
-	await _capture("02_rahn_shared_resonators.png")
+	await _capture("02_rahn_shared_resonators.jpg")
 
 	(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
 	(root.get_node("Audio") as AudioRuntime).stop_all_sfx()
@@ -49,6 +49,6 @@ func _capture(file_name: String) -> void:
 	await process_frame
 	await process_frame
 	var image := root.get_viewport().get_texture().get_image()
-	if image == null or image.save_png(OUTPUT_DIR.path_join(file_name)) != OK:
+	if image == null or image.save_jpg(OUTPUT_DIR.path_join(file_name),0.85) != OK:
 		push_error("Could not capture %s" % file_name)
 		quit(1)

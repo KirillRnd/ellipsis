@@ -32,3 +32,30 @@ desktop.ini
 
 # Repository-local generated build output
 /build/
+
+# Local material, launcher and raw input libraries
+/output/
+/codex.cmd
+/artbook.rar
+/Музыка/
+/sprites_orig/kenney_input-prompts_1.5/
+
+# Generated caches and PNG viewing copies
+__pycache__/
+*.py[co]
+*.preview.jpg
+/godot/assets/**/*.preview.jpg.import
+
+# Unpacked copies and reproducible working audio
+/sprites_new_wave/ellipse_prologue_backgrounds_accepted/
+/sprites_new_wave/missing/astarim_*_sheet.png
+/sprites_new_wave/missing/ship.png
+/sprites_new_wave/missing/training.png
+/production/v8/audio/loop_candidates/
+
+# Third-party walkthroughs are for local reading. Keep our graphs.
+/references/adventure_walkthroughs/*.txt
+/references/adventure_walkthroughs/*.pdf
+
+# Local sessions and review evidence are kept outside the project history.
+/review/
