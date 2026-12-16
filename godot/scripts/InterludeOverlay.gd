@@ -10,6 +10,7 @@ const DIALOGUE_LAYER := 50
 const DOCUMENT_DIALOGUE_LAYER := 1500
 const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 const Surface := preload("res://scripts/ui/HudSurface.gd")
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const PORTRAIT_TOP_Y := SceneUiContract.INTERLUDE_PORTRAIT_TOP_Y
 const PORTRAIT_SIZE := SceneUiContract.INTERLUDE_PORTRAIT_SIZE
 const SPEAKER_VOICE_IDS := {
@@ -144,8 +145,8 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	var rect := SceneUiContract.VIEW_RECT
 	if _in_field:
 		var frame := get_tree().get_first_node_in_group(Surface.FRAME_GROUP) as Surface
-		rect = frame.window if frame != null else SceneUiContract.GAMEPLAY_RECT
-		# A 3:2 plate leaves less space between the two speakers than a wide one.
+		rect = frame.window if frame != null else SceneUiContract.STAGE_RECT
+		rect.size.y -= float(config.get("bottom_inset", 0.0))
 		var side := rect.size.x * 0.5 - 32
 		for portrait in [_left, _right]:
 			portrait.size.x = minf(portrait.size.x, side)
@@ -268,13 +269,10 @@ func _show_message() -> void:
 	_typing_active = not _full_dialogue_text.is_empty()
 	_configure_voice(message)
 	if _portrait_voices.size() == 2:
-		_speaker.add_theme_color_override("font_color", Color("c5a0f2") if String(message.get("voice", "")) == "astarim" else Color(0.90,0.92,0.96))
 		_left.modulate = Color.WHITE if String(message.get("voice", "")) == String(_portrait_voices[0]) else Color(0.55,0.55,0.55,1.0)
 		_right.modulate = Color.WHITE if String(message.get("voice", "")) == String(_portrait_voices[1]) else Color(0.55,0.55,0.55,1.0)
-	else:
-		_speaker.add_theme_color_override("font_color", Color(1.0,0.18,0.22))
-	if String(message.get("voice", "")) == "astarim" or _resolve_speaker_voice(message.get("speaker", "")) == &"astarim":
-		_speaker.add_theme_color_override("font_color", Color("c5a0f2"))
+	var astarim := String(message.get("voice", "")) == "astarim" or _resolve_speaker_voice(message.get("speaker", "")) == &"astarim"
+	_speaker.add_theme_color_override("font_color", Color("d8b8fb") if astarim else MenuSkin.GOLD)
 	_counter.text = "%d / %d" % [_message_index + 1, _messages.size()]
 	_set_answers(message.get("answers", []), int(message.get("selected", 0)))
 
@@ -291,20 +289,22 @@ func _set_answers(values: Array, selected: int) -> void:
 	_panel.position = rect.position - Vector2(0, extra)
 	_panel.size = rect.size + Vector2(0, extra)
 	_dialogue.visible = values.is_empty()
-	_dialogue.size.x = rect.size.x - 52
+	if _dialogue.visible:
+		MenuSkin.Type.fit(_dialogue, Vector2(rect.size.x - 56, 87), 21, 16)
 	_counter.position = Vector2(rect.size.x - 296, 145 + extra)
-	_advance_prompt.position = Vector2(rect.size.x - 162, 140 + extra)
+	_advance_prompt.position = Vector2(rect.size.x - 162, 144 + extra)
 	_advance_label.position = Vector2(rect.size.x - 130, 145 + extra)
 	while _answers.size() < _answer_count:
 		var label := Label.new()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.position = Vector2(26, 49 + 31 * _answers.size())
-		label.size = Vector2(1144, 31)
-		label.add_theme_font_size_override("font_size", 21)
+		label.position = Vector2(23, 51 + 31 * _answers.size())
+		label.size = Vector2(1144, 30)
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 20)
 		_panel.add_child(label)
 		_answers.append(label)
 	for i in _answers.size():
-		_answers[i].size.x = rect.size.x - 52
+		_answers[i].size.x = rect.size.x - 46
 		_answers[i].visible = i < _answer_count
 		if i < _answer_count: _answers[i].text = "%d.  %s" % [i + 1, values[i]]
 	if _answer_count:
@@ -314,7 +314,11 @@ func _set_answers(values: Array, selected: int) -> void:
 
 func highlight_answer(index: int) -> void:
 	for i in _answer_count:
-		_answers[i].add_theme_color_override("font_color", Color("ffe6ad") if i == index else Color("b9bdc6"))
+		var active := i == index
+		var well := MenuSkin.inset(Color("52381f"), MenuSkin.EDGE) if active else MenuSkin.inset(Color.TRANSPARENT, Color.TRANSPARENT)
+		well.content_margin_left = 9
+		_answers[i].add_theme_stylebox_override("normal", well)
+		_answers[i].add_theme_color_override("font_color", Color("fff1c8") if active else MenuSkin.PAPER)
 
 
 func answer_rect(index: int) -> Rect2:
@@ -407,6 +411,7 @@ func _set_portrait(target: TextureRect, source) -> void:
 func _build_ui() -> void:
 	var root := Control.new()
 	_surface = root
+	root.theme = MenuSkin.Type.theme()
 	root.size = SceneUiContract.VIEW_RECT.size
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.clip_contents = true
@@ -442,29 +447,21 @@ func _build_ui() -> void:
 	_panel = panel
 	panel.position = SceneUiContract.INTERLUDE_PANEL_RECT.position
 	panel.size = SceneUiContract.INTERLUDE_PANEL_RECT.size
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.025, 0.028, 0.035, 0.94)
-	panel_style.border_color = Color(0.62, 0.65, 0.68, 0.96)
-	panel_style.set_border_width_all(2)
-	panel_style.corner_radius_top_left = 8
-	panel_style.corner_radius_top_right = 8
-	panel_style.corner_radius_bottom_left = 8
-	panel_style.corner_radius_bottom_right = 8
-	panel.add_theme_stylebox_override("panel", panel_style)
+	MenuSkin.mount(panel, 10, 47)
 	root.add_child(panel)
 
 	_speaker = Label.new()
-	_speaker.position = Vector2(26, 16)
-	_speaker.size = Vector2(760, 34)
-	_speaker.add_theme_font_size_override("font_size", 23)
-	_speaker.add_theme_color_override("font_color", Color(0.93, 0.22, 0.25))
+	_speaker.position = Vector2(28, 15)
+	_speaker.size = Vector2(760, 30)
+	_speaker.add_theme_font_size_override("font_size", 22)
+	MenuSkin.title(_speaker, 1)
 	panel.add_child(_speaker)
 
 	_dialogue = Label.new()
-	_dialogue.position = Vector2(26, 52)
-	_dialogue.size = Vector2(1144, 90)
+	_dialogue.position = Vector2(28, 55)
 	_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialogue.add_theme_font_size_override("font_size", 21)
+	_dialogue.add_theme_color_override("font_color", MenuSkin.PAPER)
+	_dialogue.add_theme_constant_override("line_spacing", 1)
 	panel.add_child(_dialogue)
 
 	_counter = Label.new()
@@ -472,12 +469,12 @@ func _build_ui() -> void:
 	_counter.size = Vector2(120, 26)
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_counter.add_theme_font_size_override("font_size", 14)
-	_counter.add_theme_color_override("font_color", Color(0.68, 0.70, 0.74))
+	_counter.add_theme_color_override("font_color", MenuSkin.MUTED)
 	panel.add_child(_counter)
 
 	_advance_prompt = TextureRect.new()
 	_advance_prompt.position = Vector2(1034, 140)
-	_advance_prompt.size = Vector2(30, 30)
+	_advance_prompt.size = Vector2(26, 26)
 	_advance_prompt.texture = INPUT_PROMPTS.MOUSE_LEFT
 	_advance_prompt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_advance_prompt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -489,7 +486,7 @@ func _build_ui() -> void:
 	_advance_label.size = Vector2(104, 26)
 	_advance_label.text = "/ ENTER"
 	_advance_label.add_theme_font_size_override("font_size", 14)
-	_advance_label.add_theme_color_override("font_color", Color(0.68, 0.70, 0.74))
+	_advance_label.add_theme_color_override("font_color", MenuSkin.MUTED)
 	panel.add_child(_advance_label)
 
 

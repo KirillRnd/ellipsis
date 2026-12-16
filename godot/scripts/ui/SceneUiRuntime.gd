@@ -5,6 +5,7 @@ signal contract_visibility_changed
 
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 const Lens := preload("res://scripts/ui/HealthLens.gd")
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 
 const FEEDBACK_SECONDS := 2.0
 const PROLOGUE_TITLES_EN := {
@@ -70,9 +71,9 @@ func _apply_material() -> void:
 	Surface.caption(_boss_health_label, material)
 	if _player_hp > 0 and _player_hp * 10 <= _player_max:
 		_player_health_label.add_theme_color_override("font_color", Color("951a0a") if material == "coral" else Color("ffb298"))
-	var style := _context_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	style.border_color = Surface.rim(material) if on_frame else Color("aa8251")
-	style.bg_color = Color(0.025, 0.032, 0.042, 0.94) if on_frame else Color("19130ff2")
+	# SceneUI enters the tree before Settings. Its backing cannot listen
+	# for the first profile change until this autoload has subscribed.
+	_context_panel.get_node("MenuSurface").queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -192,15 +193,14 @@ func _refresh_context_text() -> void:
 		_context_label.text = _focus_context
 	else:
 		_context_label.text = _objective
-	var font_size := 13 if current_scene_id == "3.3" else 17
+	var font_size := 17
 	var bounds := SceneUiContract.CONTEXT_RECT
 	if current_scene_type == SceneUiContract.SceneType.DEVELOPER:
 		# The lab panel extends to the bottom. Leave Settings and Back accessible.
 		bounds.position.x = SceneUiContract.DEVELOPER_PLAYFIELD_RECT.position.x
 		bounds.size.x = SceneUiContract.CONTEXT_RECT.end.x - bounds.position.x
 	var text_width := _context_label.get_theme_font("font").get_string_size(_context_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var multiline := current_scene_id == "3.3" or text_width > bounds.size.x - 32.0 or "\n" in _context_label.text
-	_context_label.add_theme_font_size_override("font_size", font_size)
+	var multiline := text_width > bounds.size.x - 40.0 or "\n" in _context_label.text
 	_context_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if multiline else TextServer.AUTOWRAP_OFF
 	if multiline:
 		# Share the extra height between the two margins below the playfield.
@@ -209,8 +209,7 @@ func _refresh_context_text() -> void:
 		bounds = bounds.grow_individual(0, extra, 0, extra)
 	_context_panel.position = bounds.position
 	_context_panel.size = bounds.size
-	_context_label.position.y = 3 if multiline else 6
-	_context_label.size = bounds.size - 2 * _context_label.position
+	MenuSkin.Type.fit(_context_label, bounds.size - 2 * _context_label.position, font_size, 12)
 
 
 func set_overlay_active(overlay_type: int, active: bool) -> void:
@@ -325,14 +324,12 @@ func _build_ui() -> void:
 	_context_panel.name = "ContextLine"
 	_context_panel.position = SceneUiContract.CONTEXT_RECT.position
 	_context_panel.size = SceneUiContract.CONTEXT_RECT.size
-	var context_style := StyleBoxFlat.new()
-	context_style.bg_color = Color(0.025, 0.032, 0.042, 0.94)
-	context_style.border_color = Color(0.42, 0.48, 0.55, 0.92)
-	context_style.set_border_width_all(2)
-	context_style.set_corner_radius_all(5)
-	_context_panel.add_theme_stylebox_override("panel", context_style)
+	_context_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	MenuSkin.mount(_context_panel, 5)
 	root.add_child(_context_panel)
-	_context_label = _label(Rect2(16.0, 6.0, SceneUiContract.CONTEXT_RECT.size.x - 32.0, 34.0), 17)
+	_context_label = _label(Rect2(20, 8, SceneUiContract.CONTEXT_RECT.size.x - 40, 30), 17)
+	_context_label.add_theme_color_override("font_color", MenuSkin.PAPER)
+	_context_label.add_theme_constant_override("line_spacing", 0)
 	_context_label.name = "ContextText"
 	_context_panel.add_child(_context_label)
 

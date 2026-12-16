@@ -88,9 +88,10 @@ func text(parent: Control, rect: Rect2, caption: String, px:=17, color:=LIGHT, c
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.position = rect.position
-	l.size = rect.size
+	l.add_theme_constant_override("line_spacing", 0)
 	l.mouse_filter = MOUSE_FILTER_IGNORE
 	parent.add_child(l)
+	MenuSkin.Type.fit(l, rect.size, px, maxi(11, px - 3))
 	return l
 
 func image(parent: Control, rect: Rect2, tex: Texture2D) -> TextureRect:
@@ -164,18 +165,23 @@ func redraw_hud() -> void:
 	var m = host.model
 	var rm: Dictionary = m.room()
 	if host.is_detail():
-		var leave := button(self, Rect2(568, 10, 188, 60), "←   Отойти", host.leave_detail, "", 21)
+		var leave := button(self, SceneUiContract.DETAIL_BACK, "     Отойти", host.leave_detail, "primary", 19)
 		leave.name = "LeaveDetail"
-		leave.add_theme_stylebox_override("normal", skin(GOLD, LIGHT))
-		leave.add_theme_stylebox_override("hover", skin(LIGHT, GOLD))
-		leave.add_theme_stylebox_override("pressed", skin(INK, GOLD))
-		leave.add_theme_color_override("font_color", INK)
-		leave.add_theme_color_override("font_hover_color", INK)
+		leave.draw.connect(_back_arrow.bind(leave))
+		leave.mouse_entered.connect(leave.queue_redraw)
+		leave.mouse_exited.connect(leave.queue_redraw)
+		Surface.caption(text(self,Rect2(562,8,198,60),"Esc  ·  отойти",14,SOFT,true), surface)
 	elif rm.id=="exit" and not host.speech.visible:
 		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,"primary",15)
 	else:
 		var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
 		Surface.caption(text(self,Rect2(562,8,198,60),hint,14,SOFT,true), surface)
+
+func _back_arrow(leave: Button) -> void:
+	var y := 23.0 if leave.is_hovered() else 20.0
+	var chevron := PackedVector2Array([Vector2(24,y-3),Vector2(34,y+5),Vector2(44,y-3)])
+	leave.draw_polyline(chevron, Color("281908"), 6, true)
+	leave.draw_polyline(chevron, LIGHT if leave.is_hovered() else GOLD, 3, true)
 
 func message(value: String) -> void:
 	if is_instance_valid(host.scene_ui):
@@ -216,6 +222,7 @@ func point_menu(x: Dictionary) -> void:
 		if number in ["21","22","24","25","26","30","31","32","33"] and m.need_goal(number).is_empty():
 			entries.append([m.choice(number).label,host.choose.bind(number),true])
 	var field: Rect2 = host.surface.window
+	if host.is_detail(): field.size.y -= SceneUiContract.DETAIL_BACK.size.y
 	var h := mini(int(field.size.y),165+entries.size()*46)
 	var w := 497
 	var p: Vector2 = host.art_space.to_global(host.canvas.marker(x))
@@ -229,7 +236,7 @@ func point_menu(x: Dictionary) -> void:
 	outside.pressed.connect(host.close_page)
 	layer.add_child(outside)
 	var c := panel(layer,Rect2(pos,Vector2(w,h)),11,54)
-	text(c,Rect2(22,12,w-83,42),object_label(x),20,GOLD)
+	MenuSkin.title(text(c,Rect2(22,14,w-83,38),object_label(x),20,GOLD),1)
 	button(c,Rect2(w-57,18,39,32),"×",host.close_page,"close",22)
 	var line: String = x.revisit if m.taken(x.name) or m.did(x.id) else x.look
 	if x.id=="secret.02" and not m.did("niche"):

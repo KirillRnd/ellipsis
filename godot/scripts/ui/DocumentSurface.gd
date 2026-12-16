@@ -2,8 +2,10 @@ extends Control
 ## The selected material continues under the paper. Keep the original alpha
 ## edge, including the torn corners, for the contact shadow.
 const Surface := preload("res://scripts/ui/HudSurface.gd")
+const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const BLUEPRINT := preload("res://assets/prologue/items/blueprint_sheet_alpha.png")
 const MAP := preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
+const CLOSE := Rect2(1212, 16, 52, 46)
 
 # Centres of the ink circles in the original 995 × 991 illustration.
 const VERTICES := [Vector2(499,108), Vector2(200,625), Vector2(798,625)]
@@ -33,6 +35,24 @@ func _refresh() -> void:
 		if is_instance_valid(label):
 			Surface.caption(label, material)
 	queue_redraw()
+
+
+static func mount_close(parent: Control, close: Callable) -> Button:
+	var button := Button.new()
+	button.name = "CloseDocumentButton"
+	button.text = "×"
+	button.anchor_left = 1.0
+	button.anchor_right = 1.0
+	button.offset_left = CLOSE.position.x - Surface.VIEW.size.x
+	button.offset_top = CLOSE.position.y
+	button.offset_right = CLOSE.end.x - Surface.VIEW.size.x
+	button.offset_bottom = CLOSE.end.y
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 28)
+	MenuSkin.button(button, "close")
+	button.pressed.connect(close)
+	parent.add_child(button)
+	return button
 
 
 static func fitted(texture: Texture2D, bounds: Rect2) -> Rect2:

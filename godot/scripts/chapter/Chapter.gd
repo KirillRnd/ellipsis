@@ -536,6 +536,8 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouse:
 		pointer = art_space.to_local(e.position)
+		if is_detail() and SceneUiContract.DETAIL_BACK.has_point(e.position):
+			return # Let the visible button own the press, including when a tool is armed.
 		if overlay=="" and e is InputEventMouseButton and e.pressed and Rect2(canvas.position,canvas.size).has_point(pointer):
 			_field_click(e,pointer)
 		return

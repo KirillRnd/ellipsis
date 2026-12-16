@@ -144,6 +144,7 @@ func _build_delete_dialog() -> void:
 	_delete_dialog = ConfirmationDialog.new()
 	_delete_dialog.name = "DeleteSaveDialog"
 	var skin := Theme.new()
+	skin.default_font = MenuSkin.Type.face()
 	var frame := MenuSkin.inset(Color("332215"), MenuSkin.EDGE, 2)
 	frame.expand_margin_top = 34
 	skin.set_stylebox("embedded_border", "Window", frame)
@@ -164,8 +165,8 @@ func _build_delete_dialog() -> void:
 			var face: StyleBox = button.get_theme_stylebox(state)
 			face.content_margin_left = 40
 			face.content_margin_right = 40
-			face.content_margin_top = 10
-			face.content_margin_bottom = 10
+			face.content_margin_top = 12
+			face.content_margin_bottom = 12
 	_delete_dialog.confirmed.connect(_delete_confirmed)
 	_delete_dialog.canceled.connect(_delete_canceled)
 	_delete_dialog.visibility_changed.connect(func():

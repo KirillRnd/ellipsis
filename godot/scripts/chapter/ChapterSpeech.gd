@@ -226,7 +226,8 @@ func _present() -> void:
 			message.selected = _selected
 		messages.append(message)
 	cast_changed.emit()
-	var config := {"in_field": true, "left": _face(HERO), "left_flip_h": true, "portrait_crop_fraction": .64,
+	var config := {"in_field": true, "left": _face(HERO), "portrait_crop_fraction": .64,
+		"bottom_inset": SceneUiContract.DETAIL_BACK.size.y if str(flow.s.room).begins_with("zoom-") or flow.s.room == "secret" else 0.0,
 		"actors": _actor_ids(),
 		"messages": messages, "start_index": _index}
 	# Adventure приостанавливает взаимодействия один раз на всю беседу.

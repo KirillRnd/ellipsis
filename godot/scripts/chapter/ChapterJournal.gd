@@ -5,7 +5,9 @@ extends Control
 signal closed
 signal sound(key: String)
 
-const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
+const Document := preload("res://scripts/ui/DocumentSurface.gd")
+const Type := preload("res://scripts/ui/UiTypography.gd")
+const BOOK := preload("res://chapter/documents/journal.png")
 
 enum { TASKS, EVIDENCE, NOTES, FINISHED, LAPSED, CHANGES }
 const TABS := ["Дела", "Свидетельства", "Заметки", "Завершено", "Минуло", "Перемены"]
@@ -68,9 +70,19 @@ const RUBRIC := Color("842d23")
 const MUTED := Color("765741")
 const GOLD := Color("e6b459")
 const TAB_COLORS := ["86362d", "285654", "414d73", "455732", "694132", "5f3556"]
-const CLOSE := Rect2(1178, 63, 53, 53)
-const PREV := Rect2(158, 571, 74, 47)
-const NEXT := Rect2(521, 571, 74, 47)
+# The printed pages occupy x=7–49% and x=51–93% of this spread.
+const SPREAD := Rect2(80, 60, 1120, 630)
+const CLOSE := Document.CLOSE
+const PREV := Rect2(170, 576, 74, 47)
+const NEXT := Rect2(521, 576, 74, 47)
+const PREV_LEAF := Rect2(685, 576, 74, 47)
+const NEXT_LEAF := Rect2(1036, 576, 74, 47)
+const PAGE_WIDTH := 425
+const TITLE_Y := 211
+const TITLE_STEP := 35
+const LAST_LINE := 555
+const FIGURE_BOTTOM := 557
+const ROW_WIDTH := 398
 
 var sections: Array = []
 var section := TASKS
@@ -78,23 +90,36 @@ var selected := 0
 var _hover := ""
 var _item_art := {}
 var _image: Texture2D
-var _roman := SystemFont.new()
-var _italic := SystemFont.new()
-var _bold := SystemFont.new()
+var _roman := Type.face()
+var _italic := Type.face(400, true)
+var _bold := Type.face(700)
+var _title: Array[String] = []
+var _leaves: Array[Array] = []
+var _leaf := 0
 
 
 func _ready() -> void:
 	hide()
 	name = "ChapterJournal"
-	size = Vector2(1280, 720)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 1100
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for font in [_roman, _italic, _bold]:
-		font.font_names = PackedStringArray(["Georgia", "PT Serif", "DejaVu Serif", "Liberation Serif"])
-	_italic.font_italic = true
-	_bold.font_weight = 700
+	Document.Surface.watch(self, queue_redraw)
+	get_viewport().size_changed.connect(_fit_window)
+	_fit_window()
+	Document.mount_close(self, _close)
 	_item_art = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json")).items
+
+
+func _fit_window() -> void:
+	size = get_viewport_rect().size
+	queue_redraw()
+
+
+func _close() -> void:
+	hide()
+	sound.emit("book")
+	closed.emit()
 
 
 func open_book(model: RefCounted) -> void:
@@ -264,23 +289,56 @@ func _lapsed(m: RefCounted) -> void:
 		_entry(LAPSED, "На постах", "Я ушёл на трассу. Рубеж остался на Кроне и Рыцаре.", "Рубеж")
 
 
+func _entry_for_page() -> Dictionary:
+	if sections[section].is_empty():
+		return {"title": TABS[section], "text": BLANK[section], "place": "", "art": ""}
+	return sections[section][selected]
+
+
 func _select(tab: int, index: int) -> void:
 	section = tab
 	selected = clampi(index, 0, maxi(0, sections[section].size() - 1))
-	_image = null
-	if not sections[section].is_empty():
-		var path: String = _item_art.get(sections[section][selected].art, "")
-		if not path.is_empty():
-			_image = load(path) as Texture2D
+	var entry := _entry_for_page()
+	var path: String = _item_art.get(entry.art, "")
+	_image = null if path.is_empty() else load(path) as Texture2D
+	_title = _wrap(entry.title, _bold, 28, PAGE_WIDTH)
+	_leaf = 0
+	_leaves.clear()
+	var lines: Array[String] = []
+	var y := _body_y()
+	for line in _wrap(entry.text, _roman, 22, PAGE_WIDTH):
+		if y > _last_line(_leaves.size()) and not lines.is_empty():
+			_leaves.append(lines)
+			lines = []
+			y = _body_y()
+		if line.is_empty() and lines.is_empty():
+			continue
+		lines.append(line)
+		y += _step(line)
+	_leaves.append(lines)
 	queue_redraw()
 
 
+func _body_y() -> int:
+	return TITLE_Y + TITLE_STEP * _title.size() + 10
+
+
+func _last_line(leaf: int) -> int:
+	# Leave the illustration on the first leaf, even in a long entry.
+	return LAST_LINE - 92 if leaf == 0 and _image else LAST_LINE
+
+
+func _step(line: String) -> int:
+	return 15 if line.is_empty() else 31
+
+
 func _tab_rect(i: int) -> Rect2:
-	return Rect2(131 + i * 170, 45 if i == section else 57, 167, 61)
+	var y := 11 if i == section else 23
+	return Rect2(158 + i * 162, y, 154, 70 - y)
 
 
 func _row_rect(i: int) -> Rect2:
-	return Rect2(153, 213 + i * 57, 444, 54)
+	return Rect2(168, 197 + i * 61, 429, 55)
 
 
 func _first() -> int:
@@ -288,8 +346,6 @@ func _first() -> int:
 
 
 func _target(p: Vector2) -> String:
-	if CLOSE.has_point(p):
-		return "close"
 	for i in TABS.size():
 		if _tab_rect(i).has_point(p):
 			return "tab/" + str(i)
@@ -301,6 +357,10 @@ func _target(p: Vector2) -> String:
 		return "prev"
 	if _first() + PER_PAGE < count and NEXT.has_point(p):
 		return "next"
+	if _leaf > 0 and PREV_LEAF.has_point(p):
+		return "prev_leaf"
+	if _leaf + 1 < _leaves.size() and NEXT_LEAF.has_point(p):
+		return "next_leaf"
 	return ""
 
 
@@ -312,6 +372,20 @@ func _change(tab: int, index: int) -> void:
 		sound.emit("book" if previous != section or old - old % PER_PAGE != _first() else "button")
 
 
+func _turn(direction: int, by_page := false) -> void:
+	var to := _leaf + direction
+	if to >= 0 and to < _leaves.size():
+		_leaf = to
+		sound.emit("book")
+		queue_redraw()
+		return
+	var index := _first() + direction * PER_PAGE if by_page else selected + direction
+	if index >= 0 and index < sections[section].size():
+		_change(section, index)
+		if direction < 0 and not by_page:
+			_leaf = _leaves.size() - 1
+
+
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
@@ -319,10 +393,10 @@ func _input(event: InputEvent) -> void:
 		KEY_LEFT: _change(posmod(section - 1, TABS.size()), 0)
 		KEY_RIGHT: _change((section + 1) % TABS.size(), 0)
 		KEY_TAB: _change(posmod(section + (-1 if event.shift_pressed else 1), TABS.size()), 0)
-		KEY_UP: _change(section, selected - 1)
-		KEY_DOWN: _change(section, selected + 1)
-		KEY_PAGEUP: _change(section, _first() - PER_PAGE)
-		KEY_PAGEDOWN: _change(section, _first() + PER_PAGE)
+		KEY_UP: _turn(-1)
+		KEY_DOWN: _turn(1)
+		KEY_PAGEUP: _turn(-1, true)
+		KEY_PAGEDOWN: _turn(1, true)
 		KEY_HOME: _change(section, 0)
 		KEY_END: _change(section, sections[section].size() - 1)
 		_: return
@@ -341,18 +415,17 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 	match event.button_index:
-		MOUSE_BUTTON_WHEEL_UP: _change(section, selected - 1)
-		MOUSE_BUTTON_WHEEL_DOWN: _change(section, selected + 1)
+		MOUSE_BUTTON_WHEEL_UP: _turn(-1)
+		MOUSE_BUTTON_WHEEL_DOWN: _turn(1)
+		MOUSE_BUTTON_RIGHT: _close()
 		MOUSE_BUTTON_LEFT:
 			match hit.get_slice("/", 0):
 				"tab": _change(int(hit.get_slice("/", 1)), 0)
 				"row": _change(section, int(hit.get_slice("/", 1)))
 				"prev": _change(section, _first() - PER_PAGE)
 				"next": _change(section, _first() + PER_PAGE)
-				"close":
-					hide()
-					sound.emit("book")
-					closed.emit()
+				"prev_leaf": _turn(-1)
+				"next_leaf": _turn(1)
 
 
 func _wrap(value: String, font: Font, px: int, width: float) -> Array[String]:
@@ -366,6 +439,13 @@ func _wrap(value: String, font: Font, px: int, width: float) -> Array[String]:
 				line = word
 			else:
 				line = combined
+			# Keep unusually long names legible without shrinking a whole page.
+			while line.length() > 1 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+				var count := 1
+				while count < line.length() and font.get_string_size(line.left(count + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= width:
+					count += 1
+				lines.append(line.left(count))
+				line = line.substr(count)
 		lines.append(line)
 	return lines
 
@@ -397,159 +477,105 @@ func _rule(x: int, y: int, width: int) -> void:
 	_diamond(p + Vector2(width, 0), 3.5, MUTED)
 
 
-func _cover() -> void:
-	draw_rect(Rect2(0, 0, 1280, 720), MenuSkin.SHADE)
-	var cover := Rect2(86, 93, 1108, 564)
-	for i in 10:
-		_box(Rect2(cover.position + Vector2(5, 11), cover.size).grow(13 - i), Color("06050911"), 25)
-	_box(cover, Color("210e0a"), 19)
-	_box(cover.grow(-4), Color("67291e"), 16)
-	_box(cover.grow(-8), Color("985239"), 13)
-	_box(cover.grow(-10), Color("62281f"), 12)
-	_box(Rect2(610, 87, 60, 574), Color("3c1911"), 8)
-	for i in 5:
-		_box(Rect2(613, 120 + i * 121, 54, 22), Color("843f27"), 4)
-	for side: int in [-1, 1]:
-		for end: int in [-1, 1]:
-			var a := Vector2(640 + side * 548, 375 + end * 276)
-			var b := a - Vector2(side * 57, 0)
-			var c := a - Vector2(0, end * 57)
-			draw_colored_polygon(PackedVector2Array([a, b, c]), Color("a96c2d"))
-			draw_line(b, c, GOLD, 2, true)
-			for offset: Vector2 in [Vector2(12, 12), Vector2(34, 8), Vector2(8, 34)]:
-				var nail := a - offset * Vector2(side, end)
-				draw_circle(nail, 4, INK, true, -1, true)
-				draw_circle(nail + Vector2(-1, -1), 2.7, GOLD, true, -1, true)
-
-
-func _leaves() -> void:
-	for side: int in [-1, 1]:
-		var left := side < 0
-		# Лёгкий изгиб стопки листов возле корешка.
-		for k in range(7, -1, -1):
-			var edge := 640 + side * (516 + k)
-			var fold := 640 + side * 2
-			var top := 111 + k
-			var base := 620 + k * 2
-			var corners := PackedVector2Array([
-				Vector2(fold, top + 8), Vector2(640 + side * 44, top - 4),
-				Vector2(640 + side * 132, top - 8), Vector2(edge, top),
-				Vector2(edge, base + 5), Vector2(640 + side * 138, base),
-				Vector2(640 + side * 50, base + 2), Vector2(fold, base + 14),
-			])
-			var paper := Color("f6e8c6") if left else Color("f9edcf")
-			if k > 0:
-				paper = Color("b18c5a") if k % 2 else Color("e6c894")
-			draw_colored_polygon(corners, paper)
-			draw_polyline(corners, Color("8b633d9b"), 1, true)
-		for j in 35:
-			var a := pow(1.0 - j / 35.0, 2)
-			draw_line(Vector2(640 + side * (j + 2), 119 - j * .28), Vector2(640 + side * (j + 2), 634 - j * .29), Color(.22, .1, .02, a * .36), 1.2)
-			draw_line(Vector2(640 + side * (516 - j), 111), Vector2(640 + side * (516 - j), 625), Color(.54, .33, .13, a * .13), 1.2)
-		for y in range(120, 616, 28):
-			draw_line(Vector2(640 + side * 44, y), Vector2(640 + side * 494, y), Color("a6894d10"), 1)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 389
-	for _i in 2200:
-		var p := Vector2(rng.randf_range(126, 1154), rng.randf_range(120, 618))
-		draw_line(p, p + Vector2(rng.randf_range(.8, 2.2), .4), Color(.35, .19, .06, rng.randf_range(.025, .09)), 1)
-	for i in 5:
-		var pos := Vector2(640, 155 + 103 * i)
-		for j in [-1, 1]:
-			draw_circle(pos + Vector2(j * 9, j * 2), 2.5, INK)
-		draw_line(pos - Vector2(9, 2), pos + Vector2(9, 2), Color("eed2a0"), 2, true)
-
-
 func _tabs() -> void:
+	# Leave the lower end of each fabric tab behind the book cover.
 	for i in TABS.size():
 		var tab := _tab_rect(i)
 		var tint := Color(TAB_COLORS[i])
 		var active := i == section
 		if _hover == "tab/" + str(i):
-			tint = tint.lightened(.12)
-		_box(tab.grow(1), Color("341c15"), 8)
-		_box(tab, tint, 7)
-		draw_line(tab.position + Vector2(7, 5), tab.position + Vector2(tab.size.x - 7, 5), GOLD if active else Color("e7ba7659"), 1)
+			tint = tint.lightened(.11)
+		var cloth := Rect2(tab.position, tab.size + Vector2(0, 12))
+		_box(Rect2(cloth.position + Vector2(2, 4), cloth.size).grow(2), Color("140b0980"), 7)
+		_box(cloth.grow(1), Color("341c15"), 6)
+		_box(cloth, tint, 5)
+		var strip := cloth.grow(-3)
+		var weave := Document.Surface.TEXTURES.tyre
+		draw_texture_rect_region(weave, strip, Rect2(Vector2(205 + i * 202, 410), strip.size), Color(1,1,1,.21))
+		var seam := tab.position + Vector2(6, 6)
+		draw_dashed_line(seam, seam + Vector2(tab.size.x - 12, 0), GOLD if active else Color("f4d39680"), 1.0, 3.0)
 		_text(TABS[i], tab.position + Vector2(5, 33), tab.size.x - 10, _bold if active else _roman, 19, Color("fff3d4"), true)
 		if active:
-			_diamond(tab.position + Vector2(83, 48), 5, GOLD)
-	var hot := _hover == "close"
-	draw_style_box(MenuSkin.close_style(hot), CLOSE)
-	draw_string(get_theme_default_font(), CLOSE.position + Vector2(0, 35), "×", HORIZONTAL_ALIGNMENT_CENTER, CLOSE.size.x, 27, MenuSkin.PAPER if hot else MenuSkin.GOLD)
+			_diamond(tab.position + Vector2(77, 47), 5, GOLD)
 
 
 func _index() -> void:
 	var entries: Array = sections[section]
-	_text("Журнал", Vector2(162, 167), 224, _italic, 41, RUBRIC)
-	_text("Бесцветный", Vector2(425, 166), 159, _italic, 22, MUTED, true)
-	_rule(162, 191, 425)
+	_text("Журнал", Vector2(170, 161), 216, _italic, 41, RUBRIC)
+	_text("Бесцветный", Vector2(420, 160), 175, _italic, 22, MUTED, true)
+	_rule(170, 184, PAGE_WIDTH)
 	for i in PER_PAGE:
 		var row := _row_rect(i)
 		var idx := _first() + i
-		draw_line(row.position + Vector2(6, 55), row.end + Vector2(-9, 1), Color("a180504b"), 1)
+		draw_line(row.position + Vector2(4, 57), row.end + Vector2(-4, 2), Color("98704052"), 1)
 		if idx >= entries.size():
 			continue
 		var picked := idx == selected
 		if picked or _hover == "row/" + str(idx):
-			_box(row, Color("ae652a2a") if picked else Color("aa774c1d"), 4)
+			_box(row, Color("ae652a22") if picked else Color("aa774c1d"), 4)
 		if picked:
-			_diamond(row.position + Vector2(15, 27), 6, RUBRIC)
+			_diamond(row.position + Vector2(12, 27), 6, RUBRIC)
 		var font := _bold if picked else _roman
-		var lines := _wrap(entries[idx].title, font, 21, 398)
+		var lines := _wrap(entries[idx].title, font, 21, ROW_WIDTH)
 		for j in lines.size():
 			var offset := 34 if lines.size() == 1 else 22 + j * 23
-			_text(lines[j], row.position + Vector2(32, offset), 398, font, 21, RUBRIC if picked else INK)
+			_text(lines[j], row.position + Vector2(26, offset), ROW_WIDTH, font, 21, RUBRIC if picked else INK)
 	if entries.is_empty():
-		_text("Чистый лист", Vector2(161, 250), 418, _italic, 22, MUTED, true)
-	var pages := maxi(1, ceili(entries.size() / float(PER_PAGE)))
-	var page := 1 + floori(selected / float(PER_PAGE))
-	_text("%d   /   %d" % [page, pages], Vector2(262, 602), 225, _roman, 20, MUTED, true)
-	for step in [-1, 1]:
-		var rect := PREV if step == -1 else NEXT
-		var available := page > 1 if step == -1 else page < pages
+		_text("Чистый лист", Vector2(170, 230), PAGE_WIDTH, _italic, 22, MUTED, true)
+	_folio(PREV, NEXT, 1 + floori(selected / float(PER_PAGE)), ceili(entries.size() / float(PER_PAGE)), TABS[section])
+
+
+func _folio(prev: Rect2, next: Rect2, page: int, total: int, caption: String) -> void:
+	var suffix := "" if prev == PREV else "_leaf"
+	var number := "%d   /   %d" % [page, total] if total > 1 else caption
+	_text(number, Vector2(prev.position.x, 606), PAGE_WIDTH, _italic, 19, MUTED, true)
+	for direction in [-1, 1]:
+		if (direction < 0 and page <= 1) or (direction > 0 and page >= total):
+			continue
+		var rect := prev if direction < 0 else next
 		var middle := rect.get_center()
-		if available and _hover == ("prev" if step == -1 else "next"):
+		if _hover == ("prev" if direction < 0 else "next") + suffix:
 			_box(rect, Color("a25b3725"), 6)
-		var ink := RUBRIC if available else Color("936f3d54")
-		var tip := middle + Vector2(step * 16, 0)
-		draw_line(middle - Vector2(step * 16, 0), tip, ink, 2.5, true)
+		var tip := middle + Vector2(direction * 16, 0)
+		draw_line(middle - Vector2(direction * 16, 0), tip, RUBRIC, 2.5, true)
 		for sign_y in [-1, 1]:
-			draw_line(tip, tip + Vector2(-step * 10, sign_y * 8), ink, 2.5, true)
+			draw_line(tip, tip + Vector2(-direction * 10, sign_y * 8), RUBRIC, 2.5, true)
+
+
+func _figure_rect() -> Rect2:
+	if _leaf != 0 or _image == null:
+		return Rect2()
+	var y := _body_y()
+	for line in _leaves[0]:
+		y += _step(line)
+	var limit := mini(148, FIGURE_BOTTOM - y)
+	var extent := _image.get_size()
+	extent *= limit / maxf(extent.x, extent.y)
+	return Rect2(Vector2(897.5 - extent.x * .5, FIGURE_BOTTOM - extent.y), extent)
 
 
 func _page() -> void:
-	var entries: Array = sections[section]
-	var entry: Dictionary = entries[selected] if not entries.is_empty() else {
-		"title": TABS[section], "text": BLANK[section], "place": "",
-	}
-	_text(entry.place, Vector2(686, 159), 424, _italic, 20, MUTED)
-	_rule(686, 176, 425)
-	var y := 223
-	for line in _wrap(entry.title, _bold, 29, 425):
-		_text(line, Vector2(686, y), 425, _bold, 29, RUBRIC)
-		y += 36
-	y += 12
-	for line in _wrap(entry.text, _roman, 22, 425):
-		_text(line, Vector2(686, y), 425, _roman, 22, INK)
-		y += 15 if line.is_empty() else 31
-	if _image != null:
-		var limit := mini(156, 566 - y)
-		if limit >= 52:
-			var extent := _image.get_size()
-			extent *= limit / maxf(extent.x, extent.y)
-			draw_texture_rect(_image, Rect2(Vector2(900, 561 - limit * .5) - extent * .5, extent), false)
-	_rule(686, 582, 425)
-	_text(TABS[section], Vector2(686, 607), 425, _italic, 17, MUTED, true)
-	draw_colored_polygon(PackedVector2Array([Vector2(1119, 625), Vector2(1156, 591), Vector2(1156, 625)]), Color("bd9764"))
-	draw_colored_polygon(PackedVector2Array([Vector2(1119, 625), Vector2(1156, 591), Vector2(1124, 594)]), Color("ebd2a0"))
-	draw_line(Vector2(1119, 625), Vector2(1156, 591), MUTED, 1.0, true)
+	var entry := _entry_for_page()
+	_text(entry.place, Vector2(685, 151), PAGE_WIDTH, _italic, 20, MUTED)
+	_rule(685, 168, PAGE_WIDTH)
+	for i in _title.size():
+		_text(_title[i], Vector2(685, TITLE_Y + i * TITLE_STEP), PAGE_WIDTH, _bold, 28, RUBRIC)
+	var y := _body_y()
+	for line in _leaves[_leaf]:
+		_text(line, Vector2(685, y), PAGE_WIDTH, _roman, 22, INK)
+		y += _step(line)
+	if _leaf == 0 and _image:
+		draw_texture_rect(_image, _figure_rect(), false)
+	_rule(685, 571, PAGE_WIDTH)
+	_folio(PREV_LEAF, NEXT_LEAF, _leaf + 1, _leaves.size(), "")
 
 
 func _draw() -> void:
 	if sections.is_empty():
 		return
-	_cover()
+	var paper := Document.fitted(BOOK, SPREAD)
+	Document.paint(self, Document.Surface.current(self), BOOK, paper)
 	_tabs()
-	_leaves()
+	draw_texture_rect(BOOK, paper, false)
 	_index()
 	_page()

@@ -892,21 +892,7 @@ func _build_document_ui(root: Control) -> void:
 	_document_inventory.visible = false
 	_document_root.add_child(_document_inventory)
 
-	var close_button := Button.new()
-	close_button.name = "CloseDocumentButton"
-	_document_close_button = close_button
-	close_button.text = "×"
-	close_button.anchor_left = 1.0
-	close_button.anchor_right = 1.0
-	close_button.offset_left = -68.0
-	close_button.offset_top = 16.0
-	close_button.offset_right = -16.0
-	close_button.offset_bottom = 62.0
-	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.add_theme_font_size_override("font_size", 28)
-	MenuSkin.button(close_button, "close")
-	close_button.pressed.connect(close_document)
-	_document_root.add_child(close_button)
+	_document_close_button = DocumentSurface.mount_close(_document_root, close_document)
 
 
 func _open_document(title: String, texture: Texture2D, show_resonators: bool = false, document_id: StringName = &"") -> void:

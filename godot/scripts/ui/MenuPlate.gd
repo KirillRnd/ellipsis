@@ -2,9 +2,11 @@ extends Control
 ## Painted below the native button, so keyboard, focus and mouse behavior stay native.
 const BRASS := Color("dfbb7a")
 const SHADOW := Color("281a10")
+const Type := preload("res://scripts/ui/UiTypography.gd")
 
 
 static func decorate(button: Button) -> void:
+	button.add_theme_font_override("font", Type.face(700))
 	var plate := new()
 	plate.name = "Bronze"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -13,6 +13,7 @@ const INK := Color("261608")
 const DARK_EDGE := Color("170e21bd")
 const PALE_EDGE := Color("ffefd295")
 const FRAME_GROUP := &"hud_material_frame"
+const Type := preload("res://scripts/ui/UiTypography.gd")
 
 var window := SceneUiContract.GAMEPLAY_RECT
 var margins_only := false
@@ -53,6 +54,7 @@ static func rim(id: String) -> Color:
 
 
 static func caption(label: Label, id: String) -> void:
+	label.add_theme_font_override("font", Type.face())
 	label.add_theme_color_override("font_color", ink(id))
 	label.add_theme_color_override("font_outline_color", PALE_EDGE if id == "coral" else DARK_EDGE)
 	label.add_theme_constant_override("outline_size", 2)

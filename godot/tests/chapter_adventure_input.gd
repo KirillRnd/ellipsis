@@ -210,7 +210,10 @@ func visit_closeups() -> bool:
 			if child is Button and "Отойти" in child.text: back=child
 		check(back!=null and back.is_visible_in_tree(),"visible return on "+id)
 		if back==null: return false
-		check(back.get_global_rect() == Rect2(568, 10, 188, 60), "stable exit area on "+id)
+		check(back.get_global_rect() == Rect2(506, 605, 160, 46), "stable exit area on "+id)
+		var shots: int = host.adventure.resonance_field().placed_count()
+		click(back.get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+		check(host.adventure.resonance_field().placed_count() == shots, "no instrument underneath exit " + id)
 		if id == "zoom-02":
 			click(host.art_space.to_global(host.canvas.point(host.model._point("zoom-02.03").target)))
 			await process_frame
@@ -290,7 +293,9 @@ func conversation_controls() -> void:
 	await process_frame
 	await process_frame
 	check(host.speech.visible, "conversation at the scales")
-	click(Vector2(662,40))
+	var back: Button = host.ui.get_node("LeaveDetail")
+	check(not host.speech._overlay._panel.get_global_rect().intersects(back.get_global_rect()),"answers clear of return")
+	click(back.get_global_rect().get_center())
 	await process_frame
 	check(host.active_id=="stores", "leave the scales while talking")
 	host.queue_free()

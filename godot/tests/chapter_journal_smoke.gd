@@ -26,12 +26,16 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _run() -> void:
+	# Mirror Chapter._ready and its modal state. The global Menu button
+	# otherwise occupies the common upper-right document close target.
+	var settings := root.get_node("Settings") as SettingsMenu
+	settings.set_menu_button_visible(false)
 	model = State.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")))
 	book = Journal.new()
 	root.add_child(book)
 	book.closed.connect(func(): closed = true)
 	book.sound.connect(func(key): sounds.append(key))
-	for test in [_first_page, _overheard, _outcomes, _layout, _navigation]:
+	for test in [_first_page, _spread, _overheard, _outcomes, _layout, _navigation, _long_entry]:
 		if await test.call() != true:
 			_check(false, "%s interrupted" % test.get_method())
 	book.queue_free()
@@ -73,18 +77,54 @@ func _first_page() -> bool:
 	return true
 
 
+func _spread() -> bool:
+	var paper := Journal.Document.fitted(Journal.BOOK, Journal.SPREAD)
+	var button := book.get_node("CloseDocumentButton") as Button
+	var common := (root.get_node("Settings") as SettingsMenu)._document_close_button
+	_check(button.get_global_rect() == common.get_global_rect(), "единый выход из всех трёх документов")
+	_check(not paper.intersects(button.get_global_rect()), "выход за пределами переплёта")
+	_check(SceneUiContract.VIEW_RECT.grow(-20).encloses(paper), "фактура по всем сторонам книги")
+	# The headless texture backend cannot report alpha. Check the PNG itself.
+	var source := Image.new()
+	if source.load_png_from_buffer(FileAccess.get_file_as_bytes(Journal.BOOK.resource_path)) != OK:
+		return false
+	_check(source.get_pixel(0, 0).a == 0.0 and source.get_pixelv(source.get_size() / 2).a > .95, "прозрачность внешнего контура")
+	var left := Rect2(165, 115, 435, 516)
+	var right := Rect2(680, 115, 435, 516)
+	_check(left.encloses(Journal.PREV) and left.encloses(Journal.NEXT), "оглавление на левой странице")
+	_check(right.encloses(Journal.PREV_LEAF) and right.encloses(Journal.NEXT_LEAF), "листание записи справа")
+	for i in Journal.PER_PAGE:
+		_check(left.encloses(book._row_rect(i)), "поля оглавления")
+	for i in Journal.TABS.size():
+		var tab := book._tab_rect(i)
+		_check(tab.end.y <= 70 and not button.get_global_rect().intersects(tab), "закладка над листами")
+		await _click(tab.get_center())
+		_check(book.section == i and book._leaf == 0, "закладка " + Journal.TABS[i])
+	book.open_book(State.new(model.data))
+	await _click(book._tab_rect(Journal.CHANGES).get_center())
+	_check(book.sections[Journal.CHANGES].is_empty() and not book._leaves[0].is_empty(), "чистый лист")
+	return true
+
+
 func _measure_pages() -> bool:
 	for tab in book.sections.size():
 		var entries: Array = book.sections[tab]
 		for i in entries.size():
 			var entry: Dictionary = entries[i]
 			var title: String = entry.title
-			var lines := book._wrap(title, book._bold, 21, 398)
+			book._select(tab, i)
+			var lines := book._wrap(title, book._bold, 21, Journal.ROW_WIDTH)
 			_check(lines.size() <= 2, "название в оглавлении " + title)
-			var y := 223 + 36 * book._wrap(title, book._bold, 29, 425).size() + 12
-			for line in book._wrap(entry.text, book._roman, 22, 425):
-				y += 15 if line.is_empty() else 31
-			_check(y <= 596, "запись помещается на странице " + title + " / " + str(y))
+			_check(book._title.size() <= 3, "заголовок на странице " + title)
+			for leaf in book._leaves.size():
+				var y := book._body_y()
+				for line in book._leaves[leaf]:
+					_check(y <= book._last_line(leaf), "нижнее поле записи " + title)
+					_check(book._roman.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x <= Journal.PAGE_WIDTH, "ширина строки " + title)
+					y += book._step(line)
+				if leaf == 0 and book._image:
+					var item := book._figure_rect()
+					_check(item.has_area() and item.position.y >= y - 1 and item.end.y <= Journal.FIGURE_BOTTOM + 1, "иллюстрация ниже текста " + title)
 			_check(not ("№" in entry.text or "КП-" in entry.text or "№" in title), "служебные обозначения " + title)
 	return true
 
@@ -152,6 +192,7 @@ func _click(p: Vector2) -> void:
 
 
 func _navigation() -> bool:
+	book._select(Journal.TASKS, 0)
 	await _click(book._tab_rect(Journal.NOTES).get_center())
 	_check(book.section == Journal.NOTES, "закладка")
 	await _click(Journal.NEXT.get_center())
@@ -166,6 +207,39 @@ func _navigation() -> bool:
 	Input.parse_input_event(key)
 	await process_frame
 	_check(book.selected == book.sections[Journal.NOTES].size() - 1, "последняя запись")
-	await _click(Journal.CLOSE.get_center())
+	await _click((book.get_node("CloseDocumentButton") as Button).get_global_rect().get_center())
 	_check(closed and not book.visible and "book" in sounds and "button" in sounds, "закрытие и звуковые события")
+	return true
+
+
+func _long_entry() -> bool:
+	book.open_book(model)
+	var before := model.s.duplicate(true)
+	var paragraph := "Записал имя на первом листе. Пусть всегда будет под рукой."
+	var text := (paragraph + "\n\n").repeat(11) + "Отметка".repeat(12)
+	book._entry(Journal.NOTES, "Длинная запись", text, "В гавани", "Журнал")
+	var index: int = book.sections[Journal.NOTES].size() - 1
+	book._select(Journal.NOTES, index)
+	_check(book._leaves.size() >= 3, "длинная запись имеет продолжение")
+	_check(book._target(Journal.PREV_LEAF.get_center()).is_empty(), "у первого листа нет стрелки назад")
+	var words := ""
+	for leaf in book._leaves.size():
+		_check(book.selected == index and book._leaf == leaf, "переход внутри одной записи")
+		for line in book._leaves[leaf]:
+			words += line.replace(" ", "")
+		if leaf + 1 < book._leaves.size():
+			await _click(Journal.NEXT_LEAF.get_center())
+	_check(book._target(Journal.NEXT_LEAF.get_center()).is_empty(), "последний лист")
+	_check(words == text.replace(" ", "").replace("\n", ""), "сохранены все слова и длинное имя")
+	await _click(Journal.PREV_LEAF.get_center())
+	_check(book._leaf == book._leaves.size() - 2, "предыдущий лист")
+	var key := InputEventKey.new()
+	key.keycode = KEY_PAGEDOWN
+	key.pressed = true
+	Input.parse_input_event(key)
+	await process_frame
+	_check(book._leaf == book._leaves.size() - 1 and book.selected == index, "листание с клавиатуры")
+	await _click(book._tab_rect(Journal.TASKS).get_center())
+	_check(book._leaf == 0 and book.selected == 0, "после смены раздела начинается первая запись")
+	_check(model.s == before, "чтение не изменило прохождение")
 	return true

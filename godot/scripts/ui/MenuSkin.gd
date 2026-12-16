@@ -2,6 +2,7 @@ extends Control
 ## Common frame for in-game menus. Only the rim follows the player's material.
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 const Plate := preload("res://scripts/ui/MenuPlate.gd")
+const Type := preload("res://scripts/ui/UiTypography.gd")
 const WOOD := preload("res://assets/prologue/items/wood_table_background.png")
 const PAPER := Color("f6ead1")
 const GOLD := Color("f3d299")
@@ -14,6 +15,7 @@ var rule_y := 0.0
 
 
 static func mount(panel: Control, inset_width := 16.0, header_y := 0.0) -> void:
+	panel.theme = Type.theme()
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var backing := new()
 	backing.name = "MenuSurface"
@@ -41,7 +43,8 @@ static func paint(canvas: CanvasItem, bounds: Rect2, id: String, edge := 16.0, h
 	var sheet := Rect2(Vector2.ZERO, material.get_size())
 	var uv := bounds.size * sheet.size / Surface.VIEW.size
 	var center := sheet.get_center()
-	canvas.draw_style_box(_shadow(), bounds)
+	if edge >= 10:
+		canvas.draw_style_box(_shadow(), bounds)
 	canvas.draw_texture_rect_region(material, bounds, Rect2(center - uv * 0.5, uv))
 	# A dark recessed tablet keeps long labels readable on every inlay.
 	canvas.draw_texture_rect_region(WOOD, wood, Rect2(Vector2(32, 20), wood.size * 1.15))
@@ -100,12 +103,7 @@ static func inset(fill := Color("170f0cd9"), line := Color("856741"), width := 1
 
 
 static func title(label: Label, spacing := 2) -> void:
-	var type := SystemFont.new()
-	type.font_names = PackedStringArray(["Georgia", "Cambria", "DejaVu Serif", "Liberation Serif"])
-	var face := FontVariation.new()
-	face.base_font = type
-	face.spacing_glyph = spacing
-	label.add_theme_font_override("font", face)
+	label.add_theme_font_override("font", Type.title(spacing))
 	label.add_theme_color_override("font_color", GOLD)
 	label.add_theme_color_override("font_shadow_color", Color("110702c4"))
 	label.add_theme_constant_override("shadow_offset_y", 2)
@@ -131,6 +129,7 @@ static func button(b: Button, role := "normal") -> void:
 		Plate.decorate(b)
 		b.add_theme_font_size_override("font_size", px)
 		return
+	b.add_theme_font_override("font", Type.face())
 	var danger := role == "danger"
 	var quiet := role == "quiet"
 	var normal := inset(Color("38291c"), Color("a67e48"))
