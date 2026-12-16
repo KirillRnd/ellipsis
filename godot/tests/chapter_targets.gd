@@ -31,13 +31,15 @@ func _run() -> void:
 		else:
 			rooms += 1
 			var picture: Rect2 = host.canvas.get_global_rect()
-			var bounds: Rect2 = host.canvas.box(data.rooms[id].bounds)
+			var bounds := Rect2(82, 84, 1008, 567)
 			var art: Rect2 = host.canvas.box(data.rooms[id].art)
-			var ratio := bounds.size / art.size
-			var size := (art.size * minf(ratio.x, ratio.y)).round()
-			if (not bounds.grow(0.01).encloses(picture) or not picture.size.is_equal_approx(size)
-					or picture.get_center().distance_to(bounds.get_center()) > 0.75
-					or not host.surface.window.is_equal_approx(picture)):
+			var projected: Rect2 = host.art_space.transform * art
+			if data.rooms[id].kind != "arena":
+				if not picture.grow(.01).encloses(projected) or host.canvas.edges == null:
+					unreachable.append("missing art " + id)
+				if not is_equal_approx(host.art_space.scale.x, host.art_space.scale.y):
+					unreachable.append("distorted " + id)
+			if not bounds.is_equal_approx(picture) or not host.surface.window.is_equal_approx(picture):
 				unreachable.append("frame " + id + " " + str(picture))
 			if id=="bank":
 				for item in data.inventory:

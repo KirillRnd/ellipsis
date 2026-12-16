@@ -6,7 +6,7 @@ func _initialize() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args()
 	baseline = "--baseline" in OS.get_cmdline_user_args()
 	output = "res://../review/v8/015_prologue/DEV03/" + ("baseline/" if baseline else "screenshots/")
-	if not capture: output = "res://../review/v8/015_prologue/DEV03/logs/headless_trace/"
+	if not capture: output = "user://qa/prologue_dev03/headless_trace/"
 	_run.call_deferred()
 
 func key(code: Key) -> void:
@@ -54,7 +54,8 @@ func _run() -> void:
 	root.add_child(p)
 	await frames(6)
 	await drain()
-	await click(Vector2(430,382))
+	var paper := SceneUiContract.STAGE_RECT.position + Vector2(425, 384) * SceneUiContract.STAGE_RECT.size / SceneUiContract.VIEW_RECT.size
+	await click(paper)
 	check(p.current_room == 1, "continuous paper route enters first document")
 	await hover(Vector2(1238,40))
 	await shot("instruction_modal")

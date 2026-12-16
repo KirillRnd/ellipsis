@@ -25,7 +25,9 @@ const ACTION_CROSSBAR_RECT := Rect2(32.0, 208.0, 92.0, 108.0)
 const ACTION_VOLLEY_RECT := Rect2(32.0, 324.0, 92.0, 108.0)
 const ACTION_PLACE_RECT := Rect2(32.0, 440.0, 92.0, 108.0)
 const ADVENTURE_PLACEMENT_RECT := Rect2(70.0, 130.0, 1006.0, 520.0)
-const ARENA_RECT := Rect2(80.0, 84.0, 1012.0, 568.0)
+# The frame stays still even before the first tool or between a room and its detail.
+const STAGE_RECT := Rect2(82.0, 84.0, 1008.0, 567.0)
+const ARENA_RECT := STAGE_RECT
 const ACTOR_MOVEMENT_RECT := Rect2(110.0, 90.0, 952.0, 560.0)
 const BOSS_MOVEMENT_RECT := Rect2(130.0, 110.0, 912.0, 500.0)
 const ARENA_TOP_EXIT_DOOR_RECT := Rect2(600.0, 60.0, 80.0, 26.0)

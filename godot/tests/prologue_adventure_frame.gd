@@ -40,6 +40,11 @@ func _visit(index: int, progress: ProgressState) -> void:
 	await drain()
 	var equipped := p._equipped_resonators()
 	var ui := root.get_node("SceneUI") as SceneUiRuntime
+	var expected := SceneUiContract.STAGE_RECT
+	check(expected.size.x * 9.0 == expected.size.y * 16.0, label + " stage is exactly 16:9")
+	check(p._surface.window.is_equal_approx(expected), label + " material cutout matches stage")
+	check(p.adventure.get_parent().get_global_rect().is_equal_approx(expected), label + " fixed Adventure window")
+	check((p.arena.get_global_transform_with_canvas() * SceneUiContract.VIEW_RECT).is_equal_approx(expected), label + " fixed arena window")
 	check(p._surface.is_visible_in_tree() and p._surface.z_index < p.arena.z_index, label + " material behind arena")
 	check(settings.get_ui_material() == "coral", label + " coral on a new playthrough")
 	if p._is_arena_room(index):
@@ -49,7 +54,6 @@ func _visit(index: int, progress: ProgressState) -> void:
 		check(p.arena.visible and not p.adventure.visible, label + " arena active")
 		var projection := p.arena.get_global_transform_with_canvas()
 		var deck := projection * SceneUiContract.VIEW_RECT
-		check(deck.is_equal_approx(Rect2(81,84,1010,568)), label + " full arena plate visible")
 		check(p._surface.window.is_equal_approx(deck) and p.arena.get_parent().clip_contents, label + " effects stay in frame")
 		check(p.arena.global_transform.is_equal_approx(Transform2D.IDENTITY), label + " collision coordinates unchanged")
 		check(ui._player_health_bar.visible and ui._player_health_label.visible, label + " player lens")
@@ -82,7 +86,6 @@ func _visit(index: int, progress: ProgressState) -> void:
 	var adventure := p.adventure
 	check(not ui._player_health_bar.visible and not ui._player_health_label.visible, label + " no player HP in Adventure")
 	var window := adventure.get_parent() as Control
-	var expected := Rect2(135 if index == 0 else 49, 84, 1010, 568)
 	var background := adventure.get_node("Background") as TextureRect
 	var hud := adventure.get_node("PlayableHud/AbilityHud") as AbilityHud
 	check(p.current_room == index and adventure.visible, label + " loaded")
@@ -116,9 +119,11 @@ func _visit(index: int, progress: ProgressState) -> void:
 			e.pressed = down
 			root.push_input(e, true)
 		check(not adventure.is_prying_tool_selected(), "1.1 tools remain unavailable")
-		await hover(Vector2(430,382))
+		# This fold of the paper projects above the clickable table quad.
+		var paper := expected.position + Vector2(425, 384) * expected.size / SceneUiContract.VIEW_RECT.size
+		await hover(paper)
 		check(adventure.item_by_id(&"blueprint_table").hovered, "1.1 upper paper contour")
-		await click(Vector2(430,382))
+		await click(paper)
 		check(p.current_room == 1 and settings._document_open, "1.1 paper enters document")
 		var backdrop := settings._document_surface
 		check(backdrop.is_visible_in_tree() and backdrop.sheet == settings._document_sheet, "original paper rests on the selected material")

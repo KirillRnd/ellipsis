@@ -5,6 +5,13 @@ const BASE_PLAYER_SPAWN := Vector2(640.0, 560.0)
 const FABRIC_EXIT_RECT := Rect2(570.0, 84.0, 140.0, 85.4)
 const FABRIC_EXIT_TRIGGER := Rect2(570.0, 143.4, 140.0, 26.0)
 
+# Внутренние кромки настила на исходных рисунках 1280×720. У ворот
+# верхний упор попадает на ткань даже при движении вдоль дальней стороны.
+const WALKABLE_SURFACES := {
+	"prologue_training": Rect2(128, 90, 1000, 550),
+	"prologue_astarim_ship": Rect2(125, 80, 974, 560),
+}
+
 const PROFILES := {
 	3: {
 		"scene_id": "1.4",
@@ -78,8 +85,6 @@ const PROFILES := {
 		"safe_start_rect": Rect2(510.0, 500.0, 260.0, 85.0),
 		"geometry": {
 			"arena_rect": Rect2(135.0, 90.0, 955.0, 540.0),
-			"player_bounds": Rect2(184.0, 139.0, 856.0, 442.0),
-			"dash_bounds": Rect2(211.0, 166.0, 803.0, 388.0),
 			"placement_margin": 66.0, "snap_origin": Vector2(80.0, 84.0),
 			"draw_guides": false,
 		},
@@ -101,6 +106,11 @@ const PROFILES := {
 		"crossbar": true,
 	},
 }
+
+
+static func configure_player(player: PlayerController, config: Dictionary) -> void:
+	var surface: Rect2 = WALKABLE_SURFACES[config.background]
+	player.set_walkable_surface(surface, PlayerController.ARENA_RECT)
 
 
 static func profile(room_index: int) -> Dictionary:

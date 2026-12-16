@@ -32,6 +32,11 @@ const DASH_FRAME_OFFSETS := [
 	Vector2(0.0, -18.0),
 	Vector2(0.0, -16.0),
 ]
+# В координатах поля, с учётом VisualRoot и смещений атласа. При повороте
+# кончик удерживаемой Ковырялки описывает окружность радиуса 57. В первой
+# позе рывка опорная окружность у ступней сдвинута назад на 17.
+const POSE_RADIUS := 59.0
+const DASH_REAR := 17.0
 const CROSSBAR_HOLD_THRESHOLD := ResonatorGameplayRules.PRY_HOLD_THRESHOLD
 const CROSSBAR_AIM_SPEED_FACTOR := 0.55
 const CROSSBAR_HOLD_FRAME := 2
@@ -58,7 +63,7 @@ var dash_enabled := true
 var controls_enabled := true
 var gameplay_speed_scale := 1.0
 var movement_bounds := ARENA_RECT
-var dash_movement_bounds := Rect2()
+var _surface_centers := Rect2()
 var timing_period := ResonatorGameplayRules.T
 var spatial_step := ResonatorGameplayRules.D
 var _dash_time_left := 0.0
@@ -102,6 +107,8 @@ func _configure_metronome_animations() -> void:
 
 func reset_for_encounter(start_position: Vector2, restore_hit_points: bool = true) -> void:
 	controls_enabled = true
+	if _surface_centers.has_area():
+		start_position = start_position.clamp(movement_bounds.position, movement_bounds.end)
 	global_position = start_position
 	velocity = Vector2.ZERO
 	_dash_time_left = 0.0
@@ -177,10 +184,7 @@ func _physics_process(delta: float) -> void:
 			move_speed *= CROSSBAR_AIM_SPEED_FACTOR
 		velocity = input_dir * move_speed
 	move_and_slide()
-	var bounds := movement_bounds
-	if dash_movement_bounds.has_area() and (_dash_time_left > 0.0 or _action_animation == &"dash"):
-		bounds = dash_movement_bounds
-	global_position = global_position.clamp(bounds.position, bounds.end)
+	global_position = global_position.clamp(movement_bounds.position, movement_bounds.end)
 
 	_update_visual_state(input_dir)
 
@@ -234,8 +238,19 @@ func _crossbar_hold_threshold() -> float:
 	return CROSSBAR_HOLD_BEATS * timing_period
 
 
+## Край настила относится к рисунку. Проходы, щиты и прочие правила
+## ограничивают уже центр игрока, не отнимая радиус фигуры второй раз.
+func set_walkable_surface(surface: Rect2, limits: Rect2) -> void:
+	_surface_centers = surface.grow(-POSE_RADIUS)
+	assert(_surface_centers.has_area(), "Surface too small for the player")
+	set_movement_bounds(limits)
+
+
 func set_movement_bounds(bounds: Rect2) -> void:
 	movement_bounds = bounds
+	if _surface_centers.has_area():
+		movement_bounds = bounds.intersection(_surface_centers)
+		assert(movement_bounds.has_area(), "Movement limits outside the walkable surface")
 	global_position = global_position.clamp(movement_bounds.position, movement_bounds.end)
 
 
@@ -492,6 +507,8 @@ func _update_visual_state(input_dir: Vector2) -> void:
 
 func _update_visual_rotation() -> void:
 	_visual_root.rotation = _last_move_dir.angle() + PI * 0.5
+	if _body.animation == &"dash" and _body.frame == 0:
+		_update_dash_frame_offset()
 
 
 func _on_body_animation_finished() -> void:
@@ -525,3 +542,10 @@ func _on_body_frame_changed() -> void:
 func _update_dash_frame_offset() -> void:
 	var frame_index := clampi(_body.frame, 0, DASH_FRAME_OFFSETS.size() - 1)
 	_body.offset = DASH_FRAME_OFFSETS[frame_index]
+	if frame_index != 0 or not _surface_centers.has_area():
+		return
+	# При рывке от борта или развороте у угла подбираем ступни в пределах
+	# настила. Траектория, скорость, опора и точка удара остаются прежними.
+	var rear := global_position + Vector2.DOWN.rotated(_visual_root.rotation) * DASH_REAR
+	var shift := rear.clamp(_surface_centers.position, _surface_centers.end) - rear
+	_body.offset += shift.rotated(-_visual_root.rotation) / _visual_root.scale

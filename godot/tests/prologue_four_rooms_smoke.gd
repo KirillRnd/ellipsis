@@ -95,20 +95,21 @@ func run_route(p: PrologueFourRooms) -> void:
 	)
 	for portrait in [field._left, field._right]:
 		var box: Rect2 = portrait.get_global_rect()
-		check(SceneUiContract.PLAYFIELD_RECT.encloses(box), "intro portraits fit inside the workshop below the header")
+		check(SceneUiContract.STAGE_RECT.encloses(box), "intro portraits fit inside the workshop below the header")
 		check(portrait.texture != null and box.size == Vector2(462, 440), "cropped opening portrait uses the framed size")
 	if not await read_lines(field, "workshop.enter"): return
 	check(workshop_astarim.visible, "Adventure Astarim returns after the dialogue closes")
 	workshop_astarim.set_hovered(true)
 	check(workshop_astarim._sprite_outline.visible, "textured Adventure characters use an alpha-silhouette hover outline")
 	var workshop_table := p.adventure.item_by_id(&"blueprint_table")
-	if not check(workshop_table != null and workshop_table.hit_test(Vector2(390,410)), "drawn tabletop opens the first Blueprint"): return
+	var tabletop := SceneUiContract.STAGE_RECT.position + Vector2(390, 410) * SceneUiContract.STAGE_RECT.size / SceneUiContract.VIEW_RECT.size
+	if not check(workshop_table != null and workshop_table.hit_test(tabletop), "drawn tabletop opens the first Blueprint"): return
 	check(p.adventure.item_by_id(&"next") == null, "street no longer masquerades as Blueprint interaction")
 	workshop_table.set_hovered(true)
 	check(workshop_table._paper_glow.visible, "paper on the table has a local silhouette glow")
 	workshop_astarim.set_hovered(false)
 	workshop_table.set_hovered(false)
-	await click(Vector2(390, 410))
+	await click(tabletop)
 	check(p.current_room == 1 and settings._document_open and equipped_count(progress) == 1, "scene 2 is Cyan Blueprint")
 	check(audio.current_music_cue_id() == &"prologue.mood.salt_and_still_water", "Cyan Blueprint plays Salt and Still Water")
 	check(scene_ui.current_scene_id == "1.2" and scene_ui.current_scene_type == SceneUiContract.SceneType.DOCUMENT, "Blueprint uses the fixed DOCUMENT type and short ID")
@@ -210,10 +211,11 @@ func run_route(p: PrologueFourRooms) -> void:
 	check(p.current_room == 5 and p.adventure.item_by_id(&"resonance_target") != null and colors(p._equipped_resonators()) == [2, 3], "Z/G lesson follows Green acquisition immediately")
 	# Reproduce the original failing transition with actual waves, including
 	# the hold on the result before the four-line response.
-	await click(Vector2(538, 359), MOUSE_BUTTON_RIGHT)
-	await click(Vector2(850, 359), MOUSE_BUTTON_RIGHT)
+	var zg_center := p.adventure.item_by_id(&"resonance_target").center_position()
+	await click(zg_center - Vector2(156, 0), MOUSE_BUTTON_RIGHT)
+	await click(zg_center + Vector2(156, 0), MOUSE_BUTTON_RIGHT)
 	if not check(p.adventure.resonance_field().placed_count() == 2, "circle and spiral placed around the target"): return
-	await click(Vector2(510, 460))
+	await click(zg_center + Vector2(-184, 101))
 	if not await read_lines(field, "prologue.zg.completion"): return
 	await process_frame
 	if not await read_lines(scene, "prologue.zg.arena.entry"): return

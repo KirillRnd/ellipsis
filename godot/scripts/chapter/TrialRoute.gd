@@ -173,7 +173,7 @@ func _sluice(delta: float) -> void:
 	if not released:
 		player.position.x = minf(player.position.x, x - 26)
 		if "seal" not in flags and absf(player.position.y - point.y) > 48:
-			player.position.x = maxf(190, player.position.x - 56 * delta)
+			player.position.x = maxf(player.movement_bounds.position.x, player.position.x - 56 * delta)
 	elif player.position.x > x + 13:
 		index += 1
 		released = false

@@ -166,17 +166,17 @@ static func draw_rope(c) -> void:
 static func draw_set(c, speaking: bool) -> void:
 	var id: String = c.rm.id
 	if not EMPTY.has(id):
-		c.draw_texture_rect(c.base,c.rect,false)
+		c.paint_plate(c.base)
 		return
 	var blank := empty_plate(c)
 	if id=="cat" and c.outcome!="":
-		c.draw_texture_rect(c.base,c.rect,false)
+		c.paint_plate(c.base)
 		draw_cut(c,blank,MASON_FLOOR)
 	elif id=="song" and c.outcome!="" and not speaking:
-		c.draw_texture_rect(c.base,c.rect,false)
+		c.paint_plate(c.base)
 		return
 	else:
-		c.draw_texture_rect(blank,c.rect,false)
+		c.paint_plate(blank)
 	if id=="camp" and c.outcome=="":
 		# The army and closed leaves remain even when Rahn is in close-up.
 		draw_cut(c,c.base,[1280,0,490,178,491,177,603,0,603])

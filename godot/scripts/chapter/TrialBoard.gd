@@ -3,6 +3,19 @@ extends Node2D
 const Field := preload("res://scripts/chapter/TrialField.gd")
 const Hud := preload("res://scripts/chapter/TrialHud.gd")
 const AREA := SceneUiContract.ARENA_RECT
+# Внутренние кромки пола в координатах исходника 1280×720. Не включаем
+# в опору обрыв, воду и парапет. Морской путь задаёт фарватер отдельно.
+const WALKABLE_SURFACES := {
+	"treasure": Rect2(68, 58, 1128, 622),
+	"siege": Rect2(82, 100, 1136, 528),
+	"sluice": Rect2(82, 36, 1124, 644),
+	"traces": Rect2(67, 76, 1153, 550),
+	"vault": Rect2(64, 44, 1152, 601),
+	"varn": Rect2(70, 74, 1130, 564),
+	"battle": Rect2(92, 100, 1088, 522),
+	"race": Rect2(54, 55, 1169, 627),
+	"fight": Rect2(46, 69, 1144, 581),
+}
 const BEACON := preload("res://assets/actors/beacon_blue_base.png")
 const EMITTER := preload("res://assets/actors/emitter_red_base.png")
 const GOLD := Color("ffdb88")
@@ -33,6 +46,10 @@ func start(owner_trial) -> void:
 	room = game.room
 	player.set_movement_bounds(Rect2(215, 150, 810, 410))
 	setup()
+	if player.visible:
+		var projection := SceneUiContract.fit_art(SceneUiContract.VIEW_RECT, AREA)
+		var surface: Rect2 = WALKABLE_SURFACES[room]
+		player.set_walkable_surface(projection * surface, player.movement_bounds)
 	player.reset_for_encounter(origin)
 	_describe()
 

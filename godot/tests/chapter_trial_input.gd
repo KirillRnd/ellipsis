@@ -332,35 +332,40 @@ func _amplifiers() -> bool:
 	field._audio = null
 	var tri := ["Ф", "Ф", "Ф"]
 	var empty := ["", "", "", ""]
+	# Узлы размещения отсчитываются от игрового поля, а не от экрана.
+	var wall := Trial.AREA.position + Vector2.DOWN * 11 * Trial.Field.STEP
+	var wave_step := Vector2.RIGHT * ResonatorGameplayRules.D
+	var source := wall + Vector2.RIGHT * 10 * Trial.Field.STEP
 	field.setup(tri, ["Вставка из ниши", "", "", ""])
-	field.put(Vector2(152, 348))
+	field.put(wall + wave_step)
 	field.fire_volley()
 	var waves: Array = field.runtime_snapshot().waves
-	check(waves.size() == 2 and waves[1].origin == Vector2(8, 348), "Один отражённый фронт от левой границы")
+	check(waves.size() == 2 and waves[0].origin == wall + wave_step and waves[1].origin == wall - wave_step,
+		"Один отражённый фронт от левой границы")
 	field.setup(tri, ["Вставка из галереи", "", "", ""])
-	for p in [Vector2(320, 348), Vector2(488, 348), Vector2(728, 348), Vector2(920, 396)]:
-		field.put(p)
+	for cell in [Vector2(10, 0), Vector2(17, 0), Vector2(27, 0), Vector2(35, 2)]:
+		field.put(wall + cell * Trial.Field.STEP)
 	field.fire_volley()
 	check(field.runtime_snapshot().waves.size() == 4, "Прежняя позиция работает при перестановке")
 	field.clear_waves()
 	field.fire_volley()
 	check(field.runtime_snapshot().waves.size() == 3, "Прежняя позиция работает только один залп")
 	field.setup(tri, ["", "", "", "Вставка Варна"])
-	field.put(Vector2(320, 348))
+	field.put(source)
 	field.fire_volley()
 	var marks := {}
-	var target := Vector2(392, 348)
+	var target := source + wave_step
 	field._process(GameplayMetronome.T)
 	check(field.impact(target, 5, marks) == 1 and field.impact(target, 5, marks) == 0, "Один прямой контакт")
 	field._process(GameplayMetronome.T * 4.5)
 	check(field.impact(target, 5, marks) == 1, "Отдельный обратный контакт")
 	for kron in [false, true]:
 		field.setup(tri, ["Вставка Крона", "", "", ""] if kron else empty)
-		field.put(Vector2(320, 348))
-		field.put(Vector2(464, 348))
+		field.put(source)
+		field.put(source + 2 * wave_step)
 		field.fire_volley()
 		field._process(GameplayMetronome.T)
-		var impact := field.impact(Vector2(392, 380), 1, {})
+		var impact := field.impact(target + Vector2.DOWN * 32, 1, {})
 		check(impact == (7 if kron else 0), "Ширина касания ребра с Кроном=%s" % kron)
 	field.free()
 	return true

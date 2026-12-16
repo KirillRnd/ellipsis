@@ -129,10 +129,7 @@ var _first_map_destination: StringName = &""
 
 
 func _ready() -> void:
-	# One canvas transform fits the whole deck, gate, actors, waves and aim.
-	# Physics, saved positions and the metronome stay in authored coordinates.
-	_arena_window.size = SceneUiContract.VIEW_RECT.size
-	_arena_canvas.transform = SceneUiContract.fit_art(SceneUiContract.VIEW_RECT, SceneUiContract.ARENA_RECT)
+	_frame_gameplay()
 	_surface.z_index = arena.z_index - 1
 	_surface.size = SceneUiContract.VIEW_RECT.size
 	add_child(_surface)
@@ -325,21 +322,20 @@ func _build_resonator_sets() -> void:
 	]
 
 
-func _frame_adventure() -> Transform2D:
-	var source := SceneUiContract.VIEW_RECT
-	var bounds := SceneUiContract.PLAYFIELD_RECT if current_room == ROOM_ASTARIM else SceneUiContract.GAMEPLAY_RECT
-	var projection := SceneUiContract.fit_art(source, bounds)
-	var window := projection * source
+func _frame_gameplay() -> void:
+	# All rooms share the same 16:9 plate. Arena simulation stays in authored
+	# coordinates, while Adventure projects its hotspots into screen space.
+	var window := SceneUiContract.STAGE_RECT
+	_arena_window.size = SceneUiContract.VIEW_RECT.size
+	_arena_canvas.transform = SceneUiContract.fit_art(SceneUiContract.VIEW_RECT, window)
 	_adventure_window.position = window.position
 	_adventure_window.size = window.size
-	_surface.window = _arena_canvas.transform * source if _is_arena_room(current_room) else window
-	_surface.queue_redraw()
+	_surface.window = window
 	adventure.position = -window.position
 	var background := adventure.get_node("Background") as TextureRect
 	background.stretch_mode = TextureRect.STRETCH_SCALE
 	background.position = window.position
 	background.size = window.size
-	return projection
 
 
 func _show_room(room_index: int, save: bool = true) -> void:
@@ -347,7 +343,6 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	_dismiss_scene_dialogue()
 	_advance_after_praise = false
 	current_room = clampi(room_index, ROOM_ASTARIM, ROOM_EPILOGUE)
-	var projection := _frame_adventure()
 	_configure_scene_ui()
 	if current_room == ROOM_BLUEPRINT_CYAN:
 		cyan_acquired = true
@@ -394,6 +389,7 @@ func _show_room(room_index: int, save: bool = true) -> void:
 	arena.visible = false
 	_arena_hud_layer.visible = false
 	adventure.visible = true
+	var projection := _arena_canvas.transform
 	var config := PrologueFourRoomCatalog.room(current_room).duplicate(true)
 	for item in config["items"]:
 		if item.has("quad"):
@@ -490,8 +486,6 @@ func _show_blueprint_scene() -> void:
 
 
 func _show_legacy_scene() -> void:
-	_surface.window = _adventure_window.get_rect()
-	_surface.queue_redraw()
 	if _legacy_phase == &"complete":
 		_show_room.call_deferred(ROOM_EPILOGUE)
 		return
@@ -530,8 +524,6 @@ func _show_legacy_dialogue(notice: bool = false) -> void:
 
 
 func _show_legacy_pickup_arena() -> void:
-	_surface.window = _arena_canvas.transform * SceneUiContract.VIEW_RECT
-	_surface.queue_redraw()
 	_clear_arena_entities(true)
 	resonance_field.clear_field()
 	_arena_active = false
@@ -543,9 +535,8 @@ func _show_legacy_pickup_arena() -> void:
 	var geometry: Dictionary = config.get("geometry", {})
 	arena.configure_geometry(geometry.get("arena_rect", Arena.ARENA_RECT), bool(geometry.get("draw_guides", true)))
 	resonance_field.configure_geometry(geometry)
-	player.movement_bounds = geometry.get("player_bounds", PlayerController.ARENA_RECT)
-	player.dash_movement_bounds = geometry.get("dash_bounds", Rect2())
-	player.global_position = _legacy_player_position
+	ARENA_CATALOG.configure_player(player, config)
+	player.global_position = _legacy_player_position.clamp(player.movement_bounds.position, player.movement_bounds.end)
 	player.crossbar_enabled = false
 	player.z_index = 1
 	arena.set_background(String(config.get("background", "blue_guides")))
@@ -956,8 +947,7 @@ func _start_arena(room_index: int) -> void:
 	var geometry: Dictionary = config.get("geometry", {})
 	arena.configure_geometry(geometry.get("arena_rect", Arena.ARENA_RECT), bool(geometry.get("draw_guides", true)))
 	resonance_field.configure_geometry(geometry)
-	player.movement_bounds = geometry.get("player_bounds", PlayerController.ARENA_RECT)
-	player.dash_movement_bounds = geometry.get("dash_bounds", Rect2())
+	ARENA_CATALOG.configure_player(player, config)
 	adventure.leave_playable_scene()
 	adventure.visible = false
 	arena.visible = true

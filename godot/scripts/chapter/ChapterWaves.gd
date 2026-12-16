@@ -38,7 +38,7 @@ func cancel() -> void:
 	adventure.set_volley_down(false)
 	rays.clear()
 
-func restore(room: Dictionary, s: Dictionary) -> void:
+func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
 	cancel()
 	partial.clear()
 	feedback.clear()
@@ -47,7 +47,8 @@ func restore(room: Dictionary, s: Dictionary) -> void:
 	instruments.clear()
 	for id in prepared_ids:
 		instruments.append(Equipment.instance(id))
-	adventure.configure_playable_scene({"id": room.id, "ui_id": str(room.disc), "title": room.name, "external_background": true}, instruments)
+	adventure.configure_playable_scene({"id": room.id, "ui_id": str(room.disc), "title": room.name, "external_background": true, "field_rect": frame}, instruments)
+	board = adventure.resonance_field().placement_rect
 	var prev: Dictionary = s.get("devices", {}).get(room.id, {})
 	ghost = prev.get("ghost", {}).duplicate()
 	cursor = int(prev.get("cursor",0)) % 3

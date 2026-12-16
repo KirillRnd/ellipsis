@@ -60,7 +60,7 @@ func held(central: bool) -> bool:
 		host.model.s.tri[1] = "С"
 		host.sync()
 	field.volley_fired.connect(emitted)
-	click(Vector2(92,310),MOUSE_BUTTON_RIGHT)
+	click(Vector2(68,310),MOUSE_BUTTON_RIGHT)
 	check(field.placed_count()==0,"no placement on the material beside the image")
 	for p in [Vector2(246,284),Vector2(394,304),Vector2(688,422)]:
 		click(p,MOUSE_BUTTON_RIGHT)

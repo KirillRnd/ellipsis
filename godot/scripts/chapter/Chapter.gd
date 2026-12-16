@@ -145,12 +145,12 @@ func show_room(message: String, talk:=true) -> void:
 	# the original plate coordinates. Project the whole group exactly once.
 	var old_pointer := art_space.to_global(pointer)
 	canvas.show_room(room)
-	art_space.transform = SceneUiContract.fit_art(canvas.rect, Canvas.box(room.bounds))
-	surface.window = art_space.transform * canvas.rect
+	art_space.transform = SceneUiContract.fit_art(canvas.frame_rect, SceneUiContract.STAGE_RECT)
+	surface.window = SceneUiContract.STAGE_RECT
 	surface.queue_redraw()
 	pointer = art_space.to_local(old_pointer)
 	adventure.position = -canvas.position
-	waves.restore(room,model.s)
+	waves.restore(room, model.s, canvas.frame_rect)
 	_room_hud()
 	snd.enter(active_id,room.disc,room.kind)
 	tell(message)
@@ -188,7 +188,7 @@ func _update_modal() -> void:
 func sync() -> void:
 	if active_id==model.s.room:
 		if waves.prepared!=model.s.tri or waves.prepared_ids!=model.gear.vertices():
-			waves.restore(model.room(),model.s)
+			waves.restore(model.room(), model.s, canvas.frame_rect)
 			_room_hud()
 			ui.message(note)
 		waves.update_gear(model.s)

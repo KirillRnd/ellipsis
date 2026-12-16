@@ -21,6 +21,8 @@ var art: Dictionary
 var rm: Dictionary
 var base: Texture2D
 var rect: Rect2
+var frame_rect: Rect2
+var edges: Texture2D
 var factor: Vector2
 var loaded := {}
 var exits := {}
@@ -51,8 +53,16 @@ func bind(controller) -> void:
 func show_room(next: Dictionary) -> void:
 	rm = next
 	rect = box(rm.art)
-	position = rect.position
-	size = rect.size
+	# All authored points stay in the coordinate system of the original painting.
+	# Fit it once, expanding only the unpainted margins in the shorter axis.
+	var stage := SceneUiContract.STAGE_RECT
+	if rm.kind == "arena":
+		rect = stage
+	var scale_to_fit := stage.size / rect.size
+	var expanded := stage.size / minf(scale_to_fit.x, scale_to_fit.y)
+	frame_rect = Rect2(rect.get_center() - expanded * 0.5, expanded)
+	position = frame_rect.position
+	size = frame_rect.size
 	factor = rect.size / point(rm.size)
 	look_at = ""
 	contact = ""
@@ -86,7 +96,29 @@ func refresh() -> void:
 	if rm.id=="camp" and not outcome.is_empty():
 		path = CHANGE+"camp_after.png"
 	base = texture(path)
+	var edge_id: String = rm.id
+	if rm.id in ["song", "cat", "camp"] and outcome != "":
+		edge_id = path.get_file().get_basename()
+	edges = null if rm.kind == "arena" else texture("res://chapter/edges/" + edge_id + ".png")
 	queue_redraw()
+
+# The generated strips have a short transparent overlap, so a new painting
+# never replaces a pickup, portrait or puzzle. The second half is the far side.
+func paint_edges(target: Rect2, image: Texture2D, tint := Color.WHITE) -> void:
+	if image == null: return
+	var sheet := image.get_size()
+	var vertical := sheet.y > sheet.x
+	var half := sheet * (Vector2(.5, 1) if vertical else Vector2(1, .5))
+	var extent := half * (target.size.y / sheet.y if vertical else target.size.x / sheet.x)
+	draw_texture_rect_region(image, Rect2(target.position, extent), Rect2(Vector2.ZERO, half), tint)
+	draw_texture_rect_region(image, Rect2(target.end - extent, extent), Rect2(sheet - half, half), tint)
+
+func paint_plate(image: Texture2D) -> void:
+	draw_texture_rect(image, rect, false)
+	if rm.id == "song" and image != base and outcome != "":
+		paint_edges(frame_rect, texture("res://chapter/edges/song.png"))
+	else:
+		paint_edges(frame_rect, edges)
 
 func visible_speech() -> bool:
 	return is_instance_valid(host.speech) and host.speech.visible
@@ -406,7 +438,10 @@ func paint_crossing() -> void:
 	var push := (1.0-t)*.18
 	var approaching := Rect2(rect.position-Vector2(rect.size.x*.21,rect.size.y*.73)*push,rect.size*(1+push))
 	approaching.position.y += sin(trip*5)*3*(1.0-t)
-	draw_texture_rect(horizon,approaching,false,Color(1,1,1,smoothstep(0,.52,trip)))
+	var fade := Color(1,1,1,smoothstep(0,.52,trip))
+	draw_texture_rect(horizon,approaching,false,fade)
+	var margin := (frame_rect.size - rect.size) * (1+push) * .5
+	paint_edges(Rect2(approaching.position-margin, approaching.size+2*margin),texture("res://chapter/edges/shore.png"),fade)
 	var line := 595.0+80.0*t+sin(trip*4)*4
 	draw_line(Vector2(-10,line+43),Vector2(1110,line+37),Color("402d22"),17,true)
 	draw_line(Vector2(-10,line+38),Vector2(1110,line+32),Color("c69d69"),5,true)
