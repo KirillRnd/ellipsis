@@ -14,6 +14,7 @@ var _last_played_at := {}
 var _delayed_layer_timers: Dictionary[int, Array] = {}
 var _next_play_id := 1
 var _music_director: MusicDirector
+var _materials := preload("res://scripts/audio/MaterialAudio.gd").new()
 
 
 func _ready() -> void:
@@ -51,6 +52,10 @@ func play_2d(event_id: StringName, world_position: Vector2) -> bool:
 
 func play_global(event_id: StringName) -> bool:
 	return _play_event(event_id, Vector2.ZERO, false)
+
+
+func play_material(key: String) -> bool:
+	return _play_sound(_materials.event(key), Vector2.ZERO, false)
 
 
 func play_music(cue_id: StringName, fade_override: float = -1.0) -> bool:
@@ -157,9 +162,15 @@ func _create_voice_pools() -> void:
 func _play_event(event_id: StringName, world_position: Vector2, positional: bool) -> bool:
 	if _event_index.is_empty() and sfx_catalog != null:
 		rebuild_catalog()
-	var event: SoundEvent = _event_index.get(event_id)
-	if event == null:
+	return _play_sound(_event_index.get(event_id), world_position, positional)
+
+
+## Runtime excerpts share the ordinary pool, priorities, cooldowns and audio buses.
+## Do not insert derived samples in the persistent catalogue.
+func _play_sound(event: SoundEvent, world_position: Vector2, positional: bool) -> bool:
+	if event == null or event.event_id.is_empty():
 		return false
+	var event_id := event.event_id
 
 	var now := Time.get_ticks_msec()
 	var last_played: int = _last_played_at.get(event_id, -event.cooldown_ms - 1)

@@ -28,6 +28,27 @@ var loaded := {}
 var exits := {}
 var look_at := ""
 var contact := ""
+# A response belongs to a physical contact, not to unlocking a story flag.
+# An already lit instrument can always be struck again.
+var knocks := {}
+var refusals := {}
+
+func impact(id: String, kind: String) -> void:
+	knocks[id] = CombatTargetFeedback.HIT_DURATION
+	if kind == "blocked":
+		refusals[id] = true
+	else:
+		refusals.erase(id)
+	queue_redraw()
+
+func kick(id: String) -> Vector2:
+	return CombatTargetFeedback.offset(knocks.get(id, 0.0)) * .65
+
+func response_tint(id: String) -> Color:
+	if refusals.has(id):
+		return CombatTargetFeedback.tint(knocks.get(id, 0.0), false, 0)
+	return Color.WHITE
+
 var hint := false
 var clock := 0.0
 var arrival := 0.0
@@ -37,6 +58,8 @@ var settling := 0.0
 var outcome := ""
 var trip := -1.0
 var speech_in_frame := false
+var focus := preload("res://scripts/chapter/ChapterFocus.gd").new()
+var placed_ids := {}
 
 static func box(a: Array) -> Rect2:
 	return Rect2(a[0],a[1],a[2],a[3])
@@ -46,12 +69,22 @@ static func point(a: Array) -> Vector2:
 
 func bind(controller) -> void:
 	host = controller
+	add_child(focus)
 	art = host.art
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
 
 func show_room(next: Dictionary) -> void:
 	rm = next
+	knocks.clear()
+	refusals.clear()
+	focus.reset()
+	placed_ids.clear()
+	for pick in rm.get("placement", []):
+		for x in rm.items:
+			if x.group == "2.2" and x.name == pick.name:
+				placed_ids[pick.name] = x.id
+				break
 	rect = box(rm.art)
 	# All authored points stay in the coordinate system of the original painting.
 	# Fit it once, expanding only the unpainted margins in the shorter axis.
@@ -165,6 +198,13 @@ func _process(delta: float) -> void:
 	if rm.is_empty() or is_instance_valid(host.trial):
 		return
 	clock += delta
+	if not knocks.is_empty():
+		for id in knocks.keys():
+			knocks[id] -= delta
+			if knocks[id] <= 0:
+				knocks.erase(id)
+				refusals.erase(id)
+		queue_redraw()
 	settling += delta
 	if visible_speech()!=speech_in_frame:
 		speech_in_frame = visible_speech()
@@ -189,6 +229,7 @@ func scaled(a: Array) -> Rect2:
 	return Rect2(rect.position+b.position*factor,b.size*factor)
 
 func _draw() -> void:
+	focus.begin_pass()
 	if base==null:
 		return
 	if is_instance_valid(host.trial):
@@ -254,13 +295,17 @@ func paint_layers() -> void:
 			continue
 		if layer.id in ["war-relief","war-bronze"] and outcome=="30":
 			continue
-		var light: Array = layer.light
+		# The chroma assembly has already applied the room lighting to this PNG.
 		var b := scaled(layer.rect)
+		var image := texture(layer.path)
+		var hit: String = focus.LAYER_POINTS.get(layer.id,"")
+		if hit != "": b.position += kick(hit)
 		if layer.id=="song-hawser":
 			# Terminate the far strand at the ship's mooring, inside the rail.
 			var source := Rect2(0,0,842,layer.rect[3])
 			b.size.x = source.size.x * factor.x
-			draw_texture_rect_region(texture(layer.path),b,source,Color(light[0],light[1],light[2]))
+			draw_texture_rect_region(image,b,source,response_tint(hit))
+			focus.layer(layer.id, image, b, source)
 			continue
 		if layer.id=="ferry-winch" and visible_speech():
 			# The original sprite has two gaps for Rahn's hands.
@@ -270,13 +315,14 @@ func paint_layers() -> void:
 			draw_line(a-Vector2(0,3),z-Vector2(0,3),Color("76523e"),4,true)
 		if layer.id=="lev-balance" and outcome=="08":
 			b.position.y += 6
-		draw_texture_rect(texture(layer.path),b,false,Color(light[0],light[1],light[2]))
+		draw_texture_rect(image,b,false,response_tint(hit))
+		focus.layer(layer.id, image, b)
 	for pick in rm.get("placement",[]):
 		if rm.id=="zoom-08" and pick.name=="Слепок второго клейма" and not host.model.did("wax"): continue
 		if host.model.taken(pick.name):
 			continue
 		var region := scaled([pick.x,pick.y,pick.width,pick.height])
-		icon(texture(art.items[pick.name]),region.get_center(),region.size,deg_to_rad(pick.angle))
+		focus.icon(placed_ids[pick.name],texture(art.items[pick.name]),region.get_center(),region.size,deg_to_rad(pick.angle))
 
 # These three small props are embedded in the approved wide plates.
 # Reuse the adjacent course of paving in the scene after the item is picked up.
@@ -309,28 +355,35 @@ func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -
 func paint_points() -> void:
 	var m = host.model
 	Cast.draw_company(self)
+	if rm.id == "ferry":
+		focus.fixture("ferry.02", "receiver", Vector2(667,588) + kick("ferry.02"), Vector2(68,51))
+		var hull := ferry_rect()
+		focus.fixture("ferry.05", "ferry", hull.get_center(), hull.size)
 	for x in rm.items:
 		var p := marker(x)
 		var b := box(x.hit)
+		if x.group != "2.3": p += kick(x.id)
 		if visible_speech() and x.id in ["war.04","war.05","song.05","song.06","line.06"]: continue
 		if x.id in ["vh.01","vh.02","vh.03","hub.01","hub.02","camp.03","ferry.04","song.04"]: continue
 		if x.id=="gates.01":
 			# The two guards are on the far side of the door.
 			continue
 		if x.id=="lev.05":
-			icon(texture(art.items["Дело"]),p,Vector2(88,65),-.13)
+			focus.icon(x.id,texture(art.items["Дело"]),p,Vector2(88,65),-.13)
 			continue
 		if x.id=="stores.02" and not m.taken(x.name) and m.s.results.get("lev")=="09":
-			icon(texture(art.items[x.name]),p,b.size,-.16)
-		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not rm.has("placement"):
+			focus.icon(x.id,texture(art.items[x.name]),p,b.size,-.16)
+		if x.group=="2.2" and x.get("draft",false) and not m.taken(x.name) and not placed_ids.has(x.name):
 			if x.id=="vh.04" and not m.did("vh.01") and not m.absent("vh.01"): continue
 			if x.id=="hub.03" and not m.did("hub.02"): continue
 			if x.id=="secret.02" and not m.did("niche"): continue
 			if x.id=="varn.02" and "varn" not in m.s.cleared: continue
 			if x.id=="lev.06" and not m.did("lev.01"): continue
 			if x.id=="after.02" and m.s.results.get("line")!="23": continue
+			# The insert in the gallery remains visible beyond the shields.
+			# Its pickup is gated by ChapterState, not by the room's placement list.
 			if art.items.has(x.name):
-				icon(texture(art.items[x.name]),p,b.size)
+				focus.icon(x.id,texture(art.items[x.name]),p,b.size)
 		if FIGURES.has(x.id):
 			if in_dialogue(FIGURES[x.id]): continue
 			if m.absent(x.id): continue
@@ -351,22 +404,32 @@ func paint_points() -> void:
 			if x.id=="court.05" and outcome=="": continue
 			if x.id=="gates.02" and not m.did("tray"): continue
 			if x.id=="court.04" and outcome=="17": continue
-			var tint := Color("bdc4db") if x.id=="varn.01" else Color.WHITE
+			var tint := Color("bdc4db") if x.id=="varn.01" else response_tint(x.id)
 			var feet_offset := Vector2(0,22) if x.id=="hub.02" else Vector2.ZERO
 			figure(FIGURES[x.id],p+feet_offset,b.size,tint,x.id in ["vh.01","hub.01"])
+			if x.group != "2.3":
+				focus.fixture(x.id, FIGURES[x.id], p + feet_offset, b.size)
 		elif x.id=="recogn.02":
-			icon(host.icons.pry,p,b.size,0.5)
+			focus.icon(x.id,host.icons.pry,p,b.size,0.5)
 		elif x.id in ["cat.06","song.06"]:
 			for i in 3:
 				var a := p+Vector2(i*4-4,0)
 				draw_line(a-Vector2(2,4),a+Vector2(1,4),Color("563b32"),1.8,true)
 		var pulse: float = host.waves.feedback.get(x.id,0.0)
 		if x.id=="ferry.02": continue
-		if pulse>0 and x.id in host.waves.partial:
-			draw_arc(p,9,PI*.5,PI*1.5,20,Color("ffe7b0"),2,true)
-		elif pulse>0 or (x.group=="wave" and x.id in m.s.get("lit_points",[])):
-			draw_circle(p,6+clampf(pulse,0,1)*18,Color(1,0.79,0.34,0.3))
-			draw_circle(p,4,Color("fff0b2"))
+		if pulse > 0 or x.id in m.s.get("lit_points",[]):
+			paint_contact(p,pulse,x.id in host.waves.partial,x.id in m.s.get("lit_points",[]))
+
+func paint_contact(p: Vector2, pulse: float, partial: bool, latched: bool) -> void:
+	# Two small lamps light from the actual arrival times. No phantom lamp
+	# remains on a failed attempt. There is no independent animation clock.
+	var strength := clampf(pulse / (.42 if partial else 1.2),0,1)
+	var color := Color("ffbd61") if partial else Color("fff0b2")
+	if strength > 0:
+		for i in range(1,7):
+			draw_circle(p,4+i*4.5, Color(color, strength*(7-i)*.032))
+	if latched or strength > 0: draw_circle(p, 3.2 + strength * 2, Color(color,1 if latched else strength))
+	if partial: draw_circle(p+Vector2(12,0),3,Color("22152a",strength))
 
 # Use the scene's own foreground as the occluder. Coordinates in each mask
 # refer to the unscaled illustration, never to the clickable rectangles.
@@ -472,7 +535,7 @@ func paint_cradle() -> void:
 	draw_circle(p,14,Color("262334"))
 	draw_arc(p,12,0,PI,26,Color("a59377"),1.2,true)
 	if not host.model.taken("Первый Синий Резонатор"):
-		icon(host.icons["С"],p,Vector2(48,52))
+		focus.icon("camp.03",host.icons["С"],p,Vector2(48,52))
 
 func paint_stand() -> void:
 	if slide<=0.0: return
@@ -556,10 +619,18 @@ func paint_consequences() -> void:
 	match rm.id:
 		"ferry":
 			var y := 588
-			figure("receiver",Vector2(667,y),Vector2(68,51))
+			var hit := kick("ferry.02")
+			figure("receiver",Vector2(667,y)+hit,Vector2(68,51),response_tint("ferry.02"))
+			var strength: float = host.waves.feedback.get("ferry.02",0.0)
+			var half: bool = host.waves.partial.has("ferry.02")
 			# One window shines at rest. The second follows the actual receiver.
 			for i in 2:
-				var lens := Vector2(665+i*20,y+2-i*3)
+				var lens := Vector2(665+i*20,y+2-i*3) + hit
+				if strength > 0 and (not half or i==0):
+					var shine := clampf(strength / (.42 if half else 1.2),0,1)
+					for j in range(1,9):
+						draw_circle(lens,8+j*4,Color(Color("ffbe51"),.13*shine*(1-j/10.0)))
+					draw_line(lens-Vector2(3,14)*shine,lens+Vector2(3,14)*shine,Color(1,.9,.7,shine),2,true)
 				if i==0 or outcome=="03" or m.did("lit"):
 					draw_circle(lens,11,Color("f7c46944"))
 					draw_circle(lens,6,Color("f7b653"))
@@ -623,6 +694,8 @@ func paint_consequences() -> void:
 
 func paint_focus() -> void:
 	for route in rm.routes:
+		if route.side == "back" or host.is_detail() and route.to == rm.routes[0].to:
+			continue # The permanent back tab takes the place of this marker.
 		var active: bool = look_at == route.to
 		if not active and not hint: continue
 		var poly: PackedVector2Array = exits[route.to]
@@ -630,11 +703,19 @@ func paint_focus() -> void:
 		draw_colored_polygon(poly,Color(col,0.14 if active else 0.08))
 		poly.append(poly[0])
 		draw_polyline(poly,col,1.8,true)
+		if not hint: continue
 		var p := point(route.pin)
 		draw_circle(p,17,Color("171620cf"))
 		draw_string(ThemeDB.fallback_font,p+Vector2(-16,7),MARKS[route.side],HORIZONTAL_ALIGNMENT_CENTER,32,21,col)
 	for x in rm.items:
 		if x.id!=look_at and not hint: continue
+		if focus.covers(x.id): continue
+		# A collected or unavailable sprite should not leave a floating
+		# marker. The seam itself stays discoverable before it opens.
+		if x.group == "2.2":
+			if host.model.taken(x.name): continue
+			if x.id != "secret.02" and (x.get("draft", false) or placed_ids.has(x.name) or x.id in ["stores.02", "camp.02"]):
+				continue
 		var p := marker(x)
 		if not contact.is_empty() and x.id==look_at and not hint:
 			var actor := Cast.actor_at(rm.id,host.pointer)

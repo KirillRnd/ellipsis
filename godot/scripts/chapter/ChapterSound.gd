@@ -1,5 +1,40 @@
 extends Node
 
+const Materials := preload("res://scripts/audio/MaterialAudio.gd")
+# A carried item keeps its sound on the table, in the bag and at its destination.
+const ITEMS := {
+	"Шплинт из мягкой меди":"pin", "Костяная чека":"pin", "Латунный язычок":"pin",
+	"Свинцовая пломба":"pin", "Серебро":"pin", "Стопорная серьга":"pin",
+	"Короткая цепочка":"latch", "Зубчатый сектор":"latch", "Печать":"latch",
+	"Петля от щита":"weight", "Бронзовая накладка":"weight", "Отвес без шнура":"weight",
+	"Гирька с ладьёй":"weight", "Скоба люка":"weight", "Железный палец":"weight",
+	"Деревянная бирка тюка":"wood", "Футляр от стекла":"wood", "Мерка":"wood",
+	"Пустая шпуля":"wood", "Щепа с краской":"wood", "Пробковый поплавок":"wood",
+	"Деревянная пята":"wood", "Разметочный колышек":"wood",
+	"Пучок льна":"cloth", "Выцветшая нить":"cloth", "Лента победителя":"cloth",
+	"Ткань с вышитым знаком":"cloth", "Свободный конец стропа":"cloth",
+	"Журнал":"paper", "Распоряжение для караула":"paper", "Запечатанное письмо":"paper",
+	"Шкальная полоска":"paper", "Дело":"paper", "Расписка на долю":"paper",
+	"Слепок второго клейма":"paper", "Восковая лепёшка":"paper",
+	"Каменный клин":"stone", "Меловая шайба":"stone",
+	"Треснувший отражатель":"glass", "Обломок синей шкалы":"glass",
+	"Вставка Варна":"glass", "Вставка Крона":"glass", "Вставка из галереи":"glass",
+	"Вставка из ниши":"glass", "Первый Синий Резонатор":"latch", "Второй Синий Резонатор":"latch",
+}
+# A bare-hand inspection is quiet unless the player actually moves something.
+const HAND := {
+	"secret.01":"glass", "lev.02":"weight", "lev.03":"cloth", "lev.05":"paper",
+	"zoom-02.03":"weight", "zoom-03.04":"wood", "zoom-03.05":"cloth", "sea.01":"wood",
+	"camp.04":"pin", "gates.02":"paper", "gates.06":"latch", "zoom-04.03":"latch",
+	"town.01":"pin", "court.05":"paper", "zoom-05.03":"wood", "zoom-06.04":"pin",
+	"zoom-06.05":"latch", "sluice.01":"weight", "sluice.03":"latch", "zoom-07.03":"latch",
+	"war.07":"latch", "zoom-08.04":"wood", "zoom-08.05":"cloth", "cat.02":"stone",
+	"vault.02":"cloth", "zoom-09.01":"stone", "zoom-09.04":"wood", "zoom-09.05":"pin",
+	"zoom-10.03":"latch", "zoom-10.05":"glass", "line.04":"paper", "line.05":"latch",
+	"battle.03":"wood", "battle.04":"latch", "recogn.02":"weight",
+	"fight.03":"weight", "fight.04":"latch",
+}
+
 # The crossing uses the original uncut, non-looping cue. A change of scenery
 # inside a region (including a close-up) must not restart the music.
 const CROSSING := &"rahn_i.continuous"
@@ -26,7 +61,7 @@ const ACCENTS := {
 	"book": [112, .27, .7, .93, -20], "travel": [165, .20, .63, .76, -21],
 	"enter": [262, .22, 1.0, .35, -24], "move": [115, .072, .67, .70, -24],
 	"jump": [116, .144, 1.84, .51, -19], "hit": [109, .211, .34, .56, -13],
-	"release": [288, .19, .45, .55, -17], "pair": [659, .35, 1.0, .08, -18],
+	"release": [288, .19, .45, .55, -17],
 	"goal": [392, .49, 1.0, .06, -16], "win": [523, .74, 1.0, .07, -15],
 	"lose": [207, .56, .51, .33, -16]
 }
@@ -79,7 +114,34 @@ func _music_for(room_id: String, disc: String, kind: String) -> StringName:
 	return BLUE
 
 
+func contact(_id: String, kind: String) -> void:
+	# Play on arrival, even when the receiver was lit in a previous volley.
+	cue("receiver" if kind == "wave" else kind)
+
+
+func action(point: Dictionary, verb: String, item: String, accepted: bool) -> void:
+	if verb in ["wave", "pair"]:
+		return # These are physical contacts, independent of the story outcome.
+	if not accepted:
+		if verb in ["pry", "use", "take", "do"]: cue("blocked")
+		return
+	match verb:
+		"pry": cue("pry")
+		"take": cue(ITEMS.get(point.name, "take"))
+		"use": cue(ITEMS.get(item, "use"))
+		"look": cue("look")
+		"do":
+			if point.group == "2.2":
+				cue(ITEMS.get(point.name, "take"))
+			elif HAND.has(point.id):
+				cue(HAND[point.id])
+
+
 func cue(key: String) -> void:
+	if Materials.CUTS.has(key):
+		if _audio != null:
+			_audio.play_material(key)
+		return
 	if EVENTS.has(key):
 		if _audio != null:
 			_audio.play_global(EVENTS[key])
@@ -97,7 +159,7 @@ func cue(key: String) -> void:
 	_next = (_next + 1) % _players.size()
 	p.bus = &"UI" if key in UI else &"SFX_Player"
 	p.stream = _clips[key]
-	p.pitch_scale = 1.0 if key in ["pair", "goal", "win"] else _rng.randf_range(.966, 1.04)
+	p.pitch_scale = 1.0 if key in ["goal", "win"] else _rng.randf_range(.966, 1.04)
 	p.volume_db = params[4]
 	p.play()
 
@@ -111,7 +173,7 @@ func _accent(params: Array, key: String) -> AudioStreamWAV:
 	samples.resize(count * 2)
 	var phase := 0.0
 	var noise := 0.0
-	var chord := key in ["goal", "win", "pair"]
+	var chord := key in ["goal", "win"]
 	for i in range(count):
 		var t := float(i) / count
 		var envelope := minf(1.0, i / 65.0) * (1.0 - t) * (1.0 - t)
@@ -130,6 +192,8 @@ func stop_all() -> void:
 	for p in _players:
 		p.stop()
 	if is_instance_valid(_audio):
+		_audio.stop_group(Materials.CONTACT)
+		_audio.stop_group(Materials.RECEIVER)
 		_audio.stop_group(&"dialogue.voice")
 		for id in EVENTS.values():
 			var event := _audio.get_event(id)

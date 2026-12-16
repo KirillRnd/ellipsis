@@ -1,6 +1,8 @@
 extends RefCounted
 ## Room-specific receivers for the prologue Adventure field. Each emission
 ## keeps its own contacts. A new volley never cancels a front in flight.
+signal receiver_touched(id: String, kind: String)
+
 const Rules := preload("res://scripts/resonance/ResonatorGameplayRules.gd")
 const R := Rules.RESONATOR_EFFECT_RADIUS
 const SPEED := Rules.WAVE_STEP_DISTANCE / Rules.METRONOME_PERIOD
@@ -177,6 +179,8 @@ func advance(delta: float) -> Array:
 				contacts += 1
 				partial.erase(hit.id)
 				feedback[hit.id] = 1.2
+			# Physical contact can repeat even when the story has already advanced.
+			receiver_touched.emit(hit.id, hit.verb)
 		if shot.d >= shot.limit: rays.erase(shot)
 	return due
 

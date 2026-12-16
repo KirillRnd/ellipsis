@@ -88,7 +88,7 @@ func _varn() -> void:
 			amount = mini(8, amount)
 		health -= amount
 		flash(boss, RED)
-		game.sound.emit("pair" if amount >= 6 else "wave")
+		game.sound.emit("pair" if amount >= 6 else "glass")
 		if health <= 0:
 			game.finish()
 			return
@@ -146,10 +146,11 @@ func _battle(delta: float) -> void:
 		if amount > 0:
 			enemy.hp -= amount
 			flash(p, GOLD)
+			if enemy.hp > 0: game.sound.emit("pin")
 		if enemy.hp <= 0:
 			enemies.remove_at(i)
 			index += 1
-			success(p)
+			success(p, "", "weight")
 		elif p.distance_to(target) < 38:
 			breaches += 1
 			enemies.remove_at(i)
@@ -193,7 +194,7 @@ func _fight(delta: float) -> void:
 	elif beat >= next_attack:
 		if _safe():
 			lunge_end.x = maxf(lunge_end.x, cover.x + 42)
-			success(cover, "Щит выдержал выпад")
+			success(cover, "Щит выдержал выпад", "weight")
 		warning = false
 		struck = false
 		last_attack = beat

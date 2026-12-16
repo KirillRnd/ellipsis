@@ -164,11 +164,11 @@ func update_board(delta: float) -> void:
 			var buoy := Vector2(x + side * _buoy_offset(), y)
 			if field.impact(buoy, 20, marks) > 0:
 				reflector = true
-				success(buoy, "На вехах вспыхнули огни. Держитесь светлой воды.")
+				success(buoy, "На вехах вспыхнули огни. Держитесь светлой воды.", "receiver")
 				break
 	if y >= WATERLINE:
 		if absf(player.position.x - x) <= _width():
-			success(player.position)
+			success(player.position, "", "cloth")
 		else:
 			misses += 1
 			player.take_hit(10)

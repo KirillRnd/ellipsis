@@ -85,9 +85,9 @@ func flash(at: Vector2, color := LIT) -> void:
 	flashes.append({"p": at, "time": 0.6, "color": color})
 
 
-func success(at: Vector2, message := "") -> void:
+func success(at: Vector2, message := "", sound_key := "goal") -> void:
 	flash(at)
-	game.sound.emit("goal")
+	game.sound.emit(sound_key)
 	if not message.is_empty():
 		hud.hint(message, LIT)
 

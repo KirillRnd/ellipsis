@@ -88,6 +88,8 @@ func _ready() -> void:
 	art_space.add_child(canvas)
 	canvas.add_child(adventure)
 	waves.bind(adventure)
+	waves.receiver_touched.connect(snd.contact)
+	waves.receiver_touched.connect(canvas.impact)
 	adventure.resonance_field().volley_fired.connect(_emitted)
 	ui.setup(self)
 	add_child(ui)
@@ -314,7 +316,7 @@ func return_to_menu() -> void:
 func mix(i: int) -> void:
 	close_page()
 	tell(model.mix(i))
-	snd.cue("use")
+	snd.cue(Sound.ITEMS.get(model.data.pairs[i].a, "use") if model.error.is_empty() else "blocked")
 	sync()
 
 func arm_item(item: String) -> void:
@@ -326,7 +328,6 @@ func arm_item(item: String) -> void:
 
 func _emitted(fronts: Array[Dictionary]) -> void:
 	waves.emitted(fronts,model)
-	snd.cue("fire")
 	canvas.queue_redraw()
 
 func tool(key: String) -> void:
@@ -355,7 +356,6 @@ func place(p: Vector2) -> void:
 	if problem!="":
 		tell(problem)
 		return
-	snd.cue("place")
 	mode = ""
 	armed = ""
 	tell("Резонатор установлен.")
@@ -384,7 +384,11 @@ func act(id: String, verb: String, item: String="") -> void:
 	mode = "pry" if adventure.is_prying_tool_selected() else ""
 	armed = ""
 	var old: Array = model.s.results.values()
+	var point := model._point(id)
 	var msg := model.act(id,verb,item)
+	snd.action(point, verb, item, model.error.is_empty())
+	if verb in ["do","use","pry","take"] and point.get("group","") != "2.3":
+		canvas.impact(id, verb if model.error.is_empty() else "blocked")
 	tell(msg)
 	if model.error.is_empty():
 		var num := ""
@@ -393,7 +397,7 @@ func act(id: String, verb: String, item: String="") -> void:
 		if verb in ["pair","wave"]:
 			if not model.s.has("lit_points"): model.s.lit_points=[]
 			if id not in model.s.lit_points: model.s.lit_points.append(id)
-		snd.cue("goal" if not num.is_empty() else verb if verb!="do" else "use")
+		if not num.is_empty(): snd.cue("goal")
 		if num in ["03","04"]:
 			canvas.arrival=0
 			adventure.deselect_prying_tool()
@@ -482,8 +486,25 @@ func _settle(won: bool) -> void:
 	var msg := model.complete_trial(active_id,seconds) if won else model.withdraw_trial(active_id)
 	show_room(msg,won or model.room().kind=="arena")
 
+func _update_cursor(cursor: PhaseCursor, hover := "") -> void:
+	if cursor == null: return
+	var leave := ui.get_node_or_null("LeaveDetail") as Button
+	if leave != null and leave.is_visible_in_tree() and leave.get_global_rect().has_point(cursor.get_world_position()):
+		cursor.set_field_focus(true, &"back")
+		return
+	if hover == "ferry.05" and model.s.results.has("ferry"):
+		hover = "shore"
+	if hover in canvas.exits and mode != "use":
+		for route in canvas.rm.routes:
+			if route.to == hover:
+				cursor.set_field_focus(true, StringName(route.side))
+				return
+	cursor.set_field_focus(not hover.is_empty())
+
 func _process(delta: float) -> void:
 	_update_modal()
+	var cursor := adventure.field_cursor()
+	if _paused_field: _update_cursor(cursor)
 	if is_instance_valid(trial): return
 	if speech.visible:
 		if last_speech!=model.s.get("speech",{}): save_game()
@@ -502,7 +523,10 @@ func _process(delta: float) -> void:
 		canvas.queue_redraw()
 		if active and waves.rays.is_empty() and waves.contacts==0:
 			tell("Одно окно вспыхнуло и погасло." if waves.partial.has("ferry.02") else "Волна погасла.")
+	if cursor != null:
+		pointer = art_space.to_local(cursor.get_world_position())
 	var hover := canvas.target_at(pointer)
+	_update_cursor(cursor, hover)
 	var contact := canvas.contact_name(pointer)
 	var show_note := pointer.distance_to(last_action_pointer)<6
 	if not show_note and last_action_pointer!=Vector2(-1,-1):
@@ -512,7 +536,6 @@ func _process(delta: float) -> void:
 		canvas.look_at=hover
 		canvas.contact=contact
 		canvas.queue_redraw()
-		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hover!="" else Input.CURSOR_ARROW)
 		var desc := ""
 		if hover in canvas.exits:
 			desc = ui.exit_label(hover)

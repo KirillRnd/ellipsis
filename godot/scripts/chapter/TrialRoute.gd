@@ -85,9 +85,10 @@ func pry(contact: Vector2) -> void:
 				player.position = landing
 				origin = landing
 				index += 1
-				success(landing, "Поднялись на следующий ярус")
+				success(landing, "Поднялись на следующий ярус", "wood")
 		"race":
 			if _is_signal() and contact.distance_to(LAP[index]) <= 65:
+				if not released: game.sound.emit("receiver")
 				released = true
 				hud.hint("Маяк зажёгся", LIT)
 
@@ -116,7 +117,7 @@ func _deck(delta: float) -> void:
 			progress = 0
 			origin = p
 			index += 1
-			success(p)
+			success(p, "", "wood")
 			if index == DECK.size():
 				game.finish()
 	else:
@@ -143,7 +144,7 @@ func _walls() -> void:
 	if absf(player.position.y - gap) > 58:
 		player.position.x = minf(player.position.x, x - 34)
 	elif player.position.x > x + 24:
-		success(player.position)
+		success(player.position, "", "weight")
 		index += 1
 		locked_until = -1
 		# В пройденном пролёте щиты сходятся за спиной.
@@ -154,7 +155,7 @@ func _open_gate() -> void:
 	if released:
 		return
 	released = true
-	success(GATES[index], "Затвор открыт. Идите направо.")
+	success(GATES[index], "Затвор открыт. Идите направо.", "latch")
 
 
 func _sluice(delta: float) -> void:
@@ -190,6 +191,7 @@ func _traces() -> void:
 		if field.impact(point, 20, hits[i]) > 0:
 			reveal[i] = beat + 8
 			flash(point, ICE)
+			game.sound.emit("stone")
 		if beat > float(reveal.get(i, -1)) or point.distance_to(player.position) > 42:
 			continue
 		if BRANDS[i] != "II":
@@ -228,12 +230,13 @@ func _race() -> void:
 	if _is_signal() and not released and field.impact(point, 20, hits) > 0:
 		released = true
 		flash(point)
+		game.sound.emit("receiver")
 	if point.distance_to(player.position) > 50:
 		return
 	if _is_signal() and not released:
 		hud.hint("Лопасть опущена. Нажмите %s или дайте залп." % hud.bindings.crossbar)
 		return
-	success(point)
+	success(point, "", "pin")
 	index += 1
 	released = false
 	hits.clear()

@@ -16,6 +16,7 @@ const INTERLUDE_OVERLAY_SCENE := preload("res://scenes/InterludeOverlay.tscn")
 @onready var _placeholder_background: AdventurePlaceholderBackground = $PlaceholderBackground
 @onready var _resonance_field: AdventureResonanceField = $ResonanceField
 @onready var _layered_sprites: Node2D = $LayeredSprites
+@onready var _audio := get_node_or_null("/root/Audio") as AudioRuntime
 
 var _interlude_overlay: InterludeOverlay
 var _aim_preview: Node2D
@@ -57,6 +58,7 @@ func _ready() -> void:
 	_interlude_overlay.finished.connect(_on_overlay_finished)
 	add_child(_interlude_overlay)
 	_resonance_field.wave_contact.connect(_on_wave_contact)
+	_resonance_field.volley_fired.connect(_on_volley_fired)
 	_resonance_field.resonance_contact.connect(_on_resonance_contact)
 	_resonance_field.queue_changed.connect(_on_queue_changed)
 	_build_playable_hud()
@@ -70,6 +72,13 @@ func _process(delta: float) -> void:
 	_aim_preview.update_aim(_playable and not _input_suspended and _directional_aim_active, _directional_origin, _directional_origin + _pointer_position - _directional_pointer_start, DIRECTIONAL_DRAG_MIN)
 	if not _playable or _input_suspended:
 		return
+	if not routed_input:
+		# A menu or conversation can consume the last mouse motion. Restore
+		# focus under the real pointer on return, even without another motion.
+		var cursor := field_cursor()
+		if cursor != null and cursor.get_world_position() != _pointer_position:
+			_pointer_position = cursor.get_world_position()
+			_update_hover()
 	if not _tools_available: return
 	var down := _routed_down if routed_input else Input.is_action_pressed("resonator_volley")
 	if _volley_requires_release:
@@ -105,6 +114,8 @@ func set_background(texture: Texture2D) -> void:
 func clear_scene() -> void:
 	_restore_dialogue_hidden_items()
 	_set_prying_mode(false)
+	var cursor := field_cursor()
+	if cursor != null: cursor.set_field_focus()
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.clear_focus_context()
@@ -187,6 +198,8 @@ func configure_playable_scene(
 func leave_playable_scene() -> void:
 	_resonance_field.clear_temporary_setup()
 	_set_prying_mode(false)
+	var cursor := field_cursor()
+	if cursor != null: cursor.set_field_focus()
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.clear_focus_context()
@@ -254,6 +267,8 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 		return false
 	var placed := _resonance_field.place(_equipped_resonators[_selected_slot], position, front_angle)
 	if placed:
+		# Restores use the field directly and never replay placement.
+		if _audio != null: _audio.play_global(&"resonator.place.player")
 		_selected_slot = (_selected_slot + 1) % _equipped_resonators.size()
 		var next_instance := _equipped_resonators[_selected_slot]
 		var next_label: String = String(ResonanceCatalog.color_spec(next_instance.color_index)["ru"])
@@ -272,6 +287,9 @@ func apply_item_interaction(item_id: StringName, mode: StringName = &"inspect") 
 	var result := item.apply_prying_tool() if mode == &"pry" else item.interact()
 	if mode == &"pry":
 		_resonance_field.deploy_prying_tool(item.center_position())
+		if _audio != null:
+			if result.get("changed", false): _audio.play_global(&"crossbar.install.quick")
+			else: _audio.play_material("blocked")
 	_apply_item_result(item, result)
 	return result
 
@@ -492,9 +510,14 @@ func _top_item_at(point: Vector2) -> AdventureItem:
 
 
 func _update_hover() -> void:
-	var top := _top_item_at(_pointer_position)
+	var top := _top_item_at(_pointer_position) if _field_rect.has_point(_pointer_position) else null
 	for item in _items:
 		item.set_hovered(item == top)
+	if not routed_input:
+		var cursor := field_cursor()
+		if cursor != null:
+			var passage := top != null and top.definition.kind == &"door" and top.state == &"open"
+			cursor.set_field_focus(top != null, &"T" if passage else &"")
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui == null:
 		return
@@ -504,12 +527,17 @@ func _update_hover() -> void:
 		scene_ui.set_focus_context(top.definition.label.to_upper())
 
 
+func _on_volley_fired(_fronts: Array[Dictionary]) -> void:
+	if _audio != null: _audio.play_global(&"wave.launch.purple")
+
+
 func _on_wave_contact(item: AdventureItem, wave: Dictionary) -> void:
 	_apply_item_result(item, item.apply_wave(wave))
 
 
 func _on_resonance_contact(item: AdventureItem, resonance_id: StringName, group: Dictionary) -> void:
 	if resonance_id == &"yz" and _scene_id == &"prologue_11_blueprint_cause" and item.definition.item_id == &"ordered_target" and not _yellow_precedes_green():
+		if _audio != null: _audio.play_material("partial")
 		var language := "en" if TranslationServer.get_locale().begins_with("en") else "ru"
 		_set_status(String(PrologueFourRoomCatalog.trio_order_story()["order"]["wrong_order"]["text"][language]))
 		return
@@ -653,12 +681,16 @@ func _restore_dialogue_hidden_items() -> void:
 		_update_hover()
 
 
+func field_cursor() -> PhaseCursor:
+	return get_tree().get_first_node_in_group("phase_cursor") as PhaseCursor
+
+
 func _set_prying_mode(active: bool) -> void:
 	_prying_mode = active
 	if active:
 		_directional_aim_active = false
-	var phase_cursor := get_tree().get_first_node_in_group("phase_cursor")
-	if is_instance_valid(phase_cursor) and phase_cursor.has_method("set_prying_tool_active"):
+	var phase_cursor := field_cursor()
+	if phase_cursor != null:
 		phase_cursor.set_prying_tool_active(active)
 	_refresh_selection_hud()
 

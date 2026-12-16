@@ -21,8 +21,18 @@ const GAMEPAD_SPEED := 720.0
 const TOUCH_MOUSE_GRACE := 0.18
 const CURSOR_LAYER := 2000
 
+# One of the three existing compass prongs takes a brass point on a passage.
+# A close-up ("Z") is an inspection, with no arbitrary direction of travel.
+const BEARINGS := {
+	&"T": 0.0, &"TR": PI * .25, &"R": PI * .5, &"BR": PI * .75,
+	&"B": PI, &"back": PI, &"BL": -PI * .75, &"L": -PI * .5, &"TL": -PI * .25,
+}
+
 var _visual: TextureRect
 var _hotspot: Panel
+var _needle: Node2D
+var _focused := false
+var _side := &""
 var _pointer_position := Vector2.ZERO
 var _input_mode := InputMode.MOUSE
 var _touch_active := false
@@ -45,6 +55,10 @@ func _ready() -> void:
 	_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_visual.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(_visual)
+	_needle = Node2D.new()
+	_needle.name = "Bearing"
+	_needle.draw.connect(_draw_needle)
+	_visual.add_child(_needle)
 	# The compass's open center receives a precise, contrast-backed UI hotspot.
 	# It is a separate control so the marker stays solid while the compass fades.
 	_hotspot = Panel.new()
@@ -131,6 +145,24 @@ func is_prying_tool_active() -> bool:
 	return _prying_tool_active
 
 
+func set_field_focus(active := false, side := &"") -> void:
+	var bearing := side if active and BEARINGS.has(side) else &""
+	if _focused == active and _side == bearing:
+		return
+	_focused = active
+	_side = bearing
+	_apply_mode(_input_mode)
+
+
+func _draw_needle() -> void:
+	# Attached to the compass, never to the scene or the click point.
+	var brass := PackedVector2Array([Vector2(-9, -15), Vector2(0, -30), Vector2(9, -15), Vector2(0, -19)])
+	_needle.draw_colored_polygon(brass, Color("da9b52"))
+	_needle.draw_colored_polygon(PackedVector2Array([brass[0], brass[1], brass[3]]), Color("fff3cf"))
+	brass.append(brass[0])
+	_needle.draw_polyline(brass, Color("382211"), 1.65, true)
+
+
 func _set_pointer_position(value: Vector2) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	_pointer_position = value.clamp(Vector2.ZERO, viewport_size)
@@ -149,7 +181,10 @@ func _apply_mode(mode: InputMode) -> void:
 		InputMode.TOUCH:
 			display_size = TOUCH_SIZE
 			prying_length = PRYING_TOUCH_LENGTH
-	if _prying_tool_active and not _document_cursor_active:
+	var focus := _focused and not _document_cursor_active
+	var pointing := focus and not _side.is_empty()
+	var prying := _prying_tool_active and not _document_cursor_active and not pointing
+	if prying:
 		var source_size := PRYING_TOOL_TEXTURE.get_size()
 		_visual.texture = PRYING_TOOL_TEXTURE
 		_visual.size = Vector2(prying_length, prying_length * source_size.y / source_size.x)
@@ -157,11 +192,17 @@ func _apply_mode(mode: InputMode) -> void:
 	else:
 		_visual.texture = CURSOR_TEXTURE
 		_visual.size = Vector2.ONE * (DOCUMENT_SIZE if _document_cursor_active else display_size)
-		_visual.rotation = 0.0
+		_visual.rotation = BEARINGS[_side] if pointing else 0.0
+	_visual.modulate = Color(1.32, 1.09, .76) if focus else Color.WHITE
 	_visual.modulate.a = DOCUMENT_OPACITY if _document_cursor_active else 1.0
 	_hotspot.visible = false
 	# The broad working tip is at the left edge of the source, not its centre.
-	_visual.pivot_offset = _visual.size * Vector2(0.012, 0.5) if _prying_tool_active and not _document_cursor_active else _visual.size * 0.5
+	_visual.pivot_offset = _visual.size * Vector2(0.012, 0.5) if prying else _visual.size * 0.5
+	_visual.scale = Vector2.ONE * (1.08 if focus and not prying else 1.0)
+	_needle.visible = pointing
+	if pointing:
+		_needle.position = _visual.pivot_offset
+		_needle.scale = _visual.size / MOUSE_SIZE
 	_update_visual_position()
 
 

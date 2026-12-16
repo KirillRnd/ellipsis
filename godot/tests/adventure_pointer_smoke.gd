@@ -36,9 +36,9 @@ func _button(point: Vector2, down: bool, code := MOUSE_BUTTON_RIGHT) -> void:
 	root.push_input(event, true)
 
 
-func _record(fronts: Array[Dictionary]) -> void:
+func _record(fronts: Array[Dictionary], adventure: Adventure) -> void:
 	for front in fronts:
-		origins.append(front.origin)
+		origins.append(adventure.to_global(front.origin))
 
 
 func _check_clicks(adventure: Adventure) -> bool:
@@ -52,14 +52,16 @@ func _check_clicks(adventure: Adventure) -> bool:
 		_button(point, true)
 		_button(point, false)
 		await process_frame
-		_check(field.placed_count() > 0 and field.queue_entries().back().position == point, "exact instrument position")
+		# Chapter positions are saved in painting coordinates. The input and
+		# the actual rendered instrument must agree to a fraction of a pixel.
+		_check(field.placed_count() > 0 and adventure.to_global(field.queue_entries().back().position).distance_to(point) < .001, "exact instrument position")
 	_check(field.placed_count() == 2, "independent clicks inside one former grid cell")
 	origins.clear()
-	field.volley_fired.connect(_record)
+	field.volley_fired.connect(_record.bind(adventure))
 	_button(Vector2(737, 254), true, MOUSE_BUTTON_LEFT)
 	_button(Vector2(737, 254), false, MOUSE_BUTTON_LEFT)
 	await process_frame
-	_check(origins == [FIRST, NEXT], "both wave origins agree with the pointer")
+	_check(origins.size() == 2 and origins[0].distance_to(FIRST) < .001 and origins[1].distance_to(NEXT) < .001, "both wave origins agree with the pointer")
 	return true
 
 
@@ -100,9 +102,10 @@ func _chapter_input() -> bool:
 	root.add_child(host)
 	await process_frame
 	_check(await _check_clicks(host.adventure) == true, "chapter clicks completed")
-	host.waves.restore(host.model.room(), host.model.s)
+	host.waves.restore(host.model.room(), host.model.s, host.canvas.frame_rect)
 	var entries: Array = host.adventure.resonance_field().queue_entries()
-	_check(entries.size() == 2 and entries[0].position == FIRST and entries[1].position == NEXT, "room restoration keeps exact positions")
+	_check(entries.size() == 2 and host.adventure.to_global(entries[0].position).distance_to(FIRST) < .001
+		and host.adventure.to_global(entries[1].position).distance_to(NEXT) < .001, "room restoration keeps exact positions")
 	host.queue_free()
 	await process_frame
 	return true

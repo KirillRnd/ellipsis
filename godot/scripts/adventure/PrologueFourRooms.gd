@@ -583,6 +583,7 @@ func _update_legacy_pickup() -> void:
 	if not inside:
 		return
 	_legacy_pickup_collected = true
+	if _audio != null: _audio.play_material("latch")
 	_receive_violet_legacy()
 	_legacy_phase = &"received"
 	_legacy_dialogue_index = 0
@@ -746,6 +747,7 @@ func _local_dialogue_presentation(dialogue: Dictionary) -> Dictionary:
 func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload: Dictionary) -> void:
 	if event_id == &"yz_discovered":
 		if current_room != ROOM_ADVENTURE_YZ or item_id != &"ordered_target" or not _order_lesson_phase.is_empty(): return
+		if _audio != null: _audio.play_material("pair")
 		if _audio != null: _audio.play_music(&"prologue.mood.salt_and_still_water")
 		_order_lesson_phase = &"result"
 		_order_result_left = 1.5
@@ -757,6 +759,7 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 		return
 	if event_id == &"yellow_solved":
 		if current_room != ROOM_ADVENTURE_YELLOW or item_id != &"yellow_target" or not _yellow_lesson_phase.is_empty(): return
+		if _audio != null: _audio.play_material("receiver")
 		_yellow_lesson_phase = &"result"
 		_yellow_result_left = 1.2
 		_yellow_result_presentation = adventure.resonance_field().freeze_result_presentation()
@@ -767,6 +770,7 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 	if event_id == &"zg_discovered":
 		if current_room != ROOM_ADVENTURE_ZG or item_id != &"resonance_target" or not _zg_lesson_phase.is_empty(): return
 		if _audio != null:
+			_audio.play_material("pair")
 			_audio.play_music(&"prologue.mood.celestial_archipelago")
 		_zg_lesson_phase = &"result"
 		_zg_result_left = 1.5
@@ -778,6 +782,7 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 		return
 	if current_room == ROOM_ADVENTURE_CYAN and event_id in [&"cyan_solved",&"pry_bypass"]:
 		if item_id != &"cyan_target" or not _cyan_lesson_outcome.is_empty(): return
+		if _audio != null and event_id == &"cyan_solved": _audio.play_material("receiver")
 		_cyan_lesson_outcome = event_id
 		_cyan_lesson_phase = &"result"
 		_cyan_result_left = 0.9
@@ -789,6 +794,7 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 	match event_id:
 		&"workshop_blueprint_requested":
 			if current_room == ROOM_ASTARIM:
+				if _audio != null: _audio.play_material("paper")
 				_show_room(ROOM_BLUEPRINT_CYAN)
 		&"dialogue_requested":
 			var response: Dictionary = payload.get("dialogue", {})
@@ -1134,6 +1140,7 @@ func _place_selected(position: Vector2, angle: float) -> bool:
 	var instance := equipped[_selected_slot]
 	if not resonance_field.place(instance, position, angle):
 		return false
+	if _audio != null: _audio.play_2d(&"resonator.place.player", position)
 	_arena_placements += 1
 	_selected_slot = (_selected_slot + 1) % equipped.size()
 	if current_room == ROOM_ARENA_TRIO:
