@@ -18,6 +18,8 @@ python -B tools/verify_v6_static.py --bundle-only
 
 Рабочие материалы и старые прогоны хранятся отдельно. Для игры и проверок главы локальный архив не требуется. [Устройство главы и управление](docs/chapter_one_godot.md).
 
+Для переноса первой главы в Godot действуют [план r26](docs/ellipse_v8_detailed_plan_v2.md), [география](docs/chapter_one_geography_r26.html), [квестовые линии](docs/chapter_one_quests_r26.html) и [подземелья](docs/chapter_one_dungeons_r26.html). В игре пока доступна предыдущая реализация главы.
+
 ## Версия 8.0
 
 [Полный GDD текущего состояния](docs/ellipse_gdd_v8_0.md) · [Состав и Windows-сборка](docs/releases/RELEASE_8_0.md).
