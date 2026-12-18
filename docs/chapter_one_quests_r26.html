@@ -1356,6 +1356,94 @@ body:has(.wg-sheet[open]){overflow:hidden}
  #prints .wg-wrap .wg-block.advice-here strong{line-height:1.02}
 }
 
+.pr-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.pr-head h1{font-size:clamp(34px,3vw,44px)}
+.pr-toggle{display:flex;gap:2px;background:#e8e4d8;border:1px solid var(--rule);padding:3px;border-radius:4px}
+.pr-toggle button,.pr-check button{padding:7px 13px;font-size:14px;color:var(--teal);font-weight:600;border-radius:3px}
+.pr-toggle button[aria-pressed=true],.pr-check button:hover{background:var(--nav);color:var(--paper)}
+.pr-lead{margin:10px 0 16px;max-width:96ch;color:var(--mute)}
+.pr-lead a,.pr-spot a,.pr-out a,.pr-bench a,.pr-options a,.pr-chat{color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#64959b88}
+.pr-nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border:1px solid var(--rule);border-radius:4px}
+.pr-nav a{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:3px solid var(--disc);font-weight:600;color:var(--inkd)}
+.pr-nav a+a{border-left:1px solid var(--rule)}
+.pr-nav a:hover,.pr-nav a[aria-current]{background:var(--tint)}
+.pr-nav b,.pr-spot .pr-count{font:30px/1 var(--serif)}
+.pr-nav small,.pr-spot small,.pr-branch small{display:block;font:650 11px/1.35 'Segoe UI',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.pr-nav small{color:var(--mute);margin-bottom:2px}
+.pr-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;background:var(--nav);padding:10px 15px;color:white;position:sticky;top:0;z-index:3;box-shadow:0 2px 6px #19313e20}
+.pr-check label{display:flex;gap:7px;align-items:center;font-size:14px}
+.pr-check select{font:600 16px var(--mono);color:var(--ink);background:var(--paper);padding:5px;border:0;border-radius:2px}
+.pr-check button{color:var(--gold);border:1px solid #e6c28688;margin-left:auto}
+.pr-check button:hover{background:var(--gold);color:var(--nav)}
+.pr-check small{font-size:13px;color:#d7e4ea}
+.pr-spot{margin-top:24px;scroll-margin-top:80px;break-inside:avoid}
+.pr-spot+.pr-spot{border-top:1px solid var(--rule);padding-top:23px}
+.pr-spot header{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.pr-count{display:grid;place-items:center;align-self:stretch;min-width:49px;min-height:49px;background:var(--inkd);color:white;border-radius:3px}
+.pr-spot header small{color:var(--inkd)}
+.pr-spot h2{font-size:clamp(24px,2.1vw,30px);margin-top:4px}
+.pr-links{display:flex;gap:6px 16px;flex-wrap:wrap;margin-left:auto;font-size:13px}
+.pr-action{margin:14px auto 0;background:var(--paper);border:1px solid var(--rule2);border-radius:3px;padding:10px 18px;max-width:740px;font-size:15px;text-align:center}
+.pr-action img{float:left;width:44px;height:53px;object-fit:contain;mix-blend-mode:multiply;margin:-4px 8px -4px -6px}
+.pr-branches{--span:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;padding:24px 0;gap:var(--span)}
+.pr-branches:before,.pr-branches:after{content:'';position:absolute;left:calc((100% - var(--span)*2)/6);right:calc((100% - var(--span)*2)/6);top:11px;height:11px;border:solid #a29f91;border-width:1px 1px 0}
+.pr-branches:after{top:auto;bottom:11px;border-width:0 1px 1px}
+.pr-branch{display:flex;flex-direction:column;position:relative;padding:12px 15px;border:1px solid var(--pr-line);border-top-width:3px;border-radius:4px;background:var(--pr-bg)}
+.pr-g{--pr-line:#b38742;--pr-ink:#875308;--pr-bg:#fff9e7}
+.pr-s{--pr-line:#8194a6;--pr-ink:#465c71;--pr-bg:#f0f5f8}
+.pr-o{--pr-line:#a185b2;--pr-ink:#6e4883;--pr-bg:#f9f2fc}
+.pr-branch:nth-child(2):before,.pr-branch:nth-child(2):after{content:'';position:absolute;top:-27px;height:24px;left:50%;border-left:1px solid #a29f91}
+.pr-branch:nth-child(2):after{top:100%;margin-top:1px}
+.pr-branch small{color:var(--pr-ink);display:flex;align-items:center;justify-content:space-between}
+.pr-branch h3{margin:7px 0;font:600 18px/1.18 var(--serif);color:var(--ink)}
+.pr-branch p{font-size:14.5px;line-height:1.38}
+.pr-branch .pr-hint{border-top:1px dashed var(--pr-line);margin-top:9px;padding-top:8px;font:17px/1.27 var(--serif)}
+.pr-branch svg{color:var(--pr-ink);width:75px;height:21px}
+.pr-branch .pr-pick{margin-top:auto;padding-top:12px}
+.pr-branch button,.pr-bench button{width:100%;padding:7px 10px;border-radius:3px;border:1px solid currentColor;color:var(--pr-ink,var(--teal));font-weight:600;font-size:14px}
+.pr-branch button:hover:enabled,.pr-branch.chosen button,.pr-bench button:hover{background:var(--pr-ink,var(--teal));color:white}
+.pr-branch button:disabled{cursor:default}
+.pr-branch.blocked{background:#f2efe9;border-color:var(--rule2);color:var(--mute)}
+.pr-branch.blocked button{color:var(--mute);border-color:var(--rule)}
+.pr-branch.chosen{box-shadow:0 0 0 2px var(--pr-ink)}
+.pr-out,.pr-bench{margin:auto;max-width:880px;text-align:center;padding:11px 15px;background:#e5ebe6;border:1px solid #acbeb3;border-radius:3px;color:#23483f;font-size:14px}
+.pr-result{font-weight:650;display:block;margin-bottom:4px}
+.pr-bench{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center;text-align:left;background:var(--paper);border-color:var(--rule)}
+.pr-bench strong{display:block;font-weight:650;color:var(--ink)}
+.pr-bench i{font:21px var(--serif);color:var(--accent)}
+.pr-bench .pr-now{padding:8px;background:#fff2c9}
+.pr-bench button{margin-top:6px}
+.pr-bench+.pr-out{margin-top:10px}
+.pr-chat{display:block;font-size:14px;padding:8px 12px;border:1px dashed #458477;margin-top:8px}
+.pr-chat:hover{background:#e2eee9}
+.pr-inline{display:inline-block;margin-top:7px;font-size:14px;color:var(--teal);font-weight:600}
+.pr-inline:hover{text-decoration:underline}
+.pr-spot[data-need="1"] .pr-branches:before,.pr-spot[data-need="1"] .pr-branches:after{border-style:dashed;border-color:#548076}
+@media(min-width:691px){
+ .pr-spot[data-need="1"] .pr-branch:nth-child(2):before,.pr-spot[data-need="1"] .pr-branch:nth-child(2):after{border-left:1px dashed #548076}
+}
+@media(max-width:1100px){.pr-check{top:52px}.pr-spot{scroll-margin-top:126px}}
+@media(max-width:820px){
+ .pr-branches{--span:10px}.pr-branch{padding:10px}.pr-links{margin-left:0}.pr-check{gap:6px 10px}.pr-check small{width:100%}.pr-nav a{padding:10px;gap:9px}
+}
+@media(max-width:690px){
+ .pr-nav{grid-template-columns:1fr}.pr-nav a{padding:6px 12px;border-top:0;border-left:3px solid var(--disc)}.pr-nav a+a{border-top:1px solid var(--rule);border-left:3px solid var(--disc)}
+ .pr-nav small{display:inline-block;margin-right:8px;font-size:10px}.pr-nav b{font-size:23px}
+ .pr-spot header{gap:9px}.pr-spot header div:nth-child(2){flex:1}.pr-links{width:100%}
+ .pr-spot header small{font-size:10px}.pr-spot h2{font-size:23px}.pr-action{text-align:left;padding:10px 12px;display:flow-root}
+ .pr-branches{grid-template-columns:1fr;margin:0 0 0 12px;padding:12px 0 12px 19px;border-left:1px solid #a29f91}
+ .pr-spot[data-need="1"] .pr-branches{border-left-style:dashed}
+ .pr-branches:before,.pr-branches:after,.pr-branch:nth-child(2):after{display:none}
+ .pr-branches .pr-branch:before,.pr-branches .pr-branch:nth-child(2):before{content:'';position:absolute;top:50%;height:0;width:19px;left:-20px;border:0;border-top:1px solid #a29f91}
+ .pr-spot[data-need="1"] .pr-branch:before{border-top-style:dashed}
+ .pr-out{text-align:left}.pr-bench{grid-template-columns:1fr;gap:4px}.pr-bench i{transform:rotate(90deg);justify-self:center}
+ .pr-check{margin-inline:-8px;padding:6px 9px;justify-content:space-between;gap:6px}.pr-check label{flex-direction:column;gap:2px;font-size:12px}.pr-check button{padding:6px 8px;font-size:13px;margin:0}.pr-check small{display:none}
+}
+@media print{
+ #prints .pr-page{break-before:page;zoom:.68}
+ #prints .pr-nav,#prints .pr-toggle,#prints .pr-links{display:none}
+ #prints .pr-spot{margin-top:12px;padding-top:12px}#prints .pr-branch{padding:9px 13px}
+}
 </style>
 </head>
 <body>
@@ -1389,10 +1477,12 @@ const entrances={
 };
 
 function entryNote(key){
+ const need=({L1:1,P4:3,L3:3,P1:5,'0.4':5,'0.4.4':5})[key];
+ const reward=need?'<div>'+prizeLink(need)+'</div>':'';
  const item=entrances[key];
- if(!item)return '';
+ if(!item)return reward;
  const [num,title,detail]=item;
- return '<div class="entry-note"><a href="chapter_one_geography_r26.html#d'+num+'">Вход №'+num+' · '+title+' ↗</a> '+detail+'</div>';
+ return '<div class="entry-note"><a href="chapter_one_geography_r26.html#d'+num+'">Вход №'+num+' · '+title+' ↗</a> '+detail+'</div>'+reward;
 }
 const allKeys=data.map(x=>x.id);
 
@@ -1512,9 +1602,12 @@ const discs=['Фиолетовый','Сине-фиолетовый','Синий'
 const opts=[['0','0 · Поручение Астарима'],['main','Главные задачи'],['violet','Фиолетовый · семь линий'],['city','Сине-фиолетовый · три линии'],['play','S2.2 · Пройти три маршрута'],['S1','S1 · Три встречи с Рахном'],['S2','S2 · Крон и Рыцарь'],['L','Местные истории'],['P','Усилители'],['all','Все схемы']];
 const aliases={'play':'S2.2','sea':'0.1','0.3':'S2.2','0.4.1':'0.4','0.4.2':'0.4','0.4.3':'0.4','0.5':'S2.4','S2.2.1':'S2.2','S2.2.2':'S2.2','S2.2.3':'S2.2','S2.2.4':'S2.2','S2.2.5':'S2.2'};
 
+titles.paths='Проявления Путей';
+opts.splice(1,0,['paths','1 / 3 / 5 · Проявления Путей']);
 const icon=`<svg viewBox="0 0 54 46" width="50" height="43" fill="none" stroke="currentColor" aria-hidden="true">
 <ellipse cx="27" cy="23" rx="25" ry="13" transform="rotate(-27 27 23)"/><ellipse cx="27" cy="23" rx="16.5" ry="9.5" transform="rotate(-27 27 23)" opacity=".7"/><path d="M27 5L39 30 9 28Z" stroke-width="1"/><circle cx="27" cy="5" r="2" fill="currentColor"/><circle cx="9" cy="28" r="2" fill="currentColor"/><circle cx="39" cy="30" r="2" fill="currentColor"/></svg>`;
 $('#rail').innerHTML=`<a class="brand" href="#0">${icon}<span>Эллипс<small>Глава первая</small></span></a>
+<a class="cap" href="#paths"><b style="font-size:12px">1·3·5</b>Проявления Путей</a>
 ${groups.map(([id,title,children])=>`<div class="group"><a class="cap" href="#${id}"><b>${id}</b>${title}</a>${children.map(x=>`<a class="entry d${x.d}" href="#${x.id}"><b>${label(x)}</b><span>${x.id==='S2.2'?'Три выхода с Синего':x.title}</span><i></i></a>`).join('')}</div>`).join('')}
 <a class="cap showAll" href="#all"><b>≡</b>Все схемы подряд</a>`;
 $('#jump').innerHTML=opts.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')+groups.map(([k,t,q])=>`<optgroup label="${t}">${q.map(x=>`<option value="${x.id}">${label(x)} · ${x.title}</option>`).join('')}</optgroup>`).join('');
@@ -1537,14 +1630,14 @@ function wholeRoute(){
    go('0.1','0.1 · Исчезнувшая гавань','Спуститься к причалу','Все три пути открыты сразу. Если показать Карту Крону, Бесцветный узнает двойную арку.'))+
   branch([go('0.1/G1/g','№11 · Золотой','Подхватить песню','Преемница подхватывает запев и ведёт судно.','sp-g'),go('0.1/S1/s','№12 · Серый','Показать створ','Преемница проводит судно по огням.','sp-s'),go('0.1/O1/o','№13 · Другой','Взяться за румпель','Три участка по семь гряд. Можно вернуться к причалу.','sp-o')],'Как выйти в море? · '+ref('L2','L2 · Последняя песня')+' '+ref('@V-D2','№02 · Морской путь'))+
   '<div class="sp-merge">К последней гряде · огонь плавучего маяка</div>',
-  ref('violet','Семь линий диска')+ref('L1','L1 · Казна Левиафана')+ref('@V-D1','№01')+ref('P1','P1 · Верстак Крона')+ref('P2','P2 · Ниша за верстаком'))}
+  ref('violet','Семь линий диска')+ref('L1','L1 · Казна Левиафана')+ref('@V-D1','№01')+ref('P1','P1 · Верстак Крона')+ref('P2','P2 · Ниша за верстаком')+ref('paths/1','1 очко · Ирвель'))}
  ${disk(1,
   row(go('0.2','0.2 · Плавучий маяк','Снять первый Синий','Накренить маяк. У знамени волной зажечь стекло поста.'),
    go('0.2/M1','0.2 · Карта Астарима','Узнать башню','За стеной ответила башня. Сравнить её с рисунком у действующей гавани.'),
    go('S1.2','S1.2 · Белый флаг','Взять письмо Рахна','Бесцветному нужна гавань. Рахн просит пронести письмо через обстрел.'))+
   branch([go('S1.2/G1/g','№14 · Золотой','Визит государя','Три арены. Вся армия входит в город как свита Рахна.','sp-g'),go('S1.2/K04/s','№15 · Серый','Императорская дорога','Три арены. Опустить пролёт над рынком.','sp-s'),go('S1.2/O1/o','№16 · Другой','«Сам передай»','В лагере или у дозора. Рахн едет один.','sp-o')],'Как открыть улицу? · '+ref('@BV-D1','№03 · Осаждённый город'))+
   '<div class="sp-merge">'+ref('S1.2/P3','Открытая улица')+' · дворец и сад можно пропустить · '+ref('S1.2/P5','К башне и во второе море')+'</div>',
-  ref('city','Три линии диска')+ref('L3','L3 · Мёртвый правитель')+ref('P4','P4 · Золотые соловьи'))}
+  ref('city','Три линии диска')+ref('L3','L3 · Мёртвый правитель')+ref('P4','P4 · Золотые соловьи')+ref('paths/3','3 очка · Фактура'))}
  ${disk(2,
   branch([go('S2.2/W1/west','Гавань · Серый +1','Место на судне','Корабли Красных на внешнем рейде.','sp-s'),go('S2.2/N1/north','Пристани · Другой +1','Своя лодка и второй Синий','Противоположный берег занят Красными.','sp-o'),go('S2.2/E1/east','Пролив · Золотой +1','Место в караване','Красные перекрыли мост к гавани.','sp-g')],'Все три попытки в любом порядке · '+ref('S2.2','0.3 / S2.2 · Модель Сближения')+' '+ref('play','Пройти'))+
   '<div class="sp-merge">После третьего крестика в Журнале</div>'+
@@ -1554,7 +1647,7 @@ function wholeRoute(){
   branch([go('S1.3/G1/g','№21 · Золотой','Общая оборона','Рыцарь убивает Рахна, спасая Бесцветного. На переговорах узнаёт Ковырялку.','sp-g'),go('S1.3/S1/s','№22 · Серый','Порознь','Рыцарь убивает сдавшегося Рахна. Он пришёл добить уцелевших и забрать власть.','sp-s'),go('S1.3/O1/o','№23 · Другой','Один на воде','Рыцарь замечает Ковырялку в лодке. За островом Рахна убивает Крон.','sp-o')],'S1.3 · Решение у моста · '+ref('@B-D5','№08 · Последняя линия'))+
   '<div class="sp-merge">Три причины одного боя · '+ref('S2.3','S2.3 · Стальная Поперечина')+' '+ref('@B-D6','№09 · Рыцарь Двух Фонарей')+'</div>'+
   '<div class="sp-exit">'+go('S2.4','0.5 / S2.4 · Дорога к морю','«Я тебя ждал»','По дороге к Караванному проливу Крон догоняет Бесцветного. Разговор у скамьи, совместный уход и промежуточные титры.')+'</div>',
-  ref('L4','L4 · Город у реки')+ref('@B-D1','№04')+ref('L5','L5 · Две истории одной войны')+ref('@B-D2','№05')+ref('L6','L6 · Собор без свода')+ref('@B-D3','№06')+ref('P3','P3 · Варн')+ref('@B-D4','№07'))}
+  ref('L4','L4 · Город у реки')+ref('@B-D1','№04')+ref('L5','L5 · Две истории одной войны')+ref('@B-D2','№05')+ref('L6','L6 · Собор без свода')+ref('@B-D3','№06')+ref('P3','P3 · Варн')+ref('@B-D4','№07')+ref('paths/5','5 очков · Свободный верстак'))}
  </div>`
 }
 
@@ -2618,16 +2711,152 @@ const bridgeNodes=bridgeView.nodes,armistice=bridgeView.draw,cathedral=vaultView
 function mountBridge(){bridgeView.mount();vaultView.mount();townViews.forEach(v=>v.mount());mainViews.forEach(v=>v.mount())}
 
 const order=['0',...allKeys];
+// The three optional rewards share counters, but each locks only its own choice.
+const prizePaths=['Золотой','Серый','Другой'];
+const prizeKinds=['g','s','o'];
+const prizePlaces=[
+ {need:1,room:'vh',where:'Ф–04 · Мастерская Крона',name:'Ирвель',title:'Взгляд Ирвеля',links:[['S2.1','S2.1 · Общий стол'],['L1','L1 · Казна Левиафана']],
+  action:`<img src="${faces.I}" alt="">После четырёх вводных реплик нажать на Ирвеля и выбрать тему разговора. Ниже — три его подсказки к «Казне Левиафана».`,
+  rewards:[
+   ['О победе','«Ты когда-нибудь видел, как целый город встречает одного человека?»'],
+   ['О складах','«А чего именно им не хватает? Я вчера проходил мимо складов. Там едва можно протиснуться».'],
+   ['О самой казне','«А где они раньше хранили деньги?»']
+  ],
+  outcome:`При следующих встречах Ирвель советует в духе выбранного Пути. К нему можно возвращаться за подсказками к местным историям. Обычная реплика <a href="#S2.1/I3">I3 о пурпуре</a> доступна всем. Любую историю можно решить самостоятельно.`},
+ {need:3,room:'garden',where:'СФ–28 · Верхний сад',name:'Фактура',title:'Мастерская старшей наследницы',links:[['L3','L3 · Наследники'],['P4','P4 · Соловьи']],
+  action:'У павлина на верстаке лежат три изделия. Рассмотреть их и взять одно. В сад можно вернуться независимо от судьбы престола и решения загадки соловьёв.',
+  rewards:[
+   ['Перегородчатая эмаль','Тонкие золотые перегородки удерживают цветные вставки эмали.'],
+   ['Узорчатый металл','Полированные плоскости бликуют, в глубокой гравировке остаётся тень.'],
+   ['Перламутровая мозаика','Неровные осколки перламутра переливаются каждый по-своему.']
+  ],
+  outcome:'Фактура выбранного изделия остаётся в настройках до конца прохождения. Можно переключаться между ней и открытыми фактурами дисков. Два других изделия остаются у наследницы.'},
+ {need:5,room:'district',where:'С–26 · Улица мастерских',name:'Усилитель',title:'Свободный верстак',links:[['P1','P1 · Урок Крона'],['0.4/P4','0.4 · По пути к Тиу']],
+  action:`На выцветшей столешнице — <a href="chapter_one_geography_r26.html#screens/z41">КП-41</a>. Положить единственное основание в выемку и установить две контактные пластины. Из трёх перемычек выбрать одну. Можно разобраться без Крона.`,
+  rewards:[
+   ['З1 · Переплетение','Два остальных ребра Чертежа получают свойства друг друга. Допуск Крона и отражение от края могут работать на обеих парах.'],
+   ['С1 · Плотная спираль','Волны обоих приборов на ребре проходят на один шаг дальше с прежней скоростью.'],
+   ['Д5 · Перекрестие','После каждого залпа оба прибора ребра меняются местами на поле. Очередь постановки сохраняется.']
+  ],
+  outcome:'Пока риски расходятся, можно поправить бегунок или заменить перемычку. При успешной проверке контакты смыкаются. Снять готовый усилитель и положить на ребро Чертежа. Ритм волн в Arena и Adventure остаётся прежним.'}
+];
+const prizeURL=(n)=>'#paths/'+n;
+function prizeLink(n){
+ const place=prizePlaces.find(t=>t.need===n);
+ return `<a class="pr-inline" href="${prizeURL(n)}">Порог ${n} · ${place.where} · ${place.name} ↗</a>`;
+}
+const prizeDemo={on:false,scores:[3,5,1],picks:{},jumper:null,stage:0};
+function prizeWire(i){
+ const trace=['M3 5H9C21 5 21 19 33 19S45 5 57 5S69 19 77 19 M3 19H9C21 19 21 5 33 5S45 19 57 19S69 5 77 5',
+ 'M3 12H16 Q20 -7 24 12T32 12T40 12T48 12T56 12T64 12H77 M16 12Q20 31 24 12T32 12T40 12T48 12T56 12T64 12',
+ 'M3 5H23L57 19H77 M3 19H23L57 5H77'][i];
+ return `<svg viewBox="0 0 80 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="${trace}"/><path d="M3 2V22M77 2V22" stroke-width="4"/></svg>`;
+}
+function prizeBench(live){
+ const d=prizeDemo;
+ const steps=[
+  ['Проявить риски','Свести Ф/Ф на корпусе. На пластинах загораются две риски.','Дать залп Ф/Ф'],
+  ['Совместить','Сдвинуть перемычку. Бегунок ведёт одну риску к другой.','Совместить риски'],
+  ['Закрепить выбор','Повторить Ф/Ф. Риски сливаются в одну черту. Основание занято.','Проверить и закрепить']
+ ];
+ return '<div class="pr-bench">'+steps.map(([name,body,verb],i)=>{
+  const now=live&&d.jumper!==null&&d.stage===i;
+  return `<div${now?' class="pr-now"':''}><strong>${live&&d.stage>i?'✓ ':''}${name}</strong>${body}${now?`<button data-pr="advance">${verb}</button>`:''}</div>`;
+ }).join('<i aria-hidden="true">→</i>')+'</div>';
+}
+function prizeSection(t,j,live){
+ const d=prizeDemo,n=t.need,pick=live?d.picks[n]:undefined;
+ const chosen=pick!==undefined,waiting=live&&n===5&&!chosen&&d.jumper!==null;
+ const branches=t.rewards.map(([label,detail],i)=>{
+  const active=chosen?pick===i:waiting&&d.jumper===i;
+  const locked=chosen||d.scores[i]<n||active;
+  let action=n===1?'Выбрать тему':n===3?'Взять изделие':waiting?'Сменить перемычку':'Установить';
+  if(active)action='Установлена';
+  if(d.scores[i]<n)action='Недостаточно очков · '+d.scores[i]+' / '+n;
+  if(chosen)action=active?'✓ Выбрано':'Выбор закрыт';
+  return `<div class="pr-branch pr-${prizeKinds[i]}${active?' chosen':live&&locked?' blocked':''}">
+  <small>${prizePaths[i]}${n===5?prizeWire(i):''}</small><h3>${label}</h3>
+  <p${n===1?' class="pr-hint"':''}>${detail}</p>
+  ${live?`<div class="pr-pick"><button data-pr="choose" data-branch="${i}" ${locked?'disabled':''} aria-label="${prizePaths[i]} · ${action}">${action}</button></div>`:''}</div>`;
+ }).join('');
+ const status=!live?'':chosen?`✓ ${prizePaths[pick]} · ${t.rewards[pick][0]}`:waiting?`Установлена перемычка ${t.rewards[d.jumper][0]}. Ещё можно заменить.`:d.scores.every(v=>v<n)?'Пока недоступно. Можно вернуться позже.':'Выбор можно отложить.';
+ return `<section class="pr-spot d${j}" data-need="${n}">
+ <header><span class="pr-count">${n}</span><div><small>${n===1?'1 очко':n===3?'3 очка':'5 очков'} · ${t.where}</small><h2>${t.title}</h2></div>
+ <div class="pr-links"><a href="chapter_one_geography_r26.html#screens/${t.room}">Экран ↗</a>${t.links.map(([id,text])=>`<a href="#${id}">${text} ↗</a>`).join('')}</div></header>
+ <div class="pr-action">${t.action}</div>
+ <div class="pr-branches">${branches}</div>${n===5?prizeBench(live):''}
+ <div class="pr-out">${live?`<span class="pr-result" role="status">${status}</span>`:''}${t.outcome}</div>
+ </section>`;
+}
+const prizePage=(allowDemo=false)=>`<div class="pr-page">${prizeContent(allowDemo)}</div>`;
+function prizeContent(allowDemo){
+ const d=prizeDemo,live=allowDemo&&d.on;
+ const controls=prizePaths.map((path,i)=>{
+  const floor=Math.max(0,...Object.entries(d.picks).filter(([n,p])=>p===i).map(([n])=>+n));
+  // Eight decisions before the finale, plus at most one point of each kind from S2.2.
+  const ceiling=9-d.scores.reduce((used,v,j)=>used+(j===i?0:Math.max(0,v-1)),0);
+  return `<label>${path}<select aria-label="${path} · очки" data-score="${i}">${Array.from({length:ceiling-floor+1},(_,k)=>`<option ${d.scores[i]===floor+k?'selected':''}>${k+floor}</option>`).join('')}</select></label>`;
+ }).join('');
+ const target=location.hash.split('/')[1];
+ return `<div class="pr-head"><h1>Проявления Путей</h1>${allowDemo?`<div class="pr-toggle"><button data-pr="plan" aria-pressed="${!live}">Схема</button><button data-pr="demo" aria-pressed="${live}">Проверить выбор</button></div>`:''}</div>
+ <p class="pr-lead">У каждого Пути свой счётчик. Очки копятся с <a href="#S1.1">переправы</a> и не расходуются. В каждом из <a href="chapter_one_geography_r26.html#paths">трёх мест на графе</a> можно взять одну награду, отложить выбор или пройти мимо. Для каждой награды Путь выбирается независимо.</p>
+ <nav class="pr-nav" aria-label="Где получить награду">${prizePlaces.map(({need,where,name},i)=>`<a class="d${i}" href="${prizeURL(need)}"${allowDemo&&target===String(need)?' aria-current="location"':''}><b>${need}</b><span><small>${where.split(' · ')[0]}</small>${name}</span></a>`).join('')}</nav>
+ ${live?`<div class="pr-check">${controls}<small>Пример до №42 · меняйте очки</small><button data-pr="reset">Сбросить</button></div>`:''}
+ ${prizePlaces.map((t,i)=>prizeSection(t,i,live)).join('')}
+ <p class="pr-lead">В <a href="#S2.2">S2.2</a> все три попытки дают по очку, каждая своему Пути. При счёте 3 / 5 / 1 можно слушать Ирвеля по Другому Пути, взять золотую эмаль и собрать Серый усилитель.</p>`;
+}
+function mountPrizes(){
+ const page=$('#view .pr-page');
+ if(!page)return;
+ const d=prizeDemo;
+ const part=Number(location.hash.split('/')[1]);
+ const spot=page.querySelector('[data-need="'+part+'"]');
+ if(spot)spot.scrollIntoView({block:'start'});
+ function repaint(el){
+  const n=el.closest('[data-need]')?.dataset.need;
+  const sel=n?`[data-need="${n}"]`:'.pr-check';
+  const y=page.querySelector(sel)?.getBoundingClientRect().top;
+  page.innerHTML=prizeContent(true);
+  const anchor=page.querySelector(sel);
+  if(anchor&&y!==undefined)window.scrollBy(0,anchor.getBoundingClientRect().top-y);
+  const next=el.dataset.score!==undefined?page.querySelector(`[data-score="${el.dataset.score}"]`):n?anchor.querySelector('[data-pr="advance"]')||anchor.querySelector('.pr-result'):page.querySelector(`[data-pr="${el.dataset.pr}"]`);
+  if(next){if(!next.matches('button,select'))next.tabIndex=-1;next.focus({preventScroll:true})}
+ }
+ page.addEventListener('change',e=>{
+  if(!e.target.matches('[data-score]'))return;
+  d.scores[+e.target.dataset.score]=+e.target.value;
+  if(d.jumper!==null&&d.scores[d.jumper]<5){d.jumper=null;d.stage=0}
+  repaint(e.target);
+ });
+ page.addEventListener('click',e=>{
+  if(e.target.closest('.pr-nav a[aria-current]'))spot?.scrollIntoView({block:'start'});
+  const button=e.target.closest('button[data-pr]');
+  if(!button||button.disabled)return;
+  const act=button.dataset.pr;
+  if(act==='demo'||act==='plan')d.on=act==='demo';
+  if(act==='reset')Object.assign(d,{scores:[0,0,0],picks:{},jumper:null,stage:0});
+  if(act==='choose'){
+   const n=+button.closest('[data-need]').dataset.need,i=+button.dataset.branch;
+   if(d.scores[i]<n||d.picks[n]!==undefined)return;
+   if(n===5){d.jumper=i;d.stage=0}else d.picks[n]=i;
+  }
+  if(act==='advance'&&d.jumper!==null&&d.stage<3){
+   if(++d.stage===3)d.picks[5]=d.jumper;
+  }
+  repaint(button);
+ });
+}
 const listHeader={violet:'Семь линий от переправы до выхода в море. Из мастерской можно уйти в порт сразу. Разговоры за столом, верстак и плита доступны независимо друг от друга.',
 city:'Проход через город нужен Бесцветному, чтобы добраться до второго моря. Судьбу престола и тайну поющих птиц можно оставить в стороне. Во дворец и сад можно зайти в любом порядке.',
 main:'Доставить Карту в Таши-Ло. В конце первой главы Бесцветный и Крон идут к Караванному проливу.',
 S1:'У парома Рахн называет себя местным правителем. Под стенами города просит пронести письмо через обстрел. На Синем Бесцветный встречает его по ту сторону моста.',
 S2:'От разговора за общим столом до встречи у скамьи на дороге к Караванному проливу.',
 L:'Две истории на Фиолетовом, одна на Сине-фиолетовом, три на Синем. У каждой своё дело и свои последствия для местных.',
-P:'Три вставки на рёбра Чертежа и одна в центр. Каждую можно получить отдельно.',
+P:'Три обычные вставки на рёбра Чертежа и центральная вставка Варна. За 5 очков доступен ещё один рёберный усилитель на выбор. <a class="pr-inline" href="#paths/5">К свободному верстаку ↗</a>',
 all:'В линии 0 Бесцветный несёт Карту в Таши-Ло. В S2.2 все три попытки обязательны. Местные истории и поиски усилителей можно оставить в стороне.'
 };
 function listView(k){
+ if(k==='paths')return prizePage(true);
  const set=k==='violet'?['S1.1','S2.1','P1','P2','L1','0.1','L2'].map(r):k==='city'?inCity.map(r):k==='main'?groups[0][2]:k==='all'?data:data.filter(x=>letter(x)===k || (k==="S2" && ["0.1","0.4","0.4.4"].includes(x.id)));
  let html=`<div class="listTitle"><h1>${titles[k]}</h1><p>${listHeader[k]}</p></div>`;
  if(k==='violet')html+='<nav class="citylinks v-lines" aria-label="Семь линий диска">'+set.map(x=>`<a href="#${x.id}"><b>${x.id}</b> ${x.title} ↗</a>`).join('')+`<a href="${storyURL}V-D1">№01 · Левиафан ↗</a><a href="${storyURL}V-D2">№02 · Морской путь ↗</a></nav>`;
@@ -2635,6 +2864,7 @@ function listView(k){
  for(const x of set){
  if(k==='all'&&['S1.1','L1','P1'].includes(x.id))html+=`<div class="divider">${{'S1.1':'0 · Поручение Астарима','L1':'L · Местные истории','P1':'P · Усилители'}[x.id]}</div>`;
  html+=article(x)}
+ if(k==='all')html+='<div class="divider">1 · 3 · 5 &nbsp; Проявления Путей</div>'+prizePage();
  return html;
 }
 function tool(k,x){
@@ -2687,7 +2917,7 @@ function tablePage(x,printing){
  <div class="tt-plan" ${mode?'hidden':''}>
  <div class="tt-hub">Общий стол <span>· нажать на одного из троих</span></div>
  <div class="tt-branches">${company.map(id=>`<section class="tt-lane tt-${id}">${faceCard(x,id)}
- <div class="tt-tree">${x.topics.filter(t=>t.owner===id).map(t=>topicItem(x,t,printing)).join('')}</div></section>`).join('')}</div>
+ <div class="tt-tree">${x.topics.filter(t=>t.owner===id).map(t=>topicItem(x,t,printing)).join('')}${id==='I'&&!printing?'<a class="pr-chat" href="#paths/1">1 очко · Вернуться за подсказкой Пути ↗</a>':''}</div></section>`).join('')}</div>
  <div class="tt-loop"><b>↺ &nbsp; К темам того же собеседника</b><span>Сосед может вставить реплику. Диалог продолжается без переключения и промежуточного выбора. «Я ещё осмотрюсь» или конец тем возвращают в хаб.</span></div>
  <div class="tt-gates"><span>У любого из троих</span><b>Имя Астарима</b><i>→</i><b>Известие о смерти</b><i>→</i><b>Бой на столе у Варна</b>
  <p>За столом всё слышно. Назвать учителя можно в I4, V4, K4 или у верстака в K3. Откроются I6 и K6. О смерти достаточно рассказать один раз в I5, V5 или K5. Варна о последнем бое можно спросить в V6.</p></div>
@@ -2714,15 +2944,16 @@ function drawTalk(root,x){
  const el=root.querySelector('.tt-stage'),s=tableSave,who=s.who,last=s.last;
  const list=x.topics.filter(t=>t.owner===who&&available(t));
  const reply=last?`<section class="tt-reply" aria-live="polite">${tableLines(x,last,last.playLines)}</section>`:'';
- if(who&&list.length){
+ if(who&&(list.length||who==='I')){
   el.innerHTML=`<div class="tt-chat tt-${who}" data-owner="${who}"><aside><img src="${faces[who]}" alt=""><h3>${tableName(x,who)}</h3></aside>
   <div>${reply}<div class="tt-menu"><h4>${tableName(x,who)} · Выбрать реплику</h4>
   ${list.map(t=>`<button data-ask="${t.id}">${t.ask}</button>`).join('')}
+  ${who==='I'?'<a class="pr-chat" href="#paths/1">Спросить о Пути · от 1 очка ↗</a>':''}
   <button data-tt="leave">Я ещё осмотрюсь.</button></div></div></div>`;
  }else{
   s.who='';
   el.innerHTML=`${reply?`<div class="tt-finished">${reply}<h4>Разговор окончен · Вы у стола</h4></div>`:''}
-   <div class="tt-cast">${company.map(id=>x.topics.some(t=>t.owner===id&&available(t))?faceCard(x,id):`<div class="tt-idle">${tableName(x,id)}<small>Сейчас вопросов нет</small></div>`).join('')}</div>
+   <div class="tt-cast">${company.map(id=>id==='I'||x.topics.some(t=>t.owner===id&&available(t))?faceCard(x,id):`<div class="tt-idle">${tableName(x,id)}<small>Сейчас вопросов нет</small></div>`).join('')}</div>
    <div class="tt-places">${s.facts.has('wait')?'<a href="#0.1/M1">Развернуть Карту на столе ↗</a>':''}<a href="#P1/W0">Подойти к верстаку ↗</a><a href="#P2/T1">Заглянуть за верстак ↗</a>${s.facts.has('bench')?'<a href="#P1/K1">Собрать усилитель ↗</a>':''}<a href="#0.1/P1">Выйти на портовую улицу ↗</a><button type="button" data-tt="reset">Начать заново</button></div>`
  }
 }
@@ -2786,6 +3017,7 @@ function mountTable(){
 
 function render(){
  let k=location.hash.slice(1)||'0';
+ if(k.startsWith('paths/'))k='paths';
  if(k.startsWith('S2.1/')||k.startsWith('L5/')||k.startsWith('L6/')||inCity.includes(k.split('/')[0])||mainIds.includes(k.split('/')[0]))k=k.split('/')[0];
  if(k==='play')phaseMode='play';
  else if(k==='0.3'||k.startsWith('S2.2.')||location.hash.startsWith('#S2.2/'))phaseMode='plan';
@@ -2820,6 +3052,7 @@ function render(){
  if($('#up'))$('#up').onclick=()=>window.scrollTo(0,0);
  window.scrollTo(0,0);
  mountBridge();mountTable();
+ if(k==='paths')mountPrizes();
 }
 const dlg=$('#light');
 document.addEventListener('click',e=>{
@@ -2828,7 +3061,7 @@ document.addEventListener('click',e=>{
  else if(e.target===dlg)dlg.close();
 });
 window.addEventListener('hashchange',()=>{if(dlg.open)dlg.close();render()});
-window.addEventListener('beforeprint',()=>{$('#prints').innerHTML=overview()+data.map(x=>article(x,true)).join('')});
+window.addEventListener('beforeprint',()=>{$('#prints').innerHTML=overview()+prizePage()+data.map(x=>article(x,true)).join('')});
 window.addEventListener('afterprint',()=>{$('#prints').innerHTML=''});
 render();
 

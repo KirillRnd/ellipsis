@@ -257,6 +257,7 @@ class Player:
         self.cleared = set()
         self.visited_items = set()
         self.score = Counter()
+        self.rewards = {}
         self.location = ""
         self.recent = ""
         self.phase = ""
@@ -434,6 +435,10 @@ class Player:
         self.events.append([s, how, [], []])
         if s in self.w.stops:
             self.map_stops.add(s)
+        # A glance at the second bench and back is still the same visit for
+        # incidental inspections. Do not reroll the tabletop or advance the RNG.
+        if how == "zoom" and (s == "z41" or (len(self.events) > 1 and self.events[-2][0] == "z41")):
+            return
         if s in self.w.arena:
             self.arena_visits[s] += 1
             if s not in self.cleared:
@@ -452,6 +457,37 @@ class Player:
                 ):
                     self.note("Осмотр · " + obj[2])
                     self.visited_items.add(i)
+        if s == "district" and "browse" in self.flags and not self.has("0.4/P4"):
+            self.reward(5)
+
+    def reward(self, threshold):
+        if threshold in self.rewards:
+            return
+        eligible = [path for path in self.score if self.score[path] >= threshold]
+        if not eligible:
+            return
+        path = self.path if self.path in eligible else max(eligible, key=self.score.get)
+        self.rewards[threshold] = path
+        if threshold == 1:
+            assert self.location == "vh" and self.has("S2.1/intro4")
+            self.note("Ирвель · выбрать подсказки · " + PATHS[path])
+        elif threshold == 3:
+            assert self.location == "garden"
+            self.visited_items.update(
+                i for i in self.w.by_room["garden"] if self.w.objects[i][2] == "Три изделия старшей наследницы"
+            )
+            self.note("Верстак наследницы · выбрать фактуру · " + PATHS[path])
+        else:
+            assert threshold == 5 and self.location == "district"
+            self.note("Подойти ко второму верстаку")
+            self.walk("z41")
+            self.visited_items.update(self.w.by_room["z41"])
+            self.note("Уложить основание и пластины · поставить перемычку " + {"g": "З1", "s": "С1", "o": "Д5"}[path])
+            self.tool("Ф/Ф")
+            self.note("Совместить риски и повторить залп Ф/Ф")
+            self.tool("Ф/Ф")
+            self.take("Путевой усилитель")
+            self.walk("district")
 
     def note(self, msg):
         if msg not in self.events[-1][3]:
@@ -575,6 +611,11 @@ class Player:
             assert k not in self.results, (ref, self.results)
             self.results[k] = w.ends[ref]
             self.score[w.ends[ref]] += 1
+        if ref.startswith("S2.1/I"):
+            self.reward(1)
+        if self.location == "garden" and "browse" in self.flags:
+            # L3/17 can earn the third point while still at the bench.
+            self.reward(3)
         if self.recent and self.recent.split("/")[0] == k and k not in ("S2.1",):
             prev = self.recent.split("/")[1]
             assert (prev, key) in w.pairs[k] or (self.recent, ref) in {
@@ -721,6 +762,8 @@ class Player:
         self.sling = False
         attention = not o.get("bare") and self.choose(self.attention)
         advice = not o.get("bare") and self.choose(self.chat)
+        if attention:
+            self.flags.add("browse")
         self.seq("S1.1", self.trace("S1.1", self.route("S1.1")))
         self.seq("S2.1", "intro1 intro2 intro3 intro4")
         if advice:
@@ -854,6 +897,7 @@ class Player:
         assert self.location == "return" and "journal" in self.flags and self.seen["d09/B1"] == 1
         assert "Первый Синий" in self.bag and "Второй Синий" in self.bag
         assert sum(self.score.values()) == len(self.results) + 3
+        assert self.seen["z41"] == int(5 in self.rewards) == int("Путевой усилитель" in self.bag)
         assert ("d08/A9" in self.cleared) == (self.fight == "o") and ("d08/A1" in self.cleared) == (
             self.fight != "o"
         )
@@ -985,6 +1029,7 @@ def experiment(w, seeds=36):
     screens = defaultdict(Counter)
     refs = Counter()
     outcomes = Counter()
+    rewards = Counter()
     skips = Counter()
     rep = Counter()
 
@@ -996,6 +1041,7 @@ def experiment(w, seeds=36):
             screens[r]["business"] += int(reason)
             screens[r]["transit"] += int(not steps and not ops)
         refs.update(p.seen_refs)
+        rewards.update(p.rewards.items())
         skips.update(p.skip_used)
         for k, r in p.results.items():
             outcomes[k + "/" + r] += 1
@@ -1014,11 +1060,16 @@ def experiment(w, seeds=36):
     assert set(screens) == {s for s, v in w.rooms.items() if v[3] != "entry"}
     assert set(refs) == set(w.actions)
     assert len(outcomes) == 27 and set(skips) == set(w.skip)
+    assert set(rewards) == set(product((1, 3, 5), "gso"))
+    hints, textures, amps = (sum(rewards[n, p] for p in "gso") for n in (1, 3, 5))
+    assert amps == screens["z41"]["visits"] < count
+    assert max(hints, textures, amps) <= count
     tests.append(
         [
             "Политики движения",
             count,
-            "Все девять троек исходов встречаются в выборке. Считаем посещения, применение вещей и повторные входы.",
+            "Все девять троек исходов встречаются в выборке. На каждом пороге представлены все три Пути. "
+            f"Прохождения с подсказками Ирвеля — {hints}, с фактурой — {textures}, с путевым усилителем — {amps}.",
         ]
     )
     shortest = None
@@ -1038,7 +1089,7 @@ def experiment(w, seeds=36):
             assert len(p.results) == 4 and len(p.cleared) == 1 + (3 if variant[1] == "o" else 0) + (
                 3 if variant[2] != "o" else 0
             ) + (8 if variant[3] != "o" else 3)
-            assert not p.skip_used and not p.has("P3/P4")
+            assert not p.skip_used and not p.has("P3/P4") and not p.rewards
             if not shortest or len(p.events) < len(shortest.events):
                 shortest = p
             cnt += 1
@@ -1197,6 +1248,7 @@ def experiment(w, seeds=36):
         screens=screens,
         uses=dict(sorted(refs.items())),
         skips=dict(sorted(skips.items())),
+        rewards={str(n): [rewards[n, p] for p in "gso"] for n in (1, 3, 5)},
         ends=outcomes,
     )
 
