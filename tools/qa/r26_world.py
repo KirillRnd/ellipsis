@@ -889,7 +889,6 @@ def bind_objects(objects, events):
         "o016": all_of("flag:bench", no(done("P1/R1"))),
         "o017": all_of(done("P1/K1"), no(done("P1/R1"))),
         "o039": all_of("flag:sling", no("result:L1")),
-        "o043": no("result:L1:g"),
         "o086": all_of(done("0.2/K2"), no(FIRST)),
         "o097": item("Письмо"),
         "o101": all_of(item("Письмо"), "flag:invited"),

@@ -107,7 +107,7 @@ func _inspect(id: String) -> void:
 		"stores":[[1131,237,"o034"],[1183,595,"o037"],[748,632,"o040"],[227,596,"o035"],[60,613,"o036"],[82,229,"z15"],[1018,608,"z13"],[783,378,"z02"],[1041,434,"z02"]],
 		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
 		"song":[[121,404,"o067"],[330,356,"o068"],[537,372,"o069"],[876,407,"o070"],[728,164,"o071"],[573,533,"o075"]],
-		"breakwater":[[126,520,"votive"],[179,285,"offering"]],
+		"breakwater":[[126,520,"votive"],[179,285,"offering"],[347,229,"o043.blue"],[566,223,"o043.violet"]],
 		"d01/hold":[[182,349,"d01/entry"],[1110,574,"o060"]],
 		"d01/gap":[[382,416,"d01/hold"],[226,316,"o059"]],
 		"z03":[[429,326,"o063.0"],[830,326,"o063.1"]],
@@ -198,6 +198,9 @@ func _catalogue() -> bool:
 			for i in 5: await process_frame
 			if id == "port":
 				_check(h.canvas.target_at(Vector2(589,362))=="o026","grain in preview")
+			elif id=="breakwater":
+				_check(h.canvas.base.resource_path.ends_with("/breakwater.png"),"same towers after "+event)
+				_check(h.canvas.target_at(Vector2(566,223))=="o043.violet","tower remains after "+event)
 			elif id=="song":
 				_check(h.canvas.target_at(Vector2(688,374))=="d02/entry","board after "+event)
 				_check(h.canvas.target_at(Vector2(573,533))=="mooring","next mooring after "+event)

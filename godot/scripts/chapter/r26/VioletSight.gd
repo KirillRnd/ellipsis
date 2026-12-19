@@ -8,17 +8,9 @@ const CENTER := 640.0
 const THRESHOLD := 22.0
 const Sea := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const CAPES := preload("res://assets/chapter/r26/harbour/headlands.png")
-const NEAR := Rect2(0,55,2040,297)
-const FAR := Rect2(0,495,2040,176)
-# The painted centres are (1832,217) and (1832,557) in the two cutouts.
-const LANTERN_X := 1832.0
+const NEAR := Rect2(0,231,2016,129)
+const FAR := Rect2(0,487,2030,189)
 const LIGHT_Y := 326.0
-const TOWER := [
-	Vector2(-21,75),Vector2(-19,22),Vector2(-23,20),Vector2(-22,13),
-	Vector2(-14,12),Vector2(-14,-10),Vector2(-5,-17),Vector2(0,-24),
-	Vector2(6,-16),Vector2(15,-9),Vector2(15,13),Vector2(21,14),
-	Vector2(22,20),Vector2(19,22),Vector2(23,75)
-]
 const NOTCH := Vector2(644,596)
 const TIP := Vector2(644,649)
 const FORE := Vector2(1.51,1.61)
@@ -70,7 +62,7 @@ func hit(c, p: Vector2) -> String:
 func click(host, id: String) -> void:
 	if id == "o076":
 		if host.step("L2/K1"):
-			host.tell("С причала оба мыса видны. Как они сойдутся с воды?")
+			host.tell("С причала видны оба огня. Как они сойдутся с воды?")
 			return
 		_dragging = true
 		_start = host.pointer.x - _shift
@@ -99,9 +91,9 @@ func drag(host, p: Vector2, released: bool) -> void:
 	_dragging = false
 	host.world.remember("o076", {"shift":0.0 if aligned else _shift})
 	if aligned:
-		host.complete("L2/K1","Из зарубки в зарубку. С берега видно два мыса. А с лодки?")
+		host.complete("L2/K1","Из зарубки в зарубку. С берега видно два огня. А с лодки?")
 	else:
-		host.tell("Потяну зарубку вдоль настила, пока обе не окажутся одна за другой.")
+		host.tell("Сдвинусь вдоль перил, пока зарубки не окажутся одна за другой.")
 		host.sync()
 
 
@@ -117,14 +109,14 @@ func draw(c) -> void:
 	if afloat and not arrived:
 		var t := float(c.clock)
 		var drift := -cos(t*PI/4.0)
-		tide = signf(drift) * pow(absf(drift),2.1)
+		tide = pow(absf(drift),2.1)
 		bob = 4.0*sin(t*PI*0.86)
 	# Акварель не растягивается при проходе. Запас за рамкой нужен,
 	# чтобы ближайший борт не открыл старую зарубку на исходной картине.
 	var view := Rect2(-170 + offset*0.045 + 19*tide, -48 + bob, 1620, 911.25)
 	c.draw_texture_rect(c.base,view,false)
-	var far_x := CENTER + (tide*59.0 if afloat else 99.0 + offset*0.08)
-	var near_x := CENTER + (tide*267.0 if afloat else -106.0 + offset*0.20)
+	var far_x := CENTER - (tide*66.0 if afloat else 99.0 - offset*0.08)
+	var near_x := CENTER + (tide*170.0 if afloat else 106.0 + offset*0.20)
 	_shapes.clear()
 	_far = _cape(c,Vector2(far_x,405+bob),FAR,true)
 	_near = _cape(c,Vector2(near_x,438+bob),NEAR,false)
@@ -144,7 +136,7 @@ func draw(c) -> void:
 				c.focus.polygon("o077",_shapes[i],"o077.%d" % i)
 			c.focus.polygon("o077",_rim(lip,Vector2(1.14,1.54)),"o077.notch")
 		if arrived or together:
-			Sea.glow(c,_near,Vector2(86,86),Color("ffea89b3"))
+			Sea.glow(c,_near,Vector2(86,86),Color(Sea.VIOLET,.84))
 		return
 	_rear_cut = Vector2(CENTER + offset*.32,REAR)
 	_beam(c,_rear_cut.x,REAR,1.19,1.42,Color("bfb2ac"))
@@ -160,8 +152,8 @@ func draw(c) -> void:
 	c.focus.polygon("o076",_rim(_rear_cut,Vector2(1.19,1.42)),"o076.rear")
 	c.focus.polygon("o076",rim)
 	if aligned:
-		for light in [_near,_far]:
-			Sea.glow(c,light,Vector2(64,64),Color("ffe994aa"))
+		Sea.glow(c,_near,Vector2(64,64),Color(Sea.VIOLET,.6))
+		Sea.glow(c,_far,Vector2(64,64),Color(Sea.BLUE,.6))
 		Sea.glow(c,_notch,Vector2(95,40),Color("ffda8180"))
 
 
@@ -182,20 +174,30 @@ func _beam(c, x: float,y: float,sx: float,sy: float,tint: Color) -> void:
 
 
 func _cape(c, foot: Vector2, region: Rect2, distant: bool) -> Vector2:
-	# Two continuous silhouettes reach the left edge even at maximum drift.
-	# At alignment both painted windows fall on the same point, including bob.
-	var lamp_y := 557.0 if distant else 217.0
-	var scale := ((405.0 if distant else 438.0)-LIGHT_Y)/(region.end.y-lamp_y)
-	var origin := foot-Vector2(LANTERN_X,region.size.y)*scale
-	c.draw_texture_rect_region(CAPES,Rect2(origin,region.size*scale),region)
+	# Дальний мыс входит в кадр слева, ближний мол справа. Световые
+	# центры сходятся над зарубкой, а основания остаются на разных планах.
+	var scale := .55 if distant else .63
+	var anchor := 1820.0 if distant else 1816.0
+	var center := foot+Vector2(region.size.x*.5-anchor,-region.size.y*.5)*scale
+	if not distant: center.x = foot.x+(anchor-region.size.x*.5)*scale
+	Sea.paint(c,CAPES,region,center,region.size*scale,Color.WHITE,0.0,not distant)
+	var color := Sea.BLUE if distant else Sea.VIOLET
+	var lamp := Vector2(foot.x,LIGHT_Y+foot.y-(405.0 if distant else 438.0))
+	var height := (foot.y-lamp.y-(24.0 if distant else 22.0))/.84
+	var extent := Vector2(height*.54,height)
+	var top := lamp.y-height*.15
+	var area := Rect2(foot.x-extent.x*.5,top,extent.x,extent.y)
+	Sea.paint(c,Sea.SIGNS,Sea.TOWERS[0 if distant else 1],area.get_center(),extent)
+	var shape := PackedVector2Array()
+	for q in [Vector2(.34,0),Vector2(.66,0),Vector2(.84,.24),Vector2(.78,.32),
+			Vector2(.89,.8),Vector2(1,.86),Vector2(1,1),Vector2(0,1),Vector2(0,.86),
+			Vector2(.11,.8),Vector2(.22,.32),Vector2(.16,.24)]:
+		shape.append(area.position+area.size*q)
+	_shapes.append(shape)
 	_breakers(c,foot,scale,distant)
-	var light := foot-Vector2(0,region.end.y-lamp_y)*scale
-	var tower := PackedVector2Array()
-	for q in TOWER: tower.append(light+q*scale)
-	_shapes.append(tower)
-	Sea.glow(c,light,Vector2(58,52)*scale,Color("ffda81a6"))
-	Sea.glow(c,light,Vector2(14,15)*scale,Color("ffffd4f7"))
-	return light
+	Sea.glow(c,lamp,Vector2(53,53),Color(color,.74))
+	Sea.glow(c,lamp,Vector2(12,12),Color(Color.WHITE,.8))
+	return lamp
 
 
 func _breakers(c, foot: Vector2, scale: float, distant: bool) -> void:
@@ -203,8 +205,8 @@ func _breakers(c, foot: Vector2, scale: float, distant: bool) -> void:
 	var haze := .56 if distant else .87
 	var offsets := [168,87,-7,-96,-177,-248,-362,-445,-552,-635,-721,-824,-903,-996,-1113,-1213]
 	for i in offsets.size():
-		var surf := foot+Vector2(offsets[i],1.6*sin(i*3.71))*scale
-		if surf.x < -90: break
+		var surf := foot+Vector2(offsets[i] if distant else -offsets[i],1.6*sin(i*3.71))*scale
+		if surf.x < -90 or surf.x > VIEW.x+90: break
 		var swell := .5+.5*sin(t+i*1.35)
 		var crest := 9.0+12.0*swell+12.0*(.5+.5*cos(i*2.35))
 		if i<2: crest += 13*swell

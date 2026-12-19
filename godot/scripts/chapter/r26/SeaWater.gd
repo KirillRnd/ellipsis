@@ -7,6 +7,10 @@ var water_tint := Color.WHITE
 var sunset := 0.0
 var beacon := 0.0
 
+func _harbour_gate(_row: int) -> bool:
+	return false
+
+
 func _draw() -> void:
 	draw_texture_rect(WATER, AREA, false, water_tint)
 	_draw_surface()
@@ -14,7 +18,7 @@ func _draw() -> void:
 	if beacon>0: _draw_beacon()
 	for i in channel.size():
 		var y := _foam_y(i)
-		if y<AREA.position.y-39 or y>AREA.end.y+42: continue
+		if y<AREA.position.y-46 or y>AREA.end.y+125: continue
 		_draw_reef(i,y)
 	_draw_boat()
 	for effect in flashes:
@@ -47,9 +51,11 @@ func _glow(p: Vector2, color: Color, strength: float, radius: float) -> void:
 	Surf.glow(self,p,Vector2(14,15),Color(WHITE,strength))
 
 func _draw_beacon() -> void:
-	var p := Vector2(925,36+141*beacon)
+	# Маяк снесло от левого края последней гряды. Он остался за ней,
+	# в стороне от курса, и не дублирует бакен на его прежнем месте.
+	var p := Vector2(float(channel.back())-156.0-beacon*68.0,36+141*beacon)
 	var bearing := p.angle_to_point(player.position)+.28*sin(beat*1.7)
-	var light := Color("a5eaff")
+	var light := Surf.BLUE
 	Surf.glow(self,p+Vector2.from_angle(bearing)*152,Vector2(530,111),Color(light,beacon*.21),bearing)
 	for i in 2:
 		var phase := fposmod(beat*.53+i*.5,1.0)
@@ -58,12 +64,35 @@ func _draw_beacon() -> void:
 	Surf.paint(self,Surf.RIG,Surf.BEACON,p,Vector2(83,83))
 	_glow(p+Vector2(0,6),light,.89+.11*sin(beat*PI),73)
 
-func _draw_rocks(i: int, y: float, offset: float, _lights: bool) -> void:
+func _draw_mole(foot: Vector2) -> void:
+	# Изогнутый мол подходит к фиолетовой башне справа по борту.
+	for j in range(5, -1, -1):
+		var dx := 88.0 + j * 148.0
+		if foot.x + dx > AREA.end.x + 98: continue
+		var point := foot + Vector2(dx, 0.00052 * dx * dx)
+		Surf.paint(self,Surf.SPRAY,Surf.SPLASH,point+Vector2(0,30),Vector2(184,40),Color("e6ffffbd"))
+		Surf.paint(self,Surf.SIGNS,Surf.WALL,point,Vector2(172,77),Color.WHITE,atan(dx*.00104))
+
+
+func _draw_signal(at: Vector2, side: int, tower: bool, power: float) -> void:
+	var which := 0 if side < 0 else 1
+	var hue := Surf.BLUE if side < 0 else Surf.VIOLET
+	var lamp := at - Vector2(0,74 if tower else 18)
+	var rect: Rect2 = Surf.TOWERS[which] if tower else Surf.BUOYS[which]
+	var size := Vector2(60,111) if tower else Vector2(36,54)
+	Surf.paint(self,Surf.SIGNS,rect,at-Vector2(0,34 if tower else 0),size)
+	_glow(lamp,hue,.57+.42*power,(34 if tower else 24)+power*31)
+
+
+func _draw_rocks(i: int, y: float, offset: float, lights: bool) -> void:
 	var center := float(channel[i])
-	var passed := feedback.left(i)*2.0
+	var gate := _harbour_gate(i)
+	var power := 1.0 if lights else minf(1, feedback.left(i)*4.0)
 	for side in [-1,1]:
 		var edge: float = center+side*offset
-		for j in 11:
+		if gate and side==1:
+			_draw_mole(Vector2(edge,y))
+		for j in (0 if gate and side==1 else 11):
 			var px: float = edge+side*(52+102*j)
 			if px>AREA.end.x+57 or px<AREA.position.x-57: break
 			var crest := Vector2(px,y+5*cos(j*2.8+i))
@@ -73,9 +102,8 @@ func _draw_rocks(i: int, y: float, offset: float, _lights: bool) -> void:
 			var foam := crest+Vector2(0,12+2*sin(beat*PI+j))
 			Surf.paint(self,Surf.SPRAY,Surf.SPLASH,foam,Vector2(114,29),
 				Color("ebfbff",.71+.21*sin(j*4+beat*5)),angle,j%2==0)
-		var buoy := Vector2(edge,y)
-		draw_texture_rect_region(FIXTURES,Rect2(buoy-Vector2(17,27),Vector2(34,48)),Rect2(429,380,232,327))
-		if passed>0: _glow(buoy-Vector2(0,19),LIT,minf(passed*2,1.0),50)
+		if _has_marker(i,side):
+			_draw_signal(Vector2(edge,y),side,gate,power)
 
 func _draw_boat() -> void:
 	var p := player.position+feedback.kick(&"player")

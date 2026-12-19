@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dv1m4n8elkeih"
-path="res://.godot/imported/breakwater_clear.png-0cd97b2316a75c55a593a7e79c4722f1.ctex"
+uid="uid://33o5msg0tdhe"
+path="res://.godot/imported/navigation.png-e8cba430b92e651b0515a5abe1d334dc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/chapter/r26/markets/breakwater_clear.png"
-dest_files=["res://.godot/imported/breakwater_clear.png-0cd97b2316a75c55a593a7e79c4722f1.ctex"]
+source_file="res://assets/chapter/r26/surf/navigation.png"
+dest_files=["res://.godot/imported/navigation.png-e8cba430b92e651b0515a5abe1d334dc.ctex"]
 
 [params]
 

@@ -189,6 +189,10 @@ func _steer(stage: int) -> bool:
 	_capture("entry-%d" % stage)
 	_check(trial.waiting_for_input and b.channel.size() == 7 and b.misses == 0, "старт с целым корпусом")
 	_check(b._jets.size() == stage * 2, "число сносов")
+	for row in b.channel.size():
+		_check(b._harbour_gate(row)==(stage==1 and row==0),"башни только при выходе из гавани")
+		_check(b._has_marker(row,1),"фиолетовый справа на каждой гряде")
+		_check(b._has_marker(row,-1)!=(stage==3 and row==6),"пустое место слева только у маяка")
 	_check(is_zero_approx(b.sunset), "на игровом участке ветер без золотой дорожки")
 	_check(root.get_node("Audio").current_music_cue_id() == Sound.OPEN_SEA, "боевая музыка моря")
 	notifications.clear()
@@ -217,12 +221,14 @@ func _steer(stage: int) -> bool:
 			signals = notes.count("fire")
 		if b.beat >= 10.1:
 			_capture("drift-%d" % stage)
+		if b.beat >= 25.65:
+			_capture("last-row-%d" % stage)
 		if b.beat >= 26.4:
 			_capture("coast-%d" % stage)
 	helm.release()
 	_check(gust, "сильный снос перед грядой")
 	print("%s, lit %d/7, hits %d, waves %d" % [world.screen, b._lit.size(), b.misses, signals])
-	_check(signals >= 24 and notes.count("receiver") == 7 and b._lit.size() == 7, "семь пар вех")
+	_check(signals >= 24 and notes.count("receiver") == 7 and b._lit.size() == 7, "волны доходят до каждой из семи гряд")
 	_check(not world.has_fact("result:L2"), "исход до маяка ещё открыт")
 	return _check(notifications == ["won"] and b.index == 7 and world.win_arena(), "все семь гряд пройдены")
 
@@ -233,10 +239,14 @@ func _passenger(singing: bool) -> bool:
 		return false
 	_open()
 	_check(not trial.waiting_for_input and not trial.hud.visible, "переход без румпеля и пробоин")
+	_check(trial.board._harbour_gate(0) and not trial.board._harbour_gate(1),"перед выходом две башни")
+	_check(not trial.board._has_marker(1,-1) and trial.board._has_marker(1,1),"у маяка остался один бакен")
 	_check(root.get_node("Audio").current_music_cue_id() == Sound.VIOLET, "спокойное море сохраняет музыку причала")
 	var heard := false
 	for i in 750:
 		await process_frame
+		if trial.board.beat >= 1.1:
+			_capture("song-gate" if singing else "grey-gate")
 		if trial.board.beat >= 3.7:
 			_capture("answer" if singing else "lights")
 		if trial.board.beat >= 7.3:

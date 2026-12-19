@@ -41,11 +41,11 @@ func refresh() -> void:
 	if Places.PLATES.has(rm.id): edges = null
 	var alternate := ""
 	match rm.id:
-		"breakwater","lev":
+		"breakwater":
 			if engravings: base = Market.VOTIVE
-			elif rm.id=="lev" and host.step("L1/08"): alternate = "markets/shell_trade"
-			elif host.step("L1/07"):
-				alternate = "markets/"+str(Places.PLATES[rm.id]).get_file()+"_clear"
+		"lev":
+			if host.step("L1/08"): alternate = "markets/shell_trade"
+			elif host.step("L1/07"): alternate = "markets/shell_clear"
 		"song": alternate = Harbour.plate(host)
 		"d02/entry":
 			if Harbour.released(host): alternate = "harbour/ready"
@@ -241,9 +241,8 @@ func paint_points() -> void:
 		"song": Harbour.draw(self)
 		"z16","z17": sight.draw(self)
 		"d02/entry":
-			_contour("o293",[606,354,641,342,661,309,679,343,718,351,757,332,780,340,825,332,
-				851,349,941,331,997,355,1074,350,1107,313,1126,354,1179,365,1221,347,1280,365,
-				1280,419,1210,410,1113,418,1012,398,870,399,912,377,791,378,735,365,662,378])
+			_contour("o293.blue",[701,291,711,215,706,192,721,188,722,171,731,161,741,174,741,188,755,194,750,210,758,288])
+			_contour("o293.violet",[1040,291,1050,215,1046,192,1059,187,1060,171,1069,161,1079,174,1079,188,1091,193,1087,210,1096,288])
 			Harbour.stern(self)
 			if not exits.has("d02/A1") and not exits.has("vout"):
 				# The water can explain a blocked sailing, but is not a glowing object.
@@ -320,15 +319,14 @@ func _breakwater() -> void:
 			var id := "o044."+str(i)
 			_box(id,80+i*580,301,538,324)
 			if host.world.recall("o044").get("view","")==id or host.step("L1/P7"):
-				var island := PackedVector2Array([Vector2(394,428),Vector2(477,410),Vector2(526,409),Vector2(554,401),Vector2(549,411),Vector2(608,428)])
+				var island := PackedVector2Array([Vector2(415,429),Vector2(490,411),Vector2(535,411),Vector2(557,402),Vector2(551,414),Vector2(608,429)])
 				for j in island.size(): island[j].x += i*573
 				_wash(island,.39)
 		return
-	if "o043" in _present:
-		_spot("o043",PackedVector2Array([Vector2(364,279),Vector2(506,234),Vector2(723,216),Vector2(797,185),
-			Vector2(777,221),Vector2(931,267),Vector2(879,285),Vector2(505,291)]))
-	_contour("votive",[74,480,80,472,180,450,201,431,211,431,228,438,304,423,308,549,
-		302,556,87,627,74,625])
+	_contour("o043.blue",[319,283,327,197,319,180,333,178,345,147,360,177,374,182,368,201,376,283])
+	_contour("o043.violet",[536,286,546,207,536,181,552,176,565,146,581,177,597,181,587,197,597,285])
+	_contour("votive",[74,479,81,471,181,448,205,430,221,432,301,420,310,549,
+		301,558,87,626,74,625])
 	_contour("offering",[118,291,130,292,135,301,165,305,129,276,162,210,170,200,215,257,
 		237,269,225,289,236,291,232,318,225,329,229,339,133,346,134,334,122,324])
 	if "o045" in _present and not visible_speech():

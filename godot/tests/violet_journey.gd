@@ -586,6 +586,9 @@ func sea(route: String) -> void:
 	await door("d02/entry",Vector2(688,374))
 	if stopped: return
 	check(h.canvas.target_at(Vector2(853,306))=="sea","sea not yet open")
+	check(h.canvas.target_at(Vector2(732,205))=="o293.blue","синяя башня слева")
+	check(h.canvas.target_at(Vector2(1068,205))=="o293.violet","фиолетовая башня справа")
+	check(h.canvas.target_at(Vector2(852,370))=="sea","чистая вода между отражениями")
 	await click(853,306,"sea")
 	check("швартов" in h.note,"explain the physical obstacle")
 	await capture("still-tied")
@@ -619,7 +622,9 @@ func sea(route: String) -> void:
 				await click(825,630,"o073")
 				await wait(34)
 				await capture("cork")
-			await door("z16",Vector2(787,499))
+			check(h.canvas.target_at(Vector2(904,472))=="z16","ближняя зарубка")
+			check(h.canvas.target_at(Vector2(811,529))=="breakwater","настил между перилами")
+			await door("z16",Vector2(757,461))
 			await capture("pier-notches")
 			await drag(Vector2(442,586),Vector2(640,586))
 			check(h.step("L2/K1"),"на причале зарубки совмещены")
@@ -770,7 +775,7 @@ func light(late:=false) -> void:
 	var outcome: String = h.model.s.results.song
 	await capture("return-"+outcome)
 	await tab_exits("return-"+outcome)
-	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[894,299,"fleet"]}[outcome]
+	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[914,299,"fleet"]}[outcome]
 	await click(evidence[0],evidence[1],evidence[2])
 	await door("d02/entry",Vector2(688,374))
 	check(not h.canvas.exits.has("vout") and not h.canvas.exits.has("d02/A1"),"no repeat voyage")

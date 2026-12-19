@@ -21,7 +21,7 @@ var _lit := false
 
 func setup() -> void:
 	super.setup()
-	channel = [704.0]
+	channel = [origin.x,704.0]
 	_caption.heading = heading
 	_caption.singing = song == "11"
 	game.add_child(_caption)
@@ -33,13 +33,21 @@ func _describe() -> void:
 	pass
 
 
-func _foam_y(_i: int) -> float:
-	return WATERLINE + (beat - LAST) * RATE
+func _harbour_gate(row: int) -> bool:
+	return row==0
+
+
+func _has_marker(row: int, side: int) -> bool:
+	return row==0 or side > 0
+
+
+func _foam_y(i: int) -> float:
+	return WATERLINE + (beat - (FIRST if i==0 else LAST)) * RATE
 
 
 func update_board(delta: float) -> void:
 	var turn := smoothstep(TURN, LAST - 0.6, beat)
-	player.position.x = lerpf(origin.x, float(channel[0]), turn)
+	player.position.x = lerpf(origin.x, float(channel.back()), turn)
 	player.position.y = WATERLINE + 2.3 * sin(beat * PI)
 	lean = 0.32 * sin(turn * PI)
 	drift = 8.0 * sin(beat * PI)
@@ -101,26 +109,19 @@ static func _phrase(text: String, voice: Dictionary) -> PackedFloat32Array:
 	return result
 
 
+func _draw_reef(i: int, y: float) -> void:
+	_draw_rocks(i, y, 150.0, _lit or i==0)
+
+
 func _draw() -> void:
 	super._draw()
-	if _caption.singing:
-		return
-	# С кормы два огня постепенно выстраиваются в одну линию.
-	var apart := 115.0 * (1.0 - smoothstep(0.0, TURN, beat))
-	var along := 144.0 + beat * 66.0
+	if _caption.singing: return
+	# В №12 лодка берёт створ по двум огням, которые остаются за кормой.
+	var apart := 115.0 * (1.0 - smoothstep(1.0, TURN, beat))
 	for j in 2:
-		var p := Vector2(origin.x - 128 + (apart if j else -apart), along - 148 + j * 105)
-		if p.y < AREA.position.y - 42 or p.y > AREA.end.y + 42:
-			continue
-		draw_texture_rect_region(FIXTURES, Rect2(p - Vector2(17, 7), Vector2(34, 48)), Rect2(429, 380, 232, 327))
-		_glow(p, GOLD, 0.82 if _aligned_lights else 0.54, 59 if _aligned_lights else 33)
-
-
-func _draw_reef(i: int, y: float) -> void:
-	_draw_rocks(i, y, 150.0, _lit)
-	if _lit:
-		for side in [-1, 1]:
-			_glow(Vector2(channel[0] + side * 150, y - 19), GOLD, 0.83, 40)
+		var p := Vector2(origin.x - 156 + (apart if j else -apart), _foam_y(1) + 286 - j*94)
+		if p.y >= AREA.position.y-30 and p.y <= AREA.end.y+30:
+			_draw_signal(p,1 if j else -1,false,1.0 if _aligned_lights else 0.0)
 
 
 class Caption extends Control:

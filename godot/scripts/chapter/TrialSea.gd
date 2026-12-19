@@ -145,6 +145,10 @@ func signal_buoy() -> void:
 	next_wave = beat + 1
 
 
+func _has_marker(_row: int, _side: int) -> bool:
+	return true
+
+
 func update_board(delta: float) -> void:
 	if index >= channel.size():
 		return
@@ -162,6 +166,7 @@ func update_board(delta: float) -> void:
 	var y := _foam_y(index)
 	if not reflector:
 		for side in [-1, 1]:
+			if not _has_marker(index, side): continue
 			var buoy := Vector2(x + side * _buoy_offset(), y)
 			if field.impact(buoy, 20, marks) > 0:
 				_light_channel(buoy)

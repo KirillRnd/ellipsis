@@ -4,6 +4,13 @@ extends RefCounted
 ## Угол и положение задаются в координатах игрового поля.
 const SPRAY := preload("res://assets/chapter/r26/surf/spray.png")
 const RIG := preload("res://assets/chapter/r26/surf/rig.png")
+# Раскладка общая для створа, выхода из гавани и бакенов в море.
+const SIGNS := preload("res://assets/chapter/r26/surf/navigation.png")
+const BLUE := Color("318dff")
+const VIOLET := Color("bd50ff")
+const BUOYS := [Rect2(125,43,266,399), Rect2(596,43,266,399)]
+const TOWERS := [Rect2(116,498,270,498), Rect2(579,498,270,498)]
+const WALL := Rect2(971,643,510,244)
 const JET := Rect2(6, 90, 313, 151)
 const WAKE := Rect2(322, 6, 314, 310)
 const SPLASH := Rect2(642, 72, 317, 177)

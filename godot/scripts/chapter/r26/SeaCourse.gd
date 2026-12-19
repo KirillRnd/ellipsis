@@ -5,13 +5,13 @@ extends "res://scripts/chapter/r26/SeaWater.gd"
 const WATERWAYS := [
 	{"name": "День", "xs": [245, 174, 263, 205, 119, 178, 95], "width": 76.0,
 		"jets": [1, -1], "strength": 132.0, "sky": Color("fff9ee"),
-		"cue": "Держите нос судна между вехами. Поперечная пена выдаёт снос. После трёх пробоин придётся вернуться к началу участка."},
+		"cue": "Пройдите между башнями. Дальше синие бакены слева, фиолетовые справа. Поперечная пена выдаёт снос. После трёх пробоин придётся вернуться к началу участка."},
 	{"name": "Сумерки", "xs": [153, 221, 164, 238, 285, 207, 147], "width": 56.0,
 		"jets": [-1, 1, 1, -1], "strength": 151.0, "sky": Color("a885bc"),
-		"cue": "Волна с борта зажигает вехи. За каждой грядой течение может перемениться."},
+		"cue": "Волна с борта зажигает бакены. За каждой грядой течение может перемениться."},
 	{"name": "Ночь", "xs": [194, 135, 210, 265, 186, 118, 185], "width": 39.0,
 		"jets": [1, -1, 1, -1, 1, -1], "strength": 175.0, "sky": Color("334678"),
-		"cue": "Ориентируйтесь по огням и светлой пене. У дальней гряды уже виден Плавучий маяк."},
+		"cue": "Ориентируйтесь по огням и светлой пене. У последней гряды синий огонь унесло в море."},
 ]
 const EXTRA := 20.0
 const JET_LEAD := 1.65
@@ -31,15 +31,31 @@ func setup() -> void:
 		_jets[int(rules.surge[n]) - 1] = _water.jets[n]
 	hud.title = "%s   ·   %s" % [rules.title, _water.name]
 	hud.instruction = _water.cue
-	hud.controls = "Волна (%s) раздвигает вехи. Можно удерживать." % hud.bindings.resonator_volley
+	hud.controls = "Волна (%s) расширяет проход. Можно удерживать." % hud.bindings.resonator_volley
 
 
 func _describe() -> void:
 	super._describe()
 	hud.objective = "Гряды   %d / %d" % [index, int(rules.gates)]
-	if not reflector:
+	if reflector:
+		hud.sea_gear = "Проход шире"
+		hud.controls = "Ведите судно по светлой воде."
+	else:
 		hud.sea_gear = "Волна идёт" if next_wave > beat else "Волна готова"
-		hud.sea_cue = "Поперёк курса!" if _surge() else "По пене"
+	hud.sea_cue = "Поперёк курса!" if _surge() else "По пене"
+
+
+func _harbour_gate(row: int) -> bool:
+	return section==0 and row==0
+
+
+func _has_marker(row: int, side: int) -> bool:
+	return not (section==2 and row==channel.size()-1 and side < 0)
+
+
+func _buoy_offset() -> float:
+	if _harbour_gate(index): return float(_water.width) + EXTRA + 34.0
+	return super._buoy_offset()
 
 
 func _width() -> float:
@@ -70,7 +86,7 @@ func emit_wave() -> void:
 func _light_channel(buoy: Vector2) -> void:
 	reflector = true
 	_lit[index] = true
-	success(buoy, "Огни разошлись. Теперь проход шире." if _lit.size() == 1 else "", "receiver")
+	success(buoy, "Огни вспыхнули. Теперь проход шире." if _lit.size() == 1 else "", "receiver")
 
 
 func update_board(delta: float) -> void:
@@ -80,7 +96,7 @@ func update_board(delta: float) -> void:
 		# Старые вехи остаются гореть за кормой. Впереди — новая пара.
 		reflector = false
 		marks.clear()
-		hud.controls = "Волна (%s) раздвигает вехи. Можно удерживать." % hud.bindings.resonator_volley
+		hud.controls = "Волна (%s) расширяет проход. Можно удерживать." % hud.bindings.resonator_volley
 	var approach := smoothstep(FIRST + (channel.size() - 2) * INTERVAL, FIRST + (channel.size() - 1) * INTERVAL, beat)
 	if section == 1:
 		water_tint = Color(_water.sky).lerp(WATERWAYS[2].sky, approach)
@@ -92,21 +108,19 @@ func _draw_reef(i: int, y: float) -> void:
 	if _jets.has(i):
 		_draw_cross_foam(i, y)
 	var lit := _lit.has(i)
-	var offset := float(_water.width) + 34.0 + (EXTRA if lit else 0.0)
+	var offset := float(_water.width) + 34.0 + (EXTRA if lit or _harbour_gate(i) else 0.0)
 	if i == index and lit:
-		# Включённый поворот виден по тёплым отражениям обеих вех.
+		# Башни стоят на месте. После волны границы прохода отмечают блики.
 		# Середина остаётся чистой даже в узком проходе ночной гряды.
 		var span := maxf(0, WATERLINE-y)
 		for side in [-1,1]:
+			if not _has_marker(i,side): continue
 			for j in 4:
 				var phase := fposmod(beat*.41+j*.25,1.0)
 				var center := Vector2(channel[i]+side*_width(), y+phase*span)
-				var light := Color(GOLD, .78*sin(phase*PI)*smoothstep(0,36,span))
+				var light := Color(Surf.BLUE if side < 0 else Surf.VIOLET, .86*sin(phase*PI)*smoothstep(0,36,span))
 				Surf.paint(self,Surf.SPRAY,Surf.GLINT,center,Vector2(39,span*.48),light,.08*sin(j*12.7+beat))
 	_draw_rocks(i, y, offset, lit)
-	for side in [-1, 1]:
-		var p := Vector2(channel[i] + side * offset, y - 19)
-		_glow(p, GOLD if lit else ICE, 1.0 if lit else 0.56, 48 if lit else 21)
 
 
 func _draw_cross_foam(i: int, y: float) -> void:
