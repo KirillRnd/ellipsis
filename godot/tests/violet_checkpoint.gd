@@ -176,6 +176,18 @@ func _sea() -> bool:
 	return _at("d02/A2", "active")
 
 
+func _journal() -> bool:
+	if not await _seed(1, "shore"): return false
+	await _key(KEY_ENTER)
+	if not await _load("shore"): return false
+	_check(current_scene.speech.visible and not current_scene.model.has("Журнал"), "возобновление вручения Журнала")
+	_check(not current_scene.ui.has_node("PathPoint"), "до ухода Рахна уведомление скрыто")
+	await _key(KEY_ESCAPE)
+	_check(current_scene.model.has("Журнал") and current_scene.ui.has_node("PathPoint"), "уведомление при выходе через Esc")
+	if not await _load("shore"): return false
+	return _check(not current_scene.ui.has_node("PathPoint"), "при загрузке после прощания нет повтора")
+
+
 func _eyes() -> bool:
 	# Stage the collected verses only. The last event must come from the wave.
 	if progress.create_slot(3) != OK: return false
@@ -196,7 +208,9 @@ func _eyes() -> bool:
 		if current_scene.eyes_flashing(): break
 		await process_frame
 	if not _check(current_scene.eyes_flashing() and current_scene.step("L2/11"), "№11 в момент вспышки"): return false
+	_check(current_scene.ui.has_node("PathPoint"), "начисление при вспышке глаз гавани")
 	if not await _load("song"): return false
+	_check(not current_scene.ui.has_node("PathPoint"), "загрузка не повторяет надпись об очке")
 	_check(current_scene.world.score("g")==before+1 and not current_scene.canvas.exits.has("z17"),"№11 восстановлен до начала песни")
 	_check(current_scene.speech.visible and current_scene.waves.balls.is_empty(),"прерванная песня начинается без повторного залпа")
 	await _key(KEY_ESCAPE)
@@ -279,7 +293,7 @@ func _run() -> void:
 	if DirAccess.make_dir_recursive_absolute(progress.save_directory) != OK:
 		quit(2)
 		return
-	for test in [_hold, _heart, _sea, _port, _workshop, _mooring, _eyes]:
+	for test in [_hold, _heart, _sea, _port, _workshop, _mooring, _eyes, _journal]:
 		_check(await test.call() == true, str(test))
 		if is_instance_valid(current_scene): unload_current_scene()
 		await _frames()

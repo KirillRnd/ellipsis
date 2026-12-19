@@ -44,9 +44,13 @@ var footer: Label
 var layer: Control
 var selection := ""
 var page := 0
+const NOTICE_SECONDS := 3.0
+var _path_notices: Array[String] = []
+var _notice_left := 0.0
 
 func setup(owner_node) -> void:
 	host = owner_node
+	set_process(false)
 	Surface.watch(host, _material_changed)
 	size = Vector2(1280,720)
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -161,23 +165,47 @@ func object_label(x: Dictionary) -> String:
 	if x.id=="camp.03" and host.model.taken(x.name): return "Пустое гнездо"
 	return x.name
 
+func announce_path(path_name: String) -> void:
+	_path_notices.append(path_name + " путь  +1")
+	if _path_notices.size() == 1:
+		_notice_left = NOTICE_SECONDS
+		set_process(true)
+		if host.active_id == host.model.s.room: redraw_hud()
+
+func _process(delta: float) -> void:
+	# Во время переправы, боя или чтения Журнала шапка скрыта.
+	if not is_visible_in_tree() or host.settings.is_open(): return
+	if not has_node("PathPoint"): return
+	_notice_left -= delta
+	if _notice_left > 0.0: return
+	_path_notices.pop_front()
+	_notice_left = NOTICE_SECONDS
+	set_process(not _path_notices.is_empty())
+	redraw_hud()
+
 func redraw_hud() -> void:
 	clear(self)
 	var surface := Surface.current(self)
 	var m = host.model
 	var rm: Dictionary = m.room()
+	var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
 	if host.is_detail():
 		var leave := button(self, SceneUiContract.DETAIL_BACK, "     Отойти", host.leave_detail, "primary", 19)
 		leave.name = "LeaveDetail"
 		leave.draw.connect(_back_arrow.bind(leave))
 		leave.mouse_entered.connect(leave.queue_redraw)
 		leave.mouse_exited.connect(leave.queue_redraw)
-		Surface.caption(text(self,Rect2(562,8,198,60),"Esc  ·  отойти",14,SOFT,true), surface)
+		hint = "Esc  ·  отойти"
 	elif rm.id=="exit" and not host.speech.visible:
 		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,"primary",15)
-	else:
-		var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
-		Surface.caption(text(self,Rect2(562,8,198,60),hint,14,SOFT,true), surface)
+		return
+	var hint_rect := Rect2(562,8,198,60)
+	if not _path_notices.is_empty():
+		var notice := text(self,Rect2(562,8,198,33),_path_notices.front(),21,LIGHT,true)
+		notice.name = "PathPoint"
+		Surface.caption(notice, surface)
+		hint_rect = Rect2(562,40,198,24)
+	Surface.caption(text(self,hint_rect,hint,14,SOFT,true), surface)
 
 func _back_arrow(leave: Button) -> void:
 	var y := 23.0 if leave.is_hovered() else 20.0

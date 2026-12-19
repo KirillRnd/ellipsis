@@ -182,11 +182,18 @@ func _workshop() -> bool:
 		_check(world.has_fact("flag:journal") and not talk.start_room("shore"), "без повторного вручения")
 		if not _go(">vh"): return false
 		if not _check(talk.start("o009"), "Ирвель"): return false
+		var prefix := "[%s 1] " % ["Золотой", "Серый", "Другой"][n]
+		for row in talk._options:
+			if row.key.begins_with("counsel/"):
+				_check(row.text.begins_with(prefix), "первый совет " + prefix)
+			else:
+				_check(not row.text.begins_with("["), "обычная тема без метки " + row.key)
 		_key(KEY_ESCAPE)
 		_check(world.reward(1) == "", "Esc не выбирает Путь")
 		var path: String = Story.PATHS[n]
 		if not talk.start("o009") or not _select("counsel/" + path): return false
 		_check(world.reward(1) == path, "выбран Путь")
+		_check(talk._options.any(func(row): return row.key=="song/"+path and row.text.begins_with(prefix)), "второй совет " + prefix)
 		if not _select("song/" + path): return false
 		_key(KEY_ESCAPE)
 		var primary: String = ["o009", "o010", "o011"][n]

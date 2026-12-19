@@ -33,6 +33,7 @@ func _prepare_model(catalog: Dictionary) -> void:
 	model = VioletState.new(catalog, art.items)
 	state = model
 	state.prepare(world,art,saved if not _load_failed else {})
+	world.path_point_awarded.connect(_announce_path)
 	if not saved.has("world"):
 		var ids := settings.blueprint_vertex_ids()
 		if ids.size()==3: world.set_blueprint(ids.map(func(id):return str(id)),["","",""],"")
@@ -116,7 +117,18 @@ func show_room(message: String, talk:=true) -> void:
 	if world.screen=="vout": begin_trial()
 
 func _story_changed() -> void:
+	var had_journal := state.has("Журнал")
 	sync()
+	# Первое очко уже учтено у парома. Даже после загрузки в середине
+	# вручения показываем его только после последней реплики Рахна.
+	if not had_journal and state.has("Журнал"):
+		for path in world.PATHS:
+			if world.has_fact("result:S1.1:" + path):
+				voice.finished.connect(_announce_path.bind(path), CONNECT_ONE_SHOT)
+
+func _announce_path(path: String) -> void:
+	if state.has("Журнал"):
+		ui.announce_path(world.PATH_NAMES[path])
 
 func sync() -> void:
 	state.refresh_world()

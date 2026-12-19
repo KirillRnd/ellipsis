@@ -279,10 +279,11 @@ func options(id: String) -> Array:
 	if id == "o009":
 		var selected := world.reward(1)
 		for path in Story.PATHS:
+			var prefix := "[%s 1] " % Story.PATH_NAMES[path]
 			if selected == "" and world.score(path) >= 1:
-				result.append(_choice("counsel/" + path, prompts[_irvel_topic(path)]))
+				result.append(_choice("counsel/" + path, prefix + prompts[_irvel_topic(path)]))
 			elif selected == path and _result("L2") == "":
-				result.append(_choice("song/" + path, prompts["song/" + path]))
+				result.append(_choice("song/" + path, prefix + prompts["song/" + path]))
 		var end := _result("L1")
 		if end != "" and not heard("return/" + end):
 			result.append(_choice("return/" + end, prompts["return/" + end]))

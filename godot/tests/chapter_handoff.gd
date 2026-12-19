@@ -185,9 +185,11 @@ func _walk_to_bench() -> void:
 	await _art_click(current_scene.canvas.ferry_rect().get_center())
 	await create_timer(2.8).timeout
 	if not _check(current_scene.active_id=="shore", "landed"): return
+	_check(not current_scene.ui.has_node("PathPoint"), "Рахн ещё не попрощался")
 	if not await _listen(): return
 	_check(current_scene.model.s.bag.count("Журнал")==1, "Журнал получен один раз после переправы")
-	await _art_click(Vector2(678,389))
+	_check(current_scene.ui.has_node("PathPoint"), "первое очко видно после полного разговора")
+	await _art_click(Vector2(873,214))
 	if not _check(current_scene.active_id=="vh", "entered workshop"): return
 	if not await _listen(): return
 	await _art_click(Vector2(580,301))

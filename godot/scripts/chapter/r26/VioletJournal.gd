@@ -2,7 +2,7 @@ extends RefCounted
 
 enum { TASKS, NOTES, PATHS }
 const TABS := ["Дела","Заметки","Пути"]
-const NAMES := ["Золотой","Серый","Другой"]
+const Story := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const INKS := [Color("914c03"), Color("415362"), Color("69417a")]
 
 
@@ -20,7 +20,7 @@ static func draw_scores(book, entries: Array) -> void:
 			book._box(row,Color(ink,.104 if picked else .052),5)
 		if picked: book._diamond(row.position+Vector2(12,56),6,ink)
 		var score: int = entries[i].score
-		book._text(NAMES[i],row.position+Vector2(32,66),270,book._bold if picked else book._roman,29,ink)
+		book._text(Story.PATH_NAMES[Story.PATHS[i]],row.position+Vector2(32,66),270,book._bold if picked else book._roman,29,ink)
 		book._text(str(score),row.position+Vector2(336,74),78,book._bold,53,ink,true)
 		book.draw_line(row.position+Vector2(4,116),row.end+Vector2(-4,5),Color("98704052"),1)
 
@@ -133,5 +133,5 @@ static func collect(book,m) -> void:
 		var path: String = w.PATHS[i]
 		var decisions: String = "\n\n".join(history[path])
 		if decisions.is_empty(): decisions = "На этом листе ещё нет записей."
-		book._entry(PATHS,NAMES[i]+" путь",decisions,"Мои решения")
+		book._entry(PATHS,Story.PATH_NAMES[path]+" путь",decisions,"Мои решения")
 		book.sections[PATHS][-1].score = w.score(path)

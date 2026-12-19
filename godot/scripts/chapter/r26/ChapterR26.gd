@@ -3,9 +3,12 @@ extends RefCounted
 ## экраном действия. Экран решает, когда сработал Приёмник или завершён бой.
 ## Правила переходов и тексты читаются из сборки схем, без сценария агента.
 
+signal path_point_awarded(path: String)
+
 const DATA := "res://chapter/r26.json"
 const SAVE_VERSION := 2
 const PATHS := ["g", "s", "o"]
+const PATH_NAMES := {"g": "Золотой", "s": "Серый", "o": "Другой"}
 const AMPLIFIER := "item:Путевой усилитель"
 
 var data: Dictionary
@@ -203,8 +206,13 @@ func _move(options: Array, to: String, kind: String) -> bool:
 func _apply(effect: Dictionary, bypass := false) -> void:
 	for key in _removed(effect, bypass):
 		_s.facts.erase(key)
-	for key in effect.get("set", []):
+	for key: String in effect.get("set", []):
+		if _s.facts.has(key):
+			continue
 		_s.facts[key] = true
+		var path := _point_path(key)
+		if not path.is_empty():
+			path_point_awarded.emit(path)
 
 
 func _removed(event: Dictionary, bypass: bool) -> Array:
@@ -325,12 +333,21 @@ func journal_entries() -> Array:
 	return entries
 
 
+static func _point_path(key: String) -> String:
+	if not (key.begins_with("point:") or key.begins_with("result:")):
+		return ""
+	if key.get_slice_count(":") != 3:
+		return ""
+	var path := key.get_slice(":", 2)
+	return path if path in PATHS else ""
+
+
 func score(path: String) -> int:
 	if path not in PATHS:
 		return 0
 	var amount := 0
 	for key: String in _s.facts:
-		if (key.begins_with("point:") or key.begins_with("result:")) and key.ends_with(":" + path):
+		if _point_path(key) == path:
 			amount += 1
 	return amount
 

@@ -204,13 +204,18 @@ func start(route: String) -> void:
 				await speak()
 	if not check(h.world.has_fact("result:S1.1:"+route),"ferry "+route): return
 	if route!="o":
+		check(not h.ui.has_node("PathPoint"), "до отплытия про очко не сообщаем")
 		await capture("boarding-"+route)
 		await tap(h.art_space.to_global(h.canvas.ferry_rect().get_center()))
 		await wait(24)
 		await capture("crossing")
 		await wait(58)
+		check(h.speech.visible and not h.ui.has_node("PathPoint"), "пока говорит Рахн надписи нет")
 		await speak()
 	if not check(h.active_id=="shore" and h.model.s.bag.count("Журнал")==1,"Рахн вручил Журнал за помощь"): return
+	var point := h.ui.get_node_or_null("PathPoint") as Label
+	var path: String = {"g":"Золотой", "s":"Серый", "o":"Другой"}[route]
+	check(point != null and point.is_visible_in_tree() and point.text == path + " путь  +1", "видно начисление " + path)
 	await capture("shore-"+route)
 	await key(KEY_J)
 	if not check(h.overlay=="book" and h.pages.get_child(0).sections.size()==3,"три раздела Журнала"): return
@@ -236,6 +241,8 @@ func start(route: String) -> void:
 		await speak()
 		return
 	if route=="g":
+		await wait(90)
+		check(not h.ui.has_node("PathPoint"), "уведомление исчезло")
 		for person in [[300,321,"vh.02","Ирвель"],[969,354,"vh.03","Варн"]]:
 			await click(person[0],person[1],person[2])
 			if not check(h.speech.visible and h.speech._partner==person[3],"разговор "+person[3]): return

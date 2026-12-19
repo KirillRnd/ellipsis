@@ -9,6 +9,7 @@ var checks := 0
 var failures := 0
 var checkpoints := {}
 var cleared := {}
+var awards: Array[String] = []
 
 
 func _initialize() -> void:
@@ -22,6 +23,7 @@ func _run() -> void:
 	if not _check(game.load_data(), "данные r26"):
 		quit(1)
 		return
+	game.path_point_awarded.connect(func(path: String): awards.append(path))
 	for test in ["_journal", "_arrival", "_save", "_journey", "_siege", "_varn", "_knights", "_sluice",
 			"_crossings", "_cathedral", "_finale"]:
 		if call(test) != true:
@@ -66,6 +68,7 @@ func _walk(input: String) -> bool:
 
 func _journal() -> bool:
 	for path in Chapter.PATHS:
+		awards.clear()
 		game.new_game()
 		if not _walk(">ferry S1.1/J1"): return false
 		var before := game.save_state()
@@ -76,6 +79,7 @@ func _journal() -> bool:
 		_check(game.restore_state(early) and game.save_state()==before, "старый слот у ворота")
 		if not _walk({"g":"S1.1/G1","s":"S1.1/S1","o":"S1.1/O1 S1.1/O2 S1.1/O3"}[path]):
 			return false
+		_check(awards == [path], "одно уведомление до получения Журнала " + path)
 		_check(not game.has_fact("item:Журнал") and game.journal_entries().is_empty(), "до высадки "+path)
 		early = game.save_state()
 		early.schema = 1
@@ -85,6 +89,7 @@ func _journal() -> bool:
 		var shore := game.save_state()
 		shore.schema = 1
 		_check(game.restore_state(shore) and game.score(path)==1 and game.has_fact("item:Журнал"), "старый слот после переправы "+path)
+		_check(awards == [path], "загрузка и высадка не повторяют уведомление " + path)
 		_check(game.journal_entries().size()==2 and game.save_state().facts.count("item:Журнал")==1, "выдача и одно решение "+path)
 	game.new_game()
 	return true
@@ -306,6 +311,7 @@ func _crossings() -> bool:
 		"E": ">pilots >z26 S2.2/E2 >pilots >line S2.2/E3 S2.2/E4 >pilots >quay",
 	}
 	for order in ["WNE", "WEN", "EWN", "ENW", "NEW", "NWE"]:
+		awards.clear()
 		if not game.restore_state(checkpoints.hub) or not _walk(">district >quay"):
 			return false
 		var second := false
@@ -315,6 +321,7 @@ func _crossings() -> bool:
 			var id: String = order[i]
 			if not _walk(ROUTES[id]):
 				return false
+			_check(awards.size() == i + 1 and awards[i] == {"W":"s", "N":"o", "E":"g"}[id], "одно очко за дорогу " + id)
 			second = second or id == "N"
 			_check(game.has_fact("cross:" + id) and game.has_fact("item:Второй Синий") == second, order + " / " + id)
 			_check(game.has_fact("step:S2.2/P3") == (i == 2), "только после трёх крестиков")
