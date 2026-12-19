@@ -3,6 +3,7 @@ extends Node
 const Materials := preload("res://scripts/audio/MaterialAudio.gd")
 # A carried item keeps its sound on the table, in the bag and at its destination.
 const ITEMS := {
+	"Гирька Ладьи":"weight", "Мерная полоска":"paper", "Расписка":"paper",
 	"Шплинт из мягкой меди":"pin", "Костяная чека":"pin", "Латунный язычок":"pin",
 	"Свинцовая пломба":"pin", "Серебро":"pin", "Стопорная серьга":"pin",
 	"Короткая цепочка":"latch", "Зубчатый сектор":"latch", "Печать":"latch",
@@ -100,6 +101,9 @@ func enter(room_id: String, disc: String, kind: String) -> void:
 
 
 func _music_for(room_id: String, disc: String, kind: String) -> StringName:
+	if room_id == "d01/B6": return COMBAT
+	if room_id.begins_with("d01/") or room_id == "z03":
+		return &"prologue.mood.salt_winds_warning"
 	match room_id:
 		"bank", "ferry", "shore": return CROSSING
 		"siege", "zoom-04": return MARCH

@@ -1635,7 +1635,7 @@ func _enter_chapter() -> void:
 	var settings := get_node("/root/Settings") as SettingsMenu
 	settings.require_first_map_destination(false)
 	settings.close_document()
-	get_tree().change_scene_to_file("res://scenes/Chapter.tscn")
+	get_tree().change_scene_to_file("res://scenes/Violet.tscn")
 
 
 var _ending_layer: CanvasLayer

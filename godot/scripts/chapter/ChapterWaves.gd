@@ -87,6 +87,8 @@ func remember(s: Dictionary) -> void:
 	s.devices[s.room] = {"balls":balls.duplicate(true), "cursor":cursor, "ghost":ghost.duplicate()}
 
 func place(p: Vector2, s: Dictionary) -> String:
+	if adventure.resonance_field().physical_pairs and adventure._place_cooldown > 0.0:
+		return "Прибор ещё встаёт на место."
 	if not board.has_point(p):
 		return "Здесь прибор не встанет."
 	var old := {}

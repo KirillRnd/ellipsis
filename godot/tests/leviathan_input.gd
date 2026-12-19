@@ -92,6 +92,12 @@ func _run() -> void:
 	if trial:
 		trial.free()
 	snd.stop_all()
+	# Звуки приборов играют через общий AudioRuntime. При --fixed-fps
+	# микшер освобождает последние WAV за несколько тактов реального времени.
+	root.get_node("Audio").stop_all_sfx()
+	for i in 16:
+		OS.delay_msec(10)
+		await process_frame
 	snd.free()
 	await process_frame
 	print("Leviathan: %d checks, %d failed" % [checks, failed])

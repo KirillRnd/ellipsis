@@ -1,0 +1,565 @@
+extends SceneTree
+## --fixed-fps 30. Real mouse/keyboard through the shared UI; no story setters.
+## chapter_handoff covers the real opening map and reloading during speech.
+const Pilot := preload("res://tests/chapter_trial_input.gd").Driver
+var h
+var checks := 0
+var failures := 0
+var dialog_lines := 0
+var visits := []
+var stopped := false
+
+func _initialize() -> void:
+	root.get_node("Progress").persistence_enabled = false
+	_run.call_deferred()
+
+func check(ok: bool, label: String) -> bool:
+	if stopped: return false
+	checks+=1
+	if not ok:
+		push_error("%s / %s / %s / %s" % [h.active_id,label,h.note,h.world.available_events()])
+		stopped = true
+		failures+=1
+	return ok
+
+func wait(n:=3) -> void:
+	if stopped: return
+	for i in n: await process_frame
+
+func capture(label: String) -> void:
+	if stopped or "--capture" not in OS.get_cmdline_user_args() or DisplayServer.get_name()=="headless": return
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	frame.resize(992,558,Image.INTERPOLATE_BILINEAR)
+	var folder := "user://qa/violet"
+	DirAccess.make_dir_recursive_absolute(folder)
+	check(frame.save_jpg(folder.path_join(label+".jpg"),.74)==OK,label)
+
+func mouse(p: Vector2, down: bool, button:=MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = p
+	e.global_position = p
+	e.pressed = down
+	e.button_index = button
+	root.push_input(e,true)
+
+func key(k: Key) -> void:
+	if stopped: return
+	for down in [true,false]:
+		var e := InputEventKey.new()
+		e.pressed = down
+		e.keycode = k
+		e.physical_keycode = k
+		root.push_input(e,true)
+	await wait(2)
+
+func tap(pos: Vector2, button:=MOUSE_BUTTON_LEFT) -> void:
+	if stopped: return
+	mouse(pos,true,button)
+	mouse(pos,false,button)
+	await wait()
+
+func click(x: float, y: float, target:="") -> void:
+	if stopped: return
+	var p := Vector2(x,y)
+	if target!="": check(h.canvas.target_at(p)==target,"expected "+target+" at "+str(p)+" got "+h.canvas.target_at(p))
+	await tap(h.art_space.to_global(p))
+
+func drag(from: Vector2, to: Vector2, screen:=false) -> void:
+	if stopped: return
+	if not screen:
+		from = h.art_space.to_global(from)
+		to = h.art_space.to_global(to)
+	mouse(from,true)
+	for j in 4:
+		var e := InputEventMouseMotion.new()
+		e.position = from.lerp(to,(j+1)*.25)
+		e.global_position = e.position
+		e.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(e,true)
+		await wait(1)
+	mouse(to,false)
+	await wait()
+
+func speak(topic:="") -> void:
+	if stopped: return
+	var t = h.speech
+	for i in 140:
+		if not t.visible: break
+		if t._options.is_empty():
+			if not t._overlay.is_typing(): dialog_lines+=1
+			await key(KEY_ENTER)
+		else:
+			var choice := -1
+			for j in t._options.size():
+				if t._options[j].key==topic: choice = j
+			if not check(choice>=0,"no option "+topic+" "+str(t._options)): return
+			topic = ""
+			await tap(t._choice_rect(choice).get_center())
+	check(not t.visible and topic=="","end conversation "+topic)
+	await wait()
+
+func door(to: String) -> void:
+	if stopped: return
+	for r in h.model.room().routes:
+		if r.to!=to: continue
+		var p := Vector2(r.pin[0],r.pin[1])
+		if h.canvas.target_at(p)!=to:
+			print("occupied centre ",h.active_id," -> ",to," by ",h.canvas.target_at(p))
+			for j in 16:
+				var candidate := Vector2(r.hit[0],r.hit[1])+Vector2(r.hit[2],r.hit[3])*Vector2(.16+(j%4)*.22,.16+floorf(j/4.0)*.22)
+				if h.canvas.target_at(candidate)==to:
+					p = candidate
+					break
+		await click(p.x,p.y,to)
+		check(h.active_id==to,"move to "+to)
+		visits.append(to)
+		await speak()
+		return
+	check(false,"no exit "+to)
+
+func back() -> void:
+	if stopped: return
+	var parent: String = h.detail_return()
+	await tap(SceneUiContract.DETAIL_BACK.get_center())
+	check(h.active_id==parent,"return "+parent)
+	await speak()
+
+func place(x: float,y: float) -> void:
+	if stopped: return
+	await tap(h.art_space.to_global(Vector2(x,y)),MOUSE_BUTTON_RIGHT)
+	await wait(16)
+
+func shoot(frames:=92) -> void:
+	await key(KEY_SPACE)
+	await wait(frames)
+	await speak()
+
+func use_item(name_: String) -> void:
+	if stopped: return
+	await key(KEY_I)
+	var items: Array = h.model.s.bag.duplicate()
+	items.erase("Журнал")
+	var i := items.find(name_)
+	if not check(i>=0,"missing "+name_): return
+	await tap(Vector2(245+(i%4)*121,195+floorf(i/4.0)*112))
+	await tap(Vector2(844,605))
+	check(h.armed==name_,"arm "+name_+" got "+h.armed)
+
+func insert(item: String, pin: Vector2) -> void:
+	if stopped: return
+	await key(KEY_B)
+	for card in h.settings._blueprint_modifier_card_entries:
+		if str(card.entry.instance_id)==item:
+			await drag(card.rect.get_center(),pin,true)
+			break
+	await key(KEY_ESCAPE)
+	check(item in h.model.s.amp,"equipped "+item)
+
+func start(route: String) -> void:
+	stopped = false
+	var progress = root.get_node("Progress")
+	progress.reset_for_new_game(false)
+	progress.unlock_map()
+	progress.unlock_blueprint()
+	progress.set_story_flag(&"prologue.completed")
+	change_scene_to_file("res://scenes/Violet.tscn")
+	await scene_changed
+	h = current_scene
+	await wait(5)
+	await door("ferry")
+	await click(881,485,"ferry.01")
+	await speak()
+	if not check(h.model.has("Журнал"),"received journal"): return
+	await key(KEY_J)
+	check(h.overlay=="book" and h.pages.get_child(0).sections[0].size()>0,"journal with task")
+	await key(KEY_ESCAPE)
+	match route:
+		"g":
+			await tap(h.art_space.to_global(Vector2(572,588)),MOUSE_BUTTON_RIGHT)
+			await tap(h.art_space.to_global(Vector2(633,588)),MOUSE_BUTTON_RIGHT)
+			check(h.waves.balls.size()==1,"cooldown between consecutive placements")
+			await wait(16)
+			await place(762,588)
+			await shoot()
+		"s":
+			await key(KEY_E)
+			await click(729,484)
+			await speak()
+		"o":
+			for i in 3:
+				await click(881,485,"ferry.01")
+				await speak()
+	if not check(h.world.has_fact("result:S1.1:"+route),"ferry "+route): return
+	if route!="o":
+		await tap(h.art_space.to_global(h.canvas.ferry_rect().get_center()))
+		await wait(82)
+		await speak()
+	await door("vh")
+	if not check(h.step("S2.1/intro4"),"table"): return
+	if route=="o":
+		# No introductions beyond the four compulsory speeches, no workshop.
+		await door("port")
+		await click(445,416)
+		await speak()
+		return
+	await click(490,337,"vh.01")
+	await speak("S2.1/K3")
+	await door("z01")
+	await click(155,552,"o015")
+	if route=="g":
+		await drag(Vector2(467,490),Vector2(552,360))
+		await click(278,497)
+		await drag(Vector2(278,497),Vector2(430,350))
+		await click(707,527)
+		await drag(Vector2(707,527),Vector2(674,370))
+		await drag(Vector2(886,556),Vector2(552,360))
+		if not check(h.step("P1/K2"),"assembled"): return
+		await place(458,360)
+		await place(646,360)
+		await shoot()
+		if not check(h.step("P1/F1"),"first calibration"): return
+		await drag(Vector2(509,357),Vector2(579,362))
+		await shoot()
+		await click(552,360,"o019")
+		await speak()
+		await insert("Вставка Крона",Vector2(307,289))
+	await back()
+	await door("z12")
+	await place(421,296)
+	await shoot()
+	check(h.step("P2/F1") and not h.step("P2/K1"),"one edge only")
+	await back()
+	await door("z11")
+	await click(490,148,"o020")
+	await speak()
+	await back()
+	await door("port")
+	await click(445,416)
+	await speak()
+	await click(365,525)
+	check(not h.speech.visible,"cart inspection")
+
+func _room(expected: String) -> bool:
+	return check(h.active_id==expected,"expected "+expected)
+
+func _fight() -> void:
+	if stopped: return
+	var trial = h.trial
+	if not check(is_instance_valid(trial),"trial mounted"): return
+	var id: String = h.active_id
+	var pilot := Pilot.new(trial)
+	var route: Array = {
+		"d01/A1":[Vector2(1003,365)],
+		"d01/A2":[Vector2(256,298),Vector2(457,298),Vector2(457,446),Vector2(686,446),Vector2(686,295),Vector2(1003,276)],
+		"d01/A3":[Vector2(256,468),Vector2(489,468),Vector2(489,237),Vector2(722,237),Vector2(722,467),Vector2(1003,467)],
+		"d01/A4":[Vector2(388,310),Vector2(723,303),Vector2(1003,458)]
+	}.get(id,[])
+	var target := 0
+	var sites := [Vector2(350,370),Vector2(510,366),Vector2(680,374),Vector2(810,375)]
+	var placed := 0
+	var exposed := false
+	for i in 2400:
+		if not is_instance_valid(trial) or not trial._active or h.trial!=trial: break
+		if id.begins_with("d02"):
+			var b = trial.board
+			if b.index < b.channel.size(): pilot.move(Vector2(b.channel[b.index],b.WATERLINE))
+			if i==6: pilot.mouse(trial.player.position,MOUSE_BUTTON_LEFT,true)
+		elif not route.is_empty():
+			if trial.player.position.distance_to(route[target]) < 14: target=mini(route.size()-1,target+1)
+			pilot.move(route[target])
+		else:
+			if trial.board.opening>=0 and not exposed:
+				sites = [Vector2(456,367),Vector2(600,272),Vector2(708,367)]
+				exposed = true
+				placed = 0
+			if placed<sites.size() and trial._placement<=0:
+				pilot.click(sites[placed],MOUSE_BUTTON_RIGHT)
+				placed+=1
+				if i==0: pilot.mouse(Vector2(650,310),MOUSE_BUTTON_LEFT,true)
+			if i==107: pilot.key(KEY_E,true)
+			if i==109: pilot.key(KEY_E,false)
+		await process_frame
+	pilot.release()
+	await wait(43)
+	check(h.world.has_fact("clear:"+id),"won "+id)
+	await speak()
+
+func treasure(route: String, by_hand:=false) -> void:
+	await door("stores")
+	await door("d01/entry")
+	await door("d01/A1")
+	for i in 3: await _fight()
+	if not _room("d01/hold"): return
+	await place(573,410)
+	await shoot()
+	check(not h.canvas.exits.has("d01/gap") and h.world.has_fact("mark:boat"),"partial seals")
+	await place(988,430)
+	await shoot()
+	await door("d01/gap")
+	if route=="g":
+		await place(476,203)
+		await place(194,407)
+		await shoot(80)
+		await capture("one-knot")
+		check(not h.step("L1/G1"),"one knot")
+		await place(758,409)
+		await shoot(82)
+		await capture("two-knots")
+		check(h.step("L1/G1"),"both discharges")
+		await wait(26)
+		await capture("open")
+		await door("d01/A4")
+		await _fight()
+		await _fight()
+		if not _room("d01/A5"): return
+		await key(KEY_ENTER)
+		await wait()
+		await _fight()
+		await capture("return")
+		await door("port")
+	else:
+		await door("z03")
+		await click(429,326,"o063.0")
+		await click(830,326,"o063.1")
+		await click(550,582,"o064")
+		if by_hand:
+			await click(342,620,"o065")
+			await click(218,624,"o065.loop")
+		else:
+			await key(KEY_E)
+			await click(141,523,"o066")
+		if not check(h.step("L1/K03"),"cargo sling"): return
+		check(h.world.has_fact("bypass:L1/K03")!=by_hand,"broken or untied")
+		await back()
+		await door("stores")
+		if by_hand: await click(472,464,"o038")
+		else: await click(650,382)
+		await speak()
+		if by_hand:
+			await door("port")
+			await door("vh")
+			await door("z01")
+			await click(155,552,"o015")
+			await back()
+			await door("port")
+			await door("stores")
+		await door("z02")
+		await click(941,598)
+		await drag(Vector2(794,181),Vector2(594,142))
+		await use_item("Мерная полоска")
+		await click(693,228)
+		await drag(Vector2(693,228),Vector2(606,229))
+		await use_item("Гирька Ладьи")
+		await click(130,508)
+		await drag(Vector2(583,133),Vector2(688,141))
+		if not check(h.step("L1/K02"),"weighing"): return
+		await back()
+		await door("z15")
+		if by_hand:
+			await key(KEY_E)
+			await click(995,476,"o055")
+			await speak()
+			check(h.world.has_fact("bypass:L1/P11"),"break binding")
+		else:
+			await drag(Vector2(840,458),Vector2(1160,407))
+			await click(150,224)
+			await click(240,492)
+			await click(625,368)
+		check(h.step("L1/P11"),"thread")
+		await back()
+		await door("z02")
+		await click(130,508)
+		await click(702,555)
+		await speak()
+		await back()
+		await door("port")
+	check(h.world.has_fact("result:L1:"+route),"treasure "+route)
+
+func ledger() -> void:
+	await door("lev")
+	await click(606,472)
+	await speak()
+	await door("stores")
+	await click(677,475)
+	await door("z13")
+	await click(291,257)
+	for y in [331,266,398,456]: await click(753,y)
+	if not check(h.step("L1/K11"),"cargo manifest"): return
+	await back()
+	await door("lev")
+	await click(606,472)
+	await speak()
+	await door("stores")
+	await door("breakwater")
+	await click(146,518,"o044.0")
+	await click(146,518,"o044.0")
+	check(not h.step("L1/P7"),"compare two different views")
+	await click(254,512,"o044.1")
+	await speak()
+	check(h.step("L1/P7"),"same island")
+	await door("stores")
+	await door("lev")
+	await door("z14")
+	for p in [Vector2(1204,201),Vector2(300,272),Vector2(300,398),Vector2(1232,344),Vector2(300,205),Vector2(300,334),
+			Vector2(759,224),Vector2(956,356),Vector2(836,520),Vector2(830,497)]:
+		await click(p.x,p.y)
+	await speak()
+	if not check(h.step("L1/P9"),"receipt"): return
+	await back()
+	await door("stores")
+	await use_item("Расписка")
+	await click(650,382)
+	await speak()
+	check(h.step("L1/09"),"payment")
+	await door("port")
+
+func sea(route: String) -> void:
+	await door("song")
+	match route:
+		"g":
+			await click(256,295)
+			await speak()
+			await click(448,319)
+			await speak()
+			await door("port")
+			await click(698,352)
+			await speak()
+			await door("song")
+			await click(448,319)
+			await speak("L2/G3")
+			await place(883,423)
+			await shoot()
+			check(h.step("L2/11"),"three eyes")
+			check(h.waves.balls.is_empty() and h.waves.rays.is_empty(),"apparatus stays at the old viewpoint")
+		"s":
+			await click(224,490)
+			await door("z16")
+			await drag(Vector2(442,590),Vector2(640,590))
+			await back()
+			await door("z17")
+			for i in 180:
+				if stopped or h.view.clock>=1.98: break
+				await process_frame
+			await click(640,326)
+			await speak()
+			await back()
+			check(h.step("L2/12"),"headlands")
+		"o":
+			await click(343,606)
+			await speak()
+			check(h.step("L2/O1"),"cast off")
+	await capture("song-"+route)
+	await door("d02/entry")
+	if route=="o":
+		await door("d02/A1")
+		for i in 3: await _fight()
+	else:
+		await door("vout")
+		await wait(610)
+		await speak()
+	check(h.active_id=="beacon" and h.world.has_fact("result:L2:"+route),"reach beacon "+route)
+
+func light(late:=false) -> void:
+	await capture("light")
+	await drag(Vector2(250,622),Vector2(1072,532))
+	await door("z18")
+	if late:
+		await key(KEY_E)
+		await click(924,518,"o093")
+		await speak()
+		check(h.world.has_fact("bypass:0.2/K2"),"breach ballast")
+	else:
+		await click(399,286)
+		await click(406,278)
+		await click(855,275)
+	await back()
+	await click(580,301)
+	await capture("take-blue")
+	await click(584,322)
+	await speak()
+	if not check(h.model.s.tri==["Ф","Ф","С"],"first blue"): return
+	if late: await place(325,155)
+	else: await place(723,302)
+	await place(343,366)
+	await place(943,302)
+	await shoot()
+	if late:
+		check(h.world.has_fact("flag:glass") and not h.step("0.2/P2"),"blue alone lights glass, not reflector")
+		await place(723,302)
+		await shoot()
+	if not check(h.step("0.2/P2"),"signal"): return
+	await capture("answer")
+	await door("z19")
+	await click(203,478,"o094.0")
+	check(not h.step("0.2/M1"),"wrong tower")
+	await click(458,504,"o094.1")
+	check(h.step("0.2/M1"),"identified tower")
+	await back()
+	await key(KEY_M)
+	if stopped: return
+	var chart = h.settings._chapter_map
+	await tap(chart._center("violet"))
+	await speak()
+	if not _room("vh"): return
+	if late:
+		check(not h.world.has_fact("result:L1") and h.step("L1/X1"),"open local quest after voyage")
+		await key(KEY_B)
+		var cards = h.settings._blueprint_card_entries
+		if not check(cards.size()==1,"spare violet"): return
+		await drag(cards[0].rect.get_center(),Vector2(564,442),true)
+		await key(KEY_ESCAPE)
+		if not check(h.model.s.tri==["Ф","Ф","Ф"],"restore violet loadout"): return
+		await door("port")
+		await treasure("s",true)
+		await door("vh")
+		await key(KEY_B)
+		await drag(h.settings._blueprint_card_entries[0].rect.get_center(),Vector2(564,442),true)
+		await key(KEY_ESCAPE)
+		check(h.model.s.tri==["Ф","Ф","С"],"restore first blue")
+	await door("z12")
+	if h.waves.balls.is_empty(): await place(421,296)
+	await place(670,431)
+	await place(709,326)
+	await shoot()
+	if not check(h.step("P2/K1"),"both receivers"): return
+	await wait(38)
+	await capture("open-plate")
+	await click(554,447)
+	check(h.step("P2/B1"),"second amplifier")
+	await insert("Вставка из ниши",Vector2(392,443))
+	await back()
+	await key(KEY_M)
+	await tap(chart._center("indigo"))
+	await speak()
+	check(h.active_id=="beacon","map home again")
+
+func _run() -> void:
+	for route in ["g","s","o","late"]:
+		var subset := OS.get_cmdline_user_args()
+		if subset.has("--capture"): subset.remove_at(subset.find("--capture"))
+		if not subset.is_empty() and route not in subset: continue
+		print("Journey ",route)
+		if route=="late":
+			await start("o")
+			await sea("s")
+			await light(true)
+		else:
+			await start(route)
+			if route=="o": await ledger()
+			else: await treasure(route)
+			await sea(route)
+			await light()
+		print("Journey ",route," ",h.active_id," ",h.model.s.results," ",h.model.s.amp)
+		if route=="late":
+			check(h.step("P2/B1") and h.world.score("s")==2 and h.world.score("o")==1,"late and mixed")
+		elif not stopped: check(h.step("P2/B1") and h.world.score(route)==3,"finish "+route)
+		unload_current_scene()
+		await process_frame
+	root.get_node("Audio").stop_all_sfx()
+	root.get_node("Audio").stop_music(0.0)
+	for i in 14:
+		OS.delay_msec(10)
+		await process_frame
+	print("violet_journey: %d checks, %d lines, %d failures" % [checks,dialog_lines,failures])
+	quit(1 if failures>0 else 0)

@@ -46,6 +46,7 @@ var routed_input := false
 var _routed_down := false
 var _volley_was_down := false
 var _volley_cooldown := 0.0
+var _place_cooldown := 0.0
 var _volley_input_consumed := false
 var _volley_requires_release := false
 
@@ -87,6 +88,7 @@ func _process(delta: float) -> void:
 		return
 	# Preserve fractional beat time while held. Clamping to zero every frame
 	# loses up to one frame per shot, noticeably drifting on a long volley.
+	_place_cooldown = maxf(0.0, _place_cooldown - delta)
 	_volley_cooldown = maxf(-delta if _volley_was_down else 0.0, _volley_cooldown - delta)
 	_advance_volley_input(down and not _volley_input_consumed)
 
@@ -156,6 +158,7 @@ func configure_playable_scene(
 	_routed_down = false
 	_volley_was_down = false
 	_volley_cooldown = 0.0
+	_place_cooldown = 0.0
 	_volley_input_consumed = false
 	_playable = true
 	visible = true
@@ -166,7 +169,10 @@ func configure_playable_scene(
 		String(config.get("title", "ADVENTURE PLACEHOLDER")),
 		float(config.get("horizon_y", 390.0))
 	)
-	_resonance_field.configure(DEFAULT_PLACEMENT_RECT.intersection(_field_rect))
+	# In a mounted painting the coordinates are local to the illustration.
+	# Screen-space menu offsets would cut a different strip off every room.
+	var margin := 20.0 * _field_rect.size.x / SceneUiContract.STAGE_RECT.size.x
+	_resonance_field.configure(_field_rect.grow(-margin) if _resonance_field.physical_pairs else DEFAULT_PLACEMENT_RECT.intersection(_field_rect))
 	_restore_blueprint_modifiers()
 	for item_data in config.get("items", []):
 		var definition := AdventureItemDefinition.from_dict(item_data)
@@ -263,11 +269,14 @@ func cancel_directional_placement() -> void:
 
 
 func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bool:
+	if _resonance_field.physical_pairs and _place_cooldown > 0.0:
+		return false
 	if not _tools_available or _equipped_resonators.is_empty() or _prying_mode:
 		return false
 	var placed := _resonance_field.place(_equipped_resonators[_selected_slot], position, front_angle)
 	if placed:
 		# Restores use the field directly and never replay placement.
+		_place_cooldown = ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
 		if _audio != null: _audio.play_global(&"resonator.place.player")
 		_selected_slot = (_selected_slot + 1) % _equipped_resonators.size()
 		var next_instance := _equipped_resonators[_selected_slot]
@@ -454,7 +463,7 @@ func _advance_volley_input(volley_down: bool) -> void:
 		_volley_was_down = false
 		return
 	if not _volley_was_down:
-		if _resonance_field.fire_volley(false):
+		if (not _resonance_field.physical_pairs or _volley_cooldown <= 0.00001) and _resonance_field.fire_volley(false):
 			_volley_cooldown = ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL
 	elif _volley_cooldown <= 0.00001 and _resonance_field.fire_volley(true):
 		_volley_cooldown += ResonatorGameplayRules.RESONATOR_VOLLEY_INTERVAL

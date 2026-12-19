@@ -278,11 +278,14 @@ func bag() -> void:
 	if host.speech.visible:
 		text(root,Rect2(532,420,382,80),"Вещи можно применить после разговора.",16,SOFT)
 		return
+	if m.has_method("is_blueprint_part") and m.is_blueprint_part(selection):
+		button(root,Rect2(532,520,384,47),"Открыть Чертёж",host.document.bind("plan"),"primary")
+		return
 	if not combining.is_empty():
 		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
 		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),"quiet")
 		return
-	if items.size()>1: button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
+	if items.size()>1 and not m.data.pairs.is_empty(): button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
 	button(root,Rect2(532,520,384,47),"Взять в руку",host.arm_item.bind(selection),"primary")
 
 var combining := ""

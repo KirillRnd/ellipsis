@@ -1,0 +1,112 @@
+extends "res://scripts/chapter/ChapterState.gd"
+## Projection for the existing Adventure HUD, map, inventory and blueprint.
+## The only authority for movement, inventory and story outcomes is ChapterR26.
+const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
+const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
+const NAMES := {
+	"Мерная полоска": "Мерная полоска", "Расписка": "Расписка", "Журнал": JOURNAL,
+	"Гирька Ладьи": "Гирька Ладьи", "Первый Синий": BLUE_ONE,
+	"Ребро · полоса": "Вставка Крона", "Ребро · отражение": "Вставка из ниши"
+}
+const OUTCOMES := {"S1.1":["ferry",3], "L1":["lev",7], "L2":["song",11]}
+const EDGES := {"": "", "cron": "Вставка Крона", "niche": "Вставка из ниши"}
+var world: World
+
+func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
+	world = state
+	Places.prepare(data, art, world)
+	data.pairs = []
+	for key in ["Мерная полоска", "Расписка", "Гирька Ладьи"]:
+		var other: String = {"Мерная полоска":"Шкальная полоска","Расписка":"Расписка на долю","Гирька Ладьи":"Гирька с ладьёй"}[key]
+		art.items[key] = art.items[other]
+		data.inventory[key] = data.inventory[other].duplicate()
+	data.inventory["Мерная полоска"].inspect = "На делениях сохранились следы бронзы. Ноль отмечен глубоким поперечным надрезом."
+	data.inventory["Расписка"].inspect = "Дом Раковины передал Разносчику восьмую часть своей доли. Клеймо настоящее."
+	data.inventory["Гирька Ладьи"].inspect = "Контрольный груз. Внизу вырезана маленькая ладья."
+	data.inventory[BLUE_ONE].inspect = "В щелях фонаря набилась соль. На синем стекле ещё видны следы оправы."
+	data.inventory["Вставка Крона"].inspect = "Я собрал её у Крона. На выбранном ребре полоса резонанса станет шире."
+	data.inventory["Вставка из ниши"].inspect = "Из-под бронзовой плиты. Волны приборов на концах ребра один раз отразятся от края поля."
+	for key in ["speech","violet_heard","devices","notes"]:
+		if snapshot.get(key) is Dictionary: s[key] = snapshot[key].duplicate(true)
+	s.r26 = true
+	refresh_world()
+
+func presentation() -> Dictionary:
+	var snapshot := {"world":world.save_state()}
+	for key in ["speech","violet_heard","devices","notes"]:
+		if s.has(key): snapshot[key] = s[key].duplicate(true)
+	return snapshot
+
+func store_gear() -> void:
+	var vertices := gear.vertices().map(func(id):return str(id))
+	var edges: Array = s.amp.slice(0,3).map(func(label):return EDGES.find_key(label))
+	if not world.set_blueprint(vertices,edges,""): refresh_world()
+
+func refresh_world() -> void:
+	s.room = world.screen
+	s.seen.clear()
+	s.cleared.clear()
+	for k in data.rooms:
+		if world.has_fact("visited:"+k): s.seen.append(k)
+		if world.has_fact("clear:"+k): s.cleared.append(k)
+	s.bag.clear()
+	for item in NAMES:
+		if world.has_fact("item:"+item):
+			s.bag.append(NAMES[item])
+			_add(s.collected,NAMES[item])
+	var bp := world.blueprint()
+	s.vertex_ids = bp.vertices
+	s.tri = bp.vertices.map(func(id):return "С" if id in Equipment.BLUE else "Ф")
+	s.amp = bp.edges.map(func(id):return EDGES[id])
+	s.amp.append("")
+	s.results.clear()
+	for q in OUTCOMES:
+		for i in 3:
+			if world.has_fact("result:"+q+":"+World.PATHS[i]):
+				s.results[OUTCOMES[q][0]] = "%02d" % (OUTCOMES[q][1]+i)
+	Places.refresh(data.rooms[s.room],world,s.results)
+
+func room() -> Dictionary:
+	return data.rooms[s.room]
+
+func is_blueprint_part(item: String) -> bool:
+	return item in Equipment.BLUE_ITEMS or item in Equipment.INSERTS
+
+func visited(id: String) -> bool:
+	return world.has_fact("visited:"+id)
+
+func company_present(who: String) -> bool:
+	if who != "Разносчик": return true
+	return world.screen == "port" and (world.has_fact("result:L1") or not world.has_fact("step:L1/P6"))
+
+func absent(id: String) -> bool:
+	if id == "vh.03": return not world.actor_present("varn")
+	if id == "vh.01": return not world.actor_present("kron")
+	return false
+
+func did(id: String) -> bool:
+	if id == "landed": return visited("beacon")
+	return super.did(id)
+
+func taken(item: String) -> bool:
+	if item == "Пробковый поплавок": return world.has_fact("step:L2/S1") or world.has_fact("result:L2")
+	return super.taken(item)
+
+func blocked(to: String) -> String:
+	if world.available_exits().any(func(edge): return edge.to == to): return ""
+	return "Сюда сейчас не пройти."
+
+func destinations() -> Dictionary:
+	var result := {}
+	for id in world.map_destinations():
+		if data.rooms.has(id): result[data.rooms[id].disc] = id
+	return result
+
+func _point(id: String) -> Dictionary:
+	var key := Places.object_key(id)
+	var label: String = Places.LABELS.get(id, world.data.objects.get(key, {}).get("name",""))
+	if key=="o001" and not world.has_fact("step:S1.1/J1"): label="Незнакомец у ворота"
+	if id=="ferry.05" and s.results.has("ferry"): label="Паром у причала"
+	if id=="o086" and world.has_fact("step:0.2/B1"): label="Открытый фонарь"
+	var kind: String = world.data.objects.get(key,{}).get("kind","")
+	return {"id":id,"name":label,"group":{"npc":"2.3","item":"2.2","use":"2.4"}.get(kind,"2.1")}

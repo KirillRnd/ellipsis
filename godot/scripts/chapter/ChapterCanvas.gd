@@ -164,7 +164,8 @@ func refresh() -> void:
 	var edge_id: String = rm.id
 	if rm.id in ["song", "cat", "camp"] and outcome != "":
 		edge_id = path.get_file().get_basename()
-	edges = null if rm.kind == "arena" else texture("res://chapter/edges/" + edge_id + ".png")
+	var strip := "res://chapter/edges/" + str(rm.get("edge_id", edge_id)) + ".png"
+	edges = texture(strip) if rm.kind != "arena" and ResourceLoader.exists(strip) else null
 	queue_redraw()
 
 # The generated strips have a short transparent overlap, so a new painting

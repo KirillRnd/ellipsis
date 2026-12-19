@@ -59,7 +59,7 @@ func _fixture(slot: int, old: bool) -> void:
 	await _slot(slot)
 
 func _in_chapter() -> bool:
-	return current_scene != null and current_scene.scene_file_path=="res://scenes/Chapter.tscn"
+	return current_scene != null and current_scene.scene_file_path=="res://scenes/Violet.tscn"
 
 func _map_and_resume() -> void:
 	await _fixture(1,false)
@@ -90,10 +90,14 @@ func _map_and_resume() -> void:
 		await _frames(2)
 		_check(not paused and not settings._document_open and current_scene.overlay=="", "return to bank")
 	await _art_click(Vector2(479,504))
-	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible and current_scene.model.has("Журнал"),"journal on meeting Rahn"): return
+	if not _check(current_scene.active_id=="ferry" and not current_scene.model.has("Журнал"),"no journal before meeting Rahn"): return
+	await _art_click(Vector2(883,489))
+	if not _check(current_scene.speech.visible,"Rahn answers"): return
 	current_scene.speech.skip()
+	if not _check(current_scene.model.has("Журнал"),"journal on meeting Rahn"): return
 	await _frames()
 	await _art_click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
+	await create_timer(.57).timeout
 	await _art_click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
 	await _art_click(Vector2(266,479))
 	await create_timer(1.0).timeout
@@ -109,7 +113,7 @@ func _map_and_resume() -> void:
 	await _frames()
 	await _art_click(current_scene.canvas.ferry_rect().get_center())
 	await create_timer(2.8).timeout
-	_check(current_scene.active_id=="shore" and "03" in current_scene.model.s.witnessed,"crossing after loading")
+	_check(current_scene.active_id=="shore" and current_scene.step("S1.1/P3"),"crossing after loading")
 	_check(progress.session_location().scene_id==&"shore","saved arrival")
 
 func _legacy() -> void:
@@ -164,10 +168,12 @@ func _walk_to_bench() -> void:
 	await _click(settings._document_host.map.disc_center(&"violet", settings._document_rendered_rect()))
 	if not _check(_in_chapter() and current_scene.active_id=="bank", "walk reaches near shore"): return
 	await _art_click(Vector2(479,504))
+	await _art_click(Vector2(883,489))
 	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible, "met Rahn"): return
 	if not await _listen(): return
 	if not _check(current_scene.model.has("Журнал"), "journal received"): return
 	await _art_click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
+	await create_timer(.57).timeout
 	await _art_click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
 	await _art_click(Vector2(266,479))
 	await create_timer(1.0).timeout
@@ -183,7 +189,7 @@ func _walk_to_bench() -> void:
 	await _art_click(Vector2(490,337))
 	if not await _listen(): return
 	await _art_click(Vector2(565,459))
-	if not _check(current_scene.active_id=="zoom-01", "opened workbench"): return
+	if not _check(current_scene.active_id=="z01" and current_scene.step("P1/T1"), "opened workbench after Kron's offer"): return
 	if not await _listen(): return
 	_check(spoken_lines > 30 and replies >= 3, "full dialogue with answers")
 	_check(current_scene.ui.has_node("LeaveDetail"), "workbench has a way back")

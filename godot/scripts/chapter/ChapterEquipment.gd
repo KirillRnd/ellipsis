@@ -57,7 +57,8 @@ func modifiers() -> Array[Dictionary]:
 			_items = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json")).items
 		result.append({
 			"instance_id": StringName(title), "item_type": &"modifier", "central": i == 3,
-			"label": title, "hint": EFFECTS[i], "texture": load(_items[title]),
+			"label": title, "hint": "Полоса действия резонанса на этом ребре шире." if i==0 and _s.get("r26",false) else EFFECTS[i],
+			"texture": load(_items[title]),
 		})
 	return result
 

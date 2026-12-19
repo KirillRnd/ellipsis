@@ -36,7 +36,7 @@ func _run() -> void:
 	prologue._first_map_destination = &"rahn_crossing"
 	prologue._finish_prologue()
 	for frame in range(5): await process_frame
-	if current_scene == null or current_scene.scene_file_path != "res://scenes/Chapter.tscn":
+	if current_scene == null or current_scene.scene_file_path != "res://scenes/Violet.tscn":
 		push_error("Prologue did not transfer to Chapter")
 		quit(1)
 		return

@@ -1,0 +1,116 @@
+extends "res://scripts/chapter/ChapterWaves.gd"
+## Receivers sample the same front and arc that were shown by Adventure.
+## A missed partial activation lasts one shot, never one visit.
+const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
+const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
+var targets: Dictionary
+var edges: Array
+var screen := ""
+var results: Dictionary
+var last_volley := -1
+
+func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
+	screen = room.id
+	results = s.results
+	targets = Places.TARGETS.get(screen,{})
+	adventure.resonance_field().physical_pairs = true
+	super.restore(room,s,frame)
+
+func emitted(fronts: Array[Dictionary], model) -> void:
+	if fronts.is_empty(): return
+	edges = model.s.amp.duplicate()
+	# Keep the edge reflection and rendering from ChapterWaves. The physical
+	# fronts replace the distance-only trigger list in the earlier chapter.
+	super.emitted(fronts,model)
+	var shot: Dictionary = rays.back()
+	shot.hits.clear()
+	shot.index = fronts[0].volley_index
+	shot.struck = {}
+	shot.pairs = {}
+	shot.origins = {}
+	shot.ready = false
+	shot.fronts = fronts
+
+func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
+	var token := id+kind
+	if shot.struck.has(token): return
+	shot.struck[token] = true
+	if kind=="partial":
+		partial[id] = true
+		feedback[id] = .42
+	else:
+		partial.erase(id)
+		feedback[id] = 1.15
+		contacts += 1
+		due.append({"id":id,"verb":kind,"volley":shot.index})
+	receiver_touched.emit(id,kind)
+
+func _edge(group: Dictionary) -> int:
+	var a := prepared_ids.find(group.first.resonator_instance_id)
+	var b := prepared_ids.find(group.second.resonator_instance_id)
+	if a<0 or b<0 or a==b: return -1
+	return a if (a+1)%3==b else b
+
+func _activation(shot: Dictionary, id: String, wave: Dictionary, due: Array) -> void:
+	if screen=="song":
+		# Three eyes, one source. Use crossing times rather than frame numbers.
+		var origin: Vector2 = wave.origin
+		var distances := []
+		for row in targets.values(): distances.append(origin.distance_to(Vector2(row[0],row[1])))
+		if distances.max()-distances.min()<=18 and distances.max()<=R:
+			if not shot.origins.has(wave.id): shot.origins[wave.id] = {}
+			shot.origins[wave.id][id] = true
+			if shot.origins[wave.id].size()==3: shot.ready = true
+	_trigger(shot,id,"wave",due)
+
+func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
+	var groups: Dictionary = snap.get("groups_by_type",{})
+	for id: String in targets:
+		var row: Array = targets[id]
+		var at := Vector2(row[0],row[1])
+		if Contact.suppressed(snap,at): continue
+		var wants: String = row[2]
+		if wants.length()==2:
+			for group in groups.get(wants,[]):
+				if group.first.volley_index!=shot.index or group.second.volley_index!=shot.index: continue
+				var edge := _edge(group)
+				if edge<0: continue
+				var radius := 17.0 + (SNAP*.5 if edges[edge]=="Вставка Крона" else 0.0)
+				if not Contact.pair_hits(group,at,radius,snap.simulation_age): continue
+				_trigger(shot,id,"pair",due)
+				if screen=="d01/gap":
+					# Both knots must be live. Different edges of three devices
+					# necessarily have one real source in common.
+					var other := "o062" if id=="o061" else "o061"
+					shot.pairs[id] = [edge,shot.d]
+					if shot.pairs.has(other) and shot.pairs[other][0]!=edge and absf(shot.pairs[other][1]-shot.d)<=12:
+						shot.ready = true
+			if shot.struck.has(id+"pair"): continue
+		for wave in snap.get("waves",[]):
+			if wave.volley_index!=shot.index or wave.owner!=&"player": continue
+			if ("s" if wave.color_index==1 else "f") not in wants: continue
+			if not DeveloperWaveGeometry.front_intersects_circle(wave,at,11): continue
+			if wants.length()==2:
+				_trigger(shot,id,"partial",due)
+			else:
+				_activation(shot,id,wave,due)
+		if wants.length()==1:
+			for i in range(shot.native,shot.sources.size()):
+				var source: Dictionary = shot.sources[i]
+				if ("s" if source.c=="С" else "f")!=wants: continue
+				if absf(at.distance_to(source.p)-shot.d)<=11:
+					_activation(shot,id,{"id":-i-1,"origin":source.p},due)
+	if screen=="z12" and shot.struck.has("o022wave") and shot.struck.has("o023wave"): shot.ready = true
+	if shot.ready and not shot.struck.has("simultaneous"):
+		shot.struck.simultaneous = true
+		due.append({"id":screen,"verb":"simultaneous"})
+
+func advance(delta: float) -> Array:
+	var due := []
+	if not rays.is_empty() and not (screen=="song" and results.has("song")):
+		var snap: Dictionary = adventure.resonance_field()._snapshot
+		for shot in rays:
+			shot.d = float(shot.source.extent)
+			_touch(shot,snap,due)
+	due.append_array(super.advance(delta))
+	return due

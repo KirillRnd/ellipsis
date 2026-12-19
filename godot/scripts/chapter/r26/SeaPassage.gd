@@ -14,6 +14,7 @@ var _arena: Dictionary
 var _section := 0
 var _calm := false
 var _arrival := 0.0
+var _singing: Node
 
 
 func setup(host, world) -> void:
@@ -30,6 +31,12 @@ func setup(host, world) -> void:
 		"vertex_ids": vertices, "tri": colors, "done": ["float"] if with_cork else [],
 		"results": {"song": ("11" if world.has_fact("result:L2:g") else "12") if _calm else "13"},
 	})
+	if _calm and song == "11":
+		# Субтитры идут поверх воды, но микширует голос тот же узел, что
+		# и на причале. Повторный диалог не получит второе приглушение.
+		_singing = host.get("speech")
+		if is_instance_valid(_singing):
+			_singing._duck_music(true)
 	if world.battle == "defeat":
 		# Продолжение после закрытия игры на экране поражения. Не сообщать
 		# ещё одно поражение, пока игрок не начал следующую попытку.
@@ -92,11 +99,20 @@ func fail(_reason: String) -> void:
 		fallen.emit()
 
 
+func _end_song() -> void:
+	if not is_instance_valid(_singing):
+		return
+	_singing._stop_voice()
+	_singing._duck_music(false)
+	_singing = null
+
+
 func finish() -> void:
 	if not _active:
 		return
 	if _calm:
 		# В переходе с экипажем нет игрового «выигрыша» и фанфары.
+		_end_song()
 		_closed = true
 		_active = false
 		won.emit()
@@ -114,3 +130,5 @@ func _process(delta: float) -> void:
 			won.emit()
 		return
 	super._process(delta)
+	if is_instance_valid(_singing) and board.beat >= Crossing.VERSES.size() * 2.5:
+		_end_song()

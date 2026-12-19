@@ -299,7 +299,9 @@ func _select_slot(slot_index: int) -> void:
 		push_error("Could not open save slot %d: %s" % [slot_index, error_string(error)])
 		return
 	if _progress.session_location().get("destination_id")==&"chapter_one" and _progress.story_flag(&"prologue.completed"):
-		get_tree().change_scene_to_file("res://scenes/Chapter.tscn")
+		# Old saves keep the complete earlier campaign and its own rules.
+		var legacy := _progress.snapshot(&"chapter1.r26").is_empty() and not _progress.snapshot(&"chapter1.adventure").is_empty()
+		get_tree().change_scene_to_file("res://scenes/Chapter.tscn" if legacy else "res://scenes/Violet.tscn")
 	elif _progress.story_flag(&"prologue.completed"):
 		if _progress.story_flag(&"prologue.announcement_reached"):
 			get_tree().change_scene_to_file(PROLOGUE_SCENE)

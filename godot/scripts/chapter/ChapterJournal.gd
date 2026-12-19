@@ -136,6 +136,9 @@ func _entry(tab: int, title: String, text: String, place: String, art := "") -> 
 
 
 func _collect(m: RefCounted) -> void:
+	if m.s.get("r26",false):
+		preload("res://scripts/chapter/r26/VioletJournal.gd").collect(self,m)
+		return
 	var s: Dictionary = m.s
 	var rooms: Dictionary = m.data.rooms
 	var result: Dictionary = s.results

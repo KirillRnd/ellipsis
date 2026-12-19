@@ -68,6 +68,7 @@ static func draw_company(c) -> void:
 		c.focus.actor("port.01","Красильщик",at,dyer,"Красильщик",[sill])
 	for actor in COMPANY.get(c.rm.id,[]):
 		var key: String = actor[0]
+		if c.host.model.has_method("company_present") and not c.host.model.company_present(key): continue
 		if c.in_dialogue(key): continue
 		var bounds: Rect2 = actor[2]
 		var dest: Rect2

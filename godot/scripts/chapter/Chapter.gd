@@ -27,12 +27,12 @@ var icons := {
 var qa_room := ""
 var qa_interactive := false
 var trial: Control
-var speech := Speech.new()
+var speech: Speech
 var snd := Sound.new()
 var surface := preload("res://scripts/ui/HudSurface.gd").new()
 var art_space := Node2D.new()
-var canvas := Canvas.new()
-var waves := WaveBoard.new()
+var canvas: Canvas
+var waves: WaveBoard
 var adventure: Adventure = preload("res://scenes/Adventure.tscn").instantiate()
 var scene_ui: SceneUiRuntime
 var trial_pending := false
@@ -64,7 +64,14 @@ func _ready() -> void:
 	scene_ui = get_node("/root/SceneUI")
 	scene_ui.show()
 	art = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
-	model = State.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")), art.items)
+	_prepare_model(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")))
+	_mount()
+
+func _prepare_model(catalog: Dictionary) -> void:
+	canvas = Canvas.new()
+	speech = Speech.new()
+	waves = WaveBoard.new()
+	model = State.new(catalog, art.items)
 	if qa_room!="" and model.data.rooms.has(qa_room):
 		model.s.room = qa_room
 		model.s.seen = [qa_room]
@@ -77,6 +84,8 @@ func _ready() -> void:
 	else:
 		model.restore(progress.snapshot(SNAPSHOT))
 		model.inherit_blueprint(settings.blueprint_vertex_ids())
+
+func _mount() -> void:
 	settings.add_chapter_items(sprite("chest"), good("Журнал"))
 	settings.chapter_navigation_requested.connect(document)
 	icons["С"] = good("Первый Синий Резонатор")
@@ -154,7 +163,7 @@ func show_room(message: String, talk:=true) -> void:
 	adventure.position = -canvas.position
 	waves.restore(room, model.s, canvas.frame_rect)
 	_room_hud()
-	snd.enter(active_id,room.disc,room.kind)
+	snd.enter(room.get("music_location",active_id),room.disc,room.kind)
 	tell(message)
 	ui.redraw_hud()
 	trial_pending = room.kind=="arena" and room.id not in model.s.cleared and not (qa_interactive and room.id==qa_room and not talk)
@@ -527,7 +536,7 @@ func _process(delta: float) -> void:
 		var hit: Dictionary = deferred_hits.pop_front()
 		if hit.id in model.s.get("lit_points",[]) and hit.id not in ["town.02","town.05"]: continue
 		var previous := active_id
-		act(hit.id,hit.verb)
+		_contact(hit)
 		if previous!=active_id: return
 	if active or fading:
 		canvas.queue_redraw()
@@ -557,6 +566,9 @@ func _process(delta: float) -> void:
 		if mode=="pry": desc="Ковырялка    ·    "+desc
 		if mode=="use": desc=armed+"    ·    "+desc
 		ui.message(desc if hover!="" and not show_note else note)
+
+func _contact(hit: Dictionary) -> void:
+	act(hit.id,hit.verb)
 
 func _input(e: InputEvent) -> void:
 	if is_node_ready() and (e.is_action_released("resonator_volley") or (e is InputEventKey and not e.pressed and e.keycode==KEY_SPACE)):

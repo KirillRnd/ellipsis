@@ -149,8 +149,9 @@ func handle_event(event: InputEvent) -> bool:
 
 func message() -> String:
 	if read_only: return "Сейчас идёт разговор. Отправиться в путь можно после него."
+	if model.s.get("r26",false) and selected=="indigo": return "К плавучему маяку"
 	if not selected.is_empty() and model.destinations().has(selected): return STOPS[selected]
-	if model.s.results.has("song") and not model.did("landed"):
+	if not model.s.get("r26",false) and model.s.results.has("song") and not model.did("landed"):
 		return "Мы уже отчалили. Другую дорогу выберу на берегу."
 	if model.room().kind == "arena":
 		return "Я посреди испытания. Вернусь на дорогу, тогда и сверюсь с картой."
@@ -170,6 +171,10 @@ func _draw() -> void:
 	var at := sheet_rect.position + Vector2(36, 82)
 	var room: String = LABELS.get(model.s.room, model.room().name)
 	draw_multiline_string(_ink_font, at, room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, RUST)
+	if model.s.get("r26",false):
+		for key in model.world.map_notes():
+			at.y += 68
+			draw_multiline_string(_ink_font,at,model.world.data.map_notes[key].title,HORIZONTAL_ALIGNMENT_LEFT,168,16,3,INK)
 	for id in DISCS:
 		if id != current and id not in _tabs: continue
 		var box := _caption(id)
