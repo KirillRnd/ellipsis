@@ -2,8 +2,9 @@ extends RefCounted
 ## Plate coordinates, independent of resolution. Reuse the accepted masks,
 ## positions and whole backgrounds at their original authored scale.
 const ROOT := "res://assets/chapter/r26/"
-const OLD := {"z01":"zoom-01","z02":"zoom-02","z12":"secret"}
+const OLD := {"z02":"zoom-02"}
 const PLATES := {
+	"shore":"landing/shore", "vh":"workshop/studio", "z01":"bench/walnut", "z12":"workshop/door",
 	"breakwater":"breakwater","z03":"cargo",
 	"d01/entry":"shoal", "d01/hold":"hold", "d01/gap":"membrane", "d02/entry":"stern",
 	"beacon":"beacon","z18":"ballast","z11":"marginalia","z13":"ledger","z14":"ledger",
@@ -17,16 +18,23 @@ const KEYS := {
 	"song.01":"o067","song.07":"o068","song.02":"o075","song.05":"o073","song.06":"o072"
 }
 const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок","o050.rule":"Мерная полоска",
+	"vh.tower":"Колокольня за водой","vh.cups":"Кружки на столе",
+	"shore.loop":"Тяговая петля","shore.boat":"Оставленный паром","shore.light":"Окна привода",
 	"o018.glass":"Стекло стенда","o018.pin":"Мерный штырь",
 	"o016.base":"Основание","o016.left":"Контактная пластина","o016.right":"Контактная пластина",
-	"o016.slot":"Выемка в стенде","o018":"Стенд Крона","o017":"Перемычка","o022":"Фиолетовая эмаль","o023":"Синяя эмаль",
+	"o016.slot":"Выемка в стенде","o018":"Стенд Крона","o017":"Перемычка","o022":"Фиолетовое стекло","o023":"Синее стекло",
 	"o091":"Клапан у настила","o092":"Клапан со стороны моря","o075":"Швартов",
 	"o060":"Печати и петля стропа","o065.loop":"Петля","o054.water":"Вода","o054.ends":"Концы нити",
 	"o058.0":"Ладья","o058.1":"Раковина","o058.2":"Стёртое клеймо","o058.3":"Стёртое клеймо",
 	"o053.good":"Тёмный тюк","o053.bad":"Светлая кромка","o085.post":"Причальная тумба",
 	"o020":"Двойная арка","o021":"Поля Карты"}
 const ROUTES := {
-	"vh":{"z11":[285,448,139,49,"Z","Разложить Карту"],"z01":[497,424,202,65,"Z","Верстак"],"z12":[557,264,111,98,"Z","Бронзовая плита"]},
+	"shore":{"vh":[393,167,633,322,"T","По ступеням под латаный парус"]},
+	"vh":{"shore":[45,254,214,177,"L","По ступеням к парому"],
+		"port":[1089,184,179,255,"R","Мимо сушильных стоек в порт"],
+		"z11":[835,483,269,133,"Z","Разложить Карту"],
+		"z01":[380,479,418,126,"Z","Верстак Крона"],
+		"z12":[716,80,243,156,"Z","Бронзовая плита"]},
 	"port":{"lev":[922,352,157,127,"R","Ряд лавок"], "stores":[224,320,127,107,"T","Краны за аркой"]},
 	"lev":{"port":[44,495,133,109,"L","На улицу"], "stores":[254,156,207,112,"T","Пристань за лавкой"], "z14":[746,473,150,78,"Z","Общая книга"]},
 	"stores":{"lev":[690,268,131,75,"T","Лавка под навесом"],"breakwater":[907,476,156,112,"R","За складом"],
@@ -43,9 +51,9 @@ const ROUTES := {
 }
 const TARGETS := {
 	"ferry":{"ferry.02":[667,588,"ff"]},
-	"vh":{"o014":[557,450,"f"],"o013":[595,319,"f"]},
-	"z01":{"o018":[552,360,"ff"],"o018.glass":[168,223,"f"]},
-	"z12":{"o022":[421,371,"f"],"o023":[687,371,"s"]},
+	"vh":{"o014":[604,542,"f"],"o013":[791,152,"f"]},
+	"z01":{"o018":[640,310,"ff"],"o018.glass":[249,291,"f"]},
+	"z12":{"o022":[461,326,"f"],"o023":[822,326,"s"]},
 	"port":{"o028":[857,334,"f"]},"lev":{"o032":[605,468,"f"]},
 	"stores":{"o040":[514,369,"f"],"o041":[560,495,"f"]},
 	"breakwater":{"o044":[199,426,"f"]},
@@ -57,6 +65,7 @@ const TARGETS := {
 const MARKS := ["mark:boat","mark:shell","mark:old1","mark:old2"]
 
 static func object_key(id: String) -> String:
+	if id.begins_with("vh.") or id.begins_with("shore."): return KEYS.get(id,id)
 	return KEYS.get(id,id.get_slice(".",0))
 
 static func prepare(data: Dictionary, art: Dictionary, world) -> void:
@@ -71,6 +80,10 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		room.disc = "violet" if record.disc == 0 else "indigo"
 		room.kind = "arena" if record.kind in ["arena","boss"] else record.kind
 		room.items = room.get("items",[]).filter(func(x):return x.id in KEYS or x.id=="ferry.04")
+		# The new drawings register their own silhouettes. Old plate bounds
+		# (including invisible people) must not participate in hover or Tab.
+		if id in ["shore","vh"]:
+			room.items.clear()
 		room.erase("placement")
 		if src != id:
 			room.edge_id = src
@@ -112,6 +125,7 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 			if room.kind == "arena" or id=="vout": continue
 			coords = [500,640,170,60,"B","Отойти"]
 		var title: String = "Карта на столе" if to=="z11" and map_on_table(world) else coords[5]
+		if to=="z12" and world.has_fact("step:P2/K1"): title = "Открытая ниша"
 		room.routes.append({"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":title,
 			"pin":[coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
 			"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]})

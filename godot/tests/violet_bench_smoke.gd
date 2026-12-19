@@ -5,10 +5,12 @@ extends SceneTree
 
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Work := preload("res://scripts/chapter/r26/VioletBench.gd")
+const Plate := preload("res://scripts/chapter/r26/VioletPlate.gd")
 const Sound := preload("res://scripts/chapter/ChapterSound.gd")
 
 class Worktop extends "res://scripts/chapter/ChapterCanvas.gd":
 	var violet_bench := Work.new()
+	var plate := Plate.new()
 
 	func _process(delta: float) -> void:
 		clock += delta
@@ -18,7 +20,8 @@ class Worktop extends "res://scripts/chapter/ChapterCanvas.gd":
 		focus.begin_pass()
 		draw_set_transform(-position)
 		paint_plate(base)
-		violet_bench.draw(self)
+		if rm.id=="z12": plate.draw(self)
+		else: violet_bench.draw(self)
 
 
 var world := World.new()
@@ -40,7 +43,7 @@ func _run() -> void:
 	root.add_child(canvas)
 	canvas.host = self
 	canvas.add_child(canvas.focus)
-	canvas.rect = Rect2(16, 8, 1076, 717)
+	canvas.rect = Rect2(0,0,1280,720)
 	canvas.size = Vector2(1280,720)
 	if not world.load_data() or await _work() != true:
 		_check(false,"прервано")
@@ -90,7 +93,8 @@ func _walk(path: String) -> bool:
 
 func _open() -> void:
 	canvas.rm = {"id":world.screen}
-	canvas.base = Work.PAINT if world.screen == "z01" else load("res://chapter/art/secret.png")
+	canvas.base = Work.PAINT if world.screen == "z01" else Plate.DOOR
+	canvas.plate.reset()
 	canvas.violet_bench.reset()
 	canvas.focus.reset()
 	canvas.queue_redraw()
@@ -99,12 +103,16 @@ func _open() -> void:
 
 
 func _gesture(id: String, start: Vector2, dest := Vector2.ZERO) -> void:
-	var work := canvas.violet_bench
-	var result := work.hit(canvas,start)
+	var work = canvas.plate if world.screen=="z12" else canvas.violet_bench
+	var result: String = work.hit(canvas,start)
 	if not _check(result == id, "%s — ожидалось %s, получено %s" % [start,id,result]):
 		return
 	pointer = start
 	work.click(self,result)
+	if world.screen=="z12":
+		await process_frame
+		await process_frame
+		return
 	if dest != Vector2.ZERO:
 		work.drag(self,dest,false)
 		await process_frame
@@ -119,15 +127,15 @@ func _work() -> bool:
 	var work := canvas.violet_bench
 	await _open()
 	_check(work.hit(canvas,Work.WINDOW)=="o018.glass","стекло — часть стенда")
-	_check(work.hit(canvas,Vector2(952,305))=="o018.pin","штырь — часть стенда")
+	_check(work.hit(canvas,Work.PIN)=="o018.pin","штырь — часть стенда")
 	await _gesture("o015",Work.SCALE_MARK)
 	_check(world.has_fact("item:Мерная полоска"),"взять до разговора")
 	_check(work.hit(canvas,Work.START["o016.base"]) == "","Крон ещё не выложил детали")
 	if not _walk(">vh S2.1/K1 S2.1/K3 >z01"):
 		return false
 	await _open()
-	var left := Vector2(430,350)
-	var right := Vector2(674,370)
+	var left := Work.PLATE_POS[0]
+	var right := Work.PLATE_POS[1]
 	await _gesture("o016.base",Work.START["o016.base"],Work.CENTER)
 	await _gesture("o016.left",Work.START["o016.left"],left)
 	_check(not world.recall("o016").get("left",false),"выступ не совпал")
@@ -144,45 +152,49 @@ func _work() -> bool:
 	complete("P1/F1","")
 	work.flash(self,"o018")
 	_check(is_zero_approx(work._alignment(self)),"штырь внизу, риски врозь")
-	await _gesture("o017",Vector2(509,357),Work.CENTER)
+	await _gesture("o017",Work.CENTER + Vector2(Work.REST,0),Work.CENTER)
 	_check(not step("P1/K3") and world.restore_state(world.save_state()),"неполная калибровка")
 	await _open()
 	_check(absf(world.recall("o017").x) < 2.0,"положение бегунка сохранено")
-	await _gesture("o017",Work.CENTER,Vector2(579,362))
+	await _gesture("o017",Work.CENTER,Work.CENTER + Vector2(Work.STOP,0))
 	_check(step("P1/K3"),"риски совпали")
 	_check(is_equal_approx(work._alignment(self),1.0),"штырь наверху, риски совпали")
 	complete("P1/F2","")
 	work.flash(self,"o018")
 	await process_frame
 	await process_frame
-	await _gesture("o019",Work.CENTER)
-	_check(world.has_fact("item:Ребро · полоса") and work.hit(canvas,Work.CENTER) == "","усилитель снят")
+	canvas.clock += 1.3
+	canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	await _gesture("o019",Work.START["o016.base"])
+	_check(world.has_fact("item:Ребро · полоса") and work.hit(canvas,Work.START["o016.base"]) == "","усилитель снят")
 	if not _walk(">vh >z12"): return false
 	await _open()
 	for pose in [Vector3(1,0,0),Vector3(0,1,0),Vector3(.4,.1,.6),Vector3(0,0,1)]:
-		var movement := work._plate_motion(pose.x,pose.y,pose.z)
-		var a: Vector2 = movement*Work.SENSORS[0]
-		var b: Vector2 = movement*Work.SENSORS[1]
-		_check(is_equal_approx(a.distance_to(b),266.0) and is_equal_approx(movement.determinant(),1.0),"плита сохраняет размеры")
+		var movement := canvas.plate._plate_motion(pose.x,pose.y,pose.z)
+		var a: Vector2 = movement*Plate.SENSORS[0]
+		var b: Vector2 = movement*Plate.SENSORS[1]
+		_check(is_equal_approx(a.distance_to(b),Plate.SENSORS[0].distance_to(Plate.SENSORS[1])) and is_equal_approx(movement.determinant(),1.0),"плита сохраняет размеры")
 	var count := world.journal_entries().size()
-	await _gesture("o022",Work.SENSORS[0])
-	await _gesture("o023",Work.SENSORS[1])
-	work.flash(self,"o022")
+	await _gesture("o022",Plate.SENSORS[0])
+	await _gesture("o023",Plate.SENSORS[1])
+	canvas.plate.flash(self,"o022")
 	complete("P2/F1","")
 	await process_frame
-	_check(world.journal_entries().size() == count and work.hit(canvas,Work.MIRROR_POS) == "",
+	_check(world.journal_entries().size() == count and canvas.plate.hit(canvas,Plate.MIRROR_POS) == "",
 			"левый край без награды и записи")
 	if not _walk(">vh >port >song >z16 L2/K1 >song >z17 L2/S2 >song >d02/entry >vout >beacon 0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1"):
 		return false
 	if not world.travel("vh") or not _walk(">z12"): return false
 	await _open()
-	work.flash(self,"o022")
-	work.flash(self,"o023")
+	canvas.plate.flash(self,"o022")
+	canvas.plate.flash(self,"o023")
 	complete("P2/K1","")
 	await process_frame
 	_check(world.restore_state(world.save_state()),"загрузка с открытой нишей")
 	await _open()
-	await _gesture("o024",Work.MIRROR_POS)
-	_check(world.has_fact("item:Ребро · отражение") and work.hit(canvas,Work.MIRROR_POS) == "",
+	await _gesture("o024",Plate.MIRROR_POS)
+	_check(world.has_fact("item:Ребро · отражение") and canvas.plate.hit(canvas,Plate.MIRROR_POS) == "",
 			"вставка взята, плита открыта, ниша пуста")
 	return true

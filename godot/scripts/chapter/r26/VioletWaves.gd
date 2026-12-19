@@ -11,7 +11,7 @@ var last_volley := -1
 var traces := {}
 const HOLD := Rules.METRONOME_PERIOD
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
-const FACES := {"ferry.02":30.0,"o061":26.0,"o062":26.0,"o022":51.0,"o023":51.0,"o018.glass":72.0}
+const FACES := {"ferry.02":30.0,"o061":26.0,"o062":26.0,"o022":103.0,"o023":103.0,"o018.glass":72.0}
 
 func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
 	screen = room.id
@@ -51,6 +51,10 @@ func _remember_arcs(snap: Dictionary, delta: float) -> void:
 
 func emitted(fronts: Array[Dictionary], model) -> void:
 	if fronts.is_empty(): return
+	# Both lenses travel with the shutter. An empty recess has no receiver,
+	# even on the first volley after loading the room from a save.
+	if screen in ["z12","vh"] and model.world.has_fact("step:P2/K1"):
+		targets = {} if screen=="z12" else {"o014":Places.TARGETS.vh.o014}
 	edges = model.s.amp.duplicate()
 	# Keep the edge reflection and rendering from ChapterWaves. The physical
 	# fronts replace the distance-only trigger list in the earlier chapter.

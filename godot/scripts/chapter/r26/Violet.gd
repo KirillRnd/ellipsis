@@ -197,7 +197,7 @@ func _input(e: InputEvent) -> void:
 		pointer = art_space.to_local(e.position)
 		var up: bool = e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_LEFT
 		if up or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT):
-			if active_id in ["z01","z12"]: view.violet_bench.drag(self,pointer,up)
+			if active_id=="z01": view.violet_bench.drag(self,pointer,up)
 			else: actions.drag(pointer,up)
 	super._input(e)
 

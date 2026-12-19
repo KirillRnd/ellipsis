@@ -30,7 +30,7 @@ func _seed(slot: int, id: String) -> bool:
 	var state := Start.snapshot(id)
 	if state.is_empty(): return false
 	Start.prepare(progress, state)
-	return progress.commit_scene() == OK and await _load(id, state.world.battle)
+	return progress.commit_scene() == OK and await _load(state.world.screen, state.world.battle)
 
 
 func _at(id: String, phase := "") -> bool:
@@ -175,13 +175,33 @@ func _sea() -> bool:
 	return _at("d02/A2", "active")
 
 
+func _workshop() -> bool:
+	if not await _seed(1, "z12-return"): return false
+	for at in [Vector2(461,217),Vector2(635,142),Vector2(831,213)]:
+		await _click(at, MOUSE_BUTTON_RIGHT)
+		await _frames(16)
+	await _key(KEY_SPACE)
+	await _frames(110)
+	if not _check(current_scene.step("P2/K1"), "оба стекла сработали"): return false
+	if not await _load("z12"): return false
+	var center := Vector2(640,461)
+	_check(current_scene.canvas.target_at(center) == "o024", "вставка осталась на полке")
+	await _key(KEY_SPACE)
+	await _frames(90)
+	_check(current_scene.waves.contacts == 0 and current_scene.waves.balls.size() == 3, "в поднятой плите стёкла недоступны волнам")
+	await _click(center)
+	if not await _load("z12"): return false
+	_check(current_scene.step("P2/B1") and current_scene.canvas.target_at(center) == "", "полка пуста, вставка получена")
+	return true
+
+
 func _run() -> void:
 	progress = root.get_node("Progress") as ProgressState
 	progress.save_directory = OS.get_cache_dir().path_join("violet-checkpoint-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if DirAccess.make_dir_recursive_absolute(progress.save_directory) != OK:
 		quit(2)
 		return
-	for test in [_hold, _heart, _sea]:
+	for test in [_hold, _heart, _sea, _workshop]:
 		_check(await test.call() == true, str(test))
 		if is_instance_valid(current_scene): unload_current_scene()
 		await _frames()

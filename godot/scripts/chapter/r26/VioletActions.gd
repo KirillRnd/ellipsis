@@ -2,6 +2,13 @@ extends RefCounted
 
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const GLANCES := {
+	"o008":"Раковины хрустят под ногами. С ткани на ступени ещё капает краска.",
+	"o012":"На заплатах старого паруса выцвели даже нитки. А эта совсем свежая.",
+	"vh.tower":"Отсюда и башню-то едва видно. А Варн попал в колокол.",
+	"vh.cups":"Накрутил стружки прямо в кружку. Вторая пока чистая.",
+	"shore.loop":"Рахн снял тяговую петлю. Канат ещё мокрый.",
+	"shore.boat":"Так и стоит. Похоже, больше никто не захотел идти пешком.",
+	"shore.light":"На этом берегу оба стекла отозвались разом.",
 	"o003":"Паром на том берегу. Если идти пешком, придётся обогнуть всю гавань.",
 	"o004":"Два фиолетовых стекла. Одно чуть светится. Между ними след от разряда.",
 	"o005":"Собачку закусило. Пальцами не вытянуть.",
@@ -83,7 +90,8 @@ func click(key: String, id: String, mode: String, item: String) -> void:
 			host.tell("Здесь эта вещь не пригодится.")
 		return
 	match room:
-		"z01","z12": c.violet_bench.click(host,id); return
+		"z01": c.violet_bench.click(host,id); return
+		"z12": c.plate.click(host,id); return
 		"z13","z14": c.ledger.click(host,id); return
 		"z16","z17": c.sight.click(host,id); return
 		"z03": _cargo(id,false); return
@@ -179,7 +187,8 @@ func wave(id: String, kind: String) -> void:
 			"song":
 				if not host.complete("L2/G4","Все три глаза открылись разом."): host.tell("Глаза открылись. С берега не ответили.")
 		return
-	if id in ["o022","o023","o018","o018.glass"]: host.view.violet_bench.flash(host,id)
+	if id in ["o018","o018.glass"]: host.view.violet_bench.flash(host,id)
+	if id in ["o022","o023"]: host.view.plate.flash(host,id)
 	match id:
 		"ferry.02":
 			if kind=="partial":
@@ -207,7 +216,8 @@ func wave(id: String, kind: String) -> void:
 			if w.has_fact("flag:glass"): _light_post()
 			else: host.tell("Отражатель повернулся. Света нет.")
 		"o014": host.tell("В выемке на миг блеснули два контакта.")
-		"o013": host.tell("Левый обод дрогнул. Правый остался тёмным.")
+		"o013":
+			if not host.step("P2/K1"): host.tell("Левый обод дрогнул. Правый остался тёмным.")
 		"o028": host.tell("На сгибе видно, как выцвела кромка.")
 		"o032": host.tell("На обложке проступило клеймо Раковины.")
 		"o040": host.tell("Чаши качнулись и выровнялись." if host.step("L1/K02") else "Коромысло снова завалилось вправо.")

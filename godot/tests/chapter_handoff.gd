@@ -186,12 +186,12 @@ func _walk_to_bench() -> void:
 	await create_timer(2.8).timeout
 	if not _check(current_scene.active_id=="shore", "landed"): return
 	if not await _listen(): return
-	await _art_click(Vector2(403,311))
+	await _art_click(Vector2(678,389))
 	if not _check(current_scene.active_id=="vh", "entered workshop"): return
 	if not await _listen(): return
-	await _art_click(Vector2(490,337))
+	await _art_click(Vector2(580,301))
 	if not await _listen(): return
-	await _art_click(Vector2(565,459))
+	await _art_click(Vector2(604,542))
 	if not _check(current_scene.active_id=="z01" and current_scene.step("P1/T1"), "opened workbench after Kron's offer"): return
 	if not await _listen(): return
 	_check(spoken_lines > 30 and replies >= 3, "full dialogue with answers")

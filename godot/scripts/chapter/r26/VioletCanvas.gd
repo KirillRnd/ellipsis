@@ -1,5 +1,6 @@
 extends "res://scripts/chapter/ChapterCanvas.gd"
 
+const Workshop := preload("res://scripts/chapter/r26/VioletWorkshop.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const Type := preload("res://scripts/ui/UiTypography.gd")
 const MAP := preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
@@ -7,6 +8,7 @@ const INK := Color("573126")
 const AMBER := Color("ffe6a1")
 const BLUE := Color("6bc9ff")
 const VIOLET := Color("dfabff")
+var plate := preload("res://scripts/chapter/r26/VioletPlate.gd").new()
 var violet_bench := preload("res://scripts/chapter/r26/VioletBench.gd").new()
 var ledger := preload("res://scripts/chapter/r26/VioletLedger.gd").new()
 var scales := preload("res://scripts/chapter/r26/VioletScales.gd").new()
@@ -17,6 +19,7 @@ var _present := []
 var _spots := {}
 
 func show_room(next: Dictionary) -> void:
+	plate.reset()
 	violet_bench.reset()
 	scales.reset()
 	sight.reset()
@@ -29,16 +32,17 @@ func refresh() -> void:
 	_present = host.world.visible_objects()
 	_prepare_exits()
 	super.refresh()
-	var plate := ""
+	if Places.PLATES.has(rm.id): edges = null
+	var alternate := ""
 	match rm.id:
 		"beacon":
-			if host.step("0.2/R1"): plate = "beacon_dark"
-			elif host.step("0.2/K2"): plate = "beacon_moored"
+			if host.step("0.2/R1"): alternate = "beacon_dark"
+			elif host.step("0.2/K2"): alternate = "beacon_moored"
 		"d01/entry":
-			if host.step("L1/07"): plate = "victory"
+			if host.step("L1/07"): alternate = "victory"
 		"d01/gap":
-			if host.step("L1/G1"): plate = "membrane_open"
-	if not plate.is_empty(): base = texture(Places.ROOT+plate+".png")
+			if host.step("L1/G1"): alternate = "membrane_open"
+	if not alternate.is_empty(): base = texture(Places.ROOT+alternate+".png")
 
 func _process(delta: float) -> void:
 	super._process(delta)
@@ -48,7 +52,8 @@ func _process(delta: float) -> void:
 
 func target_at(p: Vector2) -> String:
 	if not frame_rect.has_point(p): return ""
-	if rm.id in ["z01","z12"]: return violet_bench.hit(self,p)
+	if rm.id=="z01": return violet_bench.hit(self,p)
+	if rm.id=="z12": return plate.hit(self,p)
 	if rm.id in ["z13","z14"]: return ledger.hit(self,p)
 	if rm.id in ["z02","z15"]: return scales.hit(self,p)
 	if rm.id in ["z16","z17"]: return sight.hit(self,p)
@@ -117,12 +122,31 @@ func _seal(index: int, p: Vector2, size_: float, active: bool) -> void:
 			draw_line(p-a,p+a,ink,2,true)
 	if rm.id=="d01/hold": _round(id,p,size_+6)
 
-const PAPER := [Vector2(348,448),Vector2(429,449),Vector2(407,493),Vector2(302,492)]
+const PAPER := Workshop.PAPER
 
 func _prepare_exits() -> void:
 	super._prepare_exits()
-	if rm.id=="vh" and exits.has("z11"):
-		exits.z11 = PackedVector2Array(PAPER)
+	Workshop.fit_routes(self)
+
+func paint_workshop() -> void:
+	Workshop.crew(self)
+
+func paint_crossing() -> void:
+	# The ferry has an older aspect ratio. Fit the landing to the whole
+	# frame so its last view coincides with the first playable frame.
+	var t := smoothstep(0,2.4,trip)
+	var zoom := 1.0+.16*(1.0-t)
+	var origin := frame_rect.position-frame_rect.size*Vector2(.23,.72)*(zoom-1.0)
+	origin.y += sin(trip*5)*3*(1.0-t)
+	var fade := smoothstep(0,.52,trip)
+	draw_texture_rect(texture(art.backgrounds.shore),Rect2(origin,frame_rect.size*zoom),false,Color(1,1,1,fade))
+	if fade>.98:
+		draw_set_transform(origin-position,0,frame_rect.size/Vector2(1280,720)*zoom)
+		Workshop.landing(self,outcome,true)
+		draw_set_transform(-position)
+	var width := frame_rect.size.x+24
+	var top := frame_rect.position.y+frame_rect.size.y*lerpf(.81,1.02,t)+sin(trip*4)*4
+	draw_texture_rect(FERRY_RAIL,Rect2(frame_rect.position.x-12,top,width,width*FERRY_RAIL.get_height()/FERRY_RAIL.get_width()),false)
 
 func _table_map() -> void:
 	# Subdivide in depth so the image follows the perspective of the boards.
@@ -138,14 +162,14 @@ func _table_map() -> void:
 		draw_colored_polygon(strip,Color("efd6c9"),uv,MAP)
 
 func paint_points() -> void:
-	super.paint_points()
+	if rm.id not in ["shore","vh"]: super.paint_points()
 	_spots.clear()
 	var w = host.world
 	match rm.id:
+		"shore": Workshop.landing(self,host.model.s.results.get("ferry",""))
 		"vh":
+			Workshop.furniture(self)
 			if Places.map_on_table(w): _table_map()
-			_lens("z12",Vector2(594,315),VIOLET,host.waves.feedback.has("o013"),10)
-			_lens("z12",Vector2(633,315),BLUE,false,10)
 		"port":
 			if w.has_fact("result:L1"): icon(texture(art.items["Пучок льна"]),Vector2(367,500),Vector2(86,59))
 		"lev":
@@ -156,7 +180,8 @@ func paint_points() -> void:
 			if "o038" in _present: focus.icon("o038",host.good("Гирька Ладьи"),Vector2(472,464),Vector2(68,72))
 			if "o039" in _present: figure("rope",Vector2(848,496),Vector2(86,97))
 			_box("o040",661,421,103,34)
-		"z01","z12": violet_bench.draw(self)
+		"z01": violet_bench.draw(self)
+		"z12": plate.draw(self)
 		"z02","z15": scales.draw(self)
 		"z13","z14": ledger.draw(self)
 		"z11","z19": _map_sheet()
@@ -186,8 +211,9 @@ func paint_points() -> void:
 		"z18": _ballast()
 
 func paint_consequences() -> void:
+	if rm.id in ["shore","vh"]: return
 	super.paint_consequences()
-	if rm.id not in ["vh","port","lev","stores","breakwater"]: return
+	if rm.id not in ["port","lev","stores","breakwater"]: return
 	for id in Places.TARGETS.get(rm.id,{}):
 		if not host.waves.feedback.has(id): continue
 		var center := point(Places.TARGETS[rm.id][id])
@@ -195,15 +221,6 @@ func paint_consequences() -> void:
 		var amount := sin(t*PI)
 		var color := Color(AMBER,amount)
 		match id:
-			"o014":
-				for sign_ in [-1,1]:
-					var tip := center+Vector2(45*sign_,0)
-					draw_line(tip,tip.lerp(center,amount),color,3,true)
-					_light(tip,VIOLET,11,amount)
-			"o013":
-				if not host.step("P2/B1"):
-					draw_line(Vector2(568,349-8*amount),Vector2(650,349),Color("261735",amount),5,true)
-					_light(center,VIOLET,18,amount)
 			"o028":
 				for i in 12:
 					var at := center+Vector2((i-6)*4,16)

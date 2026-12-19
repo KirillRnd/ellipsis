@@ -20,6 +20,7 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 		var other: String = {"Мерная полоска":"Шкальная полоска","Расписка":"Расписка на долю","Гирька Ладьи":"Гирька с ладьёй"}[key]
 		art.items[key] = art.items[other]
 		data.inventory[key] = data.inventory[other].duplicate()
+	art.items["Мерная полоска"] = Places.ROOT+"bench/strip.png"
 	data.inventory["Мерная полоска"].inspect = "На делениях сохранились следы бронзы. Ноль отмечен глубоким поперечным надрезом."
 	data.inventory["Расписка"].inspect = "Дом Раковины передал Разносчику восьмую часть своей доли. Клеймо настоящее."
 	data.inventory["Гирька Ладьи"].inspect = "Контрольный груз. Внизу вырезана маленькая ладья."

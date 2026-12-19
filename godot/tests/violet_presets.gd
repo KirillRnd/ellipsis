@@ -75,7 +75,10 @@ func _inspect(id: String) -> void:
 	# drawing. In particular the cart and its owner share no click or glow.
 	var samples := {
 		"ferry":[[881,485,"ferry.01"],[667,588,"ferry.02"]],
-		"vh":[[490,337,"vh.01"],[780,333,"vh.03"]],
+		"vh":[[580,301,"vh.01"],[300,321,"vh.02"],[969,354,"vh.03"],[474,52,"vh.06"],[222,206,"vh.tower"],[133,532,"vh.cups"],[412,616,"z01"]],
+		"shore":[[244,412,"shore.01"],[952,396,"shore.02"]],
+		"z01":[[249,291,"o018.glass"],[998,285,"o018.pin"]],
+		"z12":[[461,326,"o022"],[822,326,"o023"]],
 		"port":[[445,416,"port.04"],[365,525,"port.04"]],
 		"song":[[448,319,"song.07"]],
 		"breakwater":[[126,520,"o044.0"],[247,520,"o044.1"]],
@@ -89,7 +92,7 @@ func _inspect(id: String) -> void:
 		root.push_input(move,true)
 		for i in 4: await process_frame
 		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)
-		_check(c.focus.covers(p[2]),id+" outline "+str(p))
+		if p[2] not in c.exits: _check(c.focus.covers(p[2]),id+" outline "+str(p))
 		if id=="port": _check((c.contact=="Разносчик")==(p[1]==416),"actor vs cart")
 	for door in c.rm.routes:
 		if not door.to in c.exits: continue
