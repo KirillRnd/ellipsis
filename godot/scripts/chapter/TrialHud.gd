@@ -29,6 +29,7 @@ var health := 30
 var hurt_left := 0.0
 var pulse := 0.0
 var show_devices := true
+var allow_exit := true
 var waiting := false
 var sea_cue := ""
 var sea_drift := ""
@@ -133,7 +134,8 @@ func _draw() -> void:
 		_line(cue, 566, 60, 16, hint, 510)
 	else:
 		_line(controls, 566, 60, 15, hint, 510)
-	_button(EXIT, "Esc   Отступить")
+	if allow_exit or not defeat.is_empty():
+		_button(EXIT, "Esc   Отступить")
 	_line(instruction, 36, 691, 17, MenuSkin.PAPER, 1208)
 	if show_devices:
 		Surface.divider(self, Vector2(1186, 261), id)

@@ -55,10 +55,14 @@ func start(owner_trial) -> void:
 	setup()
 	if player.visible:
 		var projection := SceneUiContract.fit_art(SceneUiContract.VIEW_RECT, AREA)
-		var surface: Rect2 = WALKABLE_SURFACES[room]
+		var surface := walkable_surface()
 		player.set_walkable_surface(projection * surface, player.movement_bounds)
 	player.reset_for_encounter(origin)
 	_describe()
+
+
+func walkable_surface() -> Rect2:
+	return WALKABLE_SURFACES[room]
 
 
 func setup() -> void:

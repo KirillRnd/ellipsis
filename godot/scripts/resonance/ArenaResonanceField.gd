@@ -8,6 +8,8 @@ const SAME_COLOR_RESONANCE_DAMAGE := 7
 const MIXED_RESONANCE_DAMAGE := 6
 const TARGET_HITBOX_RADIUS := 7.0
 const ENEMY_RESONANCE_DAMAGE := 3
+const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
+var physical_pairs := false
 const WAVE_AUDIO_EVENTS := {
 	&"violet": &"wave.launch.purple",
 	&"blue": &"wave.launch.blue",
@@ -298,7 +300,7 @@ func _remove_source_for_entry(entry: Dictionary) -> void:
 
 
 func _rebuild_render_model() -> void:
-	_render_commands = DeveloperResonanceGeometry.build_snapshot(_snapshot, arena_rect)
+	_render_commands = Contact.build_snapshot(_snapshot, arena_rect) if physical_pairs else DeveloperResonanceGeometry.build_snapshot(_snapshot, arena_rect)
 
 
 func _consume_runtime_events() -> void:
@@ -315,49 +317,52 @@ func _apply_target_damage() -> void:
 	for target in _targets:
 		if not is_instance_valid(target) or not target.has_method("can_take_damage") or not target.can_take_damage():
 			continue
+		if Contact.suppressed(_snapshot, target.global_position):
+			continue
 		var target_id: int = target.get_instance_id()
 		var hitbox_radius := TARGET_HITBOX_RADIUS
 		if target.has_method("get_hitbox_radius"):
 			hitbox_radius = target.get_hitbox_radius()
+		var damage := 0
 		if target.can_take_direct_damage():
 			for wave in _runtime.waves:
-				if StringName(wave.get("owner", &"neutral")) not in [&"player", &"environment"]:
+				if StringName(wave.get("owner", &"neutral")) not in [&"player", &"environment", &"ally"]:
 					continue
 				var wave_mark := "%s:%s" % [wave["id"], target_id]
 				if _wave_damage_marks.has(wave_mark):
 					continue
 				if DeveloperWaveGeometry.front_intersects_circle(wave, target.global_position, hitbox_radius):
 					_wave_damage_marks[wave_mark] = true
-					target.take_damage(DIRECT_WAVE_DAMAGE)
-		if not target.can_take_resonance_damage():
-			continue
+					damage = DIRECT_WAVE_DAMAGE
 		for resonance_id in resonance_groups:
+			if not target.can_take_resonance_damage():
+				break
 			for group in resonance_groups[resonance_id]:
 				if not _group_can_damage_targets(group):
 					continue
 				var resonance_mark := "%s:%s" % [group["resonance_key"], target_id]
 				if _resonance_damage_marks.has(resonance_mark):
 					continue
-				for point in group["points"]:
-					if Vector2(point).distance_to(target.global_position) > hitbox_radius + 28.0:
-						continue
-					_resonance_damage_marks[resonance_mark] = true
-					var first_color := int(group["first"]["color_index"])
-					var second_color := int(group["second"]["color_index"])
-					var base_damage := SAME_COLOR_RESONANCE_DAMAGE if first_color == second_color else MIXED_RESONANCE_DAMAGE
-					var multiplier := 1.0
-					var commands := _modifier_runtime.consume({
-						"type": &"resonance_hit",
-						"edge_index": _edge_index_for_group(group),
-						"target_id": target_id,
-						"position": target.global_position,
-					})
-					_modifier_commands.append_array(commands)
-					for command in commands:
-						if StringName(command.get("type", &"")) == &"impact_multiplier":
-							multiplier *= float(command.get("multiplier", 1.0))
-					target.take_damage(maxi(1, roundi(float(base_damage) * multiplier)))
-					break
+				if not _pair_contact(group, target.global_position, hitbox_radius, hitbox_radius + 28.0):
+					continue
+				_resonance_damage_marks[resonance_mark] = true
+				var first_color := int(group["first"]["color_index"])
+				var second_color := int(group["second"]["color_index"])
+				var base_damage := SAME_COLOR_RESONANCE_DAMAGE if first_color == second_color else MIXED_RESONANCE_DAMAGE
+				var multiplier := 1.0
+				var commands := _modifier_runtime.consume({
+					"type": &"resonance_hit",
+					"edge_index": _edge_index_for_group(group),
+					"target_id": target_id,
+					"position": target.global_position,
+				})
+				_modifier_commands.append_array(commands)
+				for command in commands:
+					if StringName(command.get("type", &"")) == &"impact_multiplier":
+						multiplier *= float(command.get("multiplier", 1.0))
+				damage = maxi(damage, maxi(1, roundi(float(base_damage) * multiplier)))
+		if damage > 0:
+			target.take_damage(damage)
 
 
 func _edge_index_for_group(group: Dictionary) -> int:
@@ -374,38 +379,55 @@ func _edge_index_for_group(group: Dictionary) -> int:
 func _apply_player_damage() -> void:
 	if not is_instance_valid(player):
 		return
+	var point: Vector2 = player.global_position
+	if Contact.suppressed(_snapshot, point):
+		if _last_danger_value != 0:
+			_last_danger_value = 0
+			danger_changed.emit(0)
+		return
 	var danger := 0
+	var damage := 0
 	for wave in _runtime.waves:
 		if StringName(wave.get("owner", &"neutral")) != &"enemy":
 			continue
-		if not DeveloperWaveGeometry.front_intersects_circle(wave, player.global_position, 7.0):
+		if not DeveloperWaveGeometry.front_intersects_circle(wave, point, TARGET_HITBOX_RADIUS):
 			continue
 		danger = maxi(danger, 1)
 		var wave_mark := int(wave["id"])
 		if not _player_wave_damage_marks.has(wave_mark):
 			_player_wave_damage_marks[wave_mark] = true
-			player.take_hit(1)
+			damage = DIRECT_WAVE_DAMAGE
 	for resonance_id in _snapshot.get("groups_by_type", {}):
 		for group in _snapshot["groups_by_type"][resonance_id]:
 			if not _group_is_enemy(group):
 				continue
-			for point in group["points"]:
-				if Vector2(point).distance_to(player.global_position) > 26.0:
-					continue
-				danger = maxi(danger, ENEMY_RESONANCE_DAMAGE)
-				var resonance_key := String(group["resonance_key"])
-				if not _player_resonance_damage_marks.has(resonance_key):
-					_player_resonance_damage_marks[resonance_key] = true
-					player.take_hit(ENEMY_RESONANCE_DAMAGE)
-				break
+			if not _pair_contact(group, point, TARGET_HITBOX_RADIUS, 26.0):
+				continue
+			danger = maxi(danger, ENEMY_RESONANCE_DAMAGE)
+			var resonance_key := String(group["resonance_key"])
+			if not _player_resonance_damage_marks.has(resonance_key):
+				_player_resonance_damage_marks[resonance_key] = true
+				damage = maxi(damage, ENEMY_RESONANCE_DAMAGE)
+	# Не включаем неуязвимость от одиночного фронта прежде, чем проверим дугу.
+	if damage > 0:
+		player.take_hit(damage)
 	if danger != _last_danger_value:
 		_last_danger_value = danger
 		danger_changed.emit(danger)
 
 
+func _pair_contact(group: Dictionary, point: Vector2, radius: float, legacy_radius: float) -> bool:
+	if physical_pairs:
+		return Contact.pair_hits(group, point, radius, _snapshot.simulation_age)
+	for p in group.points:
+		if Vector2(p).distance_to(point) <= legacy_radius:
+			return true
+	return false
+
+
 func _group_can_damage_targets(group: Dictionary) -> bool:
 	var owners := [StringName(group["first"].get("owner", &"neutral")), StringName(group["second"].get("owner", &"neutral"))]
-	return &"enemy" not in owners and (&"player" in owners or &"environment" in owners)
+	return &"enemy" not in owners and (&"player" in owners or &"environment" in owners or &"ally" in owners)
 
 
 func _group_is_enemy(group: Dictionary) -> bool:

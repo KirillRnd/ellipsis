@@ -85,6 +85,14 @@ func begin(room_id: String, state: Dictionary) -> void:
 	_start()
 
 
+func _create_board() -> Node2D:
+	if room in ["varn", "battle", "fight"]:
+		return Combat.new()
+	if room == "sea":
+		return Sea.new()
+	return Route.new()
+
+
 func _start() -> void:
 	for child in _positions.get_children():
 		_positions.remove_child(child)
@@ -101,12 +109,7 @@ func _start() -> void:
 	_placement = 0.0
 	field = Field.new()
 	player = PLAYER.instantiate()
-	if room in ["varn", "battle", "fight"]:
-		board = Combat.new()
-	elif room == "sea":
-		board = Sea.new()
-	else:
-		board = Route.new()
+	board = _create_board()
 	_positions.add_child(board)
 	_positions.add_child(field)
 	_positions.add_child(player)
@@ -116,7 +119,7 @@ func _start() -> void:
 	player.hit_points_changed.connect(_health)
 	player.crossbar_enabled = room != "sea"
 	player.visible = room != "sea"
-	hud.title = TITLES[room]
+	hud.title = TITLES.get(room, "")
 	hud.show_devices = room != "sea"
 	hud.defeat = ""
 	hud.feedback_left = 0

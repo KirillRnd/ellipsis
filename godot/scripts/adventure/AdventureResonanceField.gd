@@ -8,6 +8,8 @@ signal resonance_contact(item: AdventureItem, resonance_id: StringName, group: D
 
 var placement_rect := SceneUiContract.ADVENTURE_PLACEMENT_RECT
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
+const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
+var physical_pairs := false
 
 var _placement_queue := ResonatorPlacementQueue.new()
 var _sources: Array[GameplayResonator] = []
@@ -260,7 +262,7 @@ func _remove_source_for_entry(entry: Dictionary) -> void:
 
 
 func _rebuild_render_model() -> void:
-	_render_commands = DeveloperResonanceGeometry.build_snapshot(_snapshot, placement_rect)
+	_render_commands = Contact.build_snapshot(_snapshot, placement_rect) if physical_pairs else DeveloperResonanceGeometry.build_snapshot(_snapshot, placement_rect)
 
 
 func _consume_runtime_events() -> void:
@@ -272,6 +274,8 @@ func _consume_runtime_events() -> void:
 func _apply_item_reactions() -> void:
 	for item in _items:
 		if not is_instance_valid(item) or not item.visible:
+			continue
+		if Contact.suppressed(_snapshot, item.center_position()):
 			continue
 		for wave in _runtime.waves:
 			var wave_mark := "%s:%s" % [wave.get("id", 0), item.definition.item_id]
@@ -285,6 +289,11 @@ func _apply_item_reactions() -> void:
 			for group in _snapshot["groups_by_type"][resonance_id]:
 				var resonance_mark := "%s:%s" % [group.get("resonance_key", resonance_id), item.definition.item_id]
 				if _resonance_marks.has(resonance_mark):
+					continue
+				if physical_pairs:
+					if Contact.pair_hits(group, item.center_position(), item.interaction_radius(), _snapshot.simulation_age):
+						_resonance_marks[resonance_mark] = true
+						resonance_contact.emit(item, StringName(resonance_id), group)
 					continue
 				for point in group.get("points", []):
 					if Vector2(point).distance_to(item.center_position()) > item.interaction_radius() + 28.0:

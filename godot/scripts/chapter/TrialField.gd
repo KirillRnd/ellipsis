@@ -115,22 +115,18 @@ func protected_at(p: Vector2) -> bool:
 	return ResonatorGameplayRules.point_suppressed_by_prying_tools(p, _runtime.prying_tools)
 
 
-func _apply_player_damage() -> void:
-	if not is_instance_valid(player) or protected_at(player.position):
-		return
-	super._apply_player_damage()
-
-
 ## Receiver windows and damage use the same physical front. The sluice
 ## keeps separate marks so a single flash can never consume a blue pair.
 func wave_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
+	if Contact.suppressed(_snapshot, p):
+		return 0
 	var total := 0
 	for wave in _runtime.waves:
-		if wave.owner != &"player":
+		if wave.owner not in [&"player", &"ally", &"environment"]:
 			continue
 		var returning: bool = wave.age > ResonanceRuntime.RADIAL_WAVE_LIFETIME
 		var mark := -int(wave.id) if returning else int(wave.id)
-		if marks.has(mark) or absf(p.distance_to(wave.origin) - wave.extent) > radius:
+		if marks.has(mark) or not DeveloperWaveGeometry.front_intersects_circle(wave, p, radius):
 			continue
 		marks[mark] = true
 		total += 1
@@ -140,22 +136,24 @@ func wave_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
 ## Одно касание на цель и волну. На обратном пути можно попасть вторично.
 ## Маяк шлюза требует синюю пару, остальным приёмникам достаточно одиночной волны.
 func impact(p: Vector2, radius: float, marks: Dictionary, blue_pair := false) -> int:
+	if Contact.suppressed(_snapshot, p):
+		return 0
 	var total := 0 if blue_pair else wave_hits(p, radius, marks) * DIRECT_WAVE_DAMAGE
+	if physical_pairs:
+		total = mini(total, DIRECT_WAVE_DAMAGE)
 	for groups in _snapshot.get("groups_by_type", {}).values():
 		for group in groups:
 			if not _group_can_damage_targets(group) or marks.has(group.resonance_key):
 				continue
 			var edge := _edge_index_for_group(group)
-			if edge < 0:
-				continue
 			var a := int(group.first.color_index)
 			var b := int(group.second.color_index)
 			if blue_pair and (a != 1 or b != 1):
 				continue
-			var width := STEP * (1.5 if inserts[edge] == "Вставка Крона" else 1.0)
-			for point in group.points:
-				if Vector2(point).distance_to(p) <= radius + width:
-					marks[group.resonance_key] = true
-					total += SAME_COLOR_RESONANCE_DAMAGE if a == b else MIXED_RESONANCE_DAMAGE
-					break
+			# Встреча с внешним источником даёт резонанс без личного ребра.
+			var bonus := STEP * 0.5 if edge >= 0 and inserts[edge] == "Вставка Крона" else 0.0
+			if _pair_contact(group, p, radius + bonus, radius + STEP + bonus):
+				marks[group.resonance_key] = true
+				var amount := SAME_COLOR_RESONANCE_DAMAGE if a == b else MIXED_RESONANCE_DAMAGE
+				total = maxi(total, amount) if physical_pairs else total + amount
 	return total
