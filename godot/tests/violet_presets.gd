@@ -319,6 +319,8 @@ func _catalogue(selected: Array[String] = []) -> bool:
 				var marks: Array = [[],[465,278,"chorus"],[856,663,"copies"],[799,332,"fleet"]][variant]
 				_check(h.canvas.target_at(Vector2(marks[0],marks[1]))==marks[2],"видимое последствие "+event)
 				_check(h.canvas.base.resource_path.ends_with(["","/chorus.png","/sights.png","/fleet.png"][variant]),"pier "+event)
+			elif id=="d01/entry":
+				_check("d01/A1" not in h.canvas.exits, "пасть закрыта после "+event)
 			elif id=="stores":
 				_check("d01/hold" not in h.canvas.exits and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or new weight in preview")
 			for route in h.canvas.rm.routes:

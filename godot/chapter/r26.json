@@ -2184,8 +2184,7 @@
           "not": {
             "any": [
               "result:L1",
-              "clear:d01/B6",
-              "flag:sling"
+              "clear:d01/B6"
             ]
           }
         },

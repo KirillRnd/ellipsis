@@ -150,6 +150,7 @@ func exit_label(id: String) -> String:
 	if id=="secret": return "Бронзовая плита в нише"
 	if host.active_id=="secret" and not host.model.did("slab"): return "Верхний шов"
 	if id=="sea": return "Выйти в море"
+	if id=="d01/A1" and "d01/A3" in host.model.s.cleared: return "Через пасть в трюм"
 	for door in host.model.room().routes:
 		if door.to==id and id not in host.model.s.seen:
 			return door.get("landmark",location(id))

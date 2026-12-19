@@ -104,6 +104,18 @@ func _hold() -> bool:
 	return _at("d01/gap")
 
 
+func _back_through_mouth() -> bool:
+	await _click(Vector2(181,347))
+	if not await _load("d01/entry"): return false
+	if not _check(current_scene.canvas.target_at(Vector2(795,224)) == "d01/A1", "пасть открыта до развязки L1"): return false
+	_check(current_scene.ui.exit_label("d01/A1") == "Через пасть в трюм", "подсказка ведёт в трюм")
+	await _click(Vector2(795,224))
+	if not _at("d01/hold"): return false
+	_check(current_scene.canvas.exits.has("stores") == current_scene.step("L1/K03"), "строп и пасть независимы")
+	await _click(Vector2(1127,185))
+	return _at("d01/gap")
+
+
 func _heart() -> bool:
 	if not await _seed(2, "d01/A5"): return false
 	var driver := Driver.new(current_scene.trial)
@@ -132,7 +144,10 @@ func _heart() -> bool:
 	await _key(KEY_ESCAPE)
 	if not await _load("d01/gap"): return false
 	_check(current_scene.world.has_fact("clear:d01/A5") and not current_scene.world.has_fact("clear:d01/B6"), "сосуды пройдены, сердце живо")
-	return true
+	await _click(Vector2(385,399))
+	if not _at("d01/hold") or not await _back_through_mouth(): return false
+	await _click(Vector2(480,195))
+	return _at("d01/B6", "active")
 
 
 func _sea() -> bool:
@@ -206,7 +221,8 @@ func _port() -> bool:
 	await _click(Vector2(890,308))
 	if not _at("stores"): return false
 	await _click(sling)
-	return _at("d01/hold")
+	if not _at("d01/hold"): return false
+	return await _back_through_mouth()
 
 
 func _workshop() -> bool:
