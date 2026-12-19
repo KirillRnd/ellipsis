@@ -47,6 +47,9 @@ func _presets() -> bool:
 					return false
 				_check(w.screen == Presets.screen(row.id), "screen " + label)
 				_check(w.has_fact("item:Журнал")==w.has_fact("visited:shore"),"Журнал на берегу "+label)
+				if mode == "after" and row.id in ["r26:lev","r26:port","r26:stores"]:
+					var path: String = ["g","g","s","o","o"][variant]
+					_check(w.has_fact("result:L1:"+path),"port outcome "+label)
 				if row.id == "r26:z12-return":
 					_check(w.has_fact("item:Первый Синий") and w.has_fact("equipped:player-blue-first"), "blue " + label)
 				if row.id == "r26:d01/A5-clear":
@@ -80,8 +83,8 @@ func _inspect(id: String) -> void:
 		"shore":[[244,412,"shore.01"],[952,396,"shore.02"]],
 		"z01":[[249,291,"o018.glass"],[998,285,"o018.pin"]],
 		"z12":[[461,326,"o022"],[822,326,"o023"]],
-		"port":[[608,426,"o025"],[397,543,"o026"],[308,350,"o027"],[924,364,"o029"],[964,270,"o028"]],
-		"stores":[[629,302,"o034"],[594,577,"o037"],[470,675,"o040"]],
+		"port":[[362,307,"o025"],[597,495,"o026"],[981,313,"o027"],[227,244,"o029"],[201,415,"o028"]],
+		"stores":[[1131,237,"o034"],[1183,595,"o037"],[748,632,"o040"],[227,596,"o035"],[60,613,"o036"],[82,229,"z15"],[1018,608,"z13"],[824,401,"z02"],[1090,423,"z02"]],
 		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
 		"song":[[121,404,"o067"],[330,356,"o068"],[537,372,"o069"],[876,407,"o070"],[728,164,"o071"],[573,533,"o075"]],
 		"breakwater":[[126,520,"votive"],[179,285,"offering"]],
@@ -165,6 +168,28 @@ func _catalogue() -> bool:
 		else:
 			_check(current_scene.view.base != null and current_scene.view.sight != null, "painted view " + id)
 			await _inspect(id)
+	for variant in [1,2,3]:
+		for id in ["port","stores"]:
+			var options := {"id":"r26:"+id,"mode":"after","variant":variant,"group":"r26"}
+			if not _check(preview.launch(options),"preview "+id): return false
+			for i in 9: await process_frame
+			var h = current_scene
+			if not _check(h.active_id==id and h.step("L1/0"+str(6+variant)), "L1 completed "+id): return false
+			if h.speech.visible: await _key(KEY_ESCAPE)
+			for i in 5: await process_frame
+			if id == "port":
+				_check(h.canvas.target_at(Vector2(589,362))=="o026","grain in preview")
+			else:
+				_check("d01/gap" not in h.canvas.exits and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or new weight in preview")
+			var park := InputEventMouseMotion.new()
+			park.position = Vector2(26,35)
+			park.global_position = park.position
+			root.push_input(park,true)
+			for i in 3: await process_frame
+			await _capture(id+"-after-"+str(variant))
+	# Keep the catalogue's original final entry for the F5 retry test.
+	if not _check(preview.launch({"id":"r26:z12-return","mode":"action","group":"r26"}),"return to plate"): return false
+	for i in 9: await process_frame
 	var previous := current_scene.get_instance_id()
 	await _key(KEY_F5)
 	_check(current_scene.get_instance_id() != previous and current_scene.active_id == "z12", "retry")

@@ -284,25 +284,26 @@ func _gauge(c, state: Dictionary) -> void:
 # затухает в пределах отклика, не сбивая выставленный игроком ноль.
 func draw_at_quay(c) -> void:
 	var state: Dictionary = c.host.world.recall("o049")
-	var scale := Vector2(.301,.389)
-	var pin := Vector2(426,367)
+	var scale := Vector2(.43,.50)
+	var pin := Vector2(912,302)
 	c.draw_set_transform(pin - AXIS*scale - c.position,0,scale)
 	var t := 1.0-clampf(float(c.host.waves.feedback.get("o040",0.0))/1.15,0,1)
 	_sway = -.32*sin(3*PI*t)*(1.0-t)
 	_draw_arm(c,state)
-	if c.hint or c.look_at=="z02":
-		var at := Transform2D(0.0,scale,0.0,pin-AXIS*scale)
-		var bar := _swing(state)*Transform2D(-HORIZONTAL,AXIS)
-		c.focus.polygon("z02",at*bar*_quad(Rect2(-271,-46,724,92)),"balance/beam")
-		c.focus.polygon("z02",_poly([413,360,411,432,398,477,382,492,382,534,470,534,
-				470,492,450,477,438,432,438,360]),"balance/column")
-		for left in [true,false]:
-			var p := _plate(state,left)
-			var hook := _hanger(state,left)
-			var pan := _poly([-105,46,-82,35,-11,-85,10,-85,84,35,105,46,99,81,69,101,0,110,-69,101,-99,81])
-			pan[2] = hook-p+Vector2(-12,23)
-			pan[3] = hook-p+Vector2(12,23)
-			c.focus.polygon("z02",at*Transform2D(0.0,p)*pan,"balance/left" if left else "balance/right")
+	# The moving parts cover the merchant. Their silhouettes intercept the
+	# pointer even before a hover or a Tab pass.
+	var at := Transform2D(0.0,scale,0.0,pin-AXIS*scale)
+	var bar := _swing(state)*Transform2D(-HORIZONTAL,AXIS)
+	c.focus.surface("z02",at*bar*_quad(Rect2(-271,-46,724,92)),"balance/beam")
+	c.focus.surface("z02",_poly([898,267,912,251,928,272,923,432,936,465,982,497,982,520,
+		927,530,836,519,838,497,883,468,902,432]),"balance/column")
+	for left in [true,false]:
+		var p := _plate(state,left)
+		var hook := _hanger(state,left)
+		var pan := _poly([-105,46,-82,35,-11,-85,10,-85,84,35,105,46,99,81,69,101,0,110,-69,101,-99,81])
+		pan[2] = hook-p+Vector2(-12,23)
+		pan[3] = hook-p+Vector2(12,23)
+		c.focus.surface("z02",at*Transform2D(0.0,p)*pan,"balance/left" if left else "balance/right")
 	_sway = 0.0
 	c.draw_set_transform(-c.position)
 

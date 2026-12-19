@@ -4,6 +4,7 @@ extends "res://scripts/chapter/ChapterSpeech.gd"
 
 signal leave_to(screen_id: String)
 
+const Market := preload("res://scripts/chapter/r26/VioletMarket.gd")
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const VioletFlow := preload("res://scripts/chapter/r26/VioletSpeechFlow.gd")
 
@@ -81,11 +82,20 @@ func _voice(who: String) -> StringName:
 	return super._voice(who)
 
 
+func _portrait_fraction(who: String) -> float:
+	# Two waist-up paintings already end at the counter.
+	if who in ["Купец Ладьи", "Красильщик"]: return 1.0
+	return super._portrait_fraction(who)
+
+
+func _faces_right(who: String) -> bool:
+	return who == "Разносчик" or super._faces_right(who)
+
+
 func _face(who: String) -> Texture2D:
-	match who:
-		"Купец Ладьи": return super._face("Купец")
-		"Купец Раковины": return super._face("Гребец")
-		"Преемница": return super._face("Кормчий")
+	var figure := Market.portrait(who)
+	if figure != null: return figure
+	if who == "Преемница": return super._face("Кормчий")
 	return super._face(who)
 
 

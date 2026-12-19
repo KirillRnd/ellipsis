@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgshlc7kjkd3j"
-path="res://.godot/imported/quay_clear.png-629fce0da40a931abb05a57a499dbfc4.ctex"
+uid="uid://clqufsbxq5sq4"
+path="res://.godot/imported/street_cast.png-5810326bb85adfd9cf00c5874ba7ed81.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/chapter/r26/markets/quay_clear.png"
-dest_files=["res://.godot/imported/quay_clear.png-629fce0da40a931abb05a57a499dbfc4.ctex"]
+source_file="res://assets/chapter/r26/markets/street_cast.png"
+dest_files=["res://.godot/imported/street_cast.png-5810326bb85adfd9cf00c5874ba7ed81.ctex"]
 
 [params]
 

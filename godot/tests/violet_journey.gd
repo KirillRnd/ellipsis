@@ -231,7 +231,7 @@ func start(route: String) -> void:
 	if route=="o":
 		# No introductions beyond the four compulsory speeches, no workshop.
 		await door("port")
-		await click(608,426,"o025")
+		await click(362,307,"o025")
 		await speak()
 		return
 	if route=="g":
@@ -295,9 +295,14 @@ func start(route: String) -> void:
 	await back()
 	check(not h.Places.map_on_table(h.world),"после сверки лист убран")
 	await door("port")
-	await click(608,426,"o025")
+	await click(362,307,"o025")
+	check(h.speech.visible and h.canvas.target_at(Vector2(362,307))!="o025","the speaker leaves the street")
+	check(h.canvas.target_at(Vector2(597,495))=="o026","the cart stays on screen")
+	await capture("porter-speaking")
 	await speak()
-	await click(397,543,"o026")
+	check(h.canvas.target_at(Vector2(362,307))=="o025","porter back at the handles")
+	check(h.canvas.target_at(Vector2(589,362))!="o026","empty space above the cart")
+	await click(597,495,"o026")
 	check(not h.speech.visible,"cart inspection")
 
 func _room(expected: String) -> bool:
@@ -348,6 +353,7 @@ func _fight() -> void:
 
 func treasure(route: String, by_hand:=false) -> void:
 	await door("stores")
+	check(not h.canvas.exits.has("d01/gap") and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or loose weight on first visit")
 	await capture("quay")
 	await door("d01/entry")
 	await door("d01/A1")
@@ -392,6 +398,7 @@ func treasure(route: String, by_hand:=false) -> void:
 		await _fight()
 		await capture("return")
 		await door("stores")
+		check(not h.canvas.exits.has("d01/gap"),"no sling after hunt")
 		await capture("after-hunt")
 		await door("port")
 	else:
@@ -410,14 +417,17 @@ func treasure(route: String, by_hand:=false) -> void:
 		await back()
 		await door("stores")
 		await capture("sling")
-		check(h.canvas.target_at(Vector2(763,250))=="d01/gap","строп перед лавкой")
-		check(h.canvas.target_at(Vector2(821,288))=="lev","видимый край лавки")
+		check(h.canvas.target_at(Vector2(445,263))=="d01/gap","строп на крюке")
+		check(h.canvas.target_at(Vector2(229,300))=="lev","видимый край лавки")
 		if not by_hand:
 			await door("d01/gap")
 			await door("stores")
-		if by_hand: await click(477,505,"o038")
-		else: await click(629,302,"o034")
+		check(h.canvas.target_at(Vector2(905,248))=="o038","weight held by the merchant")
+		if by_hand: await click(905,248,"o038")
+		else: await click(1131,237,"o034")
 		await speak()
+		check(h.step("L1/P10") and h.canvas.target_at(Vector2(905,248))!="o038","no second weight at the counter")
+		await capture("hand-over")
 		if by_hand:
 			await door("port")
 			await door("vh")
@@ -466,7 +476,7 @@ func ledger() -> void:
 	await click(190,498,"o032")
 	await speak()
 	await door("stores")
-	await click(594,577,"o037")
+	await click(1183,595,"o037")
 	await door("z13")
 	await click(291,257)
 	for y in [331,266,398,456]: await click(753,y)
@@ -514,12 +524,16 @@ func ledger() -> void:
 	await back()
 	await door("stores")
 	await use_item("Расписка")
-	await click(629,302,"o034")
+	await click(1131,237,"o034")
 	await speak()
 	check(h.step("L1/09"),"payment")
 	await door("port")
 
 func sea(route: String) -> void:
+	if h.world.has_fact("result:L1"):
+		await click(589,362,"o026")
+		check(not h.speech.visible and "зерном" in h.note,"inspect grain "+route)
+		check(h.canvas.target_at(Vector2(362,307))=="o025","Разносчик вернулся к гружёной тележке")
 	await capture("paid-"+route)
 	await door("song")
 	await capture("harbour")
@@ -530,7 +544,7 @@ func sea(route: String) -> void:
 			await click(330,356,"o068")
 			await speak()
 			await door("port")
-			await click(308,350,"o027")
+			await click(981,313,"o027")
 			await speak()
 			await door("song")
 			await click(330,356,"o068")

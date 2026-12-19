@@ -13,7 +13,7 @@ const IDS := [
 	"breakwater", "song", "z16", "z17", "d02/entry", "vout", "d02/A1", "d02/A2",
 	"d02/A3", "beacon", "z18", "z19", "z12-return",
 ]
-const AFTER := ["ferry", "z01", "lev", "d01/A5", "song", "beacon", "z12-return"]
+const AFTER := ["ferry", "z01", "port", "lev", "stores", "d01/A5", "song", "beacon", "z12-return"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
 const BENCH := "pickup/o015 P1/K1 P1/K2 P1/F1 P1/K3 P1/F2 P1/R1"
 const HOLD := ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold"
@@ -72,6 +72,9 @@ static func thumbnail(id: String, backgrounds: Dictionary) -> Texture2D:
 
 
 static func _sequence(id: String, variant: int, after: bool) -> String:
+	# The three views around the harbour share the same L1 outcome.
+	if after and id in ["port", "stores"]:
+		return _sequence("lev", variant, true) + " >" + id
 	if id == "bank": return ""
 	if id == "ferry" and not after: return ">ferry"
 	var path := ">ferry S1.1/J1 " + str(FERRY[variant])

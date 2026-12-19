@@ -175,6 +175,33 @@ func _sea() -> bool:
 	return _at("d02/A2", "active")
 
 
+func _port() -> bool:
+	if not await _seed(2, "z03"): return false
+	for p in [Vector2(429,326), Vector2(830,326), Vector2(550,582), Vector2(342,620), Vector2(218,624)]:
+		await _click(p)
+	if not _check(current_scene.step("L1/K03"), "строп освобождён в трюме"): return false
+	await _key(KEY_ESCAPE)
+	if not _at("d01/gap"): return false
+	await _click(Vector2(50,329))
+	if not await _load("stores"): return false
+	var hand := Vector2(905,248)
+	var sling := Vector2(445,263)
+	_check(current_scene.canvas.target_at(hand) == "o038", "гирька у купца")
+	_check(current_scene.canvas.target_at(sling) == "d01/gap", "строп ведёт в трюм")
+	await _click(hand)
+	for i in 3:
+		if current_scene.speech.visible: await _key(KEY_ESCAPE)
+	if not await _load("stores"): return false
+	_check(current_scene.step("L1/P10") and current_scene.canvas.target_at(hand) != "o038", "после загрузки гирька не дублируется")
+	await _click(Vector2(440,630))
+	if not await _load("port"): return false
+	_check(current_scene.canvas.target_at(Vector2(597,495)) == "o026", "тележка осталась на улице")
+	await _click(Vector2(890,308))
+	if not _at("stores"): return false
+	await _click(sling)
+	return _at("d01/gap")
+
+
 func _workshop() -> bool:
 	if not await _seed(1, "z12-return"): return false
 	for at in [Vector2(461,217),Vector2(635,142),Vector2(831,213)]:
@@ -201,7 +228,7 @@ func _run() -> void:
 	if DirAccess.make_dir_recursive_absolute(progress.save_directory) != OK:
 		quit(2)
 		return
-	for test in [_hold, _heart, _sea, _workshop]:
+	for test in [_hold, _heart, _sea, _port, _workshop]:
 		_check(await test.call() == true, str(test))
 		if is_instance_valid(current_scene): unload_current_scene()
 		await _frames()

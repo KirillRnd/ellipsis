@@ -191,6 +191,14 @@ func _actor_ids() -> Array:
 	return actors
 
 
+func _portrait_fraction(_who: String) -> float:
+	return .64
+
+
+func _faces_right(who: String) -> bool:
+	return Locals.faces_right(who)
+
+
 func _present() -> void:
 	_stop_voice()
 	var messages := []
@@ -215,9 +223,9 @@ func _present() -> void:
 		var message := {
 			"speaker": "" if who == "Титр" else who, "voice": _voice(who),
 			"text": _line_text(row, i) if _options.is_empty() else "",
-			"right_portrait": InterludeOverlay.crop_portrait(art, .64) if art != null else null,
+			"right_portrait": InterludeOverlay.crop_portrait(art, _portrait_fraction(right)) if art != null else null,
 			"portrait_voices": [&"colorless", _voice(right)], "silent": who == "Титр",
-			"right_flip_h": Locals.faces_right(right), "partner": right
+			"right_flip_h": _faces_right(right), "partner": right
 		}
 		if not _options.is_empty():
 			var answers := []

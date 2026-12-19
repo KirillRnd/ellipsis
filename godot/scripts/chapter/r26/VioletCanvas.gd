@@ -79,7 +79,7 @@ func target_at(p: Vector2) -> String:
 	for id in _spots:
 		if Geometry2D.is_point_in_polygon(p,_spots[id]): return id
 	if own_staging():
-		# The freed sling hangs in front of the shop across the quay.
+		# The freed sling hangs down from the hook in front of the boat.
 		if rm.id=="stores" and exits.has("d01/gap") and Geometry2D.is_point_in_polygon(p,exits["d01/gap"]):
 			return "d01/gap"
 		for to in exits:
@@ -308,7 +308,7 @@ func _breakwater() -> void:
 	_spot("votive",PackedVector2Array([Vector2(67,436),Vector2(185,395),Vector2(325,411),Vector2(328,571),Vector2(68,607)]))
 	_spot("offering",PackedVector2Array([Vector2(113,283),Vector2(167,196),Vector2(217,264),Vector2(240,300),Vector2(216,342),Vector2(126,342)]))
 	if "o045" in _present and not visible_speech():
-		var tex := Cast.Locals.portrait("Разносчик")
+		var tex := Market.portrait("Разносчик")
 		var at := standing(tex,Vector2(613,565),235)
 		focus.actor("o045","Разносчик",at,tex,"Разносчик")
 	_signal_eye(Vector2(205,422),.63)
