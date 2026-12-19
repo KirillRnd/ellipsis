@@ -199,6 +199,8 @@ func reaction(ref: String) -> Array:
 
 
 func contact(point: String, _number: String, _verb: String, _item: String) -> Array:
+	if point=="o068" and world.screen=="d02/entry" and _result("L2") in ["g","s"] and not _done("L2/P3"):
+		return _say("helm/"+_result("L2"))
 	if point not in world.visible_objects() and not (point=="o025" and world.screen=="port" and world.has_fact("result:L1")):
 		return []
 	if HOSTS.has(point):

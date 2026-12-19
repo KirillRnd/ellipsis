@@ -162,14 +162,14 @@ func refresh() -> void:
 		_prepare_exits()
 	if old=="" and outcome!="" and rm.id=="camp": hinge=0.0
 	var path: String = art.backgrounds[rm.id]
-	if rm.id in ["song","cat"] and not outcome.is_empty():
+	if rm.id in ["song","cat"] and not outcome.is_empty() and not own_staging():
 		path = CHANGE+rm.id+outcome+".png"
 		if rm.id=="song" and outcome=="12": path = CHANGE+"song12_pilot.png"
 	if rm.id=="camp" and not outcome.is_empty():
 		path = CHANGE+"camp_after.png"
 	base = texture(path)
 	var edge_id: String = rm.id
-	if rm.id in ["song", "cat", "camp"] and outcome != "":
+	if rm.id in ["song", "cat", "camp"] and outcome != "" and not own_staging():
 		edge_id = path.get_file().get_basename()
 	var strip := "res://chapter/edges/" + str(rm.get("edge_id", edge_id)) + ".png"
 	edges = texture(strip) if rm.kind != "arena" and ResourceLoader.exists(strip) else null
@@ -743,9 +743,15 @@ func paint_focus() -> void:
 		Scenery.draw(self)
 		Details.draw(self)
 	for route in rm.routes:
-		# Walking exits use only the brass cursor. Zoomable subjects are
-		# still tangible objects and keep their inspection highlight.
-		if route.side != "Z" or not exits.has(route.to) or focus.covers(route.to): continue
+		if not exits.has(route.to): continue
+		# On Tab the same compass tip marks each open path, without
+		# outlining the scenery or duplicating the cursor's triangle.
+		if route.side != "Z":
+			if hint and PhaseCursor.BEARINGS.has(route.side) and host.model.blocked(route.to)=="":
+				var scale_by := PhaseCursor.SPIRE_SCALE * frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
+				PhaseCursor.draw_bearing(self, point(route.pin), PhaseCursor.BEARINGS[route.side], scale_by, true)
+			continue
+		if focus.covers(route.to): continue
 		var active: bool = look_at == route.to
 		if not active and not hint: continue
 		var poly: PackedVector2Array = exits[route.to]

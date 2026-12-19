@@ -56,7 +56,9 @@ func _presets() -> bool:
 					return false
 				_check(w.screen == Presets.screen(row.id), "screen " + label)
 				_check(w.has_fact("item:Журнал")==w.has_fact("visited:shore"),"Журнал на берегу "+label)
-				if mode == "after" and row.id in ["r26:lev","r26:port","r26:stores"]:
+				if mode == "after" and row.id == "r26:song":
+					_check(w.has_fact("step:L2/P3") and w.has_fact("result:L2:"+["g","g","s","o","s"][variant]),"arrival before return "+label)
+				if mode == "after" and row.id in ["r26:lev","r26:port","r26:stores","r26:breakwater","r26:d01/entry"]:
 					var path: String = ["g","g","s","o","o"][variant]
 					_check(w.has_fact("result:L1:"+path),"port outcome "+label)
 				if row.id == "r26:z12-return":
@@ -185,18 +187,28 @@ func _catalogue() -> bool:
 			_check(current_scene.view.base != null and current_scene.view.sight != null, "painted view " + id)
 			await _inspect(id)
 	for variant in [1,2,3]:
-		for id in ["port","stores"]:
+		for id in ["port","stores","lev","d01/entry","breakwater","song"]:
 			var options := {"id":"r26:"+id,"mode":"after","variant":variant,"group":"r26"}
 			if not _check(preview.launch(options),"preview "+id): return false
 			for i in 9: await process_frame
 			var h = current_scene
-			if not _check(h.active_id==id and h.step("L1/0"+str(6+variant)), "L1 completed "+id): return false
+			var event := "L2/"+str(10+variant) if id=="song" else "L1/0"+str(6+variant)
+			if not _check(h.active_id==id and h.step(event), event+" completed "+id): return false
 			if h.speech.visible: await _key(KEY_ESCAPE)
 			for i in 5: await process_frame
 			if id == "port":
 				_check(h.canvas.target_at(Vector2(589,362))=="o026","grain in preview")
-			else:
+			elif id=="song":
+				_check(h.canvas.target_at(Vector2(688,374))=="d02/entry","board after "+event)
+				_check(h.canvas.target_at(Vector2(573,533))=="mooring","next mooring after "+event)
+				_check(h.canvas.target_at(Vector2(330,356))=="o068","pilot back on land "+event)
+				_check(h.canvas.base.resource_path.ends_with(["","/chorus.png","/sights.png","/fleet.png"][variant]),"pier "+event)
+			elif id=="stores":
 				_check("d01/hold" not in h.canvas.exits and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or new weight in preview")
+			for route in h.canvas.rm.routes:
+				if not route.to in h.canvas.exits: continue
+				var pin := Vector2(route.pin[0],route.pin[1])
+				_check(h.canvas.target_at(pin)==route.to,event+" "+id+" to "+route.to+" got "+h.canvas.target_at(pin))
 			var park := InputEventMouseMotion.new()
 			park.position = Vector2(26,35)
 			park.global_position = park.position

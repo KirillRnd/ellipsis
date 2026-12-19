@@ -31,7 +31,9 @@ const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок","o050.rule
 	"o016.base":"Основание","o016.left":"Контактная пластина","o016.right":"Контактная пластина",
 	"o016.slot":"Выемка в стенде","o018":"Стенд Крона","o017":"Перемычка","o022":"Фиолетовое стекло","o023":"Синее стекло",
 	"o091":"Клапан у настила","o092":"Клапан со стороны моря","o075":"Швартов",
-	"o076":"Совместить зарубки","o077":"Показать створ преемнице",
+	"chorus":"Хор на палубе","fleet":"Корабль в проливе","copies":"Планки с зарубками",
+	"sea":"Море","mooring":"Причальная тумба","cargo.trade":"Тюки Раковины","cargo.notes":"Доли в казне",
+	"shoal.guard":"Охрана казны","o076":"Совместить зарубки","o077":"Показать створ преемнице",
 	"o060":"Строп со складской биркой","o065.loop":"Петля","o054.water":"Вода","o054.ends":"Концы нити",
 	"o058.0":"Ладья","o058.1":"Раковина","o058.2":"Стёртое клеймо","o058.3":"Стёртое клеймо",
 	"o053.good":"Тёмный тюк","o053.bad":"Светлая кромка","o085.post":"Причальная тумба",
@@ -44,7 +46,7 @@ const ROUTES := {
 		"z01":[380,479,418,126,"Z","Сборочный стенд"],
 		"z12":[716,80,243,156,"Z","Бронзовая плита"]},
 	"port":Market.EXITS.port, "lev":Market.EXITS.lev, "stores":Market.EXITS.stores,
-	"breakwater":{"stores":[24,611,267,101,"BL","К складам"],"song":[470,307,224,172,"TR","К старой пристани"]},
+	"breakwater":{"stores":[24,611,267,101,"BL","К складам"],"song":[801,482,404,196,"BR","По ступеням на Старую пристань"]},
 	"d01/entry":{"stores":[30,355,233,192,"L","Лодки у причала"],"d01/A1":[544,133,458,253,"T","В пасть Левиафана"],"port":[56,91,229,148,"TL","К портовым кранам"]},
 	"d01/hold":{"d01/entry":[70,235,184,158,"TL","К свету на отмели"],
 		"d01/gap":[985,83,238,215,"TR","Пролом в переборке"],
@@ -52,7 +54,7 @@ const ROUTES := {
 		"stores":[913,498,346,175,"BR","По стропу на склад"]},
 	"d01/gap":{"d01/A4":[392,107,176,178,"T","Дальше к сердцу"],"d01/hold":[228,357,344,93,"B","По настилу в трюм"]},
 	"song":Harbour.ROUTES,
-	"d02/entry":{"song":[40,214,177,200,"L","Сойти на причал"],"vout":[700,224,242,104,"T","Отчалить"],"d02/A1":[577,453,665,198,"T","Взяться за румпель"]},
+	"d02/entry":Harbour.STERN,
 	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"]},
 }
 const TARGETS := {
@@ -117,10 +119,6 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 		if to == "camp": continue
 		if id == "song" and results.has("song") and to in ["z16","z17"]: continue
 		var coords: Array = ROUTES.get(id,{}).get(to,[])
-		if id == "song" and results.has("song"):
-			var alias: String = {"breakwater":"sea","d02/entry":"vout"}.get(to,to)
-			var box: Array = preload("res://scripts/chapter/ChapterState.gd").DEPARTURES[results.song][alias]
-			coords = box + ["T" if to=="d02/entry" else "L", "На корму" if to=="d02/entry" else ("К волнолому" if to=="breakwater" else "На улицу")]
 		if coords.is_empty() and room.original.has(to):
 			room.routes.append(room.original[to])
 			continue

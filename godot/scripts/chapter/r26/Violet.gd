@@ -56,8 +56,7 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 		view.opening_at = view.clock
 		snd.cue("release")
 	if ref=="L2/G4":
-		# The viewpoint cuts to the crew. Do not project the apparatus
-		# from the mooring stone onto the new figures in the boat.
+		# The three eyes have answered. Recall the instruments before boarding.
 		waves.clear()
 		waves.remember(model.s)
 		deferred_hits.clear()
@@ -280,7 +279,7 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 func _contact(hit: Dictionary) -> void:
 	waves.last_volley = int(hit.get("volley",-1))
 	if hit.id=="song" and hit.verb=="simultaneous" and "L2/G4" in world.available_events():
-		# Stay on the three painted eyes for one beat before cutting to the boat.
+		# Let the reply on all three eyes finish before the singers answer.
 		if _reaction=="":
 			_reaction = "L2/G4"
 			_reaction_time = ResonatorGameplayRules.METRONOME_PERIOD

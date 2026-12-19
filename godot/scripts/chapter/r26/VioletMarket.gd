@@ -2,6 +2,7 @@ extends RefCounted
 ## Harbour views A1 and Б2 share the same 1000-wide layout grid.
 ## The counter at the House of the Shell keeps its 870-wide reference.
 const DEALERS := preload("res://assets/chapter/r26/markets/dealers.png")
+const PAYMENT := preload("res://assets/chapter/r26/markets/payments.png")
 const CART := preload("res://assets/chapter/r26/markets/cart.png")
 const PEOPLE := preload("res://assets/chapter/r26/markets/street_cast.png")
 const MERCHANT := preload("res://assets/chapter/r26/markets/merchant.png")
@@ -17,27 +18,27 @@ const EXITS := {
 	"port":{
 		"vh":[32,230,128,298,"L","В мастерскую Крона"],
 		"stores":[805,201,170,215,"T","По колее к зерновому складу"],
-		"song":[1040,325,199,116,"TR","По сходням к старой пристани"],
+		"song":[1060,256,200,193,"TR","По сходням под арку на Старую пристань"],
 		"lev":[538,142,205,186,"TL","Под золотую раковину"]},
 	"lev":{
 		"port":[28,130,142,234,"TL","Под аркой на портовую улицу"],
 		"stores":[1004,163,108,222,"TR","К крану у склада"],
 		"z14":[394,451,460,123,"Z","Раскрытая книга между купцами"]},
 	"stores":{
-		"port":[262,517,388,200,"B","По настилу на портовую улицу"],
+		"port":[362,517,358,200,"B","По настилу на портовую улицу"],
 		"lev":[195,205,65,191,"TL","Через боковую дверь к Раковине"],
 		"breakwater":[559,240,233,251,"TR","По каменному молу к башням"],
 		"d01/entry":[395,312,157,98,"TL","В лодку к отмели"],
 		"d01/hold":[405,218,82,110,"T","По освобождённому стропу в трюм"],
 		"z02":[770,256,284,190,"Z","Весы Ладьи"],
-		"z13":[798,526,266,108,"Z","Бирки и ведомость"],
+		"z13":[947,555,142,106,"Z","Бирки и ведомость"],
 		"z15":[0,128,165,334,"Z","Тюки под навесом"]},
 }
 const MASKS := {
 	"port":{
 		"vh":[26,470,21,75,86,52,134,86,131,351,159,412,191,441,86,489],
 		"stores":[648,166,715,133,772,159,748,235,727,284,769,364,709,490,594,558,549,557,587,325,636,264],
-		"song":[771,312,850,293,868,189,1000,139,1000,377,893,346,886,323,787,347],
+		"song":[771,315,845,294,853,212,879,176,924,157,961,185,968,303,942,316,789,344],
 		"lev":[396,115,479,44,541,40,636,137,632,245,575,271,399,301]},
 	"lev":{
 		"port":[17,249,28,116,59,68,99,78,112,118,101,224,132,242,76,290,13,292],
@@ -68,7 +69,14 @@ static func fit(c) -> void:
 	for key in MASKS.get(c.rm.id,{}):
 		if c.exits.has(key):
 			c.exits[key] = _shape(MASKS[c.rm.id][key],RATIO if c.rm.id=="lev" else GRID)
-	if c.rm.id=="breakwater" and c.engravings: c.exits.clear()
+	if c.rm.id=="stores" and c.host.step("L1/09") and c.exits.has("z13"):
+		# The receipts cover the bottom of the open page. The binding
+		# and the tags beside the slips still lead to the ledger.
+		c.exits.z13 = _shape([683,435,728,403,862,413,830,520,773,510,781,455,741,435])
+	if c.rm.id=="breakwater":
+		if c.engravings: c.exits.clear()
+		elif c.exits.has("song"):
+			c.exits.song = _shape([613,447,648,408,701,412,760,446,906,375,916,466,1000,495,1000,562,831,552,745,510])
 
 static func _region(key: String, image: Texture2D, region: Rect2) -> Texture2D:
 	if not _sheets.has(key):
@@ -120,7 +128,7 @@ static func _glint(c, id: String, region: PackedVector2Array) -> void:
 static func street(c) -> void:
 	# The porter mentions the hump visible beyond the landing.
 	if not c.host.step("L1/07"):
-		c.draw_texture_rect(WHALE,_at(813,221,36,14),false)
+		c.draw_texture_rect(WHALE,_at(791,222,28,12),false)
 	var cloth := _shape([135,281,163,275,201,280,178,294,173,399,152,405,141,365])
 	var vat := _shape([132,278,249,269,268,277,246,365,136,380])
 	_figure(c,"o029","Красильщик",_at(108,116,132,170),vat)
@@ -148,6 +156,19 @@ static func shell(c) -> void:
 	_glint(c,"o032",ledger)
 	c._spot("o033",_shape([716,369,746,339,761,320,823,329,849,368,817,390,754,390],RATIO))
 
+	if c.host.step("L1/09"):
+		_payment(c,false,_at(689,346,130,56))
+
+# Cloth on the warehouse floor, receipts at both counters. The player
+# can still examine the books, silver chest and scales behind them.
+static func _payment(c, trade: bool, dest: Rect2) -> void:
+	var id := "cargo.trade" if trade else "cargo.notes"
+	var region := Rect2(0,20,964,698) if trade else Rect2(1088,33,1103,647)
+	var sprite := _region(id,PAYMENT,region)
+	_shadow(c,sprite,dest,.46,.12)
+	c.draw_texture_rect(sprite,dest,false)
+	c.focus.offer(id,sprite,dest)
+
 static func quay(c) -> void:
 	if not c.host.step("L1/07"):
 		c.draw_texture_rect(WHALE,_at(351,133,249,90),false)
@@ -173,3 +194,7 @@ static func quay(c) -> void:
 		else:
 			c.icon(WEIGHT,hand,size)
 	c.scales.draw_at_quay(c)
+	if c.host.step("L1/08"):
+		_payment(c,true,_at(208,383,142,103))
+	elif c.host.step("L1/09"):
+		_payment(c,false,_at(640,437,137,65))

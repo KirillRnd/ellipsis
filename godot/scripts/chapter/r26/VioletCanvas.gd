@@ -38,16 +38,21 @@ func refresh() -> void:
 	_present = host.world.visible_objects()
 	_prepare_exits()
 	super.refresh()
-	if Places.PLATES.has(rm.id) and rm.id!="song": edges = null
+	if Places.PLATES.has(rm.id): edges = null
 	var alternate := ""
 	match rm.id:
 		"breakwater","lev":
 			if engravings: base = Market.VOTIVE
+			elif rm.id=="lev" and host.step("L1/08"): alternate = "markets/shell_trade"
 			elif host.step("L1/07"):
 				alternate = "markets/"+str(Places.PLATES[rm.id]).get_file()+"_clear"
+		"song": alternate = Harbour.plate(host)
+		"d02/entry":
+			if Harbour.released(host): alternate = "harbour/ready"
 		"beacon": base = VioletBeacon.background(self)
 		"d01/entry":
 			if host.step("L1/07"): alternate = "victory"
+			elif host.step("L1/09"): alternate = "markets/guard"
 		"d01/gap":
 			if host.step("L1/G1"): alternate = "membrane_open"
 	if not alternate.is_empty(): base = texture(Places.ROOT+alternate+".png")
@@ -59,11 +64,11 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func own_staging() -> bool:
-	return rm.id in ["port","lev","stores","breakwater","shore","vh"] or (rm.id=="song" and outcome=="")
+	return rm.id in ["port","lev","stores","breakwater","shore","vh","song","d02/entry"]
 
 func paint_plate(image: Texture2D) -> void:
 	if rm.id=="z02": return # The pans and their stand share one transform in VioletScales.
-	if rm.id=="song" and outcome=="":
+	if rm.id=="song":
 		draw_texture_rect(image,frame_rect,false)
 	else:
 		super.paint_plate(image)
@@ -202,6 +207,9 @@ func paint_points() -> void:
 		"z03": _cargo()
 		"breakwater": _breakwater()
 		"d01/entry":
+			if host.step("L1/09"):
+				_contour("shoal.guard",[774,529,832,413,885,349,913,388,1024,414,1088,302,
+					1116,252,1161,278,1213,380,1177,560,1008,582])
 			if host.step("L1/07"):
 				_contour("o292",[225,416,285,399,340,415,395,409,450,396,509,409,563,379,620,366,
 					671,365,716,347,789,319,807,351,757,377,710,399,671,417,624,437,551,452,453,479,
@@ -230,16 +238,18 @@ func paint_points() -> void:
 				if not host.step("L1/K03"):
 					Surf.glow(self,Vector2(1113,580),Vector2(92,133),Color(AMBER,pulse),-.4)
 		"d01/gap": _membrane()
-		"song":
-			if outcome=="": Harbour.draw(self)
+		"song": Harbour.draw(self)
 		"z16","z17": sight.draw(self)
 		"d02/entry":
 			_contour("o293",[606,354,641,342,661,309,679,343,718,351,757,332,780,340,825,332,
 				851,349,941,331,997,355,1074,350,1107,313,1126,354,1179,365,1221,347,1280,365,
 				1280,419,1210,410,1113,418,1012,398,870,399,912,377,791,378,735,365,662,378])
-			if not exits.has("d02/A1"):
-				_contour("o294",[598,470,627,448,792,468,1020,487,1168,501,1175,474,1226,452,
-					1280,460,1280,641,1170,619,1040,586,846,539,640,507,594,492])
+			Harbour.stern(self)
+			if not exits.has("d02/A1") and not exits.has("vout"):
+				# The water can explain a blocked sailing, but is not a glowing object.
+				_spots["sea"] = Harbour._path(self,Harbour.FAIRWAY)
+			_contour("o294",[598,470,627,448,792,468,1020,487,1168,501,1175,474,1226,452,
+				1280,460,1280,641,1170,619,1040,586,846,539,640,507,594,492])
 		"beacon": VioletBeacon.signal_view(self)
 		"z18": VioletBeacon.ballast(self)
 

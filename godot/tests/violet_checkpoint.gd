@@ -155,8 +155,31 @@ func _sea() -> bool:
 	await _key(KEY_ESCAPE)
 	if not await _load("d02/entry"): return false
 	_check(current_scene.world.has_fact("clear:d02/A1") and not current_scene.world.has_fact("clear:d02/A2"), "пройден только день")
-	await _click(Vector2(881,525))
+	_check(current_scene.canvas.target_at(Vector2(881,525))!="d02/A1", "румпель не начинает переход")
+	_check(current_scene.canvas.base.resource_path.ends_with("/ready.png"), "после отступления швартов снят")
+	await _click(Vector2(853,306))
 	return _at("d02/A2", "active")
+
+
+func _mooring() -> bool:
+	if not await _seed(3, "song"): return false
+	if not _check(current_scene.speech.visible, "первое знакомство у лодки"): return false
+	for i in 28:
+		if not current_scene.speech.visible: break
+		await _key(KEY_ENTER)
+	if not _check(not current_scene.speech.visible and current_scene.canvas.target_at(Vector2(573,533))=="o075","у тумбы после вступления"): return false
+	await _click(Vector2(573,533))
+	if not _check(current_scene.step("L2/O1"),"снять швартов"): return false
+	await _key(KEY_ESCAPE)
+	if not await _load("song"): return false
+	_check(current_scene.canvas.base.resource_path.ends_with("/cast_off.png"),"пустая тумба после загрузки")
+	_check(current_scene.canvas.target_at(Vector2(573,533))=="mooring","конец нельзя отдать дважды")
+	await _click(Vector2(688,374))
+	if not await _load("d02/entry"): return false
+	_check(current_scene.canvas.target_at(Vector2(853,306))=="d02/A1","море доступно после загрузки")
+	await _click(Vector2(51,258))
+	if not _at("song"): return false
+	return _check(current_scene.canvas.exits.has("z16") and not current_scene.world.has_fact("result:L2"),"до выхода можно сменить путь")
 
 
 func _port() -> bool:
@@ -212,7 +235,7 @@ func _run() -> void:
 	if DirAccess.make_dir_recursive_absolute(progress.save_directory) != OK:
 		quit(2)
 		return
-	for test in [_hold, _heart, _sea, _port, _workshop]:
+	for test in [_hold, _heart, _sea, _port, _workshop, _mooring]:
 		_check(await test.call() == true, str(test))
 		if is_instance_valid(current_scene): unload_current_scene()
 		await _frames()

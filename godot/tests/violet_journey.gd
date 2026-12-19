@@ -559,14 +559,37 @@ func shares() -> void:
 	check(h.step("L1/09"),"payment")
 	await door("port")
 
+func tab_exits(label: String) -> void:
+	if stopped: return
+	for down in [true,false]:
+		var e := InputEventKey.new()
+		e.pressed = down
+		e.keycode = KEY_TAB
+		e.physical_keycode = KEY_TAB
+		root.push_input(e,true)
+		await wait(3)
+		check(h.canvas.hint==down,"Tab "+label)
+		if down: await capture(label+"-tab")
+
 func sea(route: String) -> void:
 	if h.world.has_fact("result:L1"):
 		await click(589,362,"o026")
 		check(not h.speech.visible and "зерном" in h.note,"inspect grain "+route)
 		check(h.canvas.target_at(Vector2(362,307))=="o025","Разносчик вернулся к гружёной тележке")
 	await capture("paid-"+route)
-	await door("song")
+	if route=="g": await tab_exits("street")
+	await door("song",Vector2(1152,321))
+	if stopped: return
 	await capture("harbour")
+	await tab_exits("pier")
+	# Walk on board before solving L2. The mooring prevents sailing, not boarding.
+	await door("d02/entry",Vector2(688,374))
+	if stopped: return
+	check(h.canvas.target_at(Vector2(853,306))=="sea","sea not yet open")
+	await click(853,306,"sea")
+	check("швартов" in h.note,"explain the physical obstacle")
+	await capture("still-tied")
+	await door("song",Vector2(51,258))
 	match route:
 		"g":
 			await click(121,404,"o067")
@@ -596,7 +619,7 @@ func sea(route: String) -> void:
 				await click(825,630,"o073")
 				await wait(34)
 				await capture("cork")
-			await door("z16",Vector2(771,534))
+			await door("z16",Vector2(787,499))
 			await capture("pier-notches")
 			await drag(Vector2(442,586),Vector2(640,586))
 			check(h.step("L2/K1"),"на причале зарубки совмещены")
@@ -616,13 +639,32 @@ func sea(route: String) -> void:
 			await click(573,533,"o075")
 			await speak()
 			check(h.step("L2/O1"),"cast off")
-	await capture("song-"+route)
-	await door("d02/entry")
+	if stopped: return
 	if route=="o":
-		await door("d02/A1")
+		await click(573,533,"mooring")
+		var away := InputEventMouseMotion.new()
+		away.position = h.art_space.to_global(Vector2(801,374))
+		away.global_position = away.position
+		root.push_input(away,true)
+		await wait(5)
+		check(not h.canvas.focus.covers("mooring"),"bollard highlight cleared over water")
+	await capture("song-"+route)
+	check(h.canvas.target_at(Vector2(573,533))=="mooring","empty bollard "+route)
+	check(h.canvas.base.resource_path.ends_with("/cast_off.png"),"untied on land "+route)
+	await door("d02/entry",Vector2(688,374))
+	if stopped: return
+	check(h.canvas.base.resource_path.ends_with("/ready.png"),"untied on ship "+route)
+	check(h.canvas.target_at(Vector2(829,494))=="o294","tiller is not an exit")
+	await capture("stern-"+route)
+	await tab_exits("stern-"+route)
+	if route!="o":
+		await click(351,454,"o068")
+		await speak()
+	if route=="o":
+		await door("d02/A1",Vector2(853,306))
 		for i in 3: await _fight()
 	else:
-		await door("vout")
+		await door("vout",Vector2(853,306))
 		await wait(610)
 		await speak()
 	check(h.active_id=="beacon" and h.world.has_fact("result:L2:"+route),"reach beacon "+route)
@@ -710,6 +752,44 @@ func light(late:=false) -> void:
 	await insert("Вставка из ниши",Vector2(392,443))
 	await back()
 	await capture("workshop-return")
+	await key(KEY_J)
+	await key(KEY_RIGHT)
+	await key(KEY_RIGHT)
+	var journal = h.pages.get_child(0)
+	var recorded := 0
+	for i in 3:
+		var record: Dictionary = journal.sections[2][i]
+		check(record.score==h.world.score(["g","s","o"][i]),"journal score "+str(i))
+		recorded+=record.score
+	check(recorded==3,"all decisions recorded")
+	await capture("decisions-"+h.model.s.results.song)
+	await key(KEY_ESCAPE)
+	await door("port")
+	await door("song")
+	if stopped: return
+	var outcome: String = h.model.s.results.song
+	await capture("return-"+outcome)
+	await tab_exits("return-"+outcome)
+	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[894,299,"fleet"]}[outcome]
+	await click(evidence[0],evidence[1],evidence[2])
+	await door("d02/entry",Vector2(688,374))
+	check(not h.canvas.exits.has("vout") and not h.canvas.exits.has("d02/A1"),"no repeat voyage")
+	await door("song")
+	await door("breakwater")
+	await tab_exits("mole-"+outcome)
+	await door("stores")
+	await capture("store-"+h.model.s.results.lev)
+	if h.step("L1/08"): await click(355,560,"cargo.trade")
+	if h.step("L1/09"): await click(910,600,"cargo.notes")
+	await door("d01/entry")
+	await capture("shoal-"+h.model.s.results.lev)
+	if h.step("L1/09"): await click(1065,475,"shoal.guard")
+	await door("stores")
+	await door("lev")
+	await capture("shop-"+h.model.s.results.lev)
+	if h.step("L1/09"): await click(971,482,"cargo.notes")
+	await door("port")
+	await door("vh")
 	check(h.canvas.target_at(Vector2(969,354))!="vh.03","Варн ушёл без невидимой области")
 	await key(KEY_M)
 	await tap(chart._center("indigo"))

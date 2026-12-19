@@ -513,7 +513,7 @@ func _update_cursor(cursor: PhaseCursor, hover := "") -> void:
 		return
 	if hover == "ferry.05" and model.s.results.has("ferry"):
 		hover = "shore"
-	if hover in canvas.exits and mode != "use":
+	if hover in canvas.exits and mode != "use" and not canvas.hint:
 		for route in canvas.rm.routes:
 			if route.to == hover:
 				cursor.set_field_focus(true, StringName(route.side))
@@ -549,10 +549,11 @@ func _process(delta: float) -> void:
 	_update_cursor(cursor, hover)
 	var contact := canvas.contact_name(pointer, hover)
 	var show_note := pointer.distance_to(last_action_pointer)<6
-	if not show_note and last_action_pointer!=Vector2(-1,-1):
-		last_action_pointer = Vector2(-1,-1)
-		canvas.look_at = ""
-	if hover!=canvas.look_at or contact!=canvas.contact:
+	# Hiding a clicked object's outline also needs a redraw when the
+	# pointer leaves it for empty water instead of another object.
+	var left_action := not show_note and last_action_pointer!=Vector2(-1,-1)
+	if left_action: last_action_pointer = Vector2(-1,-1)
+	if left_action or hover!=canvas.look_at or contact!=canvas.contact:
 		canvas.look_at=hover
 		canvas.contact=contact
 		canvas.queue_redraw()

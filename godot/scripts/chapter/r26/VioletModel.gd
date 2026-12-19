@@ -116,6 +116,7 @@ func destinations() -> Dictionary:
 func _point(id: String) -> Dictionary:
 	var key := Places.object_key(id)
 	var label: String = Places.LABELS.get(id, world.data.objects.get(key, {}).get("name",""))
+	if key=="o068" and world.screen=="d02/entry": label="Преемница у руля"
 	if key=="o001" and not world.has_fact("step:S1.1/J1"): label="Незнакомец у ворота"
 	if id=="ferry.05" and s.results.has("ferry"): label="Паром у причала"
 	if id=="o086" and world.has_fact("step:0.2/B1"): label="Открытый фонарь"

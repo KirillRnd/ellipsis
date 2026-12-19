@@ -161,11 +161,15 @@ func _draw_needle() -> void:
 	draw_bearing(_needle, Vector2(0,-23-8*(SPIRE_SCALE-1)), 0.0, SPIRE_SCALE)
 
 
-static func draw_bearing(canvas: CanvasItem, at: Vector2, bearing := 0.0, scale_by := 1.0) -> void:
+static func draw_bearing(canvas: CanvasItem, at: Vector2, bearing := 0.0, scale_by := 1.0, shadow := false) -> void:
 	# Pointer and the overview of exits use the same brass compass point.
 	var ornament := Transform2D(bearing, Vector2.ONE * scale_by, 0.0, at)
 	var corners := PackedVector2Array([Vector2(-7,-12),Vector2(7,-12),Vector2(7,12),Vector2(-7,12)])
 	var uv := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
+	if shadow:
+		# The needle must read against both dark hulls and sunlit paving.
+		var shade := Transform2D(bearing, Vector2.ONE * scale_by * 1.13, 0.0, at + Vector2.DOWN * scale_by)
+		canvas.draw_colored_polygon(shade * corners, Color("241324cd"), uv, SPIRE)
 	canvas.draw_colored_polygon(ornament * corners, Color.WHITE, uv, SPIRE)
 
 

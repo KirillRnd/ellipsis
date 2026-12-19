@@ -12,29 +12,17 @@ static func _closed(book, title: String, text: String, place: String, art := "")
 
 
 static func draw_scores(book, entries: Array) -> void:
-	# Десятичная запись показывает весь счёт. На линии выделены три
-	# порога наград главы. Цифры остаются видны и у непройденных Путей.
 	for i in entries.size():
 		var row: Rect2 = book._row_rect(i)
 		var picked: bool = book.selected==i
 		var ink: Color = INKS[i]
 		if picked or book._hover=="row/"+str(i):
 			book._box(row,Color(ink,.104 if picked else .052),5)
-		if picked: book._diamond(row.position+Vector2(12,29),6,ink)
+		if picked: book._diamond(row.position+Vector2(12,56),6,ink)
 		var score: int = entries[i].score
-		book._text(NAMES[i],row.position+Vector2(26,39),270,book._bold if picked else book._roman,29,ink)
+		book._text(NAMES[i],row.position+Vector2(32,66),270,book._bold if picked else book._roman,29,ink)
 		book._text(str(score),row.position+Vector2(336,74),78,book._bold,53,ink,true)
-		var start := row.position+Vector2(39,66)
-		book.draw_line(start,start+Vector2(264,0),Color(ink,.50),1.5,true)
-		for n in range(1,6):
-			var at := start+Vector2(66*(n-1),0)
-			var large := n%2==1
-			var size := 10.0 if large else 6.0
-			book._diamond(at,size,ink)
-			if n>score: book._diamond(at,size-2.0,Color("eed9af"))
-			if large: book._text(str(n),at+Vector2(-16,31),32,book._roman,18,ink,true)
 		book.draw_line(row.position+Vector2(4,116),row.end+Vector2(-4,5),Color("98704052"),1)
-	book._text("Пороги наград",Vector2(170,606),425,book._italic,19,book.MUTED,true)
 
 
 static func collect(book,m) -> void:
@@ -55,7 +43,7 @@ static func collect(book,m) -> void:
 	elif w.has_fact("result:L2"):
 		current += "\n\nПреемница поведёт судно. Пора на корму."
 	elif w.has_fact("step:L2/O1"):
-		current += "\n\nШвартов снят. Можно взяться за румпель самому."
+		current += "\n\nОтдал швартов. С кормы видно, где выйти в море."
 	elif w.has_fact("step:0.1/M1"):
 		current += "\n\nДвойная арка давно лежит. Отметил на полях, где теперь пересаживаться на судно до Синего."
 	elif m.visited("port"):
