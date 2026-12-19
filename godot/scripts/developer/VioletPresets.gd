@@ -21,10 +21,11 @@ const LIT := HOLD + " +mark:boat +mark:old2 +mark:old1 +mark:shell"
 const GAP := LIT + " >d01/gap"
 const RETURN := LIT + " >z03 L1/K03 >d01/hold >stores"
 const HEART := GAP + " L1/G1 >d01/A4 ! >d01/A5"
+const PORTER_AT_MOLE := ">z13 L1/K11 >stores >lev L1/P6 >stores >breakwater"
 const TOWNS := {
 	"stores": "", "breakwater": ">breakwater", "z13": ">z13",
 	"z02": RETURN + " L1/P10 >z02", "z15": RETURN + " L1/P10 >z02 L1/K02 >stores >z15",
-	"z14": ">z13 L1/K11 >stores >lev L1/P6 >stores >breakwater L1/P7 >stores >lev >z14",
+	"z14": PORTER_AT_MOLE + " L1/P7 >stores >lev >z14",
 	"d01/entry": ">d01/entry", "d01/A1": ">d01/entry >d01/A1",
 	"d01/A2": ">d01/entry >d01/A1 ! >d01/A2",
 	"d01/A3": ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3",
@@ -98,6 +99,7 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		path += " L1/P4 >lev"
 		if id == "lev" and not after: return path
 		path += " L1/P1 >stores "
+		if id == "breakwater" and variant == 3: return path + PORTER_AT_MOLE
 		if id != "lev": return path + TOWNS[id]
 		match variant:
 			2: return path + TOWNS.z15 + " L1/P11 >stores >z02 L1/08 >stores >lev"

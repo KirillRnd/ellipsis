@@ -243,6 +243,7 @@ func paint_points() -> void:
 		"d02/entry":
 			_contour("o293.blue",[701,291,711,215,706,192,721,188,722,171,731,161,741,174,741,188,755,194,750,210,758,288])
 			_contour("o293.violet",[1040,291,1050,215,1046,192,1059,187,1060,171,1069,161,1079,174,1079,188,1091,193,1087,210,1096,288])
+			_contour("lighter",[1107,306,1124,288,1153,288,1192,304,1191,324,1172,335,1124,331,1109,323])
 			Harbour.stern(self)
 			if not exits.has("d02/A1") and not exits.has("vout"):
 				# The water can explain a blocked sailing, but is not a glowing object.
@@ -323,15 +324,15 @@ func _breakwater() -> void:
 				for j in island.size(): island[j].x += i*573
 				_wash(island,.39)
 		return
-	_contour("o043.blue",[319,283,327,197,319,180,333,178,345,147,360,177,374,182,368,201,376,283])
-	_contour("o043.violet",[536,286,546,207,536,181,552,176,565,146,581,177,597,181,587,197,597,285])
+	_contour("o043.blue",[510,248,512,218,508,211,514,209,520,195,526,209,531,211,528,219,530,248])
+	_contour("o043.violet",[952,283,960,205,954,192,955,182,970,178,981,144,995,178,1009,182,1010,192,1002,205,1011,283])
 	_contour("votive",[74,479,81,471,181,448,205,430,221,432,301,420,310,549,
 		301,558,87,626,74,625])
 	_contour("offering",[118,291,130,292,135,301,165,305,129,276,162,210,170,200,215,257,
 		237,269,225,289,236,291,232,318,225,329,229,339,133,346,134,334,122,324])
 	if "o045" in _present and not visible_speech():
 		var tex := Market.portrait("Разносчик")
-		var at := standing(tex,Vector2(613,565),235)
+		var at := standing(tex,Vector2(1032,578),235)
 		focus.actor("o045","Разносчик",at,tex,"Разносчик")
 	_signal_eye(Vector2(205,445),.46)
 
@@ -347,7 +348,7 @@ func _signal_eye(center: Vector2, factor_: float) -> void:
 	for i in range(0,points.size(),2):
 		var p := Vector2(points[i],points[i+1])
 		uv.append(p/Vector2(1280,720))
-		shape.append(center+(p-Vector2(963,402))*Vector2(1.0,level)*factor_)
+		shape.append(center+(p-Harbour.STONE_EYE)*Vector2(1.0,level)*factor_)
 	draw_colored_polygon(shape,Color(1.2,1.08,1.32,level),uv,texture(Places.ROOT+"harbour/song.png"))
 	glass_light(self,center,9.7*factor_,Color("b655ff"),level*.8)
 
