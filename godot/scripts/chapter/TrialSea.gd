@@ -164,8 +164,7 @@ func update_board(delta: float) -> void:
 		for side in [-1, 1]:
 			var buoy := Vector2(x + side * _buoy_offset(), y)
 			if field.impact(buoy, 20, marks) > 0:
-				reflector = true
-				success(buoy, "На вехах вспыхнули огни. Держитесь светлой воды.", "receiver")
+				_light_channel(buoy)
 				break
 	if y >= WATERLINE:
 		if absf(player.position.x - x) <= _width():
@@ -182,6 +181,11 @@ func update_board(delta: float) -> void:
 		if index == channel.size():
 			game.finish()
 			return
+
+
+func _light_channel(buoy: Vector2) -> void:
+	reflector = true
+	success(buoy, "На вехах вспыхнули огни. Держитесь светлой воды.", "receiver")
 
 
 func _draw() -> void:
@@ -220,8 +224,13 @@ func _draw_reef(i: int, y: float) -> void:
 			tag(Vector2(x, y - 78), "Отпустите румпель!" if hold else "Третью пену пропусти!", GOLD, 17)
 		elif song == "":
 			route(Vector2(x, y + 34), Vector2(x, y - 34))
+	_draw_rocks(i, y, _buoy_offset(), reflector)
+
+
+func _draw_rocks(i: int, y: float, offset: float, lights: bool) -> void:
+	var x := float(channel[i])
 	for side in [-1, 1]:
-		var edge: float = x + side * _buoy_offset()
+		var edge: float = x + side * offset
 		for j in 17:
 			var px: float = edge + side * (34 + 59 * j)
 			if px > 1140 or px < 32:
@@ -237,10 +246,10 @@ func _draw_reef(i: int, y: float) -> void:
 				draw_arc(foam, 7 + 4 * sin(k + beat * PI), 0.4, PI, 9, Color("d3f8ff93"), 2, true)
 		var buoy := Vector2(edge, y)
 		var passed := feedback.left(i) * 2.0
-		if reflector or passed > 0:
+		if lights or passed > 0:
 			draw_circle(buoy, 29, Color(LIT if passed > 0 else GOLD, maxf(.38,passed*.67)))
 		draw_texture_rect_region(FIXTURES, Rect2(buoy - Vector2(17, 27), Vector2(34, 48)), Rect2(429, 380, 232, 327))
-		if reflector or passed > 0:
+		if lights or passed > 0:
 			draw_circle(buoy - Vector2(0, 19), 6, LIT if passed > 0 else GOLD)
 
 

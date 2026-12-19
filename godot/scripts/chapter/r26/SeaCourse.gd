@@ -1,0 +1,116 @@
+extends "res://scripts/chapter/r26/SeaWater.gd"
+
+## От берега до маяка. Ось гряд задана в тех же координатах, что на
+## рисунке №02. Номера гряд со сносом и число пробоин приходят из r26.
+const WATERWAYS := [
+	{"name": "День", "xs": [245, 174, 263, 205, 119, 178, 95], "width": 76.0,
+		"jets": [1, -1], "strength": 132.0, "sky": Color("fff9ee"),
+		"cue": "Держите нос судна между вехами. Поперечная пена выдаёт снос. После трёх пробоин придётся вернуться к началу участка."},
+	{"name": "Сумерки", "xs": [153, 221, 164, 238, 285, 207, 147], "width": 56.0,
+		"jets": [-1, 1, 1, -1], "strength": 151.0, "sky": Color("a885bc"),
+		"cue": "Волна с борта зажигает вехи. За каждой грядой течение может перемениться."},
+	{"name": "Ночь", "xs": [194, 135, 210, 265, 186, 118, 185], "width": 39.0,
+		"jets": [1, -1, 1, -1, 1, -1], "strength": 175.0, "sky": Color("334678"),
+		"cue": "Ориентируйтесь по огням и светлой пене. У дальней гряды уже виден Плавучий маяк."},
+]
+const EXTRA := 20.0
+const JET_LEAD := 1.65
+var section: int
+var rules: Dictionary
+var _water: Dictionary
+var _jets := {}
+var _lit := {}
+
+
+func setup() -> void:
+	super.setup()
+	_water = WATERWAYS[section]
+	water_tint = _water.sky
+	sunset = 1.0 if section == 1 else 0.0
+	channel = _water.xs.map(func(x): return AREA.position.x + float(x) * AREA.size.x / 400.0)
+	for n in rules.surge.size():
+		_jets[int(rules.surge[n]) - 1] = _water.jets[n]
+	hud.title = "%s   ·   %s" % [rules.title, _water.name]
+	hud.instruction = _water.cue
+	hud.controls = "Волна (%s) раздвигает вехи. Можно удерживать." % hud.bindings.resonator_volley
+
+
+func _describe() -> void:
+	super._describe()
+	hud.objective = "Гряды   %d / %d" % [index, int(rules.gates)]
+	if not reflector:
+		hud.sea_gear = "Волна идёт" if next_wave > beat else "Волна готова"
+		hud.sea_cue = "Поперёк курса!" if _surge() else "По пене"
+
+
+func _width() -> float:
+	return float(_water.width) + (EXTRA if reflector else 0.0)
+
+
+func _surge() -> bool:
+	return _jets.has(index) and _until(index) <= JET_LEAD
+
+
+func _current(at: float) -> float:
+	var remaining := FIRST + index * INTERVAL - at
+	var strength := sin(clampf(remaining / JET_LEAD, 0.0, 1.0) * PI)
+	var base := (32.0 + section * 5.0) * sin(at * 1.18)
+	return base + strength * float(_jets.get(index, 0)) * float(_water.strength)
+
+
+func signal_buoy() -> void:
+	game.press_signal()
+
+
+func emit_wave() -> void:
+	field.fire_external(field.devices[0].color_index, player.position, &"ship", 0.0, &"player")
+	game.sound.emit("fire" if field.devices[0].color_index == 0 else "wave")
+	next_wave = game.clock.beat() + 1.0
+
+
+func _light_channel(buoy: Vector2) -> void:
+	reflector = true
+	_lit[index] = true
+	success(buoy, "Огни разошлись. Теперь проход шире." if _lit.size() == 1 else "", "receiver")
+
+
+func update_board(delta: float) -> void:
+	var previous := index
+	super.update_board(delta)
+	if previous != index:
+		# Старые вехи остаются гореть за кормой. Впереди — новая пара.
+		reflector = false
+		marks.clear()
+		hud.controls = "Волна (%s) раздвигает вехи. Можно удерживать." % hud.bindings.resonator_volley
+	var approach := smoothstep(FIRST + (channel.size() - 2) * INTERVAL, FIRST + (channel.size() - 1) * INTERVAL, beat)
+	if section == 1:
+		sunset = 1.0 - approach
+		water_tint = Color(_water.sky).lerp(WATERWAYS[2].sky, approach)
+	elif section == 2:
+		beacon = approach
+
+
+func _draw_reef(i: int, y: float) -> void:
+	if _jets.has(i):
+		_draw_cross_foam(i, y)
+	var lit := _lit.has(i)
+	var offset := float(_water.width) + 34.0 + (EXTRA if lit else 0.0)
+	if i == index:
+		super._draw_reef(i, y)
+	else:
+		_draw_rocks(i, y, offset, lit)
+	for side in [-1, 1]:
+		var p := Vector2(channel[i] + side * offset, y - 19)
+		_glow(p, GOLD if lit else ICE, 1.0 if lit else 0.56, 48 if lit else 21)
+
+
+func _draw_cross_foam(i: int, y: float) -> void:
+	# Полоса входит в кадр раньше гряды, чтобы направление было видно
+	# до сноса. В отличие от обычного кильватера, она бежит поперёк.
+	for j in 35:
+		var x := AREA.position.x + fposmod(j * 73 + beat * 153 * _jets[i], AREA.size.x)
+		var dy := 20.0 + fposmod(j * 53, 105) + 8.0 * sin(x * 0.03 + j)
+		var p := Vector2(x, y + dy)
+		var tail := Vector2(-_jets[i] * (13.0 + 5.0 * sin(j * 5.1 + beat)), -3.0)
+		draw_line(p, p + tail, Color("d4f5ff81"), 2, true)
+		draw_circle(p, 2.8, Color("e6ffffd1"), true, -1, true)
