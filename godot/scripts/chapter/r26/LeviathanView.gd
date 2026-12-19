@@ -1,0 +1,238 @@
+extends "res://scripts/chapter/r26/LeviathanBoard.gd"
+
+## Одна основа. Корни зубов, сокращения, складки, брызги и сердцебиение
+## остаются на игровом слое и живут в координатах самой арены.
+const PLATE := preload("res://assets/chapter/r26/leviathan.png")
+const ATLAS := preload("res://assets/chapter/r26/leviathan_atlas.png")
+const CREATURE := Rect2(100, 57, 448, 511)
+const HEART := Rect2(655, 18, 529, 566)
+const VESSEL := Rect2(113, 625, 425, 590)
+const TOOTH := Rect2(737, 589, 333, 652)
+const PLANK := preload("res://assets/arena/mechanisms/hatch.png")
+const PlateButton := preload("res://scripts/ui/MenuPlate.gd")
+const BRINE := Color("b9e8ef")
+const GLAND := Color("ecd287")
+
+
+func _draw() -> void:
+	draw_texture_rect(PLATE, AREA, false)
+	match room:
+		"d01/A1":
+			_water()
+			_teeth()
+		"d01/A2", "d01/A3":
+			for fold in folds:
+				_ridge(fold)
+		"d01/A4":
+			for pool in pools:
+				_pool(pool)
+		_: _chamber()
+	if game.rules.win == "reach":
+		_passage()
+	for animal in brood:
+		_parasite(animal)
+	if game.crossroads:
+		_choice(game.BACK, "Esc   К пролому")
+		_choice(game.DEEPER, "Enter   К сердцу")
+		return
+	super._draw()
+
+
+func _part(region: Rect2, center: Vector2, height: float, angle: float, tone: Color, stretch := 1.0) -> void:
+	var size := Vector2(region.size.x / region.size.y * height * stretch, height)
+	draw_set_transform(center, angle)
+	draw_texture_rect_region(ATLAS, Rect2(Vector2(2, 4) - size / 2.0, size), region, Color("180b12", 0.6 * tone.a))
+	draw_texture_rect_region(ATLAS, Rect2(-size / 2.0, size), region, tone)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _water() -> void:
+	var time := fposmod(beat, 4.5)
+	var pull := smoothstep(0.1, 1.7, time) * (1.0 - smoothstep(1.7, 2.5, time))
+	draw_rect(AREA, Color("164361", 0.12 + pull * 0.19))
+	for i in 106:
+		var s := fposmod(i * 0.37 + beat / 1.9, 1.0)
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var p := Vector2(102 + fposmod(i * 361.0, 1000.0), CENTER.y + side * (190.0 * s + 15.0))
+		var v := Vector2(-4, side * 8.0) * (0.25 + 2.1 * pull)
+		draw_line(p, p + v, Color(BRINE, (0.16 + pull * 0.46) * sin(PI*s)), 1.8, true)
+
+
+func _teeth() -> void:
+	for fold in folds:
+		var x := float(fold.p.x)
+		var tone := Color.WHITE.lerp(Color(1.5, 1.35, 1.3), fold.warning)
+		var top := Vector2(x, float(fold.lo) - 87)
+		var bottom := Vector2(x, float(fold.hi) + 87)
+		_muscle(Vector2(x, AREA.position.y - 115), top, 123, tone)
+		_muscle(Vector2(x, AREA.end.y + 115), bottom, 123, tone)
+		_part(TOOTH, top, 180, PI - 0.27, tone, 0.88)
+		_part(TOOTH, bottom, 180, -0.27, tone, 0.88)
+
+
+func _ridge(fold: Dictionary) -> void:
+	var x := float(fold.p.x)
+	var top := Vector2(x, AREA.position.y - 20)
+	var bottom := Vector2(x, AREA.end.y + 20)
+	var tone := Color.WHITE.lerp(Color(2.15, 2.05, 2.0), fold.warning)
+	if fold.lo > AREA.position.y:
+		_muscle(top, Vector2(x, fold.lo), fold.half*2.15, tone)
+	if fold.hi < AREA.end.y:
+		_muscle(bottom, Vector2(x, fold.hi), fold.half*2.15, tone)
+
+
+func _muscle(a: Vector2, b: Vector2, span: float, tone: Color) -> void:
+	var length := a.distance_to(b)
+	if length <= 1.0:
+		return
+	draw_set_transform(a, a.direction_to(b).angle())
+	# Поверхность края мягко уходит в основание, оба конца и ширина
+	# складки заданы теми же размерами, что и у прохода между ними.
+	var width := span * 0.83
+	var strip := clampf(length / 610.0, 0.26, 0.95)
+	var lip := minf(38.0, length*0.25)
+	var u := 0.02 + (0.96 - strip) * (0.5 + 0.5 * sin(a.x + a.y))
+	for row in 9:
+		var v := float(row) / 9.0
+		var w := float(row + 1) / 9.0
+		var y0 := width * (2.0 * v - 1.0)
+		var y1 := width * (2.0 * w - 1.0)
+		var x0 := length + lip * (sin(v * PI) - 0.67)
+		var x1 := length + lip * (sin(w * PI) - 0.67)
+		var c0 := Color(tone, smoothstep(0.0, 0.72, sin(v * PI)))
+		var c1 := Color(tone, smoothstep(0.0, 0.72, sin(w * PI)))
+		draw_polygon(PackedVector2Array([Vector2(-lip, y0), Vector2(x0 - lip, y0),
+			Vector2(x1 - lip, y1), Vector2(-lip, y1)]),
+			PackedColorArray([c0, c0, c1, c1]), PackedVector2Array([Vector2(u, v*0.092),
+			Vector2(u+strip, v*0.092), Vector2(u+strip, w*0.092), Vector2(u, w*0.092)]), PLATE)
+		draw_polygon(PackedVector2Array([Vector2(x0 - lip, y0), Vector2(x0+lip, y0),
+			Vector2(x1+lip, y1), Vector2(x1 - lip, y1)]),
+			PackedColorArray([c0, Color(tone, 0), Color(tone, 0), c1]),
+			PackedVector2Array([Vector2(u+strip, v*0.092), Vector2(1, v*0.092),
+			Vector2(1, w*0.092), Vector2(u+strip, w*0.092)]), PLATE)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _pool(pool: Dictionary) -> void:
+	var point: Vector2 = pool.p
+	var radius := float(pool.size)
+	var strength := float(pool.strength)
+	var edge := PackedVector2Array()
+	for i in 48:
+		var t := TAU * float(i) / 48.0
+		var v := radius + 4.0 * sin(t*4.0 + beat*3.0) + 2.0 * cos(t*7.0 - beat)
+		edge.append(point + Vector2.from_angle(t) * v)
+	draw_colored_polygon(edge, Color("8baa48", 0.21 + 0.29 * strength))
+	edge.append(edge[0])
+	draw_polyline(edge, Color("42513599"), 8.0, true)
+	draw_polyline(edge, Color("dcf89c", 0.34 + 0.46 * strength), 2.5, true)
+	for i in 24:
+		var t := fposmod(beat * 0.78 + i * 0.663, 1.0)
+		var center := point + Vector2.from_angle(i * 1.83) * radius * (0.03 + 0.85 * fposmod(i * 0.112, 1.0))
+		var r := 2.0 + 5.0*t
+		draw_arc(center, r, 0, TAU, 15, Color("ebffb7", sin(t * PI) * strength), 1.45, true)
+
+
+func _parasite(animal: Dictionary) -> void:
+	var center := Vector2(animal.p) + feedback.kick(animal.id)
+	var tone := feedback.tint(animal.id)
+	var angle := Vector2(animal.direction).angle() - 1.72
+	var size := 110.0 if animal.large else 70.0
+	var stretch := 1.0
+	var t := beat - float(animal.start)
+	match animal.phase:
+		"windup":
+			var pressure := smoothstep(0.0, 0.83 if animal.large else 0.45, t)
+			stretch += pressure * 0.32
+			size *= 1.0 - pressure * 0.23
+			tone = tone.lerp(Color(1.6, 1.0, 0.64), pressure)
+			draw_line(center, animal.to, Color(RED, 0.23 * pressure), 26, true)
+			draw_line(center, animal.to, Color(GLAND, 0.65 * pressure), 2, true)
+		"bite":
+			size *= 1.3
+			stretch = 0.67
+		"dead":
+			tone.a = 1.0 - clampf(t / 0.44, 0.0, 1.0)
+			size *= 0.5 + 0.5 * tone.a
+			angle += t * 1.8
+		_:
+			angle += sin(beat * TAU + animal.id) * 0.14
+			stretch += sin(beat * 9.0 + animal.id) * 0.06
+	_part(CREATURE, center, size, angle, tone, stretch)
+
+
+func _passage() -> void:
+	var alpha := 0.62 + 0.25 * sin(beat * 2.0)
+	if room == "d01/A3":
+		sprite(PLANK, passage, 132)
+	else:
+		draw_circle(passage, 66, Color("19091670"))
+		draw_circle(passage, 50, Color("170613a1"))
+		draw_circle(passage, 33, Color("100310df"))
+	draw_arc(passage, 49, 0.62*PI, 1.38*PI, 40, Color(GOLD, alpha), 3.2, true)
+	for i in 2:
+		var p := passage + Vector2(-12.0 + i * 14.0, 0)
+		draw_polyline(PackedVector2Array([p+Vector2(-9,-12), p, p+Vector2(-9,12)]), INK, 6, true)
+		draw_polyline(PackedVector2Array([p+Vector2(-9,-12), p, p+Vector2(-9,12)]), GOLD, 3.0, true)
+
+
+func _chamber() -> void:
+	# Фактические края сдвигаются вместе с нарисованными.
+	var floor_edge := bounds.grow(48.0)
+	var pulse := maxf(0.0, cos(beat*TAU)) if heart.hp > 0 else 0.0
+	var tone := Color(1.05 + pulse*0.15, 0.95, 1.0)
+	for side: int in [-1, 1]:
+		var inner := floor_edge.get_center() + side * floor_edge.size * 0.5
+		var outer := AREA.get_center() + side * AREA.size * 0.5
+		var along := (inner + outer) * 0.5
+		_muscle(Vector2(AREA.position.x, along.y), Vector2(AREA.end.x+64, along.y), absf(inner.y - outer.y), tone)
+		_muscle(Vector2(along.x, AREA.position.y), Vector2(along.x, AREA.end.y+64), absf(inner.x - outer.x), tone)
+	for vein in vessels:
+		var p: Vector2 = vein.p
+		var angle := 0.31 if vein.id == 0 else PI + 0.32
+		var strength := _charge(vein)
+		var tint := feedback.tint(vein.id)
+		if vein.hp == 0:
+			tint = Color("695b6ce5")
+		_part(VESSEL, p - Vector2.DOWN.rotated(angle) * 15 + feedback.kick(vein.id), 178 + strength * 24, angle, tint)
+		if vein.hp > 0:
+			_glow(vein, strength)
+			_health(vein, 100, p.y - 111)
+	if room == "d01/B6":
+		var open := 0.0 if opening < 0 else smoothstep(0.0, 0.72, beat - opening)
+		var intensity := 1.0 - smoothstep(0.0, 0.76, finishing)
+		var span := 167.0 + open * 36.0 + pulse * 17.0
+		var tint := Color("75525fed").lerp(feedback.tint(2), open)
+		_part(HEART, CENTER + feedback.kick(2), span * (0.83 + intensity * 0.17), 0.0, tint * Color(1, intensity, intensity, 1))
+		if open > 0.0 and heart.hp > 0:
+			_glow(heart, _charge(heart))
+		if finishing > 0.0:
+			var start := AREA.end.x - finishing * 1100
+			for i in 16:
+				var p := Vector2(start + i * 10, AREA.position.y)
+				draw_rect(Rect2(p, Vector2(1240, AREA.size.y)), Color("bcf3ff", 0.15))
+				draw_line(p, p + Vector2(0, AREA.size.y), Color("e9fffe", 0.5), 5.0, true)
+
+
+func _glow(organ: Dictionary, strength: float) -> void:
+	for i in 5:
+		draw_circle(organ.p, 13 + 9*i, Color("b2caff", 0.15 * strength))
+	if organ.last >= 0.0 and beat - organ.last < 0.5:
+		draw_arc(organ.p, 32 + 60 * (beat - organ.last), 0.0, TAU, 48, Color(WHITE, 1.0 - (beat - organ.last)*2.0), 3, true)
+
+
+func _charge(organ: Dictionary) -> float:
+	return smoothstep(0.0, 0.72, 0.72 - (float(organ.next) - beat)) if organ.hp > 0 else 0.0
+
+
+func _health(organ: Dictionary, span: float, y: float) -> void:
+	var r := Rect2(organ.p.x - span*0.5, y, span, 6)
+	draw_rect(r.grow(2), INK)
+	draw_rect(r, Color("703650"))
+	r.size.x *= float(organ.hp) / organ.max_hp
+	draw_rect(r, BRINE)
+
+
+func _choice(rect: Rect2, caption: String) -> void:
+	PlateButton.paint(self, rect, rect.has_point(get_local_mouse_position()))
+	draw_string(Type.face(), rect.position + Vector2(0, 30), caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 18, GOLD)
