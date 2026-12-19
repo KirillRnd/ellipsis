@@ -11,6 +11,7 @@ git lfs pull
 .\tools\godot.cmd --headless --path godot --import
 python -B tools/verify_v6_static.py --bundle-only
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_handoff.gd
+.\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/violet_journey.gd
 .\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/chapter_routes_play.gd -- full
 ```
 
@@ -18,7 +19,9 @@ python -B tools/verify_v6_static.py --bundle-only
 
 Рабочие материалы и старые прогоны хранятся отдельно. Для игры и проверок главы локальный архив не требуется. [Устройство главы и управление](docs/chapter_one_godot.md).
 
-Для переноса первой главы в Godot действуют [план r26](docs/ellipse_v8_detailed_plan_v2.md), [география](docs/chapter_one_geography_r26.html), [квестовые линии](docs/chapter_one_quests_r26.html) и [подземелья](docs/chapter_one_dungeons_r26.html). В игре пока доступна предыдущая реализация главы.
+После выбора Фиолетового диска новое прохождение идёт по r26 до плавучего маяка. По Карте можно вернуться в мастерскую Крона. В комнате разработчика нажмите F6 и выберите «Глава I · r26». Прежняя глава доступна в остальных разделах и в её старых сохранениях. Команда с `chapter_routes_play.gd` проверяет прежнюю главу.
+
+Дальнейший перенос описывают [план r26](docs/ellipse_v8_detailed_plan_v2.md), [география](docs/chapter_one_geography_r26.html), [квестовые линии](docs/chapter_one_quests_r26.html) и [подземелья](docs/chapter_one_dungeons_r26.html).
 
 ## Версия 8.0
 

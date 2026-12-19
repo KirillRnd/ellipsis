@@ -1,0 +1,172 @@
+extends RefCounted
+
+## Общая точка входа для лаборатории и tools/qa/scene.ps1. Воспроизводим
+## предпосылки на отдельном экземпляре мира, без правки фактов в сохранении.
+const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
+const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
+const SCENE := "res://scenes/Violet.tscn"
+const KEY := &"chapter1.r26"
+const IDS := [
+	"bank", "ferry", "shore", "vh", "z11", "z01", "z12", "port", "lev", "z14",
+	"stores", "z02", "z13", "z15", "d01/entry", "d01/A1", "d01/A2", "d01/A3",
+	"d01/hold", "d01/gap", "z03", "d01/A4", "d01/A5", "d01/A5-clear", "d01/B6",
+	"breakwater", "song", "z16", "z17", "d02/entry", "vout", "d02/A1", "d02/A2",
+	"d02/A3", "beacon", "z18", "z19", "z12-return",
+]
+const AFTER := ["ferry", "z01", "lev", "d01/A5", "song", "beacon", "z12-return"]
+const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
+const BENCH := "pickup/o015 P1/K1 P1/K2 P1/F1 P1/K3 P1/F2 P1/R1"
+const HOLD := ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold"
+const GAP := HOLD + " +mark:boat +mark:old2 +mark:old1 +mark:shell >d01/gap"
+const RETURN := GAP + " >z03 L1/K03 >d01/gap >stores"
+const HEART := GAP + " L1/G1 >d01/A4 ! >d01/A5"
+const TOWNS := {
+	"stores": "", "breakwater": ">breakwater", "z13": ">z13",
+	"z02": RETURN + " L1/P10 >z02", "z15": RETURN + " L1/P10 >z02 L1/K02 >stores >z15",
+	"z14": ">z13 L1/K11 >stores >lev L1/P6 >stores >breakwater L1/P7 >stores >lev >z14",
+	"d01/entry": ">d01/entry", "d01/A1": ">d01/entry >d01/A1",
+	"d01/A2": ">d01/entry >d01/A1 ! >d01/A2",
+	"d01/A3": ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3",
+	"d01/hold": HOLD, "d01/gap": GAP, "z03": GAP + " >z03",
+	"d01/A4": GAP + " L1/G1 >d01/A4", "d01/A5": HEART,
+	"d01/A5-clear": HEART + " !", "d01/B6": HEART + " ! >d01/B6",
+}
+const SONG_G := "L2/G1 >port L2/G2 >song L2/G3 L2/G4"
+const SONG_S := "L2/S1 >z16 L2/K1 >song >z17 L2/S2 >song"
+const STORM := "L2/O1 >d02/entry >d02/A1"
+const BEACON := "0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1 +flag:glass 0.2/P2"
+const NAMES := {
+	"table": "vh", "S1.1/P3": "shore", "L2/P1": "song", "0.2/P1": "beacon",
+}
+
+
+static func screen(id: String) -> String:
+	return id.trim_prefix("r26:").trim_suffix("-clear").trim_suffix("-return")
+
+
+static func catalogue() -> Array:
+	var result := []
+	var world := World.new()
+	if not world.load_data():
+		return result
+	for id in IDS:
+		var record: Dictionary = world.data.screens[screen(id)]
+		var kind: String = {"arena": "arena", "boss": "battle", "zoom": "zoom", "scene": "story"}.get(record.kind, "place")
+		var title: String = record.title
+		if id == "d01/A5-clear": title = "Перед сердцем · выбор"
+		if id == "z12-return": title = "Возвращение с первым Синим"
+		var code: String = record.code if not id.begins_with("d0") else id.left(3).right(2) + "   " + record.code
+		result.append({"id": "r26:" + id, "code": code, "name": title, "kind": kind, "disc": "r26"})
+	return result
+
+
+static func thumbnail(id: String, backgrounds: Dictionary) -> Texture2D:
+	var page := screen(id)
+	if Places.PLATES.has(page):
+		return load(Places.ROOT + Places.PLATES[page] + ".png")
+	if page.begins_with("d01/"):
+		return load(Places.ROOT + "leviathan.png")
+	if page.begins_with("d02/") or page == "vout":
+		return load(backgrounds.sea)
+	return load(backgrounds[Places.OLD.get(page, page)])
+
+
+static func _sequence(id: String, variant: int, after: bool) -> String:
+	if id == "bank": return ""
+	if id == "ferry" and not after: return ">ferry"
+	var path := ">ferry S1.1/J1 " + str(FERRY[variant])
+	if id == "ferry": return path
+	path += " >shore"
+	if id == "shore": return path
+	path += " >vh"
+	if id == "vh": return path
+	if id in ["z11", "z12"]: return path + " >" + id
+	if variant != 4 or id in ["z01", "z02", "z15"] or (id == "lev" and after):
+		path += " S2.1/V2 S2.1/K1 S2.1/K3 >z01"
+		if id == "z01": return path + (" " + BENCH if after else "")
+		path += " " + BENCH + " >vh"
+	if variant != 4 or id == "z12-return":
+		path += " >z12 P2/F1 >vh"
+	path += " >port"
+	if id == "port": return path
+	if id == "lev" or TOWNS.has(id):
+		path += " L1/P4 >lev"
+		if id == "lev" and not after: return path
+		path += " L1/P1 >stores "
+		if id != "lev": return path + TOWNS[id]
+		match variant:
+			2: return path + TOWNS.z15 + " L1/P11 >stores >z02 L1/08 >stores >lev"
+			3, 4: return path + TOWNS.z14 + " L1/P8 L1/P9 >lev >stores L1/09 >lev"
+		return path + HEART + " ! >d01/B6 ! >d01/entry >port >lev"
+	path += " >song"
+	if id == "song" and not after: return path
+	if id == "z16": return path + " L2/S1 >z16"
+	if id == "z17": return path + " L2/S1 >z16 L2/K1 >song >z17"
+	if id == "d02/entry":
+		return path + " " + str({1: SONG_G, 2: SONG_S}.get(variant, "L2/O1")) + " >d02/entry"
+	if id.begins_with("d02/"):
+		path += " " + STORM
+		if id == "d02/A1": return path
+		path += " ! >d02/A2"
+		return path if id == "d02/A2" else path + " ! >d02/A3"
+	if variant == 3 and id != "vout":
+		path += " " + STORM + " ! >d02/A2 ! >d02/A3 ! >beacon"
+		if id == "song": return path + " @vh >port >song"
+	else:
+		path += " " + (SONG_S if variant in [2, 4] else SONG_G)
+		if id == "song": return path
+		path += " >d02/entry >vout"
+		if id == "vout": return path
+		path += " >beacon"
+	if id == "beacon" and not after: return path
+	if id == "z18": return path + " 0.2/K1 >z18"
+	path += " " + BEACON
+	if id == "beacon": return path
+	path += " >z19"
+	if id == "z19": return path
+	return path + " 0.2/M1 >beacon @vh >z12" + (" P2/K1 P2/B1" if after else "")
+
+
+static func snapshot(id: String, variant := 0, mode := "entry") -> Dictionary:
+	var key := id.trim_prefix("r26:")
+	if key not in IDS or variant < 0 or variant >= FERRY.size(): return {}
+	var world := World.new()
+	if not world.load_data(): return {}
+	var heard := {}
+	for cmd in _sequence(key, variant, mode == "after").split(" ", false):
+		var ok := false
+		match cmd.left(1):
+			"!": ok = world.win_arena()
+			">": ok = world.go(cmd.substr(1))
+			"@": ok = world.travel(cmd.substr(1))
+			"+": ok = world.mark(cmd.substr(1))
+			_:
+				if cmd == "L1/P6": world.remember("o037", {"read": true})
+				if cmd == "L2/G1": world.remember("o067", {"heard": true})
+				ok = world.resolve(cmd) or world.has_fact("step:" + cmd)
+				if ok: heard[cmd] = true
+				if cmd == "P1/R1" and ok:
+					ok = world.set_blueprint(world.blueprint().vertices, ["cron", "", ""], "")
+		if not ok:
+			push_error("r26 preset %s: %s at %s" % [key, cmd, world.screen])
+			return {}
+	if world.screen != screen(key): return {}
+	for line in NAMES:
+		var location: String = NAMES[line]
+		if world.has_fact("visited:" + location) and (world.screen != location or mode != "entry"):
+			heard[line] = true
+	if world.battle.is_empty() and world.has_fact("item:Первый Синий"):
+		var gear := world.blueprint()
+		gear.vertices[2] = "player-blue-first"
+		if not world.set_blueprint(gear.vertices, gear.edges, gear.center): return {}
+	return {"world": world.save_state(), "violet_heard": heard, "devices": {}, "notes": {}}
+
+
+static func prepare(progress: ProgressState, state: Dictionary) -> void:
+	progress.reset_for_new_game(false)
+	progress.unlock_blueprint()
+	progress.unlock_map()
+	progress.set_story_flag(&"prologue.completed")
+	progress.set_snapshot(KEY, state)
+	var id := StringName(state.world.screen)
+	progress.set_session_location(&"chapter_one", id, id)

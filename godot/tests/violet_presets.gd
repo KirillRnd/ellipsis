@@ -1,0 +1,172 @@
+extends SceneTree
+## --headless --path godot --fixed-fps 30 --script res://tests/violet_presets.gd
+const Presets := preload("res://scripts/developer/VioletPresets.gd")
+const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(cond: bool, label: String) -> bool:
+	checks += 1
+	if not cond:
+		failures += 1
+		push_error(label)
+	return cond
+
+
+func _run() -> void:
+	if _presets() != true:
+		_check(false, "presets aborted")
+	elif not "--presets" in OS.get_cmdline_user_args() and await _catalogue() != true:
+		_check(false, "catalogue aborted")
+	print("r26 catalogue: %d checks, %d failed" % [checks, failures])
+	quit(1 if failures else 0)
+
+
+func _presets() -> bool:
+	var w := World.new()
+	if not _check(w.load_data(), "r26"): return false
+	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
+	var catalogue := Presets.catalogue()
+	_check(catalogue.size() == Presets.IDS.size(), "all preview entries")
+	for id in w.data.screens:
+		if w.data.screens[id].disc == 0:
+			_check(id in Presets.IDS, "missing " + id)
+	for row in catalogue:
+		if not _check(Presets.thumbnail(row.id, art.backgrounds) != null, "thumbnail " + row.id): return false
+		for variant in 5:
+			for mode in ["entry", "after"]:
+				if mode == "after" and row.id.trim_prefix("r26:") not in Presets.AFTER: continue
+				var preset := Presets.snapshot(row.id, variant, mode)
+				var label := "%s %s %d" % [row.id, mode, variant]
+				if not _check(not preset.is_empty() and w.restore_state(preset.world), "load " + label):
+					return false
+				_check(w.screen == Presets.screen(row.id), "screen " + label)
+				if row.id == "r26:z12-return":
+					_check(w.has_fact("item:Первый Синий") and w.has_fact("equipped:player-blue-first"), "blue " + label)
+				if row.id == "r26:d01/A5-clear":
+					_check(w.battle == "clear" and w.available_exits().size() == 2, "crossroads " + label)
+				if row.id == "r26:z02":
+					_check("L1/K02" in w.available_events(), "scale " + label)
+				if row.id == "r26:z14":
+					_check("L1/P8" in w.available_events(), "book " + label)
+	return true
+
+
+func _key(k: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.pressed = down
+		e.keycode = k
+		e.physical_keycode = k
+		root.push_input(e, true)
+		await process_frame
+	for i in 7: await process_frame
+
+
+func _inspect(id: String) -> void:
+	var h = current_scene
+	var c = h.canvas
+	# Check the actual cursor plus the underlying silhouette in the finished
+	# drawing. In particular the cart and its owner share no click or glow.
+	var samples := {
+		"ferry":[[881,485,"ferry.01"]],
+		"vh":[[490,337,"vh.01"]],
+		"port":[[445,416,"port.04"],[365,525,"port.04"]],
+		"song":[[448,319,"song.07"]],
+		"breakwater":[[126,520,"o044.0"],[247,520,"o044.1"]],
+		"z03":[[429,326,"o063.0"],[830,326,"o063.1"]],
+		"beacon":[[937,302,"o088"],[833,302,"o089"]],
+	}
+	for p in samples.get(id,[]):
+		var move := InputEventMouseMotion.new()
+		move.position = h.art_space.to_global(Vector2(p[0],p[1]))
+		move.global_position = move.position
+		root.push_input(move,true)
+		for i in 4: await process_frame
+		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)
+		_check(c.focus.covers(p[2]),id+" outline "+str(p))
+		if id=="port": _check((c.contact=="Разносчик")==(p[1]==416),"actor vs cart")
+	for door in c.rm.routes:
+		if not door.to in c.exits: continue
+		var pin := Vector2(door.pin[0],door.pin[1])
+		var hit: String = c.target_at(pin)
+		_check(hit==door.to,id+" centre to "+door.to+" got "+hit)
+	if id not in ["vh","port","lev","stores","breakwater"]: return
+	var targets: Dictionary = h.waves.targets
+	for receiver in targets:
+		var data: Array = targets[receiver]
+		var point: Vector2 = h.art_space.to_global(Vector2(data[0]+102,data[1]+32))
+		for down in [true,false]:
+			var mouse := InputEventMouseButton.new()
+			mouse.position = point
+			mouse.global_position = point
+			mouse.button_index = MOUSE_BUTTON_RIGHT
+			mouse.pressed = down
+			root.push_input(mouse,true)
+		await _key(KEY_SPACE)
+		var flashed := false
+		for j in 55:
+			if receiver in h.waves.feedback:
+				flashed = true
+				break
+			await process_frame
+		_check(flashed,"micro "+receiver)
+		_check(not h.speech.visible and h.active_id==id,"no forced scene "+receiver)
+		for j in 17: await process_frame
+		await _capture("micro-"+receiver)
+		for j in 18: await process_frame
+
+func _catalogue() -> bool:
+	var progress := root.get_node("Progress") as ProgressState
+	var preview := root.get_node("ScenePreview")
+	progress.persistence_enabled = false
+	var saved := progress.serialize()
+	if change_scene_to_file(preview.LAB) != OK: return false
+	await scene_changed
+	await _key(KEY_F6)
+	await _key(KEY_RIGHT)
+	var catalogue = current_scene.find_child("SceneCatalog", true, false)
+	if not _check(catalogue != null and catalogue._group == "r26", "r26 section"): return false
+	await _capture("catalogue")
+	await _key(KEY_ENTER)
+	if not _check(current_scene.scene_file_path == Presets.SCENE and current_scene.active_id == "bank", "r26 via catalogue"): return false
+	for id in Presets.IDS:
+		var selection := {"id": "r26:" + id, "mode": "action", "group": "r26"}
+		if not _check(preview.launch(selection), "launch " + id): return false
+		for i in 9: await process_frame
+		if not _check(current_scene.active_id == Presets.screen(id), "open " + id): return false
+		await _capture(id)
+		if current_scene.world.battle != "" or id == "vout":
+			_check(is_instance_valid(current_scene.trial), "actual trial " + id)
+		else:
+			_check(current_scene.view.base != null and current_scene.view.sight != null, "painted view " + id)
+			await _inspect(id)
+	var previous := current_scene.get_instance_id()
+	await _key(KEY_F5)
+	_check(current_scene.get_instance_id() != previous and current_scene.active_id == "z12", "retry")
+	_check(current_scene.world.has_fact("item:Первый Синий"), "return with Blue")
+	await _key(KEY_F6)
+	_check(not preview.active and current_scene.scene_file_path == preview.LAB, "return to lab")
+	_check(progress.serialize() == saved and not progress.persistence_enabled, "original profile unchanged")
+	unload_current_scene()
+	root.get_node("Audio").stop_all_sfx()
+	root.get_node("Audio").stop_music(0.0)
+	for i in 16:
+		OS.delay_msec(10)
+		await process_frame
+	return true
+
+
+func _capture(id: String) -> void:
+	if not "--capture" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	var frame := root.get_texture().get_image()
+	frame.resize(992, 558, Image.INTERPOLATE_BILINEAR)
+	var folder := "user://qa/violet"
+	DirAccess.make_dir_recursive_absolute(folder)
+	_check(frame.save_jpg(folder.path_join(id.replace("/", "-") + ".jpg"), 0.72) == OK, "capture " + id)

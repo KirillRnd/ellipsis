@@ -1,0 +1,186 @@
+extends SceneTree
+## --headless --path godot --fixed-fps 30 --script res://tests/violet_checkpoint.gd
+## Три закрытых слота. После подготовки только мышь и клавиатура. Возобновление
+## через главное меню каждый раз читает файл без дополнительной записи при выходе.
+const Start := preload("res://scripts/developer/VioletPresets.gd")
+const Driver := preload("res://tests/chapter_trial_input.gd").Driver
+var progress: ProgressState
+var checks := 0
+var failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, label: String) -> bool:
+	checks += 1
+	if not ok:
+		failures += 1
+		push_error(label)
+	return ok
+
+
+func _frames(n := 6) -> void:
+	for i in n: await process_frame
+
+
+func _seed(slot: int, id: String) -> bool:
+	if progress.create_slot(slot) != OK: return false
+	var state := Start.snapshot(id)
+	if state.is_empty(): return false
+	Start.prepare(progress, state)
+	return progress.commit_scene() == OK and await _load(id, state.world.battle)
+
+
+func _at(id: String, phase := "") -> bool:
+	if not _check(is_instance_valid(current_scene) and current_scene.scene_file_path == Start.SCENE, "глава " + id): return false
+	if not _check(current_scene.active_id == id and current_scene.world.battle == phase, "%s %s вместо %s %s" % [current_scene.active_id, current_scene.world.battle, id, phase]): return false
+	if not _check(is_instance_valid(current_scene.trial) == (phase != ""), "режим " + id): return false
+	if phase == "defeat":
+		_check(not current_scene.trial.hud.defeat.is_empty() and not current_scene.trial._active, "экран поражения " + id)
+	return _check(current_scene.save_problem.is_empty() and not current_scene._load_failed, "сохранение " + id)
+
+
+func _load(id: String, phase := "") -> bool:
+	var slot := progress.active_slot
+	var expected := progress.snapshot(Start.KEY)
+	if not _check(slot > 0 and expected.world.screen == id and expected.world.battle == phase, "автосохранение " + id + " " + phase): return false
+	if is_instance_valid(current_scene):
+		unload_current_scene()
+		await _frames(3)
+	progress.deactivate_slot(false)
+	_check(progress.snapshot(Start.KEY).is_empty(), "оперативная память очищена")
+	if change_scene_to_file("res://scenes/MainMenu.tscn") != OK: return false
+	await scene_changed
+	current_scene._select_slot(slot)
+	await scene_changed
+	await _frames()
+	if not _at(id, phase): return false
+	_check(current_scene.world.save_state() == expected.world, "факты и чертёж " + id)
+	_check(current_scene.model.s.violet_heard == expected.violet_heard, "прослушанные беседы " + id)
+	if phase == "active":
+		var trial = current_scene.trial
+		_check(trial.waiting_for_input and trial.clock.beat() == 0 and trial.field.placed_count() == 0, "новая попытка " + id)
+	return true
+
+
+func _key(k: Key) -> void:
+	for pressed in [true, false]:
+		var e := InputEventKey.new()
+		e.pressed = pressed
+		e.keycode = k
+		e.physical_keycode = k
+		root.push_input(e, true)
+		await process_frame
+	await _frames()
+
+
+func _click(p: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.position = current_scene.art_space.to_global(p).round()
+		e.global_position = e.position
+		e.button_index = button
+		e.pressed = pressed
+		root.push_input(e, true)
+	await _frames()
+
+
+func _hold() -> bool:
+	if not await _seed(1, "d01/hold"): return false
+	await _click(Vector2(684,350), MOUSE_BUTTON_RIGHT)
+	await _click(Vector2(500,328))
+	await create_timer(2.0).timeout
+	if not await _load("d01/hold"): return false
+	_check(current_scene.world.has_fact("mark:boat") and current_scene.world.has_fact("mark:shell"), "два клейма горят")
+	_check(not current_scene.view.exits.has("d01/gap") and not current_scene.world.has_fact("mark:old2"), "ещё нет прохода")
+	await _click(Vector2(1045,345), MOUSE_BUTTON_RIGHT)
+	await _click(Vector2(500,328))
+	await create_timer(2.0).timeout
+	if not await _load("d01/hold"): return false
+	_check(current_scene.world.has_fact("mark:old1") and current_scene.world.has_fact("mark:old2"), "весь ряд горит")
+	await _click(Vector2(1072,188))
+	return _at("d01/gap")
+
+
+func _heart() -> bool:
+	if not await _seed(2, "d01/A5"): return false
+	var driver := Driver.new(current_scene.trial)
+	driver.click(Vector2(350,370), MOUSE_BUTTON_RIGHT)
+	await _frames()
+	_check(current_scene.trial.field.placed_count() == 1, "прибор на арене")
+	if not await _load("d01/A5", "active"): return false
+	driver = Driver.new(current_scene.trial)
+	var sites := [Vector2(350,370), Vector2(510,366), Vector2(680,374), Vector2(810,375)]
+	for frame in 1600:
+		if current_scene.world.battle != "active": break
+		if not sites.is_empty() and current_scene.trial._placement <= 0.0:
+			driver.click(sites.pop_front(), MOUSE_BUTTON_RIGHT)
+		if frame == 3: driver.mouse(Vector2(650,310), MOUSE_BUTTON_LEFT, true)
+		await process_frame
+	driver.release()
+	await _frames()
+	if not await _load("d01/A5", "clear"): return false
+	_check(current_scene.trial.crossroads, "выбор после сосудов")
+	await _key(KEY_ESCAPE)
+	if not _at("d01/gap"): return false
+	await _click(Vector2(485,172))
+	if not _at("d01/A5", "clear"): return false
+	await _key(KEY_ENTER)
+	if not _at("d01/B6", "active"): return false
+	await _key(KEY_ESCAPE)
+	_check(not current_scene.trial._closed, "до поражения отступать нельзя")
+	await _key(KEY_D)
+	for frame in 3400:
+		if current_scene.world.battle == "defeat": break
+		await process_frame
+	if not await _load("d01/B6", "defeat"): return false
+	await _key(KEY_ESCAPE)
+	if not await _load("d01/gap"): return false
+	_check(current_scene.world.has_fact("clear:d01/A5") and not current_scene.world.has_fact("clear:d01/B6"), "сосуды пройдены, сердце живо")
+	return true
+
+
+func _sea() -> bool:
+	if not await _seed(3, "d02/A2"): return false
+	for holes in [1,3]:
+		var driver := Driver.new(current_scene.trial)
+		driver.key(KEY_A, true)
+		for frame in 1300:
+			if current_scene.trial.board.misses >= holes: break
+			await process_frame
+		driver.release()
+		await _frames()
+		_check(current_scene.trial.board.misses == holes, "пробоины %d" % holes)
+		if not await _load("d02/A2", "active" if holes == 1 else "defeat"): return false
+		if holes == 1: _check(current_scene.trial.board.misses == 0, "пробоина сброшена")
+	await _key(KEY_R)
+	if not _at("d02/A2", "active"): return false
+	_check(current_scene.trial.board.misses == 0 and current_scene.trial.board.index == 0, "чистый повтор сумерек")
+	if not await _load("d02/A2", "active"): return false
+	await _key(KEY_ESCAPE)
+	if not await _load("d02/entry"): return false
+	_check(current_scene.world.has_fact("clear:d02/A1") and not current_scene.world.has_fact("clear:d02/A2"), "пройден только день")
+	await _click(Vector2(881,525))
+	return _at("d02/A2", "active")
+
+
+func _run() -> void:
+	progress = root.get_node("Progress") as ProgressState
+	progress.save_directory = OS.get_cache_dir().path_join("violet-checkpoint-%s-%s" % [OS.get_process_id(), Time.get_ticks_usec()])
+	if DirAccess.make_dir_recursive_absolute(progress.save_directory) != OK:
+		quit(2)
+		return
+	for test in [_hold, _heart, _sea]:
+		_check(await test.call() == true, str(test))
+		if is_instance_valid(current_scene): unload_current_scene()
+		await _frames()
+		progress.deactivate_slot(false)
+	root.get_node("Audio").stop_all_sfx()
+	root.get_node("Audio").stop_music(0.0)
+	for i in 25:
+		OS.delay_msec(10)
+		await process_frame
+	print("violet checkpoint: %d checks, %d failed" % [checks, failures])
+	quit(1 if failures else 0)

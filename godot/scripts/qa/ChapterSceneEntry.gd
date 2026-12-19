@@ -4,6 +4,8 @@ extends "res://scripts/qa/DirectSceneEntry.gd"
 
 const CHAPTER_SCENE := "res://scenes/Chapter.tscn"
 const CHAPTER_ENTRY := "chapter_direct_entry"
+const Violet := preload("res://scripts/developer/VioletPresets.gd")
+const VIOLET_ENTRY := CHAPTER_ENTRY + ":r26:"
 var _chapter
 var _room_ids: Array = []
 
@@ -23,6 +25,16 @@ func _goto(scene_id: String, preset: String) -> String:
 		return ""
 	if scene_id in IDS:
 		return await super._goto(scene_id, preset)
+	if scene_id.begins_with("r26:"):
+		if preset not in ["entry", "interactive"]:
+			return "preset must be entry or interactive"
+		var state := Violet.snapshot(scene_id, 0, preset)
+		if state.is_empty(): return "unknown r26 scene ID: " + scene_id
+		_release_inputs()
+		await _discard_game()
+		Violet.prepare(progress, state)
+		preparation = VIOLET_ENTRY + preset
+		return await _open_chapter(Violet.screen(scene_id), preset == "interactive")
 	if _room_ids.is_empty():
 		_room_ids = _read("res://chapter/data.json").get("rooms", {}).keys()
 	if scene_id not in _room_ids:
@@ -39,11 +51,13 @@ func _goto(scene_id: String, preset: String) -> String:
 
 
 func _open_chapter(scene_id: String, interactive: bool) -> String:
-	var scene := load(CHAPTER_SCENE) as PackedScene
+	var violet := preparation.begins_with(VIOLET_ENTRY)
+	var path := Violet.SCENE if violet else CHAPTER_SCENE
+	var scene := load(path) as PackedScene
 	if scene == null:
-		return "cannot load " + CHAPTER_SCENE
+		return "cannot load " + path
 	_chapter = scene.instantiate()
-	_chapter.qa_room = scene_id
+	_chapter.qa_room = "" if violet else scene_id
 	_chapter.qa_interactive = interactive
 	root.add_child(_chapter)
 	await _frames(8)
@@ -115,8 +129,8 @@ func _status() -> Dictionary:
 		report.preview = preview.active
 		report.paused = paused
 		report.document = str(settings._open_document_id)
-		if current_scene.scene_file_path == CHAPTER_SCENE:
-			report.scene = current_scene.active_id
+		if current_scene.scene_file_path in [CHAPTER_SCENE, Violet.SCENE]:
+			report.scene = ("r26:" if current_scene.scene_file_path == Violet.SCENE else "") + current_scene.active_id
 			report.document = current_scene.overlay
 			report.trial = is_instance_valid(current_scene.trial)
 		return report
@@ -129,7 +143,7 @@ func _status() -> Dictionary:
 	var playing := is_instance_valid(_chapter.trial)
 	var document: String = _chapter.overlay
 	report.merge({
-		"scene": s.room, "room_index": room.index, "disc": room.disc, "kind": room.kind,
+		"scene": s.room, "room_index": room.get("index", -1), "disc": room.disc, "kind": room.kind,
 		"dialogue": talking, "tutorial": false, "overlay": document, "document": document,
 		"menu": settings._is_open or document == "menu", "paused": paused,
 		"trial": playing, "note": _chapter.note,
@@ -139,8 +153,23 @@ func _status() -> Dictionary:
 		"draw_count": draw_count, "placed_count": _chapter.waves.balls.size(),
 		"items": [], "routes": [],
 	})
+	if preparation.begins_with(VIOLET_ENTRY):
+		var world = _chapter.world
+		report.scene = "r26:" + str(s.room)
+		report.room_index = Violet.IDS.find(s.room)
+		report.battle = world.battle
+		report.available = world.available_events()
+		report.bypasses = world.available_bypasses()
+		report.objects = world.visible_objects()
+		report.journal = world.journal_entries()
+		report.tasks = world.journal_tasks()
+		report.map = world.map_destinations()
+		report.blueprint = world.blueprint()
+		report.facts = world.save_state().facts
+		var t: Transform2D = _chapter.art_space.global_transform
+		report.stage = {"origin": [t.origin.x, t.origin.y], "scale": [t.x.x, t.y.y]}
 	for key in ["bag", "collected", "results", "witnessed", "done", "saw", "seen", "cleared", "amp", "tri", "mixes", "talk"]:
-		report[key] = s[key]
+		if s.has(key): report[key] = s[key]
 	for point in room.items:
 		report.items.append({
 			"id": point.id, "center": point.target, "name": point.name,
@@ -148,6 +177,10 @@ func _status() -> Dictionary:
 		})
 	for route in room.routes:
 		report.routes.append({"to": route.to, "center": route.pin, "blocked": model.blocked(route.to)})
+	if preparation.begins_with(VIOLET_ENTRY):
+		for point in report.items + report.routes:
+			var coordinates: Vector2 = _chapter.art_space.to_global(Vector2(point.center[0], point.center[1]))
+			point.viewport_center = [roundi(coordinates.x), roundi(coordinates.y)]
 	var audio := root.get_node_or_null("Audio") as AudioRuntime
 	if audio:
 		report.music = audio.music_playback_snapshot()

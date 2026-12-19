@@ -56,6 +56,16 @@ try {
         if (Test-Path -LiteralPath $chapterData) {
             $ids += (Get-Content -LiteralPath $chapterData -Raw -Encoding UTF8 | ConvertFrom-Json).rooms.PSObject.Properties.Name
         }
+        $violetData = Join-Path $repo 'godot/chapter/r26.json'
+        if (Test-Path -LiteralPath $violetData) {
+            $screens = (Get-Content -LiteralPath $violetData -Raw -Encoding UTF8 | ConvertFrom-Json).screens
+            foreach ($screen in $screens.PSObject.Properties) {
+                if ($screen.Value.disc -eq 0 -or $screen.Name -in @('beacon','z18','z19')) {
+                    $ids += 'r26:' + $screen.Name
+                }
+            }
+            $ids += @('r26:d01/A5-clear','r26:z12-return')
+        }
     }
     if ($Command -in @('help','list')) {
         Show-Json @{version=$version; resolutions=$resolutions; pointer_space=@(1280,720); capture=@{format='JPEG';extension='.jpg';quality=0.85;viewport=@(1280,720);png_duplicate=$false}; scenes=$ids; presets=@{entry='Prologue with prerequisites or chapter room with opening dialogue and no seeded outcomes';interactive='Dismiss prologue introduction by Enter or open chapter room without automatic dialogue'}; commands=@('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure'); measurement='measure -Name <name> -Duration 0.5..30; actual frame_post_draw wall intervals, optional field CPU timers; captures occur outside the measured interval'; renderers=@('gl_compatibility','forward_plus'); checkpoint='durable_game_save_resume; not a live wave/combat snapshot'; runbook='docs/v8/qa/DIRECT_SCENE_ENTRY.md'}

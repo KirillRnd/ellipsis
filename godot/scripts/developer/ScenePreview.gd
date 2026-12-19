@@ -2,6 +2,7 @@ extends CanvasLayer
 ## One disposable play session. Use the actual scenes, including their regular
 ## _ready, dialogue, transitions, retry and save calls, with disk writes off.
 const PrologueEntry := preload("res://scripts/developer/ProloguePresets.gd")
+const VioletEntry := preload("res://scripts/developer/VioletPresets.gd")
 const LAB := "res://scenes/DeveloperRoom.tscn"
 const CHAPTER := "res://scenes/Chapter.tscn"
 const PROLOGUE := "res://scenes/PrologueFourRooms.tscn"
@@ -48,7 +49,10 @@ func launch(options: Dictionary) -> bool:
 	var id := str(options.get("id",""))
 	var index := PrologueEntry.IDS.find(id)
 	var state := {}
-	if index < 0:
+	if id.begins_with("r26:"):
+		state = VioletEntry.snapshot(id, int(options.get("variant",0)), options.get("mode", "entry"))
+		if state.is_empty(): return false
+	elif index < 0:
 		if _presets == null:
 			_presets = load("res://scripts/developer/ChapterPresets.gd").new()
 		state = _presets.snapshot(id, int(options.get("variant",0)), options.get("mode") == "after")
@@ -68,12 +72,16 @@ func launch(options: Dictionary) -> bool:
 
 func _open(index: int, state: Dictionary) -> void:
 	_reset_overlay()
-	var error := get_tree().change_scene_to_file(PROLOGUE if index >= 0 else CHAPTER)
+	var violet := str(selection.id).begins_with("r26:")
+	var path := PROLOGUE if index >= 0 else (VioletEntry.SCENE if violet else CHAPTER)
+	var error := get_tree().change_scene_to_file(path)
 	if error != OK:
 		_restore()
 		return
 	if index >= 0:
 		PrologueEntry.prepare(progress, index)
+	elif violet:
+		VioletEntry.prepare(progress, state)
 	else:
 		progress.reset_for_new_game(false)
 		progress.unlock_blueprint()

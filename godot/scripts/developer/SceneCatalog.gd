@@ -8,10 +8,12 @@ const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const Paper := preload("res://scripts/ui/DocumentSurface.gd")
 const IDS := preload("res://scripts/developer/ProloguePresets.gd").IDS
 const Presets := preload("res://scripts/developer/ChapterPresets.gd")
+const Violet := preload("res://scripts/developer/VioletPresets.gd")
 const PAGE_SIZE := 10
-const GROUPS := ["prologue", "violet", "indigo", "blue", "arena", "zoom", "docs"]
+const GROUPS := ["prologue", "r26", "violet", "indigo", "blue", "arena", "zoom", "docs"]
 const GROUP_NAMES := {
 	"prologue": ["Пролог", "Prologue"],
+	"r26": ["Глава I · r26", "Chapter I · r26"],
 	"violet": ["Фиолетовый", "Violet"],
 	"indigo": ["Сине-фиолетовый", "Indigo"],
 	"blue": ["Синий", "Blue"],
@@ -69,7 +71,7 @@ func _ready() -> void:
 func open(saved: Dictionary) -> void:
 	_group = str(saved.get("group", "docs" if not str(saved.get("document", "")).is_empty() else "prologue"))
 	if not saved.has("group") and _group == "prologue":
-		for disc in ["violet", "indigo", "blue"]:
+		for disc in ["r26", "violet", "indigo", "blue"]:
 			for scene in _sections[disc]:
 				if scene.id == saved.get("id", ""): _group = disc
 	if _group not in GROUPS: _group = "prologue"
@@ -87,6 +89,7 @@ func open(saved: Dictionary) -> void:
 func _read_scenes() -> void:
 	for key in GROUPS:
 		_sections[key] = []
+	_sections.r26 = Violet.catalogue()
 	for i in IDS.size():
 		var id: String = IDS[i]
 		var title := PrologueFourRoomCatalog.room_title(i)
@@ -171,7 +174,7 @@ func _build() -> void:
 	_caption = _label(Rect2(808, 95, 344, 34), "", 15, true, true)
 	for i in GROUPS.size():
 		var key: String = GROUPS[i]
-		var y := 137 + i * 48 + (28 if i >= 4 else 0)
+		var y := 137 + i * 46 + (10 if i >= 5 else 0)
 		var b := _button("Group_" + key, Rect2(38, y, 246, 42), GROUP_NAMES[key][int(_en)], _group_change.bind(key), "quiet", true)
 		_label(Rect2(196, 0, 42, 42), str(_sections[key].size()), 14, false, true, b)
 		_tabs[key] = b
@@ -221,6 +224,7 @@ func _selected(button: Button, active: bool) -> void:
 
 
 func _thumbnail(scene: Dictionary) -> Texture2D:
+	if scene.disc == "r26": return Violet.thumbnail(scene.id, _art.backgrounds)
 	match scene.get("document", ""):
 		"bag":
 			var chest := AtlasTexture.new()
@@ -263,6 +267,8 @@ func _refresh() -> void:
 	_route_label.text = ROUTES_EN[_variant] if _en else ROUTES_RU[_variant]
 	_modes.entry.disabled = _group == "docs"
 	_modes.after.disabled = _group == "docs" or scene.disc == "prologue" or not Presets.supports_after(scene.id, _variant)
+	if _group == "r26":
+		_modes.after.disabled = scene.id.trim_prefix("r26:") not in Violet.AFTER
 	if _modes[_mode].disabled: _mode = "action"
 	for key in _modes:
 		_selected(_modes[key], key == _mode)
