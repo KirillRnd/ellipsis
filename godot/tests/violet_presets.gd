@@ -119,7 +119,7 @@ func _inspect(id: String) -> void:
 		"port":[[362,307,"o025"],[597,495,"o026"],[981,313,"o027"],[227,244,"o029"],[201,415,"o028"]],
 		"stores":[[1131,237,"o034"],[1183,595,"o037"],[748,632,"o040"],[227,596,"o035"],[60,613,"o036"],[82,229,"z15"],[1018,608,"z13"],[783,378,"z02"],[1041,434,"z02"]],
 		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
-		"song":[[121,404,"o067"],[330,356,"o068"],[537,372,"o069"],[942,315,"o070"],[728,164,"o071"],[573,533,"o075"]],
+		"song":[[121,404,"o067"],[330,356,"o068"],[535,373,"o069"],[879,391,"o070"],[739,158,"o071"],[573,533,"o075"]],
 		"breakwater":[[126,520,"votive"],[179,285,"offering"],[520,226,"o043.blue"],[982,223,"o043.violet"]],
 		"d02/entry":[[1154,311,"lighter"]],
 		"d01/hold":[[182,349,"d01/entry"],[1110,574,"o060"]],
@@ -187,6 +187,14 @@ func _click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	for j in 10: await process_frame
 
 
+func _pier_walk(c) -> void:
+	for p in [Vector2(811,529),Vector2(879,448),Vector2(1055,372),Vector2(1100,346)]:
+		_check(c.target_at(p)=="breakwater","настил и обход справа "+str(p))
+	for p in [Vector2(829,391),Vector2(932,416),Vector2(979,365),Vector2(943,316),Vector2(780,402)]:
+		_check(c.target_at(p)!="breakwater","нет прохода сквозь камень или по воде "+str(p))
+	_check(c.target_at(Vector2(879,391))=="o070","глаз на стенке малого причала")
+
+
 func _harbour(id: String) -> void:
 	var h = current_scene
 	var c = h.canvas
@@ -212,8 +220,8 @@ func _harbour(id: String) -> void:
 		_check(c.target_at(Vector2(1152,321))=="song","под навесы у пристани")
 	elif id=="song":
 		_check(c.target_at(Vector2(904,472))=="z16" and c.target_at(Vector2(757,461))=="z16","обе зарубки")
-		_check(c.target_at(Vector2(811,529))=="breakwater" and c.target_at(Vector2(1055,372))=="breakwater","настил и путь мимо опоры")
-		await _click(Vector2(743,370),MOUSE_BUTTON_RIGHT)
+		_pier_walk(c)
+		await _click(Vector2(709,334),MOUSE_BUTTON_RIGHT)
 		await _key(KEY_SPACE)
 		for j in 65:
 			if h.waves.feedback.has_all(["o069","o070","o071"]): break
@@ -224,6 +232,13 @@ func _harbour(id: String) -> void:
 	elif id=="d02/entry":
 		await _click(Vector2(1154,311))
 		_check(h.active_id==id and "Грузовая лодка" in h.note,"осмотр с корабля без отплытия")
+		await _click(Vector2(51,258))
+		if not _check(h.active_id=="song" and c.base.resource_path.ends_with("/cast_off.png"),"пристань со снятым швартовом"): return
+		_pier_walk(c)
+		await _hover(Vector2(24,60))
+		await _capture("pier-loose")
+		await _click(Vector2(688,374))
+		_check(h.active_id==id and c.base.resource_path.ends_with("/ready.png"),"вернуться на отвязанный корабль")
 
 
 func _cargo_trip() -> bool:
@@ -295,10 +310,11 @@ func _catalogue(selected: Array[String] = []) -> bool:
 				_check(h.canvas.base.resource_path.ends_with("/breakwater.png"),"same towers after "+event)
 				_check(h.canvas.target_at(Vector2(982,223))=="o043.violet","tower remains after "+event)
 			elif id=="song":
+				_pier_walk(h.canvas)
 				_check(h.canvas.target_at(Vector2(688,374))=="d02/entry","board after "+event)
 				_check(h.canvas.target_at(Vector2(573,533))=="mooring","next mooring after "+event)
 				_check(h.canvas.target_at(Vector2(330,356))=="o068","pilot back on land "+event)
-				var marks: Array = [[],[465,278,"chorus"],[856,663,"copies"],[855,338,"fleet"]][variant]
+				var marks: Array = [[],[465,278,"chorus"],[856,663,"copies"],[799,332,"fleet"]][variant]
 				_check(h.canvas.target_at(Vector2(marks[0],marks[1]))==marks[2],"видимое последствие "+event)
 				_check(h.canvas.base.resource_path.ends_with(["","/chorus.png","/sights.png","/fleet.png"][variant]),"pier "+event)
 			elif id=="stores":

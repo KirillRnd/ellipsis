@@ -605,7 +605,7 @@ func sea(route: String) -> void:
 			await door("song")
 			await click(330,356,"o068")
 			await speak("L2/G3")
-			await place(743,370)
+			await place(709,334)
 			await key(KEY_SPACE)
 			for tick in 78:
 				if h.waves.feedback.has("o069") and h.waves.feedback.has("o070") and h.waves.feedback.has("o071"): break
@@ -773,7 +773,7 @@ func light(late:=false) -> void:
 	var outcome: String = h.model.s.results.song
 	await capture("return-"+outcome)
 	await tab_exits("return-"+outcome)
-	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[855,338,"fleet"]}[outcome]
+	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[799,332,"fleet"]}[outcome]
 	await click(evidence[0],evidence[1],evidence[2])
 	await door("d02/entry",Vector2(688,374))
 	check(not h.canvas.exits.has("vout") and not h.canvas.exits.has("d02/A1"),"no repeat voyage")
