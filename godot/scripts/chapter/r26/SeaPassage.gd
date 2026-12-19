@@ -13,12 +13,14 @@ const GROUNDED := "Три пробоины. Судно село на мель"
 var _arena: Dictionary
 var _section := 0
 var _calm := false
+var _place := ""
 var _arrival := 0.0
 var _singing: Node
 
 
 func setup(host, world) -> void:
 	_calm = world.screen == "vout"
+	_place = world.data.screens[world.screen].title
 	_arena = world.current_arena()
 	if not _calm:
 		_section = int(world.screen.right(1)) - 1
@@ -48,7 +50,9 @@ func setup(host, world) -> void:
 
 func _create_board() -> Node2D:
 	if _calm:
-		return Crossing.new()
+		var crossing := Crossing.new()
+		crossing.heading = _place
+		return crossing
 	var route := Course.new()
 	route.section = _section
 	route.rules = _arena

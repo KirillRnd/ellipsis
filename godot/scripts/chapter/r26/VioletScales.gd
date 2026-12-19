@@ -2,14 +2,17 @@ extends RefCounted
 ## Местные координаты весов — исходный рисунок 756 × 504. Ось, чаша,
 ## стрелка и ноль одни и те же для отрисовки, подсветки и захвата мышью.
 const Water := preload("res://scripts/chapter/r26/SeaSprites.gd")
-const TABLE := Rect2(16, 36, 1076, 717)
 const ZOOM := Vector2(1076.0/756, 717.0/504)
 const AXIS := Vector2(288, 115)
+const ORIGIN := Vector2(554, 36) - Vector2(AXIS.x * ZOOM.x, 0)
+# Centres of the two brass end caps on the 698-unit beam.
+const ARM := Rect2(-349,-46,698,92)
+const SPAN := 310.0
 const HOME := 407.0
 const DIVISION := 74.0
 const START := 547.0
 const STRIP := 468.0
-const HORIZONTAL := -.20
+const ZERO_MARK := 111.0
 const TOLERANCE := 9.0
 const BACK := preload("res://assets/chapter/r26/scales/balance.png")
 const PARTS := preload("res://assets/chapter/r26/scales/atlas.png")
@@ -35,7 +38,7 @@ const EDGE := Vector2(1160, 407)
 const SLIDER := "o049.slider"
 const RULER := "o050.rule"
 const FOLD := "o054"
-const BALE := Rect2(414, 327, 137, 83)
+const BALE := Rect2(392, 374, 137, 83)
 
 
 var _drag := ""
@@ -71,32 +74,27 @@ func _angle(state: Dictionary) -> float:
 	var delta := _value(state, SLIDER) - HOME
 	if state.get("weight", false): delta -= DIVISION
 	if not state.get("unloaded", false): delta += 106
-	return HORIZONTAL + _sway + clampf(delta * .00078, -.10, .20)
+	return _sway + clampf(delta * .00078, -.10, .20)
 
 
-func _swing(state: Dictionary) -> Transform2D:
-	var angle := _angle(state)
-	return Transform2D(angle, AXIS - AXIS.rotated(angle))
+func _bar(state: Dictionary) -> Transform2D:
+	return Transform2D(_angle(state), AXIS)
 
 
 func _hanger(state: Dictionary, left: bool) -> Vector2:
-	return _swing(state) * (Vector2(55, 102) if left else Vector2(686, 232))
+	return _bar(state) * Vector2(-SPAN if left else SPAN, 20)
 
 
 func _plate(state: Dictionary, left: bool) -> Vector2:
-	# The suspension stays plumb when the arm rotates.
-	var p := _hanger(state, left)
-	return Vector2(62 if left else 694, p.y + 113)
+	return _hanger(state, left) + Vector2(0,113)
 
 
 func _cursor(state: Dictionary) -> Transform2D:
-	var x := _value(state, SLIDER)
-	return _swing(state) * Transform2D(.193, Vector2(x, 77 + (x-346)*.195))
+	return _bar(state) * Transform2D(0.0, Vector2(ZERO_MARK + _value(state, SLIDER) - HOME, -50))
 
 
 func _scale(state: Dictionary) -> Transform2D:
-	var x := _value(state, RULER)
-	return _swing(state) * Transform2D(.193, Vector2(x, 142 + (x-346)*.195))
+	return _bar(state) * Transform2D(0.0, Vector2(ZERO_MARK + _value(state, RULER) - HOME, 15))
 
 
 func _zones(c) -> Dictionary:
@@ -106,15 +104,15 @@ func _zones(c) -> Dictionary:
 	zones[SLIDER] = _cursor(state) * _poly([-21,-21, 21,-21, 21,32, 0,58, -21,32])
 	var strip := RULER if state.get("rule", false) else "o050"
 	zones[strip] = _scale(state) * _quad(Rect2(-41, -11, 160, 34))
+	if state.get("unloaded", false) and not c.host.step("L1/08"):
+		zones["o052"] = _quad(BALE.grow(6))
 	for left in [true, false]:
 		var pan := _plate(state, left)
 		var lower := 60 if left else 63
-		var size := Vector2(150, 135 + lower)
-		zones["o051" if left else "o049"] = _quad(Rect2(pan + Vector2(-74, -lower), size))
-	if state.get("unloaded", false) and not c.host.step("L1/08"):
-		zones["o052"] = _quad(BALE.grow(6))
+		var size := Vector2(210, 113 + lower)
+		zones["o051" if left else "o049"] = _quad(Rect2(pan + Vector2(-105, -lower), size))
 	for id in zones:
-		zones[id] = Transform2D(0.0, ZOOM, 0.0, TABLE.position) * zones[id]
+		zones[id] = Transform2D(0.0, ZOOM, 0.0, ORIGIN) * zones[id]
 	return zones
 
 
@@ -183,7 +181,7 @@ func _outline(c, id: String, src: Rect2, dest: Rect2, motion := Transform2D.IDEN
 	var center := motion * dest.get_center()
 	var size := dest.size
 	if c.rm.id == "z02":
-		center = TABLE.position + center*ZOOM
+		center = ORIGIN + center*ZOOM
 		size *= ZOOM
 	var rect := Rect2(center-size*.5,size)
 	c.focus.offer(id,_masks[src],rect,motion.get_rotation(),id+str(src.position))
@@ -197,18 +195,10 @@ func _image(c, src: Rect2, dest: Rect2, motion := Transform2D.IDENTITY,
 
 
 func _background(c) -> void:
-	# Фон в полный кадр. Место стыка двух половин приходится на ось,
-	# так стойка остаётся под шарниром при любой ширине поля.
-	var start: Vector2 = (c.position - TABLE.position) / ZOOM
-	var end := TABLE.size/ZOOM - start
-	var pivot := 622.0
-	var dims := BACK.get_size()
-	# Обе чаши даже в нижнем положении должны оставаться над столешницей.
-	dims.y -= 73
-	c.draw_texture_rect_region(BACK, Rect2(start, Vector2(AXIS.x-start.x,end.y-start.y)),
-		Rect2(0,0,pivot,dims.y))
-	c.draw_texture_rect_region(BACK, Rect2(AXIS.x,start.y,end.x-AXIS.x,end.y-start.y),
-		Rect2(pivot,0,dims.x-pivot,dims.y))
+	# The painted stand is centred at x=622. Crop around it without
+	# stretching the two halves of the post by different amounts.
+	var start: Vector2 = (c.position - ORIGIN) / ZOOM
+	c.draw_texture_rect_region(BACK, Rect2(start, c.size/ZOOM), Rect2(0,39,1244,789))
 
 
 func _chain(c, a: Vector2, b: Vector2) -> void:
@@ -257,10 +247,7 @@ func _pan(c, state: Dictionary, left: bool) -> void:
 
 
 func _gauge(c, state: Dictionary) -> void:
-	# В координатах наклонённой балки 65 единиц между двумя направляющими
-	# дают сдвиг вдоль неё. Учитываем его, чтобы кончик бегунка и риска
-	# на полоске Крона совпадали при каждом угле поворота весов.
-	var ruler := _scale(state) * Transform2D(0.0,Vector2(-65*sin(.193),0))
+	var ruler := _scale(state)
 	var pitch := DIVISION/(1519.0-346.0)
 	var strip := Rect2((70-346)*pitch,-6,2030*pitch,22)
 	_outline(c,RULER if state.get("rule",false) else "o050",MEASURE,strip,ruler,STRIP_IMAGE)
@@ -293,8 +280,8 @@ func draw_at_quay(c) -> void:
 	# The moving parts cover the merchant. Their silhouettes intercept the
 	# pointer even before a hover or a Tab pass.
 	var at := Transform2D(0.0,scale,0.0,pin-AXIS*scale)
-	var bar := _swing(state)*Transform2D(-HORIZONTAL,AXIS)
-	c.focus.surface("z02",at*bar*_quad(Rect2(-271,-46,724,92)),"balance/beam")
+	var bar := _bar(state)
+	c.focus.surface("z02",at*bar*_quad(ARM),"balance/beam")
 	c.focus.surface("z02",_poly([898,267,912,251,928,272,923,432,936,465,982,497,982,520,
 		927,530,836,519,838,497,883,468,902,432]),"balance/column")
 	for left in [true,false]:
@@ -310,7 +297,7 @@ func draw_at_quay(c) -> void:
 
 func _draw_balance(c) -> void:
 	var state: Dictionary = c.host.world.recall("o049")
-	c.draw_set_transform(TABLE.position - c.position, 0, ZOOM)
+	c.draw_set_transform(ORIGIN - c.position, 0, ZOOM)
 	_background(c)
 	_draw_arm(c,state)
 	if state.get("unloaded", false) and not c.host.step("L1/08"):
@@ -322,8 +309,8 @@ func _draw_balance(c) -> void:
 func _draw_arm(c, state: Dictionary) -> void:
 	for left in [true,false]:
 		_pan(c,state,left)
-	var bar := _swing(state) * Transform2D(-HORIZONTAL,AXIS)
-	_image(c,BEAM,Rect2(-271,-46,724,92),bar)
+	var bar := _bar(state)
+	_image(c,BEAM,ARM,bar)
 	_image(c,AXLE,Rect2(AXIS-Vector2(41,40),Vector2(82,80)))
 	_gauge(c,state)
 

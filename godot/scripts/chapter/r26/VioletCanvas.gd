@@ -305,13 +305,15 @@ func _breakwater() -> void:
 	if "o043" in _present:
 		_spot("o043",PackedVector2Array([Vector2(364,279),Vector2(506,234),Vector2(723,216),Vector2(797,185),
 			Vector2(777,221),Vector2(931,267),Vector2(879,285),Vector2(505,291)]))
-	_spot("votive",PackedVector2Array([Vector2(67,436),Vector2(185,395),Vector2(325,411),Vector2(328,571),Vector2(68,607)]))
-	_spot("offering",PackedVector2Array([Vector2(113,283),Vector2(167,196),Vector2(217,264),Vector2(240,300),Vector2(216,342),Vector2(126,342)]))
+	_contour("votive",[74,480,80,472,180,450,201,431,211,431,228,438,304,423,308,549,
+		302,556,87,627,74,625])
+	_contour("offering",[118,291,130,292,135,301,165,305,129,276,162,210,170,200,215,257,
+		237,269,225,289,236,291,232,318,225,329,229,339,133,346,134,334,122,324])
 	if "o045" in _present and not visible_speech():
 		var tex := Market.portrait("Разносчик")
 		var at := standing(tex,Vector2(613,565),235)
 		focus.actor("o045","Разносчик",at,tex,"Разносчик")
-	_signal_eye(Vector2(205,422),.63)
+	_signal_eye(Vector2(205,445),.46)
 
 
 func _signal_eye(center: Vector2, factor_: float) -> void:

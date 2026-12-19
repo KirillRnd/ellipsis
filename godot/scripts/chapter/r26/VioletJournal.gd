@@ -65,11 +65,11 @@ static func collect(book,m) -> void:
 	book._entry(TASKS,"Поручение Астарима",current,"Таши-Ло","Журнал")
 	if w.has_fact("step:P1/T1"):
 		if w.has_fact("step:P1/R1"):
-			_closed(book,"Верстак Крона","Прибор забрал. Теперь можно ставить его на ребро Чертежа.","Мастерская", "Вставка Крона")
+			_closed(book,"Верстак Крона","Прибор забрал. Теперь можно ставить его на ребро Чертежа.",m.data.rooms.vh.name, "Вставка Крона")
 		else:
-			book._entry(TASKS,"Верстак Крона",w.data.events["P1/T1"].journal,"Мастерская")
+			book._entry(TASKS,"Верстак Крона",w.data.events["P1/T1"].journal,m.data.rooms.vh.name)
 	if w.has_fact("step:P2/B1"):
-		_closed(book,"Второй круг","Под плитой лежала вставка. Волна выбранной пары один раз отражается от края.","Мастерская","Вставка из ниши")
+		_closed(book,"Второй круг","Под плитой лежала вставка. Волна выбранной пары один раз отражается от края.",m.data.rooms.vh.name,"Вставка из ниши")
 	for row in [["lev","Казна Левиафана","L1/P4","L1/P1"],["song","Последняя песня","L2/P1","L2/G1"]]:
 		if m.s.results.has(row[0]): continue
 		var text := ""
@@ -101,14 +101,14 @@ static func collect(book,m) -> void:
 		else:
 			book._entry(NOTES,e.title,text,place)
 	if w.has_fact("step:L1/P6") or w.has_fact("step:L1/K03"):
-		book._entry(NOTES,"Клейма домов","Трюм III. Партии Раковины №17 и №19, Ладьи №18 и №20.\n\nВ одном сундуке сто мер.","Казначейское судно")
+		book._entry(NOTES,"Клейма домов","Трюм III. Партии Раковины №17 и №19, Ладьи №18 и №20.\n\nВ одном сундуке сто мер.",m.data.rooms["d01/hold"].name)
 	if not w.has_fact("step:L2/G2"):
-		if w.has_fact("flag:heard_reply"): book._entry(NOTES,"Грузчики","«Третью пену пропусти!»","Порт")
-		if w.recall("o067").get("heard",false): book._entry(NOTES,"Запев","«Мыс за мысом, глаз за глазом…»","Причал")
+		if w.has_fact("flag:heard_reply"): book._entry(NOTES,"Грузчики","«Третью пену пропусти!»",m.data.rooms.port.name)
+		if w.recall("o067").get("heard",false): book._entry(NOTES,"Запев","«Мыс за мысом, глаз за глазом…»",m.data.rooms.song.name)
 	if w.has_fact("step:L1/P5"):
-		book._entry(NOTES,"Тележка","Зерно у Разносчика. "+w.data.events["L1/"+m.s.results.lev].journal,"Порт")
+		book._entry(NOTES,"Тележка","Зерно у Разносчика. "+w.data.events["L1/"+m.s.results.lev].journal,m.data.rooms.port.name)
 	if w.has_fact("step:L2/P3") and not m.s.get("notes",{}).has("Второй корабль"):
-		book._entry(NOTES,"Второй корабль",{"11":"На воде подхватили запев.","12":"Второй корабль лёг на створ.","13":"За нами вышел ещё один. Без песни."}[m.s.results.song],"Плавучий маяк")
+		book._entry(NOTES,"Второй корабль",{"11":"На воде подхватили запев.","12":"Второй корабль лёг на створ.","13":"За нами вышел ещё один. Без песни."}[m.s.results.song],m.data.rooms.beacon.name)
 	for title in m.s.get("notes",{}):
 		var note: Dictionary = m.s.notes[title]
 		book._entry(NOTES,title,note.text,note.place)

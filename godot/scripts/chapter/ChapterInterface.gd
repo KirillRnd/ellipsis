@@ -142,6 +142,7 @@ const TITLES := {
 }
 
 func location(id: String) -> String:
+	if host.model.s.get("r26",false): return host.model.data.rooms[id].name
 	return TITLES.get(id,host.model.data.rooms[id].name)
 
 func exit_label(id: String) -> String:

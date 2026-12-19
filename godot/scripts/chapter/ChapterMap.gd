@@ -169,7 +169,8 @@ func message() -> String:
 func _draw() -> void:
 	if model == null: return
 	var at := sheet_rect.position + Vector2(36, 82)
-	var room: String = LABELS.get(model.s.room, model.room().name)
+	var room: String = model.room().name
+	if not model.s.get("r26",false): room = LABELS.get(model.s.room, room)
 	draw_multiline_string(_ink_font, at, room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, RUST)
 	if model.s.get("r26",false):
 		for key in model.world.map_notes():

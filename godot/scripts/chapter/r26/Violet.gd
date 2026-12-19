@@ -160,6 +160,7 @@ func show_views(open: bool) -> void:
 	view.engravings = open
 	waves.engravings = open
 	waves.restore(model.room(),model.s,view.frame_rect)
+	_room_hud()
 	deferred_hits.clear()
 	view.look_at = ""
 	snd.cue("move")

@@ -54,7 +54,7 @@ class Page extends Control:
 		rm.id = world.screen
 		focus.begin_pass()
 		draw_set_transform(-position)
-		draw_texture_rect(base, Scales.TABLE if rm.id == "z02" else Rect2(0,0,1280,720), false)
+		if rm.id != "z02": draw_texture_rect(base, Rect2(0,0,1280,720), false)
 		if rm.id in ["z02","z15"]: scales.draw(self)
 		else: ledger.draw(self)
 
@@ -196,21 +196,29 @@ func _use(point: Vector2, id: String, item := "", release := Vector2.ZERO) -> vo
 
 
 func _test_balance() -> bool:
+	var level := {"unloaded":true, Scales.SLIDER:Scales.HOME}
+	for state in [{}, level, {"weight":true,"unloaded":true, Scales.SLIDER:Scales.HOME}]:
+		var left := page.scales._hanger(state,true)
+		var right := page.scales._hanger(state,false)
+		_check(is_equal_approx(left.distance_to(Scales.AXIS),right.distance_to(Scales.AXIS)), "равные плечи")
+		_check(is_equal_approx(left.x,page.scales._plate(state,true).x) and
+			is_equal_approx(right.x,page.scales._plate(state,false).x), "подвесы отвесны")
+	_check(is_equal_approx(page.scales._plate(level,true).y,page.scales._plate(level,false).y),"чаши на нуле")
 	page.world.new_game()
 	if not _walk(">ferry S1.1/J1 S1.1/G1 >shore >vh >z01 pickup/o015 >vh >port >stores >d01/entry >d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold"): return false
 	if not _walk("+mark:boat +mark:old2 +mark:old1 +mark:shell >d01/gap >z03 L1/K03 >d01/gap >stores L1/P10 >z02"): return false
 	await _capture("balance")
-	_use(Vector2(941,598),"o049")
-	_use(Vector2(794,181),"o049.slider","",Vector2(594,142))
-	_use(Vector2(693,228),"o050","Мерная полоска")
-	_use(Vector2(130,508),"o051","Гирька Ладьи")
-	_use(Vector2(583,133),"o049.slider","",Vector2(688,141))
+	_use(Vector2(983,562),"o049")
+	_use(Vector2(917,179),"o049.slider","",Vector2(718,142))
+	_use(Vector2(810,228),"o050","Мерная полоска")
+	_use(Vector2(113,489),"o051","Гирька Ладьи")
+	_use(Vector2(708,133),"o049.slider","",Vector2(813,141))
 	_check(not page.step("L1/K02"),"шкала с неверным нулём")
-	_use(Vector2(130,508),"o051")
-	_use(Vector2(697,157),"o049.slider","",Vector2(591,142))
-	_use(Vector2(693,228),"o050.rule","",Vector2(606,229))
-	_use(Vector2(130,508),"o051","Гирька Ладьи")
-	_use(Vector2(583,133),"o049.slider","",Vector2(688,141))
+	_use(Vector2(113,489),"o051")
+	_use(Vector2(817,149),"o049.slider","",Vector2(712,142))
+	_use(Vector2(810,228),"o050.rule","",Vector2(723,229))
+	_use(Vector2(113,489),"o051","Гирька Ладьи")
+	_use(Vector2(708,133),"o049.slider","",Vector2(813,141))
 	_check(page.step("L1/K02"),"одна мера на одно деление")
 	await _capture("weight")
 	if not _walk(">stores >z15"): return false
@@ -228,8 +236,8 @@ func _test_balance() -> bool:
 	_check(page.world.has_fact("bypass:L1/P11"),"разорвана обвязка")
 	await _capture("pry")
 	if not _walk(">stores >z02"): return false
-	_use(Vector2(702,555),"o052")
+	_use(Vector2(800,626),"o052")
 	_check(not page.step("L1/08"),"пока не снята гирька, расчёта нет")
-	_use(Vector2(130,508),"o051")
-	_use(Vector2(702,555),"o052")
+	_use(Vector2(113,489),"o051")
+	_use(Vector2(800,626),"o052")
 	return _check(page.world.has_fact("result:L1:s"), "обмен состоялся")

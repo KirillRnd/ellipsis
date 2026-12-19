@@ -31,6 +31,15 @@ func _presets() -> bool:
 	var w := World.new()
 	if not _check(w.load_data(), "r26"): return false
 	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
+	var titles := {}
+	var quests: Array = w.data.quests.values().map(func(q):return q.title)
+	for id in Presets.IDS:
+		var place: String = Presets.screen(id)
+		if titles.has(place): continue
+		var title: String = w.data.screens[place].title
+		_check(not title.is_empty() and title not in quests, "название места и задания совпали " + place)
+		_check(title not in titles.values(), "повтор названия " + title)
+		titles[place] = title
 	var catalogue := Presets.catalogue()
 	_check(catalogue.size() == Presets.IDS.size(), "all preview entries")
 	for id in w.data.screens:
@@ -84,7 +93,7 @@ func _inspect(id: String) -> void:
 		"z01":[[249,291,"o018.glass"],[998,285,"o018.pin"]],
 		"z12":[[461,326,"o022"],[822,326,"o023"]],
 		"port":[[362,307,"o025"],[597,495,"o026"],[981,313,"o027"],[227,244,"o029"],[201,415,"o028"]],
-		"stores":[[1131,237,"o034"],[1183,595,"o037"],[748,632,"o040"],[227,596,"o035"],[60,613,"o036"],[82,229,"z15"],[1018,608,"z13"],[824,401,"z02"],[1090,423,"z02"]],
+		"stores":[[1131,237,"o034"],[1183,595,"o037"],[748,632,"o040"],[227,596,"o035"],[60,613,"o036"],[82,229,"z15"],[1018,608,"z13"],[783,378,"z02"],[1041,434,"z02"]],
 		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
 		"song":[[121,404,"o067"],[330,356,"o068"],[537,372,"o069"],[876,407,"o070"],[728,164,"o071"],[573,533,"o075"]],
 		"breakwater":[[126,520,"votive"],[179,285,"offering"]],
@@ -162,6 +171,8 @@ func _catalogue() -> bool:
 		if not _check(preview.launch(selection), "launch " + id): return false
 		for i in 9: await process_frame
 		if not _check(current_scene.active_id == Presets.screen(id), "open " + id): return false
+		var title: String = current_scene.world.data.screens[Presets.screen(id)].title
+		_check(current_scene.ui.location(Presets.screen(id)) == title, "подпись в игре " + id)
 		await _capture(id)
 		if current_scene.world.battle != "" or id == "vout":
 			_check(is_instance_valid(current_scene.trial), "actual trial " + id)

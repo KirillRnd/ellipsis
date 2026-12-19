@@ -10,6 +10,7 @@ const VERSES := [
 const TURN := 3.75
 const LAST := 8.5
 const LINE_BEATS := 2.5
+var heading := ""
 var _caption := Caption.new()
 var _verse := -1
 var _phoneme := 0
@@ -21,6 +22,7 @@ var _lit := false
 func setup() -> void:
 	super.setup()
 	channel = [704.0]
+	_caption.heading = heading
 	_caption.singing = song == "11"
 	game.add_child(_caption)
 	water_tint = Color("fff3dc") if _caption.singing else Color("b2c7ee")
@@ -124,6 +126,7 @@ func _draw_reef(i: int, y: float) -> void:
 class Caption extends Control:
 	const Menu := preload("res://scripts/ui/MenuSkin.gd")
 	const TrialHud := preload("res://scripts/chapter/TrialHud.gd")
+	var heading := ""
 	var singing := false
 	var line := "":
 		set(value):
@@ -138,7 +141,6 @@ class Caption extends Control:
 
 	func _draw() -> void:
 		var id := Menu.Surface.current(self)
-		var heading := "Последняя песня" if singing else "По створу мысов"
 		var font := Menu.Type.face()
 		var ink := Menu.Surface.ink(id)
 		var outline := Menu.Surface.PALE_EDGE if id == "coral" else Menu.Surface.DARK_EDGE

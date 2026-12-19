@@ -4,21 +4,21 @@
   "screens": {
     "bank": {
       "code": "Ф–01",
-      "title": "Ближний берег",
+      "title": "Набережная у арки",
       "disc": 0,
       "kind": "street",
       "parent": ""
     },
     "ferry": {
       "code": "№02",
-      "title": "Переправа",
+      "title": "Паромный причал",
       "disc": 0,
       "kind": "scene",
       "parent": ""
     },
     "shore": {
       "code": "Ф–03",
-      "title": "Дальний берег",
+      "title": "Лестница под парусом",
       "disc": 0,
       "kind": "street",
       "parent": ""
@@ -39,42 +39,42 @@
     },
     "lev": {
       "code": "№06",
-      "title": "Казна Левиафана",
+      "title": "Лавка дома Раковины",
       "disc": 0,
       "kind": "scene",
       "parent": ""
     },
     "stores": {
       "code": "Ф–08",
-      "title": "Складская пристань",
+      "title": "Склад дома Ладьи",
       "disc": 0,
       "kind": "street",
       "parent": ""
     },
     "breakwater": {
       "code": "Ф–16",
-      "title": "Волнолом",
+      "title": "Волнолом у двух башен",
       "disc": 0,
       "kind": "street",
       "parent": ""
     },
     "song": {
       "code": "№10",
-      "title": "Последняя песня",
+      "title": "Старая пристань",
       "disc": 0,
       "kind": "scene",
       "parent": ""
     },
     "vout": {
       "code": "Ф–15",
-      "title": "Первое море",
+      "title": "Выход из гавани",
       "disc": 0,
       "kind": "street",
       "parent": ""
     },
     "beacon": {
       "code": "СФ–24",
-      "title": "Плавучий маяк",
+      "title": "Причал у плавучего маяка",
       "disc": 1,
       "kind": "street",
       "parent": ""
@@ -277,7 +277,7 @@
     },
     "d01/entry": {
       "code": "Вход 01",
-      "title": "Отмель",
+      "title": "Мостки на отмели",
       "disc": 0,
       "kind": "room",
       "parent": "d01/"
@@ -305,7 +305,7 @@
     },
     "d01/hold": {
       "code": "P2 · Судно",
-      "title": "Трюм с казной",
+      "title": "Трюм казначейского судна",
       "disc": 0,
       "kind": "room",
       "parent": "d01/"
@@ -340,7 +340,7 @@
     },
     "d02/entry": {
       "code": "Вход 02",
-      "title": "Корма судна",
+      "title": "Корма у причала",
       "disc": 0,
       "kind": "room",
       "parent": "d02/"
@@ -816,21 +816,21 @@
     },
     "z01": {
       "code": "КП-01",
-      "title": "Верстак Крона",
+      "title": "Сборочный стенд",
       "disc": 0,
       "kind": "zoom",
       "parent": "vh"
     },
     "z02": {
       "code": "КП-02",
-      "title": "Грузовые весы",
+      "title": "Весы Ладьи",
       "disc": 0,
       "kind": "zoom",
       "parent": "stores"
     },
     "z03": {
       "code": "КП-03",
-      "title": "Печати и петля стропа",
+      "title": "Сундуки под стропом",
       "disc": 0,
       "kind": "zoom",
       "parent": "d01/gap"
@@ -851,49 +851,49 @@
     },
     "z11": {
       "code": "КП-11",
-      "title": "Карта на общем столе",
+      "title": "Стол с Картой Астарима",
       "disc": 0,
       "kind": "zoom",
       "parent": "vh"
     },
     "z12": {
       "code": "КП-12",
-      "title": "Плита за верстаком",
+      "title": "Бронзовая плита",
       "disc": 0,
       "kind": "zoom",
       "parent": "vh"
     },
     "z13": {
       "code": "КП-13",
-      "title": "Ведомость судна",
+      "title": "Ведомость весовщика",
       "disc": 0,
       "kind": "zoom",
       "parent": "stores"
     },
     "z14": {
       "code": "КП-14",
-      "title": "Общая книга",
+      "title": "Книга двух домов",
       "disc": 0,
       "kind": "zoom",
       "parent": "lev"
     },
     "z15": {
       "code": "КП-15",
-      "title": "Тюки под навесом",
+      "title": "Тюки пурпура",
       "disc": 0,
       "kind": "zoom",
       "parent": "stores"
     },
     "z16": {
       "code": "КП-16",
-      "title": "Вдоль двух зарубок",
+      "title": "Зарубки на причале",
       "disc": 0,
       "kind": "zoom",
       "parent": "song"
     },
     "z17": {
       "code": "КП-17",
-      "title": "Вид из лодки",
+      "title": "Зарубка на борту",
       "disc": 0,
       "kind": "zoom",
       "parent": "song"
