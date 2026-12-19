@@ -980,7 +980,7 @@ class Player:
             ref = k + "/" + key
             # K03 is the fork. Open the close-up only to release the sling.
             if ref == "L1/K03" and ("sling" in self.flags or steps[i + 1:i + 2] == ["G1"]):
-                self.action(ref, "d01/gap")
+                self.action(ref, "d01/hold")
             else:
                 self.action(ref)
 
@@ -1444,6 +1444,8 @@ def check_violet(w):
     assert not p.allow("d01/hold", "d01/gap", "gate")
     assert p.violet({"old2": 1})
     p.walk("d01/gap")
+    p.walk("d01/hold")
+    p.walk("d01/gap")
     for fronts in [
         ({"left": 1}, {"left": 1}),
         ({"right": 1}, {"right": 1}),
@@ -1455,8 +1457,7 @@ def check_violet(w):
     assert p.violet({"left": 1}, {"left": 1, "right": 1}, {"right": 1})
     p.walk("d01/A4")
     p.walk("d01/A5")
-    p.walk("d01/gap")
-    assert p.allow("d01/gap", "d01/A4", "gate") and not p.results
+    assert {to for to, tag in w.links["d01/A5"] if p.allow("d01/A5", to, tag)} == {"d01/B6"}
 
     for solution in [(dict.fromkeys(EYES, 2),), ({EYES[0]: 2}, {EYES[1]: 2, EYES[2]: 2})]:
         p = Player(w, "Механик", "g", 0, bare=True)
@@ -1769,7 +1770,7 @@ def check_exits(w):
         p.intent = ""
         for dest in ("port", "stores", "d01/entry", "stores"):
             click(dest)
-        assert "d01/gap" not in targets("stores")
+        assert "d01/hold" not in targets("stores")
         assert not p.allow_map("stores", "beacon")
         assert not p.allow_map("d01/entry", "vh")
         p.seq("L2", "P1 O1 A1 A2 A3")
@@ -1869,8 +1870,8 @@ def experiment(w, seeds=36):
         assert ("seals" in p.flags) == (p.results.get("L3") == "s")
         assert ("fruit" in p.flags) == p.has("P4/K3")
         assert p.has("L2/G4") == p.has("0.1/G3") == (p.results["L2"] == "g")
-        assert p.has("L1/G1") == ("d01/A4" in p.cleared)
-        assert p.has("L1/P2") == bool(p.seen.get("d01/gap"))
+        assert p.has("L1/G1") == ("membrane" in p.flags)
+        assert p.has("L1/P2") == p.lit.issuperset(MARKS)
         if p.results.get("L1") == "g":
             assert not p.seen.get("z03") and not p.has("L1/P10")
         for s in p.seen:
@@ -2023,14 +2024,14 @@ def experiment(w, seeds=36):
         assert path[i + 1 : i + 3] == ["d02/entry", "song"]
     p = case("Вернуть письмо после обстрела", after_field=True, **{"S1.2": "o"})
     assert p.seen["camp"] >= 2 and p.results["S1.2"] == "o"
-    p = case("Обратно в трюм после A5", **{"L1": "turn"})
+    p = case("Обратно в трюм от мембраны", **{"L1": "turn"})
     assert p.has("L1/G1") and p.results["L1"] == "s" and "d01/B6" not in p.cleared
     visits = [s for s, *_ in p.events]
-    assert p.seen["z03"] == 1 and visits.index("z03") > visits.index("d01/A5")
+    assert p.seen["z03"] == 1 and visits.index("z03") > visits.index("d01/gap") and "d01/A4" not in visits
     p = case("Вернуться со склада по стропу", variants={"L1": 1}, **{"L1": "turn"})
     assert p.seen["z03"] == 1 and p.results["L1"] == "o"
-    assert [s for s, how, *_ in p.events if how == "short" and s in ("stores", "d01/gap")] == [
-        "stores", "d01/gap", "stores"
+    assert [s for s, how, *_ in p.events if how == "short" and s in ("stores", "d01/hold")] == [
+        "stores", "d01/hold", "stores"
     ]
     for name, key, ix in [
         ("От ворота вниз", "gs", 0),

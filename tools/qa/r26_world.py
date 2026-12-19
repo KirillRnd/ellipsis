@@ -633,7 +633,7 @@ def build_states(reg):
         marks,
         no("flag:membrane"),
         "flag:membrane",
-        "clear:d01/A5",
+        "clear:d01/A4",
         "flag:sling",
         True,
     )

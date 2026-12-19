@@ -26,7 +26,6 @@ func setup() -> void:
 	super.setup()
 	_water = WATERWAYS[section]
 	water_tint = _water.sky
-	sunset = 1.0 if section == 1 else 0.0
 	channel = _water.xs.map(func(x): return AREA.position.x + float(x) * AREA.size.x / 400.0)
 	for n in rules.surge.size():
 		_jets[int(rules.surge[n]) - 1] = _water.jets[n]
@@ -84,7 +83,6 @@ func update_board(delta: float) -> void:
 		hud.controls = "Волна (%s) раздвигает вехи. Можно удерживать." % hud.bindings.resonator_volley
 	var approach := smoothstep(FIRST + (channel.size() - 2) * INTERVAL, FIRST + (channel.size() - 1) * INTERVAL, beat)
 	if section == 1:
-		sunset = 1.0 - approach
 		water_tint = Color(_water.sky).lerp(WATERWAYS[2].sky, approach)
 	elif section == 2:
 		beacon = approach

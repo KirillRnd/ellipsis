@@ -9,16 +9,17 @@ const KEY := &"chapter1.r26"
 const IDS := [
 	"bank", "ferry", "shore", "vh", "z11", "z01", "z12", "port", "lev", "z14",
 	"stores", "z02", "z13", "z15", "d01/entry", "d01/A1", "d01/A2", "d01/A3",
-	"d01/hold", "d01/gap", "z03", "d01/A4", "d01/A5", "d01/A5-clear", "d01/B6",
+	"d01/hold", "d01/gap", "z03", "d01/A4", "d01/A5", "d01/B6",
 	"breakwater", "song", "z16", "z17", "d02/entry", "vout", "d02/A1", "d02/A2",
 	"d02/A3", "beacon", "z18", "z19", "z12-return",
 ]
-const AFTER := ["ferry", "z01", "port", "lev", "stores", "d01/A5", "song", "beacon", "z12-return"]
+const AFTER := ["ferry", "z01", "port", "lev", "stores", "song", "beacon", "z12-return"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
 const BENCH := "pickup/o015 P1/K1 P1/K2 P1/F1 P1/K3 P1/F2 P1/R1"
 const HOLD := ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold"
-const GAP := HOLD + " +mark:boat +mark:old2 +mark:old1 +mark:shell >d01/gap"
-const RETURN := GAP + " >z03 L1/K03 >d01/gap >stores"
+const LIT := HOLD + " +mark:boat +mark:old2 +mark:old1 +mark:shell"
+const GAP := LIT + " >d01/gap"
+const RETURN := LIT + " >z03 L1/K03 >d01/hold >stores"
 const HEART := GAP + " L1/G1 >d01/A4 ! >d01/A5"
 const TOWNS := {
 	"stores": "", "breakwater": ">breakwater", "z13": ">z13",
@@ -27,9 +28,9 @@ const TOWNS := {
 	"d01/entry": ">d01/entry", "d01/A1": ">d01/entry >d01/A1",
 	"d01/A2": ">d01/entry >d01/A1 ! >d01/A2",
 	"d01/A3": ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3",
-	"d01/hold": HOLD, "d01/gap": GAP, "z03": GAP + " >z03",
+	"d01/hold": HOLD, "d01/gap": GAP, "z03": LIT + " >z03",
 	"d01/A4": GAP + " L1/G1 >d01/A4", "d01/A5": HEART,
-	"d01/A5-clear": HEART + " !", "d01/B6": HEART + " ! >d01/B6",
+	"d01/B6": HEART + " ! >d01/B6",
 }
 const SONG_G := "L2/G1 >port L2/G2 >song L2/G3 L2/G4"
 const SONG_S := "L2/S1 >z16 L2/K1 >song >z17 L2/S2 >song"
@@ -41,7 +42,7 @@ const NAMES := {
 
 
 static func screen(id: String) -> String:
-	return id.trim_prefix("r26:").trim_suffix("-clear").trim_suffix("-return")
+	return id.trim_prefix("r26:").trim_suffix("-return")
 
 
 static func catalogue() -> Array:
@@ -53,7 +54,6 @@ static func catalogue() -> Array:
 		var record: Dictionary = world.data.screens[screen(id)]
 		var kind: String = {"arena": "arena", "boss": "battle", "zoom": "zoom", "scene": "story"}.get(record.kind, "place")
 		var title: String = record.title
-		if id == "d01/A5-clear": title = "Перед сердцем · выбор"
 		if id == "z12-return": title = "Возвращение с первым Синим"
 		var code: String = record.code if not id.begins_with("d0") else id.left(3).right(2) + "   " + record.code
 		result.append({"id": "r26:" + id, "code": code, "name": title, "kind": kind, "disc": "r26"})

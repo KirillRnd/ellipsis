@@ -21,8 +21,10 @@ const TOWER := [
 ]
 const NOTCH := Vector2(644,596)
 const TIP := Vector2(644,649)
-const FORE := Vector2(1.51,1.41)
-const LIP := 552.0
+const FORE := Vector2(1.51,1.61)
+const LIP := 524.0
+const REAR := 446.0
+const BOARD := 532.0
 const GRAIN := [
 	Vector2(0,565),Vector2(35,552),Vector2(70,550),Vector2(93,555),
 	Vector2(133,568),Vector2(186,592),Vector2(372,593),Vector2(592,596),
@@ -36,6 +38,7 @@ var _start := 0.0
 var _shift := INITIAL
 var _notch := Vector2.ZERO
 var _grip := PackedVector2Array()
+var _rear_cut := Vector2.ZERO
 var _near := Vector2.ZERO
 var _far := Vector2.ZERO
 var _shapes := []
@@ -51,9 +54,10 @@ func reset() -> void:
 
 func hit(c, p: Vector2) -> String:
 	if c.rm.id == "z16":
-		return "o076" if Geometry2D.is_point_in_polygon(p,_grip) else ""
+		return "o076" if Geometry2D.is_point_in_polygon(p,_grip) or Rect2(_rear_cut-Vector2(86,10),Vector2(172,82)).has_point(p) else ""
 	if c.host.step("L2/S2"):
 		return ""
+	if Geometry2D.is_point_in_polygon(p,_grip): return "o077"
 	for path in _shapes:
 		if Geometry2D.is_point_in_polygon(p,path):
 			return "o077"
@@ -75,9 +79,8 @@ func click(host, id: String) -> void:
 			host.tell("Надо бы сперва присмотреться к зарубкам на пристани.")
 		elif absf(_near.x - _far.x) <= THRESHOLD:
 			host.complete("L2/S2", "Два огня на мгновение стали одним. Пора поворачивать.")
-			host.snd.cue("glass")
 		else:
-			host.tell("Отсюда всё ещё видно оба мыса.")
+			host.tell("Рано. В зарубке должен остаться один огонь.")
 			host.snd.cue("wood")
 		host.canvas.queue_redraw()
 
@@ -98,7 +101,7 @@ func drag(host, p: Vector2, released: bool) -> void:
 	if aligned:
 		host.complete("L2/K1","Из зарубки в зарубку. С берега видно два мыса. А с лодки?")
 	else:
-		host.tell("Сдвинусь вдоль края настила, пока дальняя зарубка не окажется за ближней.")
+		host.tell("Потяну зарубку вдоль настила, пока обе не окажутся одна за другой.")
 		host.sync()
 
 
@@ -114,7 +117,7 @@ func draw(c) -> void:
 	if afloat and not arrived:
 		var t := float(c.clock)
 		var drift := -cos(t*PI/4.0)
-		tide = signf(drift) * pow(absf(drift),1.48)
+		tide = signf(drift) * pow(absf(drift),2.1)
 		bob = 4.0*sin(t*PI*0.86)
 	# Акварель не растягивается при проходе. Запас за рамкой нужен,
 	# чтобы ближайший борт не открыл старую зарубку на исходной картине.
@@ -126,31 +129,47 @@ func draw(c) -> void:
 	_far = _cape(c,Vector2(far_x,405+bob),FAR,true)
 	_near = _cape(c,Vector2(near_x,438+bob),NEAR,false)
 	if afloat:
-		_beam(c,CENTER,596,1.07,1.05,Color.WHITE)
+		_beam(c,CENTER,BOARD,1.14,1.54,Color.WHITE)
+		var lip := Vector2(CENTER,BOARD)
+		_grip = PackedVector2Array([lip+Vector2(-87,-12),lip+Vector2(87,-12),
+			lip+Vector2(87,38),lip+Vector2(0,104),lip+Vector2(-87,38)])
+		var together := absf(_near.x-_far.x)<=THRESHOLD
+		if together and not _settled and not arrived and c.host.step("L2/K1"):
+			c.host.snd.cue("pin")
+		_settled = together
 		if not arrived:
 			for i in _shapes.size():
 				# At transit the nearer tower occludes the further lantern.
 				if i==0 and absf(_near.x-_far.x)<THRESHOLD: continue
 				c.focus.polygon("o077",_shapes[i],"o077.%d" % i)
-		if arrived or absf(_near.x-_far.x)<=THRESHOLD:
+			c.focus.polygon("o077",_rim(lip,Vector2(1.14,1.54)),"o077.notch")
+		if arrived or together:
 			Sea.glow(c,_near,Vector2(86,86),Color("ffea89b3"))
 		return
-	_beam(c,CENTER + offset*.32,484,1.19,1.22,Color("bfb2ac"))
+	_rear_cut = Vector2(CENTER + offset*.32,REAR)
+	_beam(c,_rear_cut.x,REAR,1.19,1.42,Color("bfb2ac"))
 	_beam(c,CENTER + offset,LIP,FORE.x,FORE.y,Color.WHITE)
 	var origin := Vector2(CENTER + offset,LIP)
 	_notch = origin + (TIP-NOTCH)*FORE
 	# Follow the cut on the wood, not the empty V through which we look.
 	var left := origin + (Vector2(592,596)-NOTCH)*FORE
 	var right := origin + (Vector2(696,596)-NOTCH)*FORE
-	var rim := PackedVector2Array([left-Vector2(19,0),left,_notch,right,
-		right+Vector2(19,0),_notch+Vector2(0,18)])
+	var rim := _rim(origin,FORE)
 	_grip = PackedVector2Array([left-Vector2(24,8),right+Vector2(24,-8),right+Vector2(24,16),
 		_notch+Vector2(0,32),left+Vector2(-24,16)])
+	c.focus.polygon("o076",_rim(_rear_cut,Vector2(1.19,1.42)),"o076.rear")
 	c.focus.polygon("o076",rim)
 	if aligned:
 		for light in [_near,_far]:
 			Sea.glow(c,light,Vector2(64,64),Color("ffe994aa"))
-		c.draw_colored_polygon(rim,Color("ffd57550"))
+		Sea.glow(c,_notch,Vector2(95,40),Color("ffda8180"))
+
+
+func _rim(origin: Vector2, scale: Vector2) -> PackedVector2Array:
+	var a := origin - Vector2(52 * scale.x,0)
+	var b := origin + Vector2(52 * scale.x,0)
+	var tip := origin + (TIP-NOTCH)*scale
+	return PackedVector2Array([a-Vector2(19,0),a,tip,b,b+Vector2(19,0),tip+Vector2(0,18)])
 
 
 func _beam(c, x: float,y: float,sx: float,sy: float,tint: Color) -> void:

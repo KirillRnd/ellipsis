@@ -1,5 +1,6 @@
 extends "res://scripts/chapter/ChapterCanvas.gd"
 
+const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const Market := preload("res://scripts/chapter/r26/VioletMarket.gd")
 const VioletBeacon := preload("res://scripts/chapter/r26/VioletBeacon.gd")
 const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
@@ -80,8 +81,8 @@ func target_at(p: Vector2) -> String:
 		if Geometry2D.is_point_in_polygon(p,_spots[id]): return id
 	if own_staging():
 		# The freed sling hangs down from the hook in front of the boat.
-		if rm.id=="stores" and exits.has("d01/gap") and Geometry2D.is_point_in_polygon(p,exits["d01/gap"]):
-			return "d01/gap"
+		if rm.id=="stores" and exits.has("d01/hold") and Geometry2D.is_point_in_polygon(p,exits["d01/hold"]):
+			return "d01/hold"
 		for to in exits:
 			if Geometry2D.is_point_in_polygon(p,exits[to]): return to
 		return ""
@@ -144,6 +145,9 @@ func _prepare_exits() -> void:
 	Workshop.fit_routes(self)
 	Market.fit(self)
 	Harbour.fit_routes(self)
+	if rm.id=="d01/hold" and exits.has("d01/entry"):
+		exits["d01/entry"] = PackedVector2Array([Vector2(45,291),Vector2(91,211),Vector2(194,197),
+			Vector2(257,231),Vector2(288,297),Vector2(218,352),Vector2(173,390),Vector2(111,339)])
 
 func paint_workshop() -> void:
 	Workshop.crew(self)
@@ -206,18 +210,25 @@ func paint_points() -> void:
 				_contour("o291",[338,363,402,338,443,300,413,115,438,107,462,262,492,132,
 					517,110,477,298,570,238,538,174,530,122,552,122,551,166,592,241,471,326,380,377])
 		"d01/hold":
-			_contour("o056",[203,361,272,322,414,270,463,256,445,222,392,187,479,204,537,216,
+			_contour("o056",[232,373,299,321,414,270,463,256,445,222,392,187,479,204,537,216,
 				637,165,689,154,625,296,552,278,472,291,381,321,353,404,217,385])
-			_contour("o057",[0,268,114,328,241,403,373,451,604,485,517,551,355,548,289,598,
+			_contour("o057",[0,281,86,341,166,407,241,403,373,451,604,485,517,551,355,548,289,598,
 				204,624,80,487,0,499])
 			for i in 4:
 				var p := point(Places.TARGETS[rm.id]["o058."+str(i)])
 				_seal(i,p,26,w.has_fact(Places.MARKS[i]))
+			if not host.step("L1/K03"):
+				_contour("z03" if exits.has("z03") else "o060",
+					[917,631,922,611,1037,534,1078,512,1085,498,1108,495,1132,502,1163,535,
+					1212,608,1277,667,1279,707,1230,665,1170,670,1068,666,1019,667,955,663,924,649])
 			if host.step("L1/P2"):
 				for i in 9:
 					var f := fposmod(clock*.45+i*.11,1.0)
 					_light(Vector2(158+920*f,499-87*f+sin(i)*10),AMBER,5,1.0-f)
-				_light(Vector2(1087,207),VIOLET,37,.55+.23*sin(clock*3))
+				var pulse := .39+.12*sin(clock*3)
+				Surf.glow(self,Vector2(1102,211),Vector2(240,150),Color(VIOLET,pulse),-.4)
+				if not host.step("L1/K03"):
+					Surf.glow(self,Vector2(1113,580),Vector2(92,133),Color(AMBER,pulse),-.4)
 		"d01/gap": _membrane()
 		"song":
 			if outcome=="": Harbour.draw(self)
@@ -238,6 +249,7 @@ func paint_consequences() -> void:
 func _membrane() -> void:
 	# A lone thread pulls a narrow slit open on its own side. Both threads
 	# reveal the heart. Returning later shows the finished painting immediately.
+	_contour("o059",[102,374,130,307,195,280,264,270,314,304,298,362,202,396,136,411])
 	var open: bool = host.step("L1/G1")
 	var elapsed := clock-opening_at
 	if open and elapsed>1.12: return

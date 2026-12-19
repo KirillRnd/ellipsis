@@ -59,7 +59,8 @@ func _mouse(p: Vector2, dest := Vector2.ZERO) -> void:
 
 func _passage() -> bool:
 	var play := current_scene
-	await _mouse(Vector2(442,590),Vector2(522,590))
+	_check(play.view.target_at(Vector2(577,481))=="o076","можно взяться за дальнюю зарубку")
+	await _mouse(Vector2(577,481),Vector2(657,481))
 	_check(not play.step("L2/K1"),"неполное перемещение не открывает створ")
 	await _key(KEY_ESCAPE)
 	if not _check(play.active_id == "song","вернуться на причал"): return false
@@ -77,7 +78,8 @@ func _passage() -> bool:
 	await _key(KEY_ESCAPE)
 	await _mouse(BOAT)
 	if not _check(play.active_id == "z17","второй выход на воду"): return false
-	await _mouse(Vector2(375,315))
+	_check(play.view.target_at(Vector2(640,589))=="o077","зарубка на борту доступна для указания")
+	await _mouse(Vector2(640,589))
 	_check(not play.step("L2/S2"),"два разных огня, повернуть рано")
 	await _wait_for_line(play)
 	_check(play.view.target_at(LINE) == "o077","огни одновременно в створе")

@@ -6,21 +6,18 @@ signal won
 signal fallen
 signal retried
 signal withdrew
-signal proceed(to: String)
 
 const Board := preload("res://scripts/chapter/r26/LeviathanView.gd")
 const DEFEAT := "Силы иссякли"
 const INSERTS := {"cron": "Вставка Крона", "niche": "Вставка из ниши", "garden": "Вставка из галереи"}
 
 var rules: Dictionary
-var crossroads := false
 var _remaining := 0.0
 
 
 func setup(host, world) -> void:
 	room = world.screen
 	rules = world.current_arena()
-	crossroads = room == "d01/A5" and world.battle == "clear"
 	var gear: Dictionary = world.blueprint()
 	_ids.assign(gear.vertices.map(func(id): return StringName(id)))
 	_tri = _ids.map(func(id): return "С" if id in Equipment.BLUE else "Ф")
@@ -43,26 +40,12 @@ func _start() -> void:
 	var retrying := not hud.defeat.is_empty()
 	super._start()
 	field.physical_pairs = true
-	hud.allow_exit = not crossroads and rules.retreat_mode == "free"
-	if crossroads:
-		hud.waiting = false
+	hud.allow_exit = rules.retreat_mode == "free"
 	if retrying:
 		retried.emit()
 
 
-func enter_passage(to: String) -> void:
-	if not crossroads or _closed:
-		return
-	_closed = true
-	_active = false
-	player.controls_enabled = false
-	sound.emit("travel")
-	proceed.emit(to)
-
-
 func _leave() -> void:
-	if crossroads:
-		return
 	if _active and rules.retreat_mode != "free":
 		hud.hint("За спиной сомкнулись складки.")
 		return

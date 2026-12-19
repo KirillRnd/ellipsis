@@ -35,9 +35,6 @@ func _draw() -> void:
 			_passage(passage, GAP, Vector2(0.66, 0.4), Vector2(0.19, 0.34), Color("ff935d"))
 		else:
 			_passage(passage, HOLD, Vector2(0.16, 0.32), Vector2(0.17, 0.32), BRINE)
-	elif game.crossroads:
-		_passage(RETURN_TO_GAP, GAP, Vector2(0.119, 0.48), Vector2(0.143, 0.36), Color("60fbea"))
-		_passage(TO_HEART, GAP, Vector2(0.66, 0.4), Vector2(0.19, 0.34), Color("ff935d"))
 	for animal in brood:
 		_parasite(animal)
 	super._draw()
@@ -174,7 +171,7 @@ func _parasite(animal: Dictionary) -> void:
 # Свет ложится на пол со стороны прохода, узкий край уходит под стенку.
 func _passage(p: Vector2, plate: Texture2D, uv: Vector2, span: Vector2, light: Color) -> void:
 	var side := 1.0 if p.x > CENTER.x else -1.0
-	var pulse := maxf(0.0, cos(beat * TAU)) if p == TO_HEART else sin(beat * 1.8) * 0.5 + 0.5
+	var pulse := sin(beat * 1.8) * 0.5 + 0.5
 	var size := Vector2(92, 111) * (1.0 + 0.04 * pulse)
 	var glow := Color(light, 0.26 + 0.13*pulse)
 	var inner := Color.WHITE.lerp(Color(light, 1.0), 0.14)

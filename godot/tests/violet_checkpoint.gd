@@ -104,15 +104,6 @@ func _hold() -> bool:
 	return _at("d01/gap")
 
 
-func _passage(key: Key) -> void:
-	var driver := Driver.new(current_scene.trial)
-	driver.key(key,true)
-	for frame in 180:
-		if current_scene.active_id!="d01/A5": break
-		await process_frame
-	driver.release()
-	await _frames()
-
 func _heart() -> bool:
 	if not await _seed(2, "d01/A5"): return false
 	var driver := Driver.new(current_scene.trial)
@@ -123,21 +114,14 @@ func _heart() -> bool:
 	driver = Driver.new(current_scene.trial)
 	var sites := [Vector2(350,370), Vector2(510,366), Vector2(680,374), Vector2(810,375)]
 	for frame in 1600:
-		if current_scene.world.battle != "active": break
+		if current_scene.active_id != "d01/A5": break
 		if not sites.is_empty() and current_scene.trial._placement <= 0.0:
 			driver.click(sites.pop_front(), MOUSE_BUTTON_RIGHT)
 		if frame == 3: driver.mouse(Vector2(650,310), MOUSE_BUTTON_LEFT, true)
 		await process_frame
 	driver.release()
 	await _frames()
-	if not await _load("d01/A5", "clear"): return false
-	_check(current_scene.trial.crossroads, "выбор после сосудов")
-	await _passage(KEY_A)
-	if not _at("d01/gap"): return false
-	await _click(Vector2(485,172))
-	if not _at("d01/A5", "clear"): return false
-	await _passage(KEY_D)
-	if not _at("d01/B6", "active"): return false
+	if not await _load("d01/B6", "active"): return false
 	await _key(KEY_ESCAPE)
 	_check(not current_scene.trial._closed, "до поражения отступать нельзя")
 	await _key(KEY_D)
@@ -181,13 +165,13 @@ func _port() -> bool:
 		await _click(p)
 	if not _check(current_scene.step("L1/K03"), "строп освобождён в трюме"): return false
 	await _key(KEY_ESCAPE)
-	if not _at("d01/gap"): return false
-	await _click(Vector2(50,329))
+	if not _at("d01/hold"): return false
+	await _click(Vector2(1112,568))
 	if not await _load("stores"): return false
 	var hand := Vector2(905,248)
 	var sling := Vector2(445,263)
 	_check(current_scene.canvas.target_at(hand) == "o038", "гирька у купца")
-	_check(current_scene.canvas.target_at(sling) == "d01/gap", "строп ведёт в трюм")
+	_check(current_scene.canvas.target_at(sling) == "d01/hold", "строп ведёт в трюм")
 	await _click(hand)
 	for i in 3:
 		if current_scene.speech.visible: await _key(KEY_ESCAPE)
@@ -199,7 +183,7 @@ func _port() -> bool:
 	await _click(Vector2(890,308))
 	if not _at("stores"): return false
 	await _click(sling)
-	return _at("d01/gap")
+	return _at("d01/hold")
 
 
 func _workshop() -> bool:

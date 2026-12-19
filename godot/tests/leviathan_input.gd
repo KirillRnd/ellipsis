@@ -55,7 +55,6 @@ func _setup() -> void:
 	trial.withdrew.connect(func(): _check(world.retreat(), "отход"))
 	trial.fallen.connect(func(): _check(world.defeat(), "поражение"))
 	trial.retried.connect(func(): _check(world.retry(), "повтор"))
-	trial.proceed.connect(func(to): _check(world.go(to), "путь к " + to))
 	trial.sound.connect(func(key): history.append(key))
 	trial.setup(self, world)
 	driver = InputTest.Driver.new(trial)
@@ -81,21 +80,6 @@ func _tap(key: Key) -> void:
 	await process_frame
 	driver.key(key, false)
 	await process_frame
-
-
-func _choose(key: Key, destination: String) -> bool:
-	await _tap(KEY_ENTER)
-	await _tap(KEY_ESCAPE)
-	driver.click(Vector2(678, 497), MOUSE_BUTTON_LEFT)
-	await process_frame
-	if not _check(world.screen == "d01/A5", "направление выбирается движением"): return false
-	driver.key(key, true)
-	for frame in 180:
-		if world.screen != "d01/A5": break
-		await process_frame
-	driver.release()
-	await process_frame
-	return _check(world.screen == destination, "выход в " + destination)
 
 
 func _walls() -> bool:
@@ -159,15 +143,8 @@ func _test() -> bool:
 		return false
 	if not await _play() or not _walk(">d01/A5") or not await _play():
 		return false
-	_setup()
-	_check(trial.crossroads, "вход к сердцу остаётся выбором")
-	_capture("choice")
-	if not await _choose(KEY_A, "d01/gap"): return false
-	if not _walk(">d01/A4 >d01/A5"):
-		return false
-	_setup()
-	_check(trial.crossroads, "после возврата оба сосуда затихли")
-	if not await _choose(KEY_D, "d01/B6"): return false
+	if not _check(world.available_exits().size()==1 and not world.go("d01/gap"), "после сосудов только сердце"): return false
+	if not _walk(">d01/B6"): return false
 	_setup()
 	await _tap(KEY_ESCAPE)
 	_check(world.battle == "active" and not trial._closed, "нельзя уйти из боя до поражения")

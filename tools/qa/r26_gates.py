@@ -90,6 +90,7 @@ EXITS = {
     ("ferry", "shore"): either(*FERRY.values()),
     ("d01/entry", "d01/A1"): without(either("result:L1", "clear:d01/B6", "flag:sling")),
     ("d01/hold", "d01/gap"): every(*("mark:" + mark for mark in MARKS)),
+    ("d01/hold", "z03"): every("step:L1/P2", without("flag:sling")),
     ("d01/gap", "d01/A4"): every("flag:membrane", without("result:L1")),
     ("d01/entry", "port"): "clear:d01/B6",
     ("d02/entry", "d02/A1"): every("step:L2/O1", SONG_OPEN),
@@ -189,7 +190,7 @@ def conditions(world, a, b, t):
         return without("flag:ready")
     if t != next(tag for dest, tag in world.links[a] if dest == b):
         return False
-    if {a, b} == {"stores", "d01/gap"}:
+    if {a, b} == {"stores", "d01/hold"}:
         return every("flag:sling", without("result:L1"))
     if {a, b} == {"camp", "gates"}:
         return "flag:field"

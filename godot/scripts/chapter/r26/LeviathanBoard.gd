@@ -7,8 +7,6 @@ const T := GameplayMetronome.T
 const CENTER := Vector2(586, 367)
 const PASSAGE := Rect2(162, 188, 848, 358)
 const EXIT_RADIUS := 52.0
-const RETURN_TO_GAP := Vector2(296, 367)
-const TO_HEART := Vector2(876, 367)
 const RINGS := [Vector2(350, 298), Vector2(580, 446), Vector2(810, 294)]
 const RIDGES := [Vector2(382, 390), Vector2(607, 319), Vector2(815, 370)]
 const SACS := [Vector2(280, 433), Vector2(506, 281), Vector2(716, 438), Vector2(891, 253)]
@@ -87,14 +85,9 @@ func setup() -> void:
 			for i in VEINS.size():
 				var emitter := _organ(i, VEINS[i], 42 if boss else 28)
 				emitter.next = 1.5 + (0.25 if boss else 1.0) * i
-				if game.crossroads:
-					emitter.hp = 0
 				vessels.append(emitter)
 			heart = _organ(2, CENTER, HEART_HP)
-			if game.crossroads:
-				origin = CENTER
-				hud.instruction = "Слева за проломом виден трюм. Справа бьётся сердце."
-			elif boss:
+			if boss:
 				hud.instruction = "Перед сердцем два боковых сосуда. Токи перебегают с одного на другой."
 			else:
 				hud.instruction = "В стенках пробегают разряды. Перед каждым импульсом сосуд набухает."
@@ -109,21 +102,13 @@ func _describe() -> void:
 		"d01/A3": hud.objective = "Проберитесь к затонувшему судну"
 		"d01/A4": hud.objective = "Выберитесь из желудка"
 		_:
-			if game.crossroads:
-				hud.objective = "Сосуды затихли"
-			elif opening >= 0.0:
+			if opening >= 0.0:
 				hud.objective = "Остановите сердце     %d / %d" % [heart.hp, heart.max_hp]
 			else:
 				hud.objective = "Остановите сосуды     %d / %d" % [int(vessels[0].hp <= 0) + int(vessels[1].hp <= 0), vessels.size()]
 
 
 func update_board(delta: float) -> void:
-	if game.crossroads:
-		if player.position.distance_to(RETURN_TO_GAP) < EXIT_RADIUS:
-			game.enter_passage("d01/gap")
-		elif player.position.distance_to(TO_HEART) < EXIT_RADIUS:
-			game.enter_passage("d01/B6")
-		return
 	match room:
 		"d01/A1", "d01/A2": _tissue(delta)
 		"d01/A3", "d01/A4":
@@ -136,7 +121,6 @@ func update_board(delta: float) -> void:
 		_: _circulation()
 	previous_x = player.position.x
 	if game.rules.win == "reach" and player.position.distance_to(passage) < EXIT_RADIUS:
-		flash(passage)
 		game.finish()
 
 

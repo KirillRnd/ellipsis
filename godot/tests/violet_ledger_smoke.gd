@@ -206,7 +206,7 @@ func _test_balance() -> bool:
 	_check(is_equal_approx(page.scales._plate(level,true).y,page.scales._plate(level,false).y),"чаши на нуле")
 	page.world.new_game()
 	if not _walk(">ferry S1.1/J1 S1.1/G1 >shore >vh >z01 pickup/o015 >vh >port >stores >d01/entry >d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold"): return false
-	if not _walk("+mark:boat +mark:old2 +mark:old1 +mark:shell >d01/gap >z03 L1/K03 >d01/gap >stores L1/P10 >z02"): return false
+	if not _walk("+mark:boat +mark:old2 +mark:old1 +mark:shell >z03 L1/K03 >d01/hold >stores L1/P10 >z02"): return false
 	await _capture("balance")
 	_use(Vector2(983,562),"o049")
 	_use(Vector2(917,179),"o049.slider","",Vector2(718,142))

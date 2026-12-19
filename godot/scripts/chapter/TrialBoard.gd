@@ -185,6 +185,3 @@ func _draw() -> void:
 	for effect in flashes:
 		var phase := float(effect.time) / 0.6
 		draw_arc(effect.p, 62 - 38 * phase, 0, TAU, 48, Color(effect.color, phase), 4, true)
-	if player.visible:
-		draw_circle(player.position, 23, Color("10182276"))
-		draw_arc(player.position, 26, 0, TAU, 48, Color("fff0b49a"), 2, true)

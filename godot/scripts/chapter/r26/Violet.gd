@@ -93,7 +93,7 @@ func _finish_response() -> void:
 func show_room(message: String, talk:=true) -> void:
 	_reaction_time = 0.0
 	_reaction = ""
-	while world.battle=="clear" and world.screen!="d01/A5":
+	while world.battle=="clear":
 		var choices := world.available_exits()
 		if choices.is_empty() or not world.go(choices.front().to): break
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
@@ -101,12 +101,19 @@ func show_room(message: String, talk:=true) -> void:
 	actions.reset()
 	if world.screen=="d01/entry" and step("L1/07"):
 		message = "К вечеру все краны порта разгрузили только нос судна."
-	if world.screen=="d01/gap" and step("L1/K03"): message = "Строп тянется до самой пристани."
+	if world.screen=="d01/hold":
+		if step("L1/K03"): message = "Строп тянется до самой пристани."
+		elif not step("L1/P2"): message = "Слева за серебряной осыпью виден свет отмели."
+	if world.screen=="d01/gap": message = "За переборкой бьётся сердце. По настилу можно вернуться в трюм."
+	if world.screen=="z16":
+		message = "Оба мыса видны. Теперь посмотрю с лодки." if step("L2/K1") else "Сдвинусь вдоль настила. Надо совместить две зарубки."
+	if world.screen=="z17" and not step("L2/S2"):
+		message = "Покажу преемнице, когда в зарубке останется один огонь." if step("L2/K1") else "На борту одна зарубка. На пристани я видел ещё две."
 	if world.screen=="beacon" and step("0.2/M1"): message = "За стеной ответили из гавани. До неё придётся пересечь город."
 	if _load_failed: message = "Повреждено сохранение. Запись отключена."
 	waves.engravings = false
 	super.show_room(message,talk)
-	if world.screen=="vout" or world.battle=="clear": begin_trial()
+	if world.screen=="vout": begin_trial()
 
 func _story_changed() -> void:
 	sync()
@@ -195,7 +202,6 @@ func begin_trial() -> void:
 	trial = Whale.new() if leviathan else Sea.new()
 	for key in ["won","fallen","retried","withdrew"]:
 		trial.connect(key,_trial_event.bind(key),CONNECT_DEFERRED)
-	if leviathan: trial.connect("proceed",_proceed,CONNECT_DEFERRED)
 	add_child(trial)
 	art_space.hide()
 	_update_modal()

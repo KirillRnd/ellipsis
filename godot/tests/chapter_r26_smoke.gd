@@ -160,7 +160,7 @@ func _journey() -> bool:
 	if not _walk(">d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold +mark:boat +mark:old2 +mark:old1"):
 		return false
 	_check(not game.mark("mark:boat") and not game.go("d01/gap"), "трёх клейм недостаточно")
-	if not _walk("+mark:shell L1/P2 >d01/gap L1/G1 >d01/A4 ! >d01/A5 ! >d01/B6"):
+	if not _walk("+mark:shell L1/P2 >d01/gap >d01/hold >d01/gap L1/G1 >d01/hold >d01/gap >d01/A4 ! >d01/A5 ! >d01/B6"):
 		return false
 	_check("v041" in game.active_states() and not game.retreat() and game.damage(30), "босс Левиафана")
 	_check(game.restore_state(game.save_state()) and game.retry() and game.health == 30, "повтор после загрузки")

@@ -61,8 +61,6 @@ func _presets() -> bool:
 					_check(w.has_fact("result:L1:"+path),"port outcome "+label)
 				if row.id == "r26:z12-return":
 					_check(w.has_fact("item:Первый Синий") and w.has_fact("equipped:player-blue-first"), "blue " + label)
-				if row.id == "r26:d01/A5-clear":
-					_check(w.battle == "clear" and w.available_exits().size() == 2, "crossroads " + label)
 				if row.id == "r26:z02":
 					_check("L1/K02" in w.available_events(), "scale " + label)
 				if row.id == "r26:z14":
@@ -81,6 +79,17 @@ func _key(k: Key) -> void:
 	for i in 7: await process_frame
 
 
+# Keep pointing at the same spot throughout the hover sample. Native mouse
+# motion can otherwise replace the synthetic event before the next draw.
+func _hover(at: Vector2) -> void:
+	for i in 4:
+		var motion := InputEventMouseMotion.new()
+		motion.position = at
+		motion.global_position = at
+		root.push_input(motion,true)
+		await process_frame
+
+
 func _inspect(id: String) -> void:
 	var h = current_scene
 	var c = h.canvas
@@ -97,15 +106,15 @@ func _inspect(id: String) -> void:
 		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
 		"song":[[121,404,"o067"],[330,356,"o068"],[537,372,"o069"],[876,407,"o070"],[728,164,"o071"],[573,533,"o075"]],
 		"breakwater":[[126,520,"votive"],[179,285,"offering"]],
+		"d01/hold":[[182,349,"d01/entry"],[1110,574,"o060"]],
+		"d01/gap":[[382,416,"d01/hold"],[226,316,"o059"]],
 		"z03":[[429,326,"o063.0"],[830,326,"o063.1"]],
 		"beacon":[[937,302,"o088"],[833,302,"o089"]],
 	}
+	if id=="shore":
+		_check(c.target_at(Vector2(545,288))!="vh" and c.target_at(Vector2(871,249))=="vh","один проход справа под парус")
 	for p in samples.get(id,[]):
-		var move := InputEventMouseMotion.new()
-		move.position = h.art_space.to_global(Vector2(p[0],p[1]))
-		move.global_position = move.position
-		root.push_input(move,true)
-		for i in 4: await process_frame
+		await _hover(h.art_space.to_global(Vector2(p[0],p[1])))
 		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)
 		if p[2] not in c.exits: _check(c.focus.covers(p[2]),id+" outline "+str(p))
 		if id=="port": _check((c.contact=="Разносчик")==(p[2]=="o025"),"actor vs cart")
@@ -114,14 +123,10 @@ func _inspect(id: String) -> void:
 		var pin := Vector2(door.pin[0],door.pin[1])
 		var hit: String = c.target_at(pin)
 		_check(hit==door.to,id+" centre to "+door.to+" got "+hit)
-	if id in ["vh","port","stores","lev","breakwater","song","d01/entry","d02/entry"]:
+	if id in ["shore","vh","port","stores","lev","breakwater","song","d01/entry","d01/hold","d01/gap","d02/entry"]:
 		for route in c.rm.routes:
 			if route.side=="Z" or not route.to in c.exits: continue
-			var motion := InputEventMouseMotion.new()
-			motion.position = h.art_space.to_global(Vector2(route.pin[0],route.pin[1]))
-			motion.global_position = motion.position
-			root.push_input(motion,true)
-			for i in 4: await process_frame
+			await _hover(h.art_space.to_global(Vector2(route.pin[0],route.pin[1])))
 			var cursor = h.adventure.field_cursor()
 			_check(cursor._needle.visible and cursor._side==StringName(route.side),id+" bearing to "+route.to)
 			if id=="vh" and route.to=="port":
@@ -191,7 +196,7 @@ func _catalogue() -> bool:
 			if id == "port":
 				_check(h.canvas.target_at(Vector2(589,362))=="o026","grain in preview")
 			else:
-				_check("d01/gap" not in h.canvas.exits and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or new weight in preview")
+				_check("d01/hold" not in h.canvas.exits and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or new weight in preview")
 			var park := InputEventMouseMotion.new()
 			park.position = Vector2(26,35)
 			park.global_position = park.position

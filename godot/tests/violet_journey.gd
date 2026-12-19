@@ -6,11 +6,18 @@ var h
 var checks := 0
 var failures := 0
 var dialog_lines := 0
-var visits := []
+var visited := {}
+var covered := {}
+
+func _track() -> void:
+	if is_instance_valid(h) and not h.active_id.is_empty() and h.is_inside_tree():
+		visited[h.active_id] = true
+		covered[h.active_id] = true
 var stopped := false
 
 func _initialize() -> void:
 	root.get_node("Progress").persistence_enabled = false
+	process_frame.connect(_track)
 	_run.call_deferred()
 
 func check(ok: bool, label: String) -> bool:
@@ -99,21 +106,13 @@ func speak(topic:="") -> void:
 	check(not t.visible and topic=="","end conversation "+topic)
 	await wait()
 
-func door(to: String) -> void:
+func door(to: String, point:=Vector2.ZERO, arrival:="") -> void:
 	if stopped: return
 	for r in h.model.room().routes:
 		if r.to!=to: continue
-		var p := Vector2(r.pin[0],r.pin[1])
-		if h.canvas.target_at(p)!=to:
-			print("occupied centre ",h.active_id," -> ",to," by ",h.canvas.target_at(p))
-			for j in 16:
-				var candidate := Vector2(r.hit[0],r.hit[1])+Vector2(r.hit[2],r.hit[3])*Vector2(.16+(j%4)*.22,.16+floorf(j/4.0)*.22)
-				if h.canvas.target_at(candidate)==to:
-					p = candidate
-					break
+		var p := point if point!=Vector2.ZERO else Vector2(r.pin[0],r.pin[1])
 		await click(p.x,p.y,to)
-		check(h.active_id==to,"move to "+to)
-		visits.append(to)
+		check(h.active_id==(to if arrival=="" else arrival),"move to "+to)
 		await speak()
 		return
 	check(false,"no exit "+to)
@@ -224,7 +223,8 @@ func start(route: String) -> void:
 		var detail: Array = {"g":[379,335,"shore.light"],"s":[437,562,"shore.loop"],"o":[68,403,"shore.boat"]}[route]
 		await click(detail[0],detail[1],detail[2])
 		check(not h.speech.visible,"осмотр последствий переправы")
-	await door("vh")
+	check(h.canvas.target_at(Vector2(557,276))!="vh","кладка вместо левого прохода")
+	await door("vh",Vector2(873,214))
 	if not check(h.step("S2.1/intro4"),"table"): return
 	check(not h.Places.map_on_table(h.world),"сначала стол без Карты")
 	await capture("workshop")
@@ -329,6 +329,7 @@ func _fight() -> void:
 		if i==38 and id in ["d01/A1","d01/A4"]: await capture(id.replace("/","-")+"-water")
 		if id.begins_with("d02"):
 			var b = trial.board
+			if i==176: await capture(id.replace("/","-")+"-wind")
 			if b.index < b.channel.size(): pilot.move(Vector2(b.channel[b.index],b.WATERLINE))
 			if i==6: pilot.mouse(trial.player.position,MOUSE_BUTTON_LEFT,true)
 		elif not route.is_empty():
@@ -353,7 +354,7 @@ func _fight() -> void:
 
 func treasure(route: String, by_hand:=false) -> void:
 	await door("stores")
-	check(not h.canvas.exits.has("d01/gap") and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or loose weight on first visit")
+	check(not h.canvas.exits.has("d01/hold") and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or loose weight on first visit")
 	await capture("quay")
 	await door("d01/entry")
 	await door("d01/A1")
@@ -362,10 +363,27 @@ func treasure(route: String, by_hand:=false) -> void:
 	await place(573,410)
 	await shoot()
 	check(not h.canvas.exits.has("d01/gap") and h.world.has_fact("mark:boat"),"partial seals")
+	check(not h.canvas.exits.has("z03") and h.canvas.target_at(Vector2(1100,565))=="o060","петля видна, бирка ещё не читается")
+	if route=="s" and not by_hand:
+		await door("d01/entry",Vector2(181,347))
+		await door("d01/A1",Vector2(795,224),"d01/hold")
+		check(h.world.has_fact("mark:boat"),"клеймо горит и по возвращении")
 	await place(988,430)
 	await shoot()
-	await door("d01/gap")
+	var tag := InputEventMouseMotion.new()
+	tag.position = h.art_space.to_global(Vector2(1114,569))
+	tag.global_position = tag.position
+	root.push_input(tag,true)
+	await wait(4)
+	check(h.canvas.look_at=="z03" and h.canvas.focus.covers("z03"),"подсветка по стропу и бирке")
+	await capture("hold-lit")
+	if route=="g" or by_hand:
+		await door("d01/gap",Vector2(1127,185))
+		await capture("gap-back")
+		check(not h.canvas.exits.has("z03") and not h.canvas.exits.has("stores"),"у мембраны нет стропа")
+		await door("d01/hold",Vector2(384,409))
 	if route=="g":
+		await door("d01/gap",Vector2(1127,185))
 		await place(476,203)
 		var device = h.adventure.resonance_field()._sources[0]
 		var scale_x: float = device._sprite.global_scale.x / ResonatorVisualCatalog.world_scale(device._sprite.texture).x
@@ -382,30 +400,26 @@ func treasure(route: String, by_hand:=false) -> void:
 		await wait(26)
 		check(h.waves.traces.is_empty(),"след разряда исчезает")
 		await capture("open")
+		await door("d01/hold",Vector2(385,399))
+		await door("d01/gap",Vector2(1127,185))
+		check(h.step("L1/G1"),"проход к сердцу остаётся открытым")
 		await door("d01/A4")
 		await _fight()
 		await _fight()
-		if not _room("d01/A5"): return
-		await capture("two-ways")
-		var guide := Pilot.new(h.trial)
-		guide.key(KEY_D,true)
-		for frame in 180:
-			if h.active_id!="d01/A5": break
-			await process_frame
-		guide.release()
-		await wait()
 		if not _room("d01/B6"): return
+		await capture("direct-heart")
 		await _fight()
 		await capture("return")
 		await door("stores")
-		check(not h.canvas.exits.has("d01/gap"),"no sling after hunt")
+		check(not h.canvas.exits.has("d01/hold"),"no sling after hunt")
 		await capture("after-hunt")
 		await door("breakwater")
 		await capture("mole-clear")
 		await door("stores")
 		await door("port")
 	else:
-		await door("z03")
+		check(not h.step("L1/G1") and (by_hand or not visited.has("d01/gap")),"к стропу без мембраны")
+		await door("z03",Vector2(1114,569))
 		await click(429,326,"o063.0")
 		await click(830,326,"o063.1")
 		await click(550,582,"o064")
@@ -418,13 +432,18 @@ func treasure(route: String, by_hand:=false) -> void:
 		if not check(h.step("L1/K03"),"cargo sling"): return
 		check(h.world.has_fact("bypass:L1/K03")!=by_hand,"broken or untied")
 		await back()
-		await door("stores")
+		if not _room("d01/hold"): return
+		await door("stores",Vector2(1114,569))
 		await capture("sling")
-		check(h.canvas.target_at(Vector2(445,263))=="d01/gap","строп на крюке")
+		check(h.canvas.target_at(Vector2(445,263))=="d01/hold","строп на крюке")
 		check(h.canvas.target_at(Vector2(229,300))=="lev","видимый край лавки")
+		if route=="o":
+			check(not h.step("L1/P7") and not visited.has("z13"),"запись из трюма вместо сверки на берегу")
+			await shares()
+			return
 		if not by_hand:
-			await door("d01/gap")
-			await door("stores")
+			await door("d01/hold",Vector2(445,263))
+			await door("stores",Vector2(1114,569))
 		check(h.canvas.target_at(Vector2(905,248))=="o038","weight held by the merchant")
 		if by_hand: await click(905,248,"o038")
 		else: await click(1131,237,"o034")
@@ -521,8 +540,12 @@ func ledger() -> void:
 	check(h.step("L1/P7"),"same island")
 	await back()
 	await door("stores")
+	await shares()
+
+func shares() -> void:
 	await door("lev")
 	await door("z14")
+	check("L1/P8" in h.world.available_events(),"есть сведения для общей книги")
 	for p in [Vector2(1204,201),Vector2(300,272),Vector2(300,398),Vector2(1232,344),Vector2(300,205),Vector2(300,334),
 			Vector2(759,224),Vector2(956,356),Vector2(836,520),Vector2(830,497)]:
 		await click(p.x,p.y)
@@ -569,17 +592,23 @@ func sea(route: String) -> void:
 			check(h.step("L2/11"),"three eyes")
 			check(h.waves.balls.is_empty() and h.waves.rays.is_empty(),"apparatus stays at the old viewpoint")
 		"s":
-			await click(825,630,"o073")
-			await wait(34)
-			await capture("cork")
-			await door("z16")
-			await drag(Vector2(442,590),Vector2(640,590))
+			if h.world.has_fact("result:L1"):
+				await click(825,630,"o073")
+				await wait(34)
+				await capture("cork")
+			await door("z16",Vector2(771,534))
+			await capture("pier-notches")
+			await drag(Vector2(442,586),Vector2(640,586))
+			check(h.step("L2/K1"),"на причале зарубки совмещены")
+			await capture("pier-lined")
 			await back()
-			await door("z17")
+			await door("z17",Vector2(1080,536))
+			await capture("boat-notches")
 			for i in 180:
 				if stopped or h.view.clock>=1.98: break
 				await process_frame
-			await click(640,326)
+			await capture("boat-lined")
+			await click(640,595 if h.world.has_fact("result:L1") else 326,"o077")
 			await speak()
 			await back()
 			check(h.step("L2/12"),"headlands")
@@ -688,12 +717,18 @@ func light(late:=false) -> void:
 	check(h.active_id=="beacon","map home again")
 
 func _run() -> void:
-	for route in ["g","s","o","late"]:
+	for route in ["g","s","o","cargo","late"]:
 		var subset := OS.get_cmdline_user_args()
 		if subset.has("--capture"): subset.remove_at(subset.find("--capture"))
 		if not subset.is_empty() and route not in subset: continue
 		print("Journey ",route)
-		if route=="late":
+		visited.clear()
+		if route=="cargo":
+			await start("o")
+			await treasure("o")
+			await sea("o")
+			await light()
+		elif route=="late":
 			await start("o")
 			await sea("s")
 			await light(true)
@@ -706,7 +741,13 @@ func _run() -> void:
 		print("Journey ",route," ",h.active_id," ",h.model.s.results," ",h.model.s.amp)
 		if route=="late":
 			check(h.step("P2/B1") and h.world.score("s")==2 and h.world.score("o")==1,"late and mixed")
-		elif not stopped: check(h.step("P2/B1") and h.world.score(route)==3,"finish "+route)
+		elif not stopped: check(h.step("P2/B1") and h.world.score("o" if route=="cargo" else route)==3,"finish "+route)
+		print("Screens ",route," ",visited.size()," ",visited.keys())
+		if route=="s" and not stopped: check(not visited.has("d01/gap") and not visited.has("d01/A4"),"Серый путь без пролома и сердца")
+		if route=="o" and subset.is_empty() and not stopped:
+			var missing: Array = h.model.data.rooms.keys().filter(func(id):return not covered.has(id))
+			print("Reachability ",covered.size(),"/",h.model.data.rooms.size()," missed ",missing)
+			check(missing.is_empty(),"unreached screens "+str(missing))
 		unload_current_scene()
 		await process_frame
 	root.get_node("Audio").stop_all_sfx()
