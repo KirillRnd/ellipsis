@@ -29,6 +29,11 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 	data.inventory["Вставка из ниши"].inspect = "Из-под бронзовой плиты. Волны приборов на концах ребра один раз отразятся от края поля."
 	for key in ["speech","violet_heard","devices","notes"]:
 		if snapshot.get(key) is Dictionary: s[key] = snapshot[key].duplicate(true)
+	# При загрузке старого разговора на дальнем берегу сохраняем исходный
+	# порядок реплик. В том слоте Рахн уже вручил Журнал до переправы.
+	if snapshot.get("world",{}).get("schema")==1 and world.screen=="shore" and world.has_fact("item:Журнал"):
+		if not s.has("violet_heard"): s.violet_heard = {}
+		s.violet_heard["gift/old"] = true
 	s.r26 = true
 	refresh_world()
 
@@ -51,7 +56,12 @@ func refresh_world() -> void:
 		if world.has_fact("visited:"+k): s.seen.append(k)
 		if world.has_fact("clear:"+k): s.cleared.append(k)
 	s.bag.clear()
+	# При высадке S1.1/P3 уже запущена. Показываем личный документ,
+	# когда Рахн закончил вручение, в том числе по Esc и после загрузки.
+	var heard: Dictionary = s.get("violet_heard",{})
 	for item in NAMES:
+		if item==JOURNAL and world.screen=="shore" and not heard.has("S1.1/P3") and not heard.has("gift/old"):
+			continue
 		if world.has_fact("item:"+item):
 			s.bag.append(NAMES[item])
 			_add(s.collected,NAMES[item])

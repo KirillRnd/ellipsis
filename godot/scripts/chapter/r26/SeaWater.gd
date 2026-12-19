@@ -1,50 +1,122 @@
 extends "res://scripts/chapter/TrialSea.gd"
 
-## Один и тот же лист моря для всех пяти состояний. Небо отражается в
-## гребнях, а у берега в кадр входит свет будущего Плавучего маяка.
+## Унаследованы движение, таймер гряд, удары и волна с борта. Морская
+## сцена №02 целиком рисует свой слой, включая след удара и поплавок.
+const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
 var water_tint := Color.WHITE
 var sunset := 0.0
 var beacon := 0.0
 
-
 func _draw() -> void:
 	draw_texture_rect(WATER, AREA, false, water_tint)
-	if sunset > 0.0:
-		_draw_sunset()
-	if beacon > 0.0:
-		_draw_beacon()
-	super._draw()
+	_draw_surface()
+	if sunset>0: _draw_sunset()
+	if beacon>0: _draw_beacon()
+	for i in channel.size():
+		var y := _foam_y(i)
+		if y<AREA.position.y-39 or y>AREA.end.y+42: continue
+		_draw_reef(i,y)
+	_draw_boat()
+	for effect in flashes:
+		var left := float(effect.time)/.6
+		var extent := Vector2(158,82)*(1.3-left*.66)
+		Surf.paint(self,Surf.SPRAY,Surf.RINGS,effect.p,extent,Color(effect.color,left*.9))
 
+func _draw_surface() -> void:
+	# Небольшие разрывы белой кромки движутся с водой. На свободных
+	# участках различим слабый снос, на гряде его перекрывает прибой.
+	for j in 17:
+		var v := fposmod(j*129.0+beat*RATE,AREA.size.y)
+		var x := fposmod(j*457.0+foam_shift,AREA.size.x)
+		var opacity := (.13+.05*sin(j*6.8+beat*3))*sin(PI*v/AREA.size.y)
+		var p := AREA.position+Vector2(x,v)
+		Surf.paint(self,Surf.SPRAY,Surf.GLINT,p,Vector2(82+27*cos(j*2.7),19),
+			Color("deffff",opacity),-.3,j%2==0)
 
 func _draw_sunset() -> void:
-	for i in 114:
-		var y := fposmod(i * 83.3 + beat * 42.0, AREA.size.y)
-		var pulse := sin(i * 4.3 + beat * 2.7)
-		var x := 836.0 - 0.26 * y + sin(i * 8.6) * (32.0 + y * 0.18) + pulse * 11.0
-		var p := Vector2(x, y + AREA.position.y)
-		var shine := sunset * (0.74 - y * 0.001) * (0.6 + 0.4 * pulse)
-		var ray := Vector2(6.0 + 34.0 * shine, -1.5)
-		draw_line(p - 1.8 * ray, p + 1.8 * ray, Color("ffa14e", shine * 0.23), 5, true)
-		draw_line(p - ray, p + ray, Color("ffdfa0", shine), 1.6, true)
-
+	for i in 12:
+		var y := fposmod(i*74.0+beat*37.0,AREA.size.y)
+		var sun := Vector2(837-.3*y+sin(i*8.6)*(16+y*.14),AREA.position.y+y)
+		var bright := sunset*(.83-y*.0009)*(.78+.18*sin(beat*2.7+i))
+		Surf.glow(self,sun,Vector2(250,108),Color("ff9f3f",bright*.16))
+		Surf.paint(self,Surf.SPRAY,Surf.GLINT,sun,Vector2(108+y*.21,70),
+			Color("ffca79",bright),-.16,i%2==0)
 
 func _glow(p: Vector2, color: Color, strength: float, radius: float) -> void:
-	for i in range(7, 0, -1):
-		draw_circle(p, radius * float(i) / 7.0, Color(color, strength * 0.13), true, -1, true)
-	draw_circle(p, 4.0, Color(WHITE, strength), true, -1, true)
-
+	Surf.glow(self,p,Vector2.ONE*radius*2.0,Color(color,strength*.89))
+	Surf.glow(self,p,Vector2(14,15),Color(WHITE,strength))
 
 func _draw_beacon() -> void:
-	var p := Vector2(925, 36 + 141 * beacon)
-	var bearing := p.angle_to_point(player.position) + 0.3 * sin(beat * 1.7)
+	var p := Vector2(925,36+141*beacon)
+	var bearing := p.angle_to_point(player.position)+.28*sin(beat*1.7)
 	var light := Color("a5eaff")
-	for i in 7:
-		var spread := 0.025 + 0.03 * i
-		var beam := PackedVector2Array([p, p + Vector2.from_angle(bearing - spread) * 950,
-				p + Vector2.from_angle(bearing + spread) * 950])
-		draw_colored_polygon(beam, Color(light, beacon * 0.047))
-	for i in 4:
-		var phase := fposmod(beat * 0.6 + i * 0.25, 1.0)
-		draw_arc(p, 32 + phase * 100, 0, TAU, 56, Color(light, 0.76 * (1.0 - phase)), 2, true)
-	sprite(BEACON, p, 67)
-	_glow(p, light, 0.89 + 0.11 * sin(beat * PI), 75)
+	Surf.glow(self,p+Vector2.from_angle(bearing)*152,Vector2(530,111),Color(light,beacon*.21),bearing)
+	for i in 2:
+		var phase := fposmod(beat*.53+i*.5,1.0)
+		var size := Vector2(118,84)*(1+phase)
+		Surf.paint(self,Surf.SPRAY,Surf.RINGS,p,size,Color(light,beacon*(1-phase)*.86),.26*i)
+	Surf.paint(self,Surf.RIG,Surf.BEACON,p,Vector2(83,83))
+	_glow(p+Vector2(0,6),light,.89+.11*sin(beat*PI),73)
+
+func _draw_rocks(i: int, y: float, offset: float, _lights: bool) -> void:
+	var center := float(channel[i])
+	var passed := feedback.left(i)*2.0
+	for side in [-1,1]:
+		var edge: float = center+side*offset
+		for j in 11:
+			var px: float = edge+side*(52+102*j)
+			if px>AREA.end.x+57 or px<AREA.position.x-57: break
+			var crest := Vector2(px,y+5*cos(j*2.8+i))
+			var angle := .12*sin(j*4.3+i)
+			var dim := Vector2(123+8*cos(j*2.8),37+7*sin(j*3.1+i))
+			Surf.paint(self,Surf.RIG,Surf.ROCK,crest,dim,Color("d8d1c9").lerp(water_tint,.32),angle,(i+j)%2==1)
+			var foam := crest+Vector2(0,12+2*sin(beat*PI+j))
+			Surf.paint(self,Surf.SPRAY,Surf.SPLASH,foam,Vector2(114,29),
+				Color("ebfbff",.71+.21*sin(j*4+beat*5)),angle,j%2==0)
+		var buoy := Vector2(edge,y)
+		draw_texture_rect_region(FIXTURES,Rect2(buoy-Vector2(17,27),Vector2(34,48)),Rect2(429,380,232,327))
+		if passed>0: _glow(buoy-Vector2(0,19),LIT,minf(passed*2,1.0),50)
+
+func _draw_boat() -> void:
+	var p := player.position+feedback.kick(&"player")
+	# Боковой рывок уже делает PlayerController. Кильватер и всплеск у
+	# вёсел следуют за фактической скоростью, без второго таймера ввода.
+	var across := player.velocity.x/maxf(1,player.movement_speed())
+	var surge := smoothstep(1.03,1.85,absf(across))
+	var heel := lean+clampf(across,-1,1)*surge*.11
+	var drift_angle := heel+clampf((drift+across*30)*.0015,-.22,.22)
+	var wake := p+Vector2(0,59).rotated(drift_angle)
+	var tint := feedback.tint(&"player")
+	Surf.paint(self,Surf.SPRAY,Surf.WAKE,wake,Vector2(156+45*surge,194+10*sin(beat*4)),
+		Color("e1fbff",.73+.22*surge),drift_angle)
+	if surge>0:
+		var hit := p+Vector2(-signf(across)*55,27)
+		Surf.paint(self,Surf.SPRAY,Surf.JET,hit,Vector2(148,63),Color(Color.WHITE,surge*.94),0,across<0)
+	if "float" in flags:
+		var cork := p+Vector2(_current(beat+.7)*.52,-92)
+		var arc := cork-p
+		Surf.paint(self,Surf.SPRAY,Surf.RINGS,cork,Vector2(55,28),Color("fbfeffbf"))
+		Surf.paint(self,Surf.RIG,Surf.FLOAT,cork,Vector2(31,19),Color("fff4db"),arc.angle()+PI)
+	_ship(p,heel,tint)
+	var shock := feedback.left(&"player")/CombatTargetFeedback.HIT_DURATION
+	if shock>0:
+		var crash := p+Vector2(scrape_side*(57-22*shock),-8)
+		Surf.paint(self,Surf.SPRAY,Surf.SPLASH,crash,Vector2(123,64),
+			Color(Color.WHITE,shock),scrape_side*1.15)
+
+func _ship(p: Vector2, heel: float, tint: Color) -> void:
+	# Опоры находятся на корпусе. Вёсла вынесены за срез спрайта и
+	# вращаются у уключин с общим для симуляции тактом.
+	var stroke := sin(beat*TAU)
+	for side in [-1,1]:
+		for i in 3:
+			var pin := p+Vector2(side*26,18+i*12.7).rotated(heel)
+			var angle: float = heel+side*.27*stroke
+			var blade := Vector2(side*37,0).rotated(angle)
+			Surf.paint(self,Surf.RIG,Surf.OAR,pin+blade*.5,Vector2(42,8),tint,angle,side<0)
+			Surf.paint(self,Surf.SPRAY,Surf.SPLASH,pin+blade,Vector2(30,14),
+				Color("d3faff",.17+.54*maxf(0,cos(beat*TAU))),angle)
+	draw_set_transform(p,heel)
+	draw_texture_rect_region(Surf.RIG,Rect2(-55,-78,110,93),Rect2(50,6,220,186),tint)
+	draw_texture_rect_region(Surf.RIG,Rect2(-24.5,15,49,64),Rect2(111,192,98,128),tint)
+	draw_set_transform(Vector2.ZERO)

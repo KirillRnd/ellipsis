@@ -1,8 +1,8 @@
 extends RefCounted
 ## Местные координаты весов — исходный рисунок 756 × 504. Ось, чаша,
 ## стрелка и ноль одни и те же для отрисовки, подсветки и захвата мышью.
+const Water := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const TABLE := Rect2(16, 36, 1076, 717)
-const DIM := Vector2(756, 504)
 const ZOOM := Vector2(1076.0/756, 717.0/504)
 const AXIS := Vector2(288, 115)
 const HOME := 407.0
@@ -11,10 +11,24 @@ const START := 547.0
 const STRIP := 468.0
 const HORIZONTAL := -.20
 const TOLERANCE := 9.0
-const WALL := preload("res://chapter/props/clear2.png")
-const WEIGHT := preload("res://chapter/goods/03_galley_weight.png")
+const BACK := preload("res://assets/chapter/r26/scales/balance.png")
+const PARTS := preload("res://assets/chapter/r26/scales/atlas.png")
+const THREAD := preload("res://assets/chapter/r26/scales/thread.png")
 const SILK := preload("res://assets/chapter/r26/silk.png")
-const BRASS := Color("fbd88c")
+const OPENED := preload("res://assets/chapter/r26/scales/opened.png")
+const STRIP_IMAGE := preload("res://assets/chapter/r26/bench/strip.png")
+const WEIGHT := preload("res://chapter/goods/03_galley_weight.png")
+const BEAM := Rect2(51,45,1433,126)
+const AXLE := Rect2(51,45,159,126)
+const PAN := Rect2(70,293,740,222)
+const RING := Rect2(941,215,222,264)
+const CHAIN := Rect2(1319,205,54,793)
+const RIDER := Rect2(968,510,161,440)
+const PARCEL := Rect2(76,578,719,385)
+const CORD := Rect2(15,107,1509,244)
+const FOLDED := Rect2(106,432,1385,289)
+const KNOT := Rect2(520,766,490,164)
+const MEASURE := Rect2(70,205,2030,310)
 const DARK := Color("371b10")
 const NEEDLE := Vector2(840, 458)
 const EDGE := Vector2(1160, 407)
@@ -22,16 +36,13 @@ const SLIDER := "o049.slider"
 const RULER := "o050.rule"
 const FOLD := "o054"
 const BALE := Rect2(414, 327, 137, 83)
-const ARM := [8,53, 28,43, 36,34, 54,32, 51,21, 60,14, 74,16, 81,32, 99,40,
-	260,73, 264,65, 304,67, 335,54, 607,106, 610,138, 586,142, 653,154,
-	664,143, 675,143, 674,133, 685,127, 707,130, 710,145, 701,153, 722,155,
-	725,177, 751,185, 753,210, 740,229, 720,224, 713,243, 680,236, 661,228,
-	659,220, 328,175, 322,185, 253,171, 248,152, 69,101, 67,104, 31,98, 25,84, 11,84]
-const BOWL := [0,321,57,320,112,327,145,331,182,347,199,375,201,408,197,449,167,473,131,489,59,502,0,504]
+
 
 var _drag := ""
 var _origin := Vector2.ZERO
 var _move := Vector2.ZERO
+var _masks := {}
+var _sway := 0.0
 
 
 func reset() -> void:
@@ -60,7 +71,7 @@ func _angle(state: Dictionary) -> float:
 	var delta := _value(state, SLIDER) - HOME
 	if state.get("weight", false): delta -= DIVISION
 	if not state.get("unloaded", false): delta += 106
-	return HORIZONTAL + clampf(delta * .00078, -.10, .20)
+	return HORIZONTAL + _sway + clampf(delta * .00078, -.10, .20)
 
 
 func _swing(state: Dictionary) -> Transform2D:
@@ -131,164 +142,220 @@ func hit(c, p: Vector2) -> String:
 
 
 func draw(c) -> void:
-	if c.rm.id == "z15": _draw_cloth(c)
-	else: _draw_balance(c)
-	var zones := _zones(c)
-	for id in zones:
+	if c.rm.id == "z15":
+		_draw_cloth(c)
+		_cloth_edges(c)
+	else:
+		_draw_balance(c)
+
+
+func _cloth_edges(c) -> void:
+	if not c.hint and c.look_at.is_empty(): return
+	# Обе кромки уходят за нижнюю границу кадра. Зона выбора по-прежнему
+	# оставляет место нити, а по контуру светится весь видимый край.
+	for id in _cloth_zones(c):
 		if not c.hint and id != c.look_at: continue
-		# The wide fabric itself must not hide the strand on its surface.
 		if c.hint and id.begins_with("o053.") and not c.host.world.recall("o054").get("compared", false):
 			continue
-		c.focus.polygon(id, zones[id])
+		match id:
+			"o053.good":
+				c.focus.polygon(id,_poly([-8,326,82,312,157,285,229,278,304,258,358,236,450,223,
+					582,205,667,210,742,192,812,193,896,209,922,238,949,297,965,362,980,446,
+					990,509,986,610,975,726,-8,726]))
+			"o053.bad":
+				c.focus.polygon(id,_poly([960,210,1020,207,1094,211,1165,225,1239,233,1288,242,
+					1288,726,1047,726,1035,642,1044,511,1030,421,1011,340,990,266]))
+			"o055":
+				c.focus.polygon(id,_poly([887,209,935,203,965,226,986,264,1014,332,1030,411,
+					1041,506,1033,640,1046,726,975,726,987,606,991,522,979,442,958,339,939,276,916,232]))
+			"o054.water":
+				c.focus.polygon(id,_poly([-8,202,67,182,155,177,243,185,305,201,321,215,
+					308,230,263,245,174,263,66,273,-8,272]))
 
 
-func _image(c, points: PackedVector2Array, motion := Transform2D.IDENTITY) -> void:
-	var uv := PackedVector2Array()
-	for p in points: uv.append(p / DIM)
-	c.draw_polygon(motion * points, PackedColorArray([Color.WHITE]), uv, c.base)
+func _outline(c, id: String, src: Rect2, dest: Rect2, motion := Transform2D.IDENTITY,
+		sheet: Texture2D = PARTS) -> void:
+	if c.rm.id=="stores" or (not c.hint and c.look_at != id): return
+	if not _masks.has(src):
+		var pixels := sheet.get_image()
+		if pixels.is_compressed(): pixels.decompress()
+		_masks[src] = ImageTexture.create_from_image(pixels.get_region(Rect2i(src)))
+	var center := motion * dest.get_center()
+	var size := dest.size
+	if c.rm.id == "z02":
+		center = TABLE.position + center*ZOOM
+		size *= ZOOM
+	var rect := Rect2(center-size*.5,size)
+	c.focus.offer(id,_masks[src],rect,motion.get_rotation(),id+str(src.position))
+
+
+func _image(c, src: Rect2, dest: Rect2, motion := Transform2D.IDENTITY,
+		tint := Color.WHITE, sheet: Texture2D = PARTS) -> void:
+	var uv := _quad(src)
+	for i in uv.size(): uv[i] /= sheet.get_size()
+	c.draw_polygon(motion * _quad(dest), PackedColorArray([tint]), uv, sheet)
 
 
 func _background(c) -> void:
-	# В исходной постановке в кадр вошла лишь одна чаша. Освобождаем
-	# место для движения плеч, сохраняя исходные стойку и стол.
-	c.draw_texture_rect_region(WALL, Rect2(-72,0,900,288), Rect2(115,0,526,160))
-	for i in 6:
-		var x := -72 + i * 150
-		var coords := _quad(Rect2(x,285,150,219))
-		var tex := _quad(Rect2(464 if i%2==0 else 576,351,112 if i%2==0 else -112,150))
-		for j in tex.size(): tex[j] /= DIM
-		c.draw_polygon(coords, PackedColorArray([Color("b8a095")]), tex, c.base)
-	c.draw_line(Vector2(-72,285),Vector2(828,285),Color("6d4635"),4)
-	c.draw_line(Vector2(-72,287),Vector2(828,287),Color("deae87"),2)
-	_image(c, _poly([281,193,337,193,337,288,347,303,354,324,363,379,377,392,459,413,462,432,315,487,202,437,202,409,257,392,267,329,275,309]))
-	_image(c, _poly([286,0,350,0,347,56,326,72,285,67]))
-	c.draw_texture_rect_region(c.base, Rect2(282,54,56,143),Rect2(282,199,56,99))
+	# Фон в полный кадр. Место стыка двух половин приходится на ось,
+	# так стойка остаётся под шарниром при любой ширине поля.
+	var start: Vector2 = (c.position - TABLE.position) / ZOOM
+	var end := TABLE.size/ZOOM - start
+	var pivot := 622.0
+	var dims := BACK.get_size()
+	# Обе чаши даже в нижнем положении должны оставаться над столешницей.
+	dims.y -= 73
+	c.draw_texture_rect_region(BACK, Rect2(start, Vector2(AXIS.x-start.x,end.y-start.y)),
+		Rect2(0,0,pivot,dims.y))
+	c.draw_texture_rect_region(BACK, Rect2(AXIS.x,start.y,end.x-AXIS.x,end.y-start.y),
+		Rect2(pivot,0,dims.x-pivot,dims.y))
 
 
-func _rope(c, a: Vector2, b: Vector2, width: float) -> void:
-	var n := a.direction_to(b).orthogonal()
-	var off := n * width * .5
-	var src := _poly([798,315,831,315,838,532,809,532])
-	for i in src.size(): src[i] /= Vector2(1040,585)
-	c.draw_line(a,b,Color("3b221cb0"),width+2.7,true)
-	c.draw_polygon(PackedVector2Array([a-off,a+off,b+off,b-off]),PackedColorArray([Color.WHITE]),src,SILK)
+func _chain(c, a: Vector2, b: Vector2) -> void:
+	var length := a.distance_to(b)
+	var pose := Transform2D((b-a).angle()-PI*.5, a)
+	# Use a complete number of links, keeping their thickness constant.
+	var links := clampi(roundi(length/8.2),3,10)
+	_image(c, Rect2(CHAIN.position,Vector2(CHAIN.size.x,57+73*links)),
+		Rect2(-4,-2,8,length+4),pose)
 
 
 func _bale(c, area: Rect2, ready: bool) -> void:
-	var effect := Transform2D(0.0, area.size / Vector2(140,90), 0.0, area.position)
-	var shape := _poly([0,26, 12,12, 72,2, 114,6, 136,19, 140,63, 117,81, 33,90, 4,75])
-	var uv := PackedVector2Array()
-	for p in shape: uv.append((p * 3.2 + Vector2(382,365)) / Vector2(1280,720))
-	c.draw_colored_polygon(Transform2D(0.0,Vector2(3,5)) * (effect * shape), Color("23100e88"))
-	c.draw_polygon(effect * shape, PackedColorArray([Color.WHITE if ready else Color("cda4af")]), uv, SILK)
-	for x in [29, 105]:
-		_rope(c,effect * Vector2(x, 11),effect * Vector2(x+8, 84), 5)
+	_image(c, PARCEL, Rect2(area.position+Vector2(3,5),area.size), Transform2D.IDENTITY, Color("2a151cb0"))
+	_image(c, PARCEL, area, Transform2D.IDENTITY, Color.WHITE if ready else Color("deaeae"))
 	if ready:
-		c.draw_circle(effect * Vector2(104,40), 11, Color("72301a"))
-		c.draw_circle(effect * Vector2(104,40), 7, Color("e6ad58"))
+		_image(c,KNOT,Rect2(area.position+Vector2(46,8),Vector2(60,22)),
+			Transform2D.IDENTITY,Color.WHITE,THREAD)
 
 
 func _pan(c, state: Dictionary, left: bool) -> void:
 	var hook := _hanger(state, left)
 	var pan := _plate(state, left)
-	var sign_x := 1 if left else -1
-	var ring := hook + Vector2(0, 16)
-	c.draw_arc(ring, 19, 0, TAU, 30, DARK, 10, true)
-	c.draw_arc(ring, 19, 0, TAU, 30, Color("bd824c"), 6, true)
-	c.draw_arc(ring, 18, -.56, 2.8, 15, BRASS, 2, true)
-	var knot := ring + Vector2(0, 17)
-	_rope(c, knot, pan + Vector2(-89*sign_x,26), 10)
-	_rope(c, knot, pan + Vector2(82*sign_x,11), 9)
-	var t := Transform2D(0.0, Vector2(sign_x,.79), 0.0, pan - Vector2(62*sign_x, 320*.79))
-	_image(c, _poly(BOWL), t)
-	_image(c, _quad(Rect2(0,321,72,182)),t * Transform2D(0,Vector2(-1,1),0,Vector2.ZERO))
+	var lead := 1.0 if left else -1.0
+	var knot := hook + Vector2(0,32)
+	_image(c,RING,Rect2(hook-Vector2(17,7),Vector2(34,43)))
+	_chain(c,knot,pan+Vector2(-94,56))
+	_chain(c,knot,pan+Vector2(94,56))
+	var bowl := Rect2(pan+Vector2(-106,36),Vector2(212,76))
+	_image(c,PAN,bowl)
+	_outline(c,"o051" if left else "o049",PAN,bowl)
 	if left and state.get("weight", false):
-		var place := Rect2(pan + Vector2(-47,-18), Vector2(108,108))
+		var place := Rect2(pan + Vector2(-51,-37), Vector2(102,102))
 		c.draw_texture_rect(WEIGHT, Rect2(place.position+Vector2(4,4),place.size),false,Color("23141099"))
 		c.draw_texture_rect(WEIGHT, place, false)
+		_outline(c,"o051",Rect2(Vector2.ZERO,WEIGHT.get_size()),place,Transform2D.IDENTITY,WEIGHT)
 	elif not left and (not state.get("unloaded", false) or c.host.step("L1/08")):
-		_bale(c, Rect2(pan + Vector2(-92,-21),Vector2(147,98)), c.host.step("L1/P11"))
-	_rope(c,knot,pan+Vector2(53*sign_x,109),11)
-	c.draw_circle(knot, 9, Color("84532b"))
-	c.draw_arc(knot, 7, 2.6, 5.1, 10, BRASS, 3, true)
+		var package := Rect2(pan + Vector2(-75,-18),Vector2(150,83))
+		_bale(c, package, c.host.step("L1/P11"))
+		_outline(c,"o049",PARCEL,package)
+	# Front rim covers the foot of the cargo and the weight.
+	_image(c,Rect2(70,373,740,142),Rect2(bowl.position+Vector2(0,76*80.0/222),
+		Vector2(212,76*142.0/222)))
+	var eye := pan+Vector2(lead*31,70)
+	_chain(c,knot,eye)
+	_image(c,RING,Rect2(eye-Vector2(8,6),Vector2(16,18)))
+
+
+func _gauge(c, state: Dictionary) -> void:
+	# В координатах наклонённой балки 65 единиц между двумя направляющими
+	# дают сдвиг вдоль неё. Учитываем его, чтобы кончик бегунка и риска
+	# на полоске Крона совпадали при каждом угле поворота весов.
+	var ruler := _scale(state) * Transform2D(0.0,Vector2(-65*sin(.193),0))
+	var pitch := DIVISION/(1519.0-346.0)
+	var strip := Rect2((70-346)*pitch,-6,2030*pitch,22)
+	_outline(c,RULER if state.get("rule",false) else "o050",MEASURE,strip,ruler,STRIP_IMAGE)
+	if state.get("rule",false):
+		_image(c,MEASURE,strip,ruler,Color.WHITE,STRIP_IMAGE)
+		for i in 2:
+			c.draw_string(preload("res://scripts/ui/UiTypography.gd").face(700),
+				ruler * Vector2(i*DIVISION+4,11),str(i),HORIZONTAL_ALIGNMENT_LEFT,-1,14,DARK)
+	else:
+		# The recess has the outline of the missing strip, down to its broken tip.
+		var worn := Rect2(strip.position+Vector2(0,1.3),strip.size)
+		_image(c,MEASURE,worn,ruler,Color("ffd482aa"),STRIP_IMAGE)
+		_image(c,MEASURE,strip,ruler,Color("381816d4"),STRIP_IMAGE)
+	var rider := _cursor(state)
+	_image(c,RIDER,Rect2(-12,-15,29,77),rider,Color("270d1888"))
+	_image(c,RIDER,Rect2(-14.5,-18,29,77),rider)
+	_outline(c,SLIDER,RIDER,Rect2(-14.5,-18,29,77),rider)
+
+
+# С причала видны те же чаши, что и при осмотре. Колебание от Ф
+# затухает в пределах отклика, не сбивая выставленный игроком ноль.
+func draw_at_quay(c) -> void:
+	var state: Dictionary = c.host.world.recall("o049")
+	var scale := Vector2(.301,.389)
+	var pin := Vector2(426,367)
+	c.draw_set_transform(pin - AXIS*scale - c.position,0,scale)
+	var t := 1.0-clampf(float(c.host.waves.feedback.get("o040",0.0))/1.15,0,1)
+	_sway = -.32*sin(3*PI*t)*(1.0-t)
+	_draw_arm(c,state)
+	if c.hint or c.look_at=="z02":
+		var at := Transform2D(0.0,scale,0.0,pin-AXIS*scale)
+		var bar := _swing(state)*Transform2D(-HORIZONTAL,AXIS)
+		c.focus.polygon("z02",at*bar*_quad(Rect2(-271,-46,724,92)),"balance/beam")
+		c.focus.polygon("z02",_poly([413,360,411,432,398,477,382,492,382,534,470,534,
+				470,492,450,477,438,432,438,360]),"balance/column")
+		for left in [true,false]:
+			var p := _plate(state,left)
+			var hook := _hanger(state,left)
+			var pan := _poly([-105,46,-82,35,-11,-85,10,-85,84,35,105,46,99,81,69,101,0,110,-69,101,-99,81])
+			pan[2] = hook-p+Vector2(-12,23)
+			pan[3] = hook-p+Vector2(12,23)
+			c.focus.polygon("z02",at*Transform2D(0.0,p)*pan,"balance/left" if left else "balance/right")
+	_sway = 0.0
+	c.draw_set_transform(-c.position)
 
 
 func _draw_balance(c) -> void:
 	var state: Dictionary = c.host.world.recall("o049")
 	c.draw_set_transform(TABLE.position - c.position, 0, ZOOM)
 	_background(c)
-	for left in [true,false]:
-		_pan(c, state, left)
-	_image(c, _poly(ARM), _swing(state))
-	var rider := _cursor(state)
-	var metal := rider * _poly([-17,-13, 12,-13, 17,-6, 17,32, 0,56, -17,32])
-	c.draw_colored_polygon(metal, Color("ad713e"))
-	metal.append(metal[0])
-	c.draw_polyline(metal,DARK,3,true)
-	c.draw_line(rider * Vector2(-14,-10), rider * Vector2(11,-10), BRASS, 2, true)
-	for i in 3:
-		c.draw_circle(rider * Vector2(0,6),12-3*i,[DARK,BRASS,Color("744323")][i])
-	c.draw_line(rider * Vector2(0,24),rider * Vector2(0,50),DARK,3,true)
-	var ruler := _scale(state)
-	if state.get("rule", false):
-		var brass := ruler * _quad(Rect2(-34,-6,142,22))
-		c.draw_colored_polygon(brass, Color("e1ac68"))
-		brass.append(brass[0])
-		c.draw_polyline(brass,DARK,2,true)
-		for i in range(-2,8):
-			var x := DIVISION * i / 5
-			c.draw_line(ruler * Vector2(x,-5), ruler * Vector2(x,13 if i in [0,5] else 2), DARK, 3 if i in [0,5] else 1.6, true)
-		for i in 2:
-			c.draw_string(preload("res://scripts/ui/UiTypography.gd").face(700),ruler * Vector2(i*DIVISION+4,13),str(i),HORIZONTAL_ALIGNMENT_LEFT,-1,14,DARK)
-	else:
-		c.draw_line(ruler * Vector2(-68,10),ruler * Vector2(96,10),Color("3c1911b8"),6,true)
-		c.draw_line(ruler * Vector2(-68,10),ruler * Vector2(96,10),Color("eac083"),1.8,true)
+	_draw_arm(c,state)
 	if state.get("unloaded", false) and not c.host.step("L1/08"):
 		_bale(c, BALE, c.host.step("L1/P11"))
+		_outline(c,"o052",PARCEL,BALE)
 	c.draw_set_transform(-c.position)
 
 
-func _thread(c, path: PackedVector2Array, tone: Color, width := 5.0) -> void:
-	c.draw_polyline(path, Color("210d2499"), width+3.0, true)
-	c.draw_polyline(path, tone, width, true)
-	c.draw_polyline(path, tone.lightened(.38), 1.3, true)
+func _draw_arm(c, state: Dictionary) -> void:
+	for left in [true,false]:
+		_pan(c,state,left)
+	var bar := _swing(state) * Transform2D(-HORIZONTAL,AXIS)
+	_image(c,BEAM,Rect2(-271,-46,724,92),bar)
+	_image(c,AXLE,Rect2(AXIS-Vector2(41,40),Vector2(82,80)))
+	_gauge(c,state)
+
+
+func _thread(c, src: Rect2, area: Rect2, tint := Color.WHITE, motion := Transform2D.IDENTITY) -> void:
+	_image(c,src,Rect2(area.position+Vector2(1,3),area.size),motion,Color("170c28be"),THREAD)
+	_image(c,src,area,motion,tint,THREAD)
+	if src != KNOT and not c.host.step("L1/P11"):
+		var id := "o054.ends" if c.host.world.recall("o054").get("pulled",false) else FOLD
+		_outline(c,id,src,area,motion,THREAD)
 
 
 func _draw_cloth(c) -> void:
 	var state: Dictionary = c.host.world.recall("o054")
-	var light := Color("daa1bc")
-	var dark := Color("a13d85")
 	if c.host.world.has_fact("bypass:L1/P11"):
-		# Открытое полотно заменяет обвязку, бледный край виден во всю ширину.
-		var spread := _poly([855,190, 977,208, 1080,268, 1280,259, 1280,720, 637,720, 842,589, 882,391])
-		var uv := PackedVector2Array()
-		for p in spread: uv.append(Vector2(428 + (p.x-637)*.65, 240+(p.y-190)*.8)/Vector2(1280,720))
-		c.draw_polygon(spread, PackedColorArray([Color.WHITE]), uv, SILK)
-		c.draw_colored_polygon(_poly([821,598, 927,540, 1092,547, 1280,518, 1280,720, 637,720]),Color("edc6cb54"))
-		_rope(c,Vector2(1280,248),Vector2(1148,273),21)
-		_rope(c,Vector2(1148,273),Vector2(1101,342),21)
+		c.draw_texture_rect(OPENED,Rect2(c.position,c.size),false)
 	elif not state.get("pulled", false):
-		var end := NEEDLE + Vector2(44,-5)
+		var end := NEEDLE + Vector2(56,-8)
 		if _drag == FOLD: end += _move.limit_length(470)
-		_thread(c, PackedVector2Array([NEEDLE+Vector2(-30,20), NEEDLE-Vector2(8,19), NEEDLE+Vector2(18,-21), end]),light)
+		var start := NEEDLE+Vector2(-54,15)
+		var span := end-start
+		var height := clampf(span.length()*.38,28,58)
+		_thread(c,CORD,Rect2(0,-height*.5,maxf(3.0,span.length()),height),
+			Color.WHITE,Transform2D(span.angle(),start))
+	elif state.get("compared", false):
+		_thread(c,FOLDED,Rect2(154,438,355,105))
 	else:
 		if state.get("wet", false):
-			c.draw_arc(Vector2(151,230),44,.18,2.77,18,Color("efbdd6b0"),3,true)
-		if state.get("compared", false):
-			var curve := Curve2D.new()
-			curve.add_point(Vector2(446,448),Vector2.ZERO,Vector2(-100,14))
-			curve.add_point(Vector2(212,504),Vector2(0,-42),Vector2(0,41))
-			curve.add_point(Vector2(440,497),Vector2(-90,7))
-			var thread := curve.get_baked_points()
-			_thread(c,thread,dark,7)
-			_thread(c,thread.slice(roundi(thread.size()*.76)),light,7)
-		else:
-			var tone := Color("9b3c70") if state.get("wet", false) else light
-			_thread(c,_poly([139,521,211,489,275,482,340,472,408,480,486,443]),tone,8)
-			for pos in [Vector2(139,521), Vector2(486,443)]:
-				c.draw_circle(pos,9,light if pos.x>300 else dark)
+			Water.paint(c,Water.SPRAY,Water.RINGS,Vector2(151,222),Vector2(159,47),Color("efbdd6bf"))
+		var tint := Color("cd9cae") if state.get("wet",false) else Color.WHITE
+		_thread(c,CORD,Rect2(0,-33,379,79),tint,Transform2D(-.13,Vector2(125,504)))
 	if c.host.step("L1/P11"):
-		_thread(c,_poly([359,417,343,407,340,425,355,432,367,421,355,455,322,469]),BRASS,3)
+		_thread(c,KNOT,Rect2(289,408,129,53))
 
 func _store(host, id: String, state: Dictionary, text: String, sound := "use") -> void:
 	host.world.remember(id, state)

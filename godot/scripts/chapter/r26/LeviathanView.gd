@@ -11,6 +11,8 @@ const TOOTH := Rect2(737, 589, 333, 652)
 const HOLD := preload("res://assets/chapter/r26/hold.png")
 const GAP := preload("res://assets/chapter/r26/membrane_open.png")
 const BRINE := Color("b9e8ef")
+const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
+const ACID := preload("res://assets/chapter/r26/surf/acid.png")
 
 
 func _draw() -> void:
@@ -51,14 +53,21 @@ func _part(region: Rect2, center: Vector2, height: float, angle: float, tone: Co
 
 func _water() -> void:
 	var time := fposmod(beat, 4.5)
-	var pull := smoothstep(0.1, 1.7, time) * (1.0 - smoothstep(1.7, 2.5, time))
-	draw_rect(AREA, Color("164361", 0.12 + pull * 0.19))
-	for i in 106:
-		var s := fposmod(i * 0.37 + beat / 1.9, 1.0)
+	# Две струи на вдохе расходятся к разным челюстям. Фаза и направление
+	# те же, что у сноса в LeviathanBoard._tissue.
+	var pull := smoothstep(.25, 1.7, time) * (1.0 - smoothstep(1.7, 2.4, time))
+	Surf.glow(self, CENTER, AREA.size*Vector2(1.73,1.39), Color("164361", .13+pull*.26))
+	for i in 28:
+		var phase := fposmod(i*.618034+time/1.82,1.0)
 		var side := 1.0 if i % 2 == 0 else -1.0
-		var p := Vector2(102 + fposmod(i * 361.0, 1000.0), CENTER.y + side * (190.0 * s + 15.0))
-		var v := Vector2(-4, side * 8.0) * (0.25 + 2.1 * pull)
-		draw_line(p, p + v, Color(BRINE, (0.16 + pull * 0.46) * sin(PI*s)), 1.8, true)
+		var x := 158+floorf(i*.5)*68.0+sin(i*4.32)*27
+		var flow := Vector2(-85+24*sin(i*1.72),186*side)
+		var p := Vector2(x,CENTER.y)+flow*phase
+		var size := Vector2(124+78*pull,38+20*cos(i*4.3))
+		Surf.paint(self,Surf.SPRAY,Surf.JET,p,size,Color(BRINE,pull*.46*sin(PI*phase)),flow.angle())
+		if i%2==0:
+			Surf.paint(self,Surf.SPRAY,Surf.GLINT,Vector2(p.x,CENTER.y+sin(i*4.2)*94),
+				Vector2(51,19),Color(BRINE,.09+.06*sin(i*7+beat*2.7)),.4)
 
 
 func _teeth() -> void:
@@ -120,20 +129,17 @@ func _pool(pool: Dictionary) -> void:
 	var point: Vector2 = pool.p
 	var radius := float(pool.size)
 	var strength := float(pool.strength)
-	var edge := PackedVector2Array()
-	for i in 48:
-		var t := TAU * float(i) / 48.0
-		var v := radius + 4.0 * sin(t*4.0 + beat*3.0) + 2.0 * cos(t*7.0 - beat)
-		edge.append(point + Vector2.from_angle(t) * v)
-	draw_colored_polygon(edge, Color("8baa48", 0.21 + 0.29 * strength))
-	edge.append(edge[0])
-	draw_polyline(edge, Color("42513599"), 8.0, true)
-	draw_polyline(edge, Color("dcf89c", 0.34 + 0.46 * strength), 2.5, true)
-	for i in 24:
-		var t := fposmod(beat * 0.78 + i * 0.663, 1.0)
-		var center := point + Vector2.from_angle(i * 1.83) * radius * (0.03 + 0.85 * fposmod(i * 0.112, 1.0))
-		var r := 2.0 + 5.0*t
-		draw_arc(center, r, 0, TAU, 15, Color("ebffb7", sin(t * PI) * strength), 1.45, true)
+	if radius<=0: return
+	# На листе 384×384 вода занимает 374×369. Совмещаем её светлую
+	# кромку с зоной действия и показываем кипение активной лужи.
+	var tint := Color(.87,1.13,1.08,.72+.18*strength) if pool.active else Color(.77,.85,.82,.39+.34*strength)
+	Surf.paint(self,ACID,Rect2(0,0,384,384),point,Vector2(2.054,2.081)*radius,tint,point.x*.051)
+	if not pool.active: return
+	for i in 8:
+		var t := fposmod(beat*.78+i*.663,1.0)
+		var center := point+Vector2.from_angle(point.y+i*2.39)*radius*(.21+.53*fposmod(i*.43,1.0))
+		var size := Vector2(35,32)*(.64+.55*t)
+		Surf.paint(self,Surf.SPRAY,Surf.BUBBLES,center,size,Color("f4ffa2",sin(t*PI)*strength),i*1.72)
 
 
 func _parasite(animal: Dictionary) -> void:
@@ -231,15 +237,14 @@ func _chamber() -> void:
 			_glow(heart, _charge(heart))
 		if finishing > 0.0:
 			var start := AREA.end.x - finishing * 1100
-			for i in 16:
-				var p := Vector2(start + i * 10, AREA.position.y)
-				draw_rect(Rect2(p, Vector2(1240, AREA.size.y)), Color("bcf3ff", 0.15))
-				draw_line(p, p + Vector2(0, AREA.size.y), Color("e9fffe", 0.5), 5.0, true)
+			Surf.glow(self,Vector2(start+544,CENTER.y),Vector2(2060,2320),Color("bcf3ff",.95))
+			for i in 9:
+				var p := Vector2(start+92+19*sin(i*8.6), AREA.position.y+23+i*76)
+				Surf.paint(self,Surf.SPRAY,Surf.JET,p,Vector2(300,144),Color("e9fffe",.89),PI+.13*cos(i*3.1))
 
 
 func _glow(organ: Dictionary, strength: float) -> void:
-	for i in 5:
-		draw_circle(organ.p, 13 + 9*i, Color("b2caff", 0.15 * strength))
+	Surf.glow(self,organ.p,Vector2(142,142),Color("b2caff",.83*strength))
 	if organ.last >= 0.0 and beat - organ.last < 0.5:
 		draw_arc(organ.p, 32 + 60 * (beat - organ.last), 0.0, TAU, 48, Color(WHITE, 1.0 - (beat - organ.last)*2.0), 3, true)
 

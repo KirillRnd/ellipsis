@@ -6,14 +6,23 @@ const VIEW := Vector2(1280,720)
 const INITIAL := -198.0
 const CENTER := 640.0
 const THRESHOLD := 22.0
-const ROCK := [
-	Vector2(-124,0), Vector2(-110,-10), Vector2(-81,-15), Vector2(-74,-28),
-	Vector2(-50,-37), Vector2(-43,-58), Vector2(-27,-65), Vector2(-19,-82),
-	Vector2(6,-84), Vector2(13,-80), Vector2(20,-58), Vector2(39,-54),
-	Vector2(44,-39), Vector2(58,-39), Vector2(70,-24), Vector2(83,-23),
-	Vector2(90,-12), Vector2(110,-9), Vector2(135,0), Vector2(83,2),
-	Vector2(43,7), Vector2(10,4), Vector2(-34,9), Vector2(-50,4),
+const Sea := preload("res://scripts/chapter/r26/SeaSprites.gd")
+const CAPES := preload("res://assets/chapter/r26/harbour/headlands.png")
+const NEAR := Rect2(0,55,2040,297)
+const FAR := Rect2(0,495,2040,176)
+# The painted centres are (1832,217) and (1832,557) in the two cutouts.
+const LANTERN_X := 1832.0
+const LIGHT_Y := 326.0
+const TOWER := [
+	Vector2(-21,75),Vector2(-19,22),Vector2(-23,20),Vector2(-22,13),
+	Vector2(-14,12),Vector2(-14,-10),Vector2(-5,-17),Vector2(0,-24),
+	Vector2(6,-16),Vector2(15,-9),Vector2(15,13),Vector2(21,14),
+	Vector2(22,20),Vector2(19,22),Vector2(23,75)
 ]
+const NOTCH := Vector2(644,596)
+const TIP := Vector2(644,649)
+const FORE := Vector2(1.51,1.41)
+const LIP := 552.0
 const GRAIN := [
 	Vector2(0,565),Vector2(35,552),Vector2(70,550),Vector2(93,555),
 	Vector2(133,568),Vector2(186,592),Vector2(372,593),Vector2(592,596),
@@ -26,6 +35,7 @@ var _dragging := false
 var _start := 0.0
 var _shift := INITIAL
 var _notch := Vector2.ZERO
+var _grip := PackedVector2Array()
 var _near := Vector2.ZERO
 var _far := Vector2.ZERO
 var _shapes := []
@@ -36,11 +46,12 @@ func reset() -> void:
 	_dragging = false
 	_settled = false
 	_shapes.clear()
+	_grip.clear()
 
 
 func hit(c, p: Vector2) -> String:
 	if c.rm.id == "z16":
-		return "o076" if p.distance_to(_notch) < 92.0 else ""
+		return "o076" if Geometry2D.is_point_in_polygon(p,_grip) else ""
 	if c.host.step("L2/S2"):
 		return ""
 	for path in _shapes:
@@ -112,85 +123,72 @@ func draw(c) -> void:
 	var far_x := CENTER + (tide*59.0 if afloat else 99.0 + offset*0.08)
 	var near_x := CENTER + (tide*267.0 if afloat else -106.0 + offset*0.20)
 	_shapes.clear()
-	_far = _cape(c,Vector2(far_x,405+bob),0.70,true)
-	_near = _cape(c,Vector2(near_x,438+bob),1.21,false)
+	_far = _cape(c,Vector2(far_x,405+bob),FAR,true)
+	_near = _cape(c,Vector2(near_x,438+bob),NEAR,false)
 	if afloat:
-		_beam(c, CENTER, 596, 1.07, 1.05, Color.WHITE)
+		_beam(c,CENTER,596,1.07,1.05,Color.WHITE)
 		if not arrived:
 			for i in _shapes.size():
+				# At transit the nearer tower occludes the further lantern.
+				if i==0 and absf(_near.x-_far.x)<THRESHOLD: continue
 				c.focus.polygon("o077",_shapes[i],"o077.%d" % i)
-		else:
-			c._light(_near,Color("ffe994"),33,1.0)
+		if arrived or absf(_near.x-_far.x)<=THRESHOLD:
+			Sea.glow(c,_near,Vector2(86,86),Color("ffea89b3"))
 		return
-	_beam(c,CENTER + offset*0.32,484,1.19,1.22,Color("bfb2ac"))
-	_beam(c,CENTER + offset,552,1.51,1.41,Color.WHITE)
-	_notch = Vector2(CENTER + offset,594)
-	var border := _notch + Vector2(0, -42)
-	var notch := PackedVector2Array([border+Vector2(-78,0),border+Vector2(-54,0),
-		border+Vector2(0,52),border+Vector2(54,0),border+Vector2(78,0),
-		border+Vector2(0,79)])
-	c.focus.polygon("o076",notch)
+	_beam(c,CENTER + offset*.32,484,1.19,1.22,Color("bfb2ac"))
+	_beam(c,CENTER + offset,LIP,FORE.x,FORE.y,Color.WHITE)
+	var origin := Vector2(CENTER + offset,LIP)
+	_notch = origin + (TIP-NOTCH)*FORE
+	# Follow the cut on the wood, not the empty V through which we look.
+	var left := origin + (Vector2(592,596)-NOTCH)*FORE
+	var right := origin + (Vector2(696,596)-NOTCH)*FORE
+	var rim := PackedVector2Array([left-Vector2(19,0),left,_notch,right,
+		right+Vector2(19,0),_notch+Vector2(0,18)])
+	_grip = PackedVector2Array([left-Vector2(24,8),right+Vector2(24,-8),right+Vector2(24,16),
+		_notch+Vector2(0,32),left+Vector2(-24,16)])
+	c.focus.polygon("o076",rim)
 	if aligned:
 		for light in [_near,_far]:
-			c._light(light, Color("ffe994"),23,0.93)
-		c.draw_polyline(PackedVector2Array([Vector2(603,591),Vector2(CENTER,627),
-			Vector2(677,591)]),Color("ffdc8ca9"),3,true)
+			Sea.glow(c,light,Vector2(64,64),Color("ffe994aa"))
+		c.draw_colored_polygon(rim,Color("ffd57550"))
 
 
 func _beam(c, x: float,y: float,sx: float,sy: float,tint: Color) -> void:
 	var polygon := PackedVector2Array()
 	var uv := PackedVector2Array()
 	for q in GRAIN:
-		polygon.append(Vector2(x,y) + (q - Vector2(644,596))*Vector2(sx,sy))
+		polygon.append(Vector2(x,y) + (q - NOTCH)*Vector2(sx,sy))
 		uv.append(q / VIEW)
 	c.draw_polygon(polygon,PackedColorArray([tint]),uv,c.base)
 
 
-func _cape(c, foot: Vector2, scale: float, distant: bool) -> Vector2:
-	# Фактура обеих кромок взята с разных сторон того же пролива.
-	# У подошвы — низкий каменистый перешеек и пена.
-	var face := PackedVector2Array()
-	var uv := PackedVector2Array()
-	_shore(c,foot,scale,distant)
-	for q in ROCK:
-		face.append(foot + q*scale)
-		var sample: Vector2 = Vector2(1157,347) + q*Vector2(0.84,0.85) if distant else Vector2(94,351) + q*Vector2(0.73,1.05)
-		uv.append(sample / VIEW)
-	c.draw_polygon(face,PackedColorArray([Color("d4c7cc") if distant else Color.WHITE]),uv,c.base)
-	if distant:
-		c.draw_colored_polygon(face,Color("ffdbb342"))
-	for i in 39:
-		var x := foot.x + scale*(125.0-6*i)
-		var crest := 2.8*sin(x*.13)+3.5*sin(x*.075)
-		c.draw_line(Vector2(x-7,foot.y+crest),Vector2(x+4,foot.y+crest+1.6),Color("edecda95"),2,true)
-	var point := foot + Vector2(-6,-106)*scale
-	var leg := Vector2(0,26)*scale
-	c.draw_line(point,point+leg,Color("472e2c"),9*scale,true)
-	c.draw_line(point-Vector2(2,0),point+leg-Vector2(2,0),Color("ddbb8f"),2*scale,true)
-	c.draw_line(point+Vector2(-9,0)*scale,point+Vector2(9,0)*scale,Color("674634"),9*scale,true)
-	c._light(point, Color("ffe193"),14*scale)
-	_shapes.append(face)
-	return point
+func _cape(c, foot: Vector2, region: Rect2, distant: bool) -> Vector2:
+	# Two continuous silhouettes reach the left edge even at maximum drift.
+	# At alignment both painted windows fall on the same point, including bob.
+	var lamp_y := 557.0 if distant else 217.0
+	var scale := ((405.0 if distant else 438.0)-LIGHT_Y)/(region.end.y-lamp_y)
+	var origin := foot-Vector2(LANTERN_X,region.size.y)*scale
+	c.draw_texture_rect_region(CAPES,Rect2(origin,region.size*scale),region)
+	_breakers(c,foot,scale,distant)
+	var light := foot-Vector2(0,region.end.y-lamp_y)*scale
+	var tower := PackedVector2Array()
+	for q in TOWER: tower.append(light+q*scale)
+	_shapes.append(tower)
+	Sea.glow(c,light,Vector2(58,52)*scale,Color("ffda81a6"))
+	Sea.glow(c,light,Vector2(14,15)*scale,Color("ffffd4f7"))
+	return light
 
 
-func _shore(c, foot: Vector2, scale: float, distant: bool) -> void:
-	# Низкая полоса камней позади самого мыса. Дальние выступы
-	# частично скрыты дымкой, ближайшие разбивают пену у берега.
-	var count := ceili((foot.x + 120.0) / (78.0 * scale))
-	for i in range(count,0,-1):
-		var along := (i * 78.0 + 8.0 * sin(i*4.6)) * scale
-		var width := 0.44 + sin(i*3.53)*0.07
-		var height := 0.145 + (0.32 + 0.24*sin(i*2.1)) * smoothstep(0,580,along)
-		var anchor := foot - Vector2(along, along*0.034 + 5.0 + 2.3*cos(i*3.74))
-		var rocks := PackedVector2Array()
-		var uv := PackedVector2Array()
-		for p: Vector2 in ROCK:
-			rocks.append(anchor + p * Vector2(width,height)*scale)
-			var source := Vector2(63 + 58*(i%3), 348.0) + p*Vector2(0.42,0.31)
-			uv.append(source / VIEW)
-		var tint := Color("dad1d0") if distant else Color("dfd1ca")
-		c.draw_polygon(rocks,PackedColorArray([tint]),uv,c.base)
-		if distant: c.draw_colored_polygon(rocks,Color("ffebd868"))
-		for j in 9:
-			var crest := anchor + Vector2((j-4)*12.0,2.1*sin(i*11+j*1.83))*scale
-			c.draw_line(crest,crest+Vector2(16.0*scale,2.0),Color("f1e7db9c"),1.7,true)
+func _breakers(c, foot: Vector2, scale: float, distant: bool) -> void:
+	var t := float(c.clock)*1.8
+	var haze := .56 if distant else .87
+	var offsets := [168,87,-7,-96,-177,-248,-362,-445,-552,-635,-721,-824,-903,-996,-1113,-1213]
+	for i in offsets.size():
+		var surf := foot+Vector2(offsets[i],1.6*sin(i*3.71))*scale
+		if surf.x < -90: break
+		var swell := .5+.5*sin(t+i*1.35)
+		var crest := 9.0+12.0*swell+12.0*(.5+.5*cos(i*2.35))
+		if i<2: crest += 13*swell
+		var extent := Vector2(142+cos(i*4.3)*18,crest)*scale
+		var foam := Color("fff7ec",haze*(.45+.53*swell))
+		Sea.paint(c,Sea.SPRAY,Sea.SPLASH,surf-Vector2(0,extent.y*.20),extent,foam,0,i%2==1)

@@ -45,9 +45,10 @@ func hit(c, p: Vector2) -> String:
 	return subject.get("id","")
 
 func _plate_motion(left: float, right: float, lift: float) -> Transform2D:
-	var angle := (left-right)*.047*(1.0-lift)
-	var hinge := Vector2(1044 if angle>0 else 238,589)
-	return Transform2D(angle,hinge-hinge.rotated(angle)-Vector2(0,492*lift))
+	# Both guides are vertical. One latch gives only the same narrow
+	# clearance along the whole bottom lip, whichever lens was hit.
+	var clearance := 13.0 * maxf(left,right)
+	return Transform2D(0.0,Vector2(0,-lerpf(clearance,492.0,lift)))
 
 func _paint(c, path: PackedVector2Array, image: Texture2D, offset := Transform2D.IDENTITY) -> void:
 	var uv := PackedVector2Array()
@@ -92,7 +93,7 @@ func wall(c, strength: float) -> void:
 		_reward(c,false)
 	elif strength>0:
 		_slide(c,_plate_motion(strength,0,0))
-		c.glass_light(c,SENSORS[0]-Vector2(0,24)*strength,105,GLASS[0],strength)
+		c.glass_light(c,_plate_motion(strength,0,0)*SENSORS[0],105,GLASS[0],strength)
 	c.draw_set_transform(-c.position)
 
 func draw(c) -> void:

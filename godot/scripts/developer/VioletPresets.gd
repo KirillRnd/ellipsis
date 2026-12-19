@@ -68,7 +68,7 @@ static func thumbnail(id: String, backgrounds: Dictionary) -> Texture2D:
 		return load(Places.ROOT + "leviathan.png")
 	if page.begins_with("d02/") or page == "vout":
 		return load(backgrounds.sea)
-	return load(backgrounds[Places.OLD.get(page, page)])
+	return load(backgrounds[page])
 
 
 static func _sequence(id: String, variant: int, after: bool) -> String:

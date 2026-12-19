@@ -175,6 +175,8 @@ func _work() -> bool:
 		var movement := canvas.plate._plate_motion(pose.x,pose.y,pose.z)
 		var a: Vector2 = movement*Plate.SENSORS[0]
 		var b: Vector2 = movement*Plate.SENSORS[1]
+		_check(is_equal_approx(a.y,b.y) and is_zero_approx(movement.origin.x),"плита идёт по направляющим без перекоса")
+		if pose.z==0.0: _check(movement.origin.y<0 and movement.origin.y>=-15,"при одном стекле видна только щель")
 		_check(is_equal_approx(a.distance_to(b),Plate.SENSORS[0].distance_to(Plate.SENSORS[1])) and is_equal_approx(movement.determinant(),1.0),"плита сохраняет размеры")
 	var count := world.journal_entries().size()
 	await _gesture("o022",Plate.SENSORS[0])
@@ -183,7 +185,7 @@ func _work() -> bool:
 	complete("P2/F1","")
 	await process_frame
 	_check(world.journal_entries().size() == count and canvas.plate.hit(canvas,Plate.MIRROR_POS) == "",
-			"левый край без награды и записи")
+			"при одном стекле нет награды и записи")
 	if not _walk(">vh >port >song >z16 L2/K1 >song >z17 L2/S2 >song >d02/entry >vout >beacon 0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1"):
 		return false
 	if not world.travel("vh") or not _walk(">z12"): return false

@@ -87,7 +87,7 @@ def map_conditions(world, a, b):
 # A missing rule means ordinary movement *on an existing edge*. Opposite directions
 # need not agree. For example, the strait needs a boat to start but always lets it land.
 EXITS = {
-    ("ferry", "shore"): every("flag:journal", either(*FERRY.values())),
+    ("ferry", "shore"): either(*FERRY.values()),
     ("d01/entry", "d01/A1"): without(either("result:L1", "clear:d01/B6", "flag:sling")),
     ("d01/hold", "d01/gap"): every(*("mark:" + mark for mark in MARKS)),
     ("d01/gap", "d01/A4"): every("flag:membrane", without("result:L1")),

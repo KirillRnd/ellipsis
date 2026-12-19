@@ -22,7 +22,7 @@ func _run() -> void:
 	if not _check(game.load_data(), "данные r26"):
 		quit(1)
 		return
-	for test in ["_arrival", "_save", "_journey", "_siege", "_varn", "_knights", "_sluice",
+	for test in ["_journal", "_arrival", "_save", "_journey", "_siege", "_varn", "_knights", "_sluice",
 			"_crossings", "_cathedral", "_finale"]:
 		if call(test) != true:
 			_check(false, "прервано " + test)
@@ -64,13 +64,39 @@ func _walk(input: String) -> bool:
 	return true
 
 
+func _journal() -> bool:
+	for path in Chapter.PATHS:
+		game.new_game()
+		if not _walk(">ferry S1.1/J1"): return false
+		var before := game.save_state()
+		var early := before.duplicate(true)
+		early.facts.append_array(["flag:journal","item:Журнал"])
+		_check(not game.restore_state(early), "ранняя выдача запрещена в новом слоте")
+		early.schema = 1
+		_check(game.restore_state(early) and game.save_state()==before, "старый слот у ворота")
+		if not _walk({"g":"S1.1/G1","s":"S1.1/S1","o":"S1.1/O1 S1.1/O2 S1.1/O3"}[path]):
+			return false
+		_check(not game.has_fact("item:Журнал") and game.journal_entries().is_empty(), "до высадки "+path)
+		early = game.save_state()
+		early.schema = 1
+		early.facts.append_array(["flag:journal","item:Журнал"])
+		_check(game.restore_state(early) and game.score(path)==1 and not game.has_fact("flag:journal"), "решение сохранено "+path)
+		if not _walk(">shore"): return false
+		var shore := game.save_state()
+		shore.schema = 1
+		_check(game.restore_state(shore) and game.score(path)==1 and game.has_fact("item:Журнал"), "старый слот после переправы "+path)
+		_check(game.journal_entries().size()==2 and game.save_state().facts.count("item:Журнал")==1, "выдача и одно решение "+path)
+	game.new_game()
+	return true
+
+
 func _arrival() -> bool:
 	_check(game.screen == "bank" and game.has_fact("step:S1.1/P1"), "вводный экран")
 	_check(game.journal_entries().is_empty() and not game.resolve("S1.1/J1"), "журнал ещё у Рахна")
 	_check(not game.go("shore") and not game.travel("vh"), "без прямого входа")
 	if not _walk(">ferry S1.1/J1"):
 		return false
-	_check(game.has_fact("item:Журнал") and game.journal_entries().size() == 1, "выдача при разговоре")
+	_check(not game.has_fact("flag:journal") and game.journal_entries().is_empty(), "при знакомстве Журнал остаётся у Рахна")
 	_check(not game.resolve("S1.1/J1") and not game.go("shore"), "нет дубля и переправа ещё закрыта")
 	if not _walk("S1.1/H1 S1.1/O1 S1.1/O2 S1.1/O3 >shore S1.1/05 S1.1/P3 >vh"):
 		return false

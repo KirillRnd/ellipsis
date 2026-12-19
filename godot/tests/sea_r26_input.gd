@@ -1,7 +1,8 @@
 extends SceneTree
 ## tools/godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/sea_r26_input.gd
 ## На море только события клавиатуры и мыши. Этапы до посадки — через
-## открытые переходы модели. Аргумент -- captures требует окна 1280×720.
+## открытые переходы модели. Аргумент -- --capture сохраняет этапы ввода
+## в user://qa/violet. Аргумент -- captures оставляет старые пути в build/.
 
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Passage := preload("res://scripts/chapter/r26/SeaPassage.gd")
@@ -61,14 +62,30 @@ func _close() -> void:
 
 
 func _capture(id: String) -> void:
-	if not "captures" in OS.get_cmdline_user_args() or captured.has(id):
+	var args := OS.get_cmdline_user_args()
+	if captured.has(id) or DisplayServer.get_name()=="headless":
+		return
+	if "--capture" not in args and "captures" not in args:
 		return
 	captured[id] = true
 	var image := root.get_texture().get_image()
-	if not _check(image != null and image.get_size() == Vector2i(1280,720), "capture " + id):
+	if not _check(image != null and not image.is_empty(), "capture " + id):
 		return
 	var path := ProjectSettings.globalize_path("res://../build/sea-r26-%s.jpg" % id)
-	_check(image.save_jpg(path, 0.72) == OK, "JPEG " + id)
+	if "--capture" in args:
+		DirAccess.make_dir_recursive_absolute("user://qa/violet")
+		path = "user://qa/violet/sea-%s.jpg" % id
+	if image.get_width()>1280:
+		image.resize(1280,720,Image.INTERPOLATE_LANCZOS)
+	var jpg := image.save_jpg_to_buffer(.74)
+	if jpg.size()>200*1024:
+		image.resize(992,558,Image.INTERPOLATE_BILINEAR)
+		jpg = image.save_jpg_to_buffer(.69)
+	if not _check(jpg.size()>0 and jpg.size()<=200*1024,"JPEG size "+id): return
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if not _check(file!=null, "open JPEG "+id): return
+	file.store_buffer(jpg)
+	_check(file.get_error()==OK,"JPEG "+id)
 
 
 func _run() -> void:
@@ -97,13 +114,37 @@ func _voyage() -> bool:
 	_open()
 	_check("float" in trial.flags, "пробка с причала на воде")
 	helm.key(KEY_A, true)
+	var turned := false
+	var boosted := false
+	var dented := false
+	var top_speed := trial.player.movement_speed()
+	var fast_frames := 0
+	var damaged_frames := 0
 	for frame in 1300:
 		await process_frame
 		if not trial._active:
 			break
+		if not turned and trial.board.lean<=-.15 and trial.player.position.x>380:
+			turned = true
+			_capture("helm-left")
+			helm.key(KEY_SPACE,true)
+		if trial.player.velocity.x < -top_speed*1.35:
+			fast_frames += 1
+			if fast_frames>=2 and not boosted:
+				boosted = true
+				_capture("boost")
+				helm.key(KEY_SPACE,false)
+		if trial.board.misses==1 and trial.board.feedback.left(&"player")>0:
+			damaged_frames += 1
+			if damaged_frames>=2 and not dented:
+				dented = true
+				_capture("first-breach")
+	helm.key(KEY_SPACE,false)
 	helm.key(KEY_A, false)
 	await process_frame
 	_capture("holes")
+	_check(turned and boosted and notes.has("jump"),"румпель влево, затем рывок под парусом")
+	_check(dented,"пробоина видна в момент контакта, до поражения")
 	_check(notifications == ["fallen"] and trial.board.misses == 3 and notes.count("hit") == 3, "три пробоины")
 	_check(world.battle == "active" and world.defeat(), "только глава меняет состояние мира")
 	await _close()
@@ -153,6 +194,7 @@ func _steer(stage: int) -> bool:
 	notes.clear()
 	var signals := 0
 	var last := -3.0
+	var gust := false
 	for tick in 2300:
 		if not notifications.is_empty():
 			break
@@ -165,6 +207,9 @@ func _steer(stage: int) -> bool:
 			if tick == 12:
 				helm.mouse(trial.player.position, MOUSE_BUTTON_LEFT, true)
 		await process_frame
+		if not gust and b._surge() and absf(b.drift)>95:
+			gust = true
+			_capture("gust-%d" % stage)
 		if notes.count("fire") != signals:
 			_check(b.beat - last >= 0.90, "ритм волн при кликах и удержании")
 			last = b.beat
@@ -174,6 +219,7 @@ func _steer(stage: int) -> bool:
 		if b.beat >= 26.4:
 			_capture("coast-%d" % stage)
 	helm.release()
+	_check(gust, "сильный снос перед грядой")
 	print("%s, lit %d/7, hits %d, waves %d" % [world.screen, b._lit.size(), b.misses, signals])
 	_check(signals >= 24 and notes.count("receiver") == 7 and b._lit.size() == 7, "семь пар вех")
 	_check(not world.has_fact("result:L2"), "исход до маяка ещё открыт")

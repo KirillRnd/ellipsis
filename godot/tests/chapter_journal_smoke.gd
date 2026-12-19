@@ -3,6 +3,9 @@ extends SceneTree
 
 const Journal := preload("res://scripts/chapter/ChapterJournal.gd")
 const State := preload("res://scripts/chapter/ChapterState.gd")
+const Violet := preload("res://scripts/chapter/r26/VioletModel.gd")
+const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
+const Presets := preload("res://scripts/developer/VioletPresets.gd")
 var book: Journal
 var model: State
 var failures := 0
@@ -18,11 +21,12 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _check(condition: bool, label: String) -> void:
+func _check(condition: bool, label: String) -> bool:
 	checks += 1
 	if not condition:
 		failures += 1
 		push_error("chapter_journal: " + label)
+	return condition
 
 
 func _run() -> void:
@@ -35,7 +39,7 @@ func _run() -> void:
 	root.add_child(book)
 	book.closed.connect(func(): closed = true)
 	book.sound.connect(func(key): sounds.append(key))
-	for test in [_first_page, _spread, _overheard, _outcomes, _layout, _navigation, _long_entry]:
+	for test in [_first_page, _spread, _overheard, _outcomes, _layout, _navigation, _long_entry, _violet, _filled]:
 		if await test.call() != true:
 			_check(false, "%s interrupted" % test.get_method())
 	book.queue_free()
@@ -242,4 +246,80 @@ func _long_entry() -> bool:
 	await _click(book._tab_rect(Journal.TASKS).get_center())
 	_check(book._leaf == 0 and book.selected == 0, "после смены раздела начинается первая запись")
 	_check(model.s == before, "чтение не изменило прохождение")
+	return true
+
+
+func _violet() -> bool:
+	var world := World.new()
+	if not world.load_data(): return false
+	for variant in [1,2,3]:
+		var saved := Presets.snapshot("ferry",variant,"after")
+		if not world.restore_state(saved.world): return false
+		var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
+		var violet := Violet.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")),art.items)
+		violet.prepare(world,art,saved)
+		book.open_book(violet)
+		_check(not book.visible and not violet.has("Журнал"), "с причала книгу открыть нельзя")
+		if not world.go("shore"): return false
+		violet.refresh_world()
+		_check(not violet.has("Журнал"), "вручение в разговоре с Рахном")
+		violet.s.violet_heard["S1.1/P3"] = true
+		violet.refresh_world()
+		var before := violet.presentation()
+		book.open_book(violet)
+		await process_frame
+		_check(book.visible and book.sections.size()==3 and book._labels==["Дела","Заметки","Пути"], "три закладки")
+		_check(book.sections[0][0].text.contains("Пеме Норбу") and book.sections[0][1].closed, "поручение и завершённая переправа")
+		await _click(book._tab_rect(1).get_center())
+		_check(book.section==1 and book._entry_for_page().text.contains("Рахн. Местный правитель"), "надпись Рахна")
+		await _click(book._tab_rect(2).get_center())
+		_check(book.section==2 and book.selected==variant-1 and book._entry_for_page().text.contains("Переправа"), "первое решение")
+		for i in 3:
+			await _click(book._row_rect(i).get_center())
+			_check(book.selected==i and book._entry_for_page().score==int(i==variant-1), "счёт Пути "+World.PATHS[i])
+		_check(violet.presentation()==before,"просмотр не меняет счётчики")
+	return true
+
+
+func _filled() -> bool:
+	# Три реально заработанных очка и записи из всех трёх сюжетов диска.
+	var saved := Presets.snapshot("lev",1,"after")
+	var world := World.new()
+	if not world.load_data() or not world.restore_state(saved.world): return false
+	var route := ">port >song L2/G1 >port L2/G2 >song L2/G3 L2/G4 >d02/entry >vout >beacon"
+	route += " 0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1"
+	for step in route.split(" "):
+		var ok := world.go(step.substr(1)) if step.begins_with(">") else world.resolve(step)
+		if not _check(ok,step): return false
+	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
+	var violet := Violet.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")),art.items)
+	violet.prepare(world,art,saved)
+	book.open_book(violet)
+	_check(book.sections[2][0].score==3,"три разных решения одного Пути")
+	_check(book.sections[1].size()>Journal.PER_PAGE,"наблюдения, свидетельства и последствия")
+	var titles: Array = book.sections[1].map(func(note): return note.title)
+	for title in ["Две строки с берега","Второй корабль","Первый Синий","Тележка"]:
+		_check(titles.count(title)==1,"одна запись "+title)
+	book._change(1,0)
+	await _click(Journal.NEXT.get_center())
+	_check(book.selected==Journal.PER_PAGE,"заметки на втором листе")
+	# Дополнительный осмотр второго судна уточняет ранее увиденное.
+	violet.s.notes["Второй корабль"] = {"text":"Песню слышно даже здесь.","place":violet.room().name}
+	book.open_book(violet)
+	_check(book.sections[1].size()==titles.size() and book.sections[1].any(func(note): return note.text=="Песню слышно даже здесь."),"новое наблюдение без дублирования")
+	for tab in 3:
+		book._change(tab,0)
+		await process_frame
+		if "--capture" not in OS.get_cmdline_user_args() or DisplayServer.get_name()=="headless": continue
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		image.resize(1280,720,Image.INTERPOLATE_LANCZOS)
+		DirAccess.make_dir_recursive_absolute("user://qa/violet")
+		var file := "user://qa/violet/journal-full-%d.jpg" % tab
+		var jpeg := image.save_jpg_to_buffer(.77)
+		if jpeg.size()>200*1024: jpeg = image.save_jpg_to_buffer(.60)
+		if not _check(jpeg.size()<=200*1024,"компактный JPEG "+file): return false
+		var f := FileAccess.open(file,FileAccess.WRITE)
+		if f==null or not f.store_buffer(jpeg): return false
+		f.close()
 	return true

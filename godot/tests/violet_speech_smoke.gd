@@ -139,6 +139,7 @@ func _speakers() -> bool:
 	_new()
 	_check(_go(">ferry"), "у парома")
 	_check(talk.start("o001") and talk._speaker == "Незнакомец", "до представления Рахна")
+	_check(not str(talk._current.lines).to_lower().contains("журнал"), "при знакомстве нет выдачи")
 	_check(talk._overlay == adventure.presentation_overlay() and adventure._input_suspended, "штатный Adventure")
 	_check(talk._overlay._voice_event == &"dialogue.voice.rahn", "профиль Рахна")
 	_key(KEY_ENTER)
@@ -146,7 +147,7 @@ func _speakers() -> bool:
 	_check(not world.has_fact("flag:journal"), "до передачи журнала")
 	_resume()
 	_finish()
-	_check(world.has_fact("flag:journal"), "журнал автоматически")
+	_check(not world.has_fact("flag:journal"), "до помощи Журнал остаётся у Рахна")
 	_check(_go("o001 o001"), "обсуждаем берег")
 	_check(left == "" and "S1.1/G1" in world.available_events() and "S1.1/S1" in world.available_events(), "оба ремонта доступны")
 	_check(talk.start("o001") and left == "", "третий разговор ещё не окончен")
@@ -167,7 +168,19 @@ func _workshop() -> bool:
 	for n in range(3):
 		_new()
 		var ferry: String = ["S1.1/G1", "S1.1/S1", "o001 o001 o001"][n]
-		if not _go(">ferry o001 " + ferry + " >shore >vh"): return false
+		if not _go(">ferry o001 " + ferry): return false
+		_check(not world.has_fact("item:Журнал"),"вручение на другом берегу")
+		if not world.go("shore"): return false
+		model.s.room = world.screen
+		if not talk.start_room("shore"): return false
+		var lines: Array = talk._current.lines
+		_check(lines.has(talk.routes.script_lines["gift/"+Story.PATHS[n]][0]), "благодарность за выбранный способ")
+		_check(lines.has(talk.routes.dialogs["ferry-journal"].lines[2]), "вручение Журнала")
+		_resume()
+		if n==1: _key(KEY_ESCAPE)
+		else: _finish()
+		_check(world.has_fact("flag:journal") and not talk.start_room("shore"), "без повторного вручения")
+		if not _go(">vh"): return false
 		if not _check(talk.start("o009"), "Ирвель"): return false
 		_key(KEY_ESCAPE)
 		_check(world.reward(1) == "", "Esc не выбирает Путь")
@@ -219,7 +232,7 @@ func _song() -> bool:
 		_resume()
 		if not _select("L2/G3"): return false
 		if not _go("L2/G4"): return false
-		_check(world.has_fact("result:L2:g"), "глаза открыты " + order)
+		_check(world.has_fact("result:L2:g"), "глаза вспыхнули разом " + order)
 	return true
 
 

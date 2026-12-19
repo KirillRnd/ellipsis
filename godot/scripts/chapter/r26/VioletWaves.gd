@@ -6,6 +6,7 @@ const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
 var targets: Dictionary
 var edges: Array
 var screen := ""
+var engravings := false
 var results: Dictionary
 var last_volley := -1
 var traces := {}
@@ -13,10 +14,13 @@ const HOLD := Rules.METRONOME_PERIOD
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
 const FACES := {"ferry.02":30.0,"o061":26.0,"o062":26.0,"o022":103.0,"o023":103.0,"o018.glass":72.0}
 
+func device_key(room_id: String) -> String:
+	return "breakwater/views" if room_id=="breakwater" and engravings else room_id
+
 func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
 	screen = room.id
 	results = s.results
-	targets = Places.TARGETS.get(screen,{})
+	targets = Places.TARGETS.get(device_key(screen),{})
 	var field := adventure.resonance_field()
 	field.physical_pairs = true
 	field.instrument_scale = frame.size.x / SceneUiContract.VIEW_RECT.size.x

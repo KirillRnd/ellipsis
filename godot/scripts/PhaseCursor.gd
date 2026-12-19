@@ -9,6 +9,7 @@ enum InputMode {
 
 const CURSOR_TEXTURE := preload("res://assets/ui/cursor_phase_compass.png")
 const SPIRE := preload("res://assets/ui/compass_spire.png")
+const SPIRE_SCALE := 2.45
 const PRYING_TOOL_TEXTURE := preload("res://assets/items/steel_crossbar_topdown.png")
 const MOUSE_SIZE := 54.0
 const GAMEPAD_SIZE := 68.0
@@ -157,7 +158,7 @@ func set_field_focus(active := false, side := &"") -> void:
 
 func _draw_needle() -> void:
 	# The socket seats over the rivet in the upper arm. The ring stays open.
-	draw_bearing(_needle, Vector2(0,-23))
+	draw_bearing(_needle, Vector2(0,-23-8*(SPIRE_SCALE-1)), 0.0, SPIRE_SCALE)
 
 
 static func draw_bearing(canvas: CanvasItem, at: Vector2, bearing := 0.0, scale_by := 1.0) -> void:

@@ -170,10 +170,9 @@ func start(route: String) -> void:
 	await door("ferry")
 	await click(881,485,"ferry.01")
 	await speak()
-	if not check(h.model.has("Журнал"),"received journal"): return
+	check(not h.model.has("Журнал"),"знакомство не даёт Журнал")
 	await key(KEY_J)
-	check(h.overlay=="book" and h.pages.get_child(0).sections[0].size()>0,"journal with task")
-	await key(KEY_ESCAPE)
+	check(h.overlay!="book","нельзя открыть ещё не вручённый Журнал")
 	match route:
 		"g":
 			await tap(h.art_space.to_global(Vector2(572,588)),MOUSE_BUTTON_RIGHT)
@@ -206,12 +205,21 @@ func start(route: String) -> void:
 				await speak()
 	if not check(h.world.has_fact("result:S1.1:"+route),"ferry "+route): return
 	if route!="o":
+		await capture("boarding-"+route)
 		await tap(h.art_space.to_global(h.canvas.ferry_rect().get_center()))
 		await wait(24)
 		await capture("crossing")
 		await wait(58)
 		await speak()
+	if not check(h.active_id=="shore" and h.model.s.bag.count("Журнал")==1,"Рахн вручил Журнал за помощь"): return
 	await capture("shore-"+route)
+	await key(KEY_J)
+	if not check(h.overlay=="book" and h.pages.get_child(0).sections.size()==3,"три раздела Журнала"): return
+	check(h.pages.get_child(0).sections[0].size()>0,"первое дело")
+	await key(KEY_RIGHT)
+	await key(KEY_RIGHT)
+	await capture("journal-"+route)
+	await key(KEY_ESCAPE)
 	if route!="late":
 		var detail: Array = {"g":[379,335,"shore.light"],"s":[437,562,"shore.loop"],"o":[68,403,"shore.boat"]}[route]
 		await click(detail[0],detail[1],detail[2])
@@ -223,7 +231,7 @@ func start(route: String) -> void:
 	if route=="o":
 		# No introductions beyond the four compulsory speeches, no workshop.
 		await door("port")
-		await click(445,416)
+		await click(608,426,"o025")
 		await speak()
 		return
 	if route=="g":
@@ -287,9 +295,9 @@ func start(route: String) -> void:
 	await back()
 	check(not h.Places.map_on_table(h.world),"после сверки лист убран")
 	await door("port")
-	await click(445,416)
+	await click(608,426,"o025")
 	await speak()
-	await click(365,525)
+	await click(397,543,"o026")
 	check(not h.speech.visible,"cart inspection")
 
 func _room(expected: String) -> bool:
@@ -313,6 +321,7 @@ func _fight() -> void:
 	var exposed := false
 	for i in 2400:
 		if not is_instance_valid(trial) or not trial._active or h.trial!=trial: break
+		if i==38 and id in ["d01/A1","d01/A4"]: await capture(id.replace("/","-")+"-water")
 		if id.begins_with("d02"):
 			var b = trial.board
 			if b.index < b.channel.size(): pilot.move(Vector2(b.channel[b.index],b.WATERLINE))
@@ -339,6 +348,7 @@ func _fight() -> void:
 
 func treasure(route: String, by_hand:=false) -> void:
 	await door("stores")
+	await capture("quay")
 	await door("d01/entry")
 	await door("d01/A1")
 	for i in 3: await _fight()
@@ -381,6 +391,8 @@ func treasure(route: String, by_hand:=false) -> void:
 		if not _room("d01/B6"): return
 		await _fight()
 		await capture("return")
+		await door("stores")
+		await capture("after-hunt")
 		await door("port")
 	else:
 		await door("z03")
@@ -397,8 +409,14 @@ func treasure(route: String, by_hand:=false) -> void:
 		check(h.world.has_fact("bypass:L1/K03")!=by_hand,"broken or untied")
 		await back()
 		await door("stores")
-		if by_hand: await click(472,464,"o038")
-		else: await click(650,382)
+		await capture("sling")
+		check(h.canvas.target_at(Vector2(763,250))=="d01/gap","строп перед лавкой")
+		check(h.canvas.target_at(Vector2(821,288))=="lev","видимый край лавки")
+		if not by_hand:
+			await door("d01/gap")
+			await door("stores")
+		if by_hand: await click(477,505,"o038")
+		else: await click(629,302,"o034")
 		await speak()
 		if by_hand:
 			await door("port")
@@ -419,6 +437,7 @@ func treasure(route: String, by_hand:=false) -> void:
 		await drag(Vector2(583,133),Vector2(688,141))
 		if not check(h.step("L1/K02"),"weighing"): return
 		await back()
+		await capture("level-balance")
 		await door("z15")
 		if by_hand:
 			await key(KEY_E)
@@ -441,27 +460,49 @@ func treasure(route: String, by_hand:=false) -> void:
 	check(h.world.has_fact("result:L1:"+route),"treasure "+route)
 
 func ledger() -> void:
+	await capture("street")
 	await door("lev")
-	await click(606,472)
+	await capture("shell-counter")
+	await click(190,498,"o032")
 	await speak()
 	await door("stores")
-	await click(677,475)
+	await click(594,577,"o037")
 	await door("z13")
 	await click(291,257)
 	for y in [331,266,398,456]: await click(753,y)
 	if not check(h.step("L1/K11"),"cargo manifest"): return
 	await back()
 	await door("lev")
-	await click(606,472)
+	await click(190,498,"o032")
 	await speak()
 	await door("stores")
 	await door("breakwater")
-	await click(146,518,"o044.0")
-	await click(146,518,"o044.0")
+	await place(879,381)
+	await click(179,285,"offering")
+	check(h.waves.balls.is_empty(),"на крупном плане своё поле")
+	check(h.is_detail(),"с кораблика к парным видам")
+	await click(630,118,"figurine")
+	await capture("harbour-views")
+	await place(757,223)
+	await key(KEY_SPACE)
+	for j in 55:
+		if h.waves.feedback.has("o044"): break
+		await process_frame
+	check(h.waves.feedback.has("o044"),"эмаль на гравюре "+str(h.waves.targets))
+	await wait(9)
+	await capture("signal-eye")
+	await back()
+	check(h.waves.balls.size()==1 and absf(h.waves.balls[0].p.x-879)<3,"приборы на волноломе остались на месте")
+	await click(146,518,"votive")
+	check(h.is_detail(),"с гравюры к парным видам")
+	check(h.waves.balls.size()==1 and absf(h.waves.balls[0].p.x-757)<3,"прибор у гравюр остался на месте")
+	await click(454,424,"o044.0")
+	await click(454,424,"o044.0")
 	check(not h.step("L1/P7"),"compare two different views")
-	await click(254,512,"o044.1")
+	await click(1032,424,"o044.1")
 	await speak()
 	check(h.step("L1/P7"),"same island")
+	await back()
 	await door("stores")
 	await door("lev")
 	await door("z14")
@@ -473,31 +514,43 @@ func ledger() -> void:
 	await back()
 	await door("stores")
 	await use_item("Расписка")
-	await click(650,382)
+	await click(629,302,"o034")
 	await speak()
 	check(h.step("L1/09"),"payment")
 	await door("port")
 
 func sea(route: String) -> void:
+	await capture("paid-"+route)
 	await door("song")
+	await capture("harbour")
 	match route:
 		"g":
-			await click(256,295)
+			await click(121,404,"o067")
 			await speak()
-			await click(448,319)
+			await click(330,356,"o068")
 			await speak()
 			await door("port")
-			await click(698,352)
+			await click(308,350,"o027")
 			await speak()
 			await door("song")
-			await click(448,319)
+			await click(330,356,"o068")
 			await speak("L2/G3")
-			await place(883,423)
-			await shoot()
+			await place(712,341)
+			await key(KEY_SPACE)
+			for tick in 78:
+				if h.waves.feedback.has("o069") and h.waves.feedback.has("o070") and h.waves.feedback.has("o071"): break
+				await process_frame
+			await wait(4)
+			check(h.view.outcome=="" and not h.speech.visible and h.waves.feedback.has("o069"),"вспышка до смены рисунка")
+			await capture("eyes")
+			await wait(45)
+			await speak()
 			check(h.step("L2/11"),"three eyes")
 			check(h.waves.balls.is_empty() and h.waves.rays.is_empty(),"apparatus stays at the old viewpoint")
 		"s":
-			await click(224,490)
+			await click(825,630,"o073")
+			await wait(34)
+			await capture("cork")
 			await door("z16")
 			await drag(Vector2(442,590),Vector2(640,590))
 			await back()
@@ -510,7 +563,7 @@ func sea(route: String) -> void:
 			await back()
 			check(h.step("L2/12"),"headlands")
 		"o":
-			await click(343,606)
+			await click(573,533,"o075")
 			await speak()
 			check(h.step("L2/O1"),"cast off")
 	await capture("song-"+route)
@@ -531,12 +584,23 @@ func light(late:=false) -> void:
 	if late:
 		await key(KEY_E)
 		await click(924,518,"o093")
+		await wait(20)
+		check(not h.speech.visible and h.world.has_fact("bypass:0.2/K2"),"пробоина видна до реплики")
+		await capture("breach")
+		await wait(25)
 		await speak()
 		check(h.world.has_fact("bypass:0.2/K2"),"breach ballast")
 	else:
 		await click(399,286)
+		await wait(18)
+		await capture("ballast-turn")
+		await back()
+		await capture("ballast-far")
+		await door("z18")
 		await click(406,278)
 		await click(855,275)
+		await wait(18)
+		await capture("ballast-low")
 	await back()
 	await click(580,301)
 	await capture("take-blue")

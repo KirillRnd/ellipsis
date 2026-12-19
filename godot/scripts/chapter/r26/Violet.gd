@@ -16,7 +16,8 @@ var view: Deck
 var voice: Theatre
 var state: VioletState
 var _load_failed := false
-var _drive_response := 0.0
+var _reaction_time := 0.0
+var _reaction := ""
 
 func _prepare_model(catalog: Dictionary) -> void:
 	canvas = Deck.new()
@@ -63,10 +64,11 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 	snd.cue("goal" if ref in ["L1/08","L1/09","P1/R1","P2/B1","0.2/R1","L2/G4","L2/S2","L1/G1"] else "use")
 	state.refresh_world()
 	tell(message)
-	if ref=="S1.1/G1":
-		# Give the two windows and the moving ferry a beat on screen before
-		# the dialogue covers the lower half of the winch.
-		_drive_response = ResonatorGameplayRules.METRONOME_PERIOD
+	if ref=="S1.1/G1" or (ref=="0.2/K2" and bypass):
+		# Let the winch start moving or the splintered hull take water
+		# before the speakers cover the lower half of the painting.
+		_reaction = ref
+		_reaction_time = 1.3 if bypass else ResonatorGameplayRules.METRONOME_PERIOD
 	else:
 		voice.after_event(ref)
 	sync()
@@ -74,14 +76,23 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 
 func _process(delta: float) -> void:
 	super._process(delta)
-	if _drive_response<=0.0 or _paused_field: return
-	_drive_response = maxf(0,_drive_response-delta)
-	if _drive_response==0.0 and active_id=="ferry":
-		voice.after_event("S1.1/G1")
+	if _reaction_time<=0.0 or _paused_field: return
+	_reaction_time = maxf(0,_reaction_time-delta)
+	if _reaction_time==0.0: _finish_response()
+
+func _finish_response() -> void:
+	var event := _reaction
+	_reaction = ""
+	_reaction_time = 0.0
+	if event=="L2/G4":
+		actions.wave("song","simultaneous")
+	else:
+		voice.after_event(event)
 		sync()
 
 func show_room(message: String, talk:=true) -> void:
-	_drive_response = 0.0
+	_reaction_time = 0.0
+	_reaction = ""
 	while world.battle=="clear" and world.screen!="d01/A5":
 		var choices := world.available_exits()
 		if choices.is_empty() or not world.go(choices.front().to): break
@@ -93,6 +104,7 @@ func show_room(message: String, talk:=true) -> void:
 	if world.screen=="d01/gap" and step("L1/K03"): message = "Строп тянется до самой пристани."
 	if world.screen=="beacon" and step("0.2/M1"): message = "За стеной ответили из гавани. До неё придётся пересечь город."
 	if _load_failed: message = "Повреждено сохранение. Запись отключена."
+	waves.engravings = false
 	super.show_room(message,talk)
 	if world.screen=="vout" or world.battle=="clear": begin_trial()
 
@@ -125,6 +137,34 @@ func save_game() -> void:
 	if err!=OK:
 		push_error(save_problem)
 		ui.message(save_problem)
+
+func is_detail() -> bool:
+	return (is_instance_valid(view) and view.engravings) or super.is_detail()
+
+func detail_return() -> String:
+	if is_instance_valid(view) and view.engravings: return "breakwater"
+	return super.detail_return()
+
+func leave_detail() -> void:
+	if _reaction=="0.2/K2":
+		_finish_response()
+		return
+	if not view.engravings:
+		super.leave_detail()
+		return
+	if speech.visible: speech.skip()
+	show_views(false)
+
+func show_views(open: bool) -> void:
+	if active_id!="breakwater": return
+	view.engravings = open
+	waves.engravings = open
+	waves.restore(model.room(),model.s,view.frame_rect)
+	deferred_hits.clear()
+	view.look_at = ""
+	snd.cue("move")
+	tell("Виды гавани на створках." if open else "")
+	sync()
 
 func move(to: String) -> void:
 	if canvas.trip>=0 or is_instance_valid(trial): return
@@ -202,7 +242,7 @@ func _input(e: InputEvent) -> void:
 	super._input(e)
 
 func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
-	if _drive_response>0.0:
+	if _reaction_time>0.0:
 		get_viewport().set_input_as_handled()
 		return
 	var id := canvas.target_at(p)
@@ -232,4 +272,11 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 
 func _contact(hit: Dictionary) -> void:
 	waves.last_volley = int(hit.get("volley",-1))
+	if hit.id=="song" and hit.verb=="simultaneous" and "L2/G4" in world.available_events():
+		# Stay on the three painted eyes for one beat before cutting to the boat.
+		if _reaction=="":
+			_reaction = "L2/G4"
+			_reaction_time = ResonatorGameplayRules.METRONOME_PERIOD
+			tell("Все три глаза вспыхнули разом.")
+		return
 	actions.wave(hit.id,hit.verb)

@@ -1,8 +1,46 @@
 extends RefCounted
 
+enum { TASKS, NOTES, PATHS }
+const TABS := ["Дела","Заметки","Пути"]
+const NAMES := ["Золотой","Серый","Другой"]
+const INKS := [Color("914c03"), Color("415362"), Color("69417a")]
+
+
+static func _closed(book, title: String, text: String, place: String, art := "") -> void:
+	book._entry(TASKS,title,text,place,art)
+	book.sections[TASKS][-1].closed = true
+
+
+static func draw_scores(book, entries: Array) -> void:
+	# Десятичная запись показывает весь счёт. На линии выделены три
+	# порога наград главы. Цифры остаются видны и у непройденных Путей.
+	for i in entries.size():
+		var row: Rect2 = book._row_rect(i)
+		var picked: bool = book.selected==i
+		var ink: Color = INKS[i]
+		if picked or book._hover=="row/"+str(i):
+			book._box(row,Color(ink,.104 if picked else .052),5)
+		if picked: book._diamond(row.position+Vector2(12,29),6,ink)
+		var score: int = entries[i].score
+		book._text(NAMES[i],row.position+Vector2(26,39),270,book._bold if picked else book._roman,29,ink)
+		book._text(str(score),row.position+Vector2(336,74),78,book._bold,53,ink,true)
+		var start := row.position+Vector2(39,66)
+		book.draw_line(start,start+Vector2(264,0),Color(ink,.50),1.5,true)
+		for n in range(1,6):
+			var at := start+Vector2(66*(n-1),0)
+			var large := n%2==1
+			var size := 10.0 if large else 6.0
+			book._diamond(at,size,ink)
+			if n>score: book._diamond(at,size-2.0,Color("eed9af"))
+			if large: book._text(str(n),at+Vector2(-16,31),32,book._roman,18,ink,true)
+		book.draw_line(row.position+Vector2(4,116),row.end+Vector2(-4,5),Color("98704052"),1)
+	book._text("Пороги наград",Vector2(170,606),425,book._italic,19,book.MUTED,true)
+
+
 static func collect(book,m) -> void:
 	var w = m.world
 	if not w.has_fact("flag:journal"): return
+	var history := {"g":[], "s":[], "o":[]}
 	var current := "Доставить Карту Астарима Пеме Норбу в Таши-Ло."
 	if w.has_fact("step:0.2/M1"):
 		current += "\n\nИз трёх гаваней принимает одна. До неё придётся пересечь город."
@@ -24,17 +62,14 @@ static func collect(book,m) -> void:
 		current += "\n\nБольшие корабли стоят у дальнего причала."
 	elif m.visited("shore"):
 		current += "\n\nРахн видел троих Шлемоголовых в мастерской под навесом."
-	elif w.has_fact("result:S1.1"):
-		current += "\n\nМы с Рахном можем перебраться на тот берег."
-	else: current += "\n\nМы с Рахном на этом берегу. Паром на том."
-	book._entry(book.TASKS,"Поручение Астарима",current,"Таши-Ло","Журнал")
+	book._entry(TASKS,"Поручение Астарима",current,"Таши-Ло","Журнал")
 	if w.has_fact("step:P1/T1"):
 		if w.has_fact("step:P1/R1"):
-			book._entry(book.FINISHED,"Верстак Крона","Прибор забрал. Теперь можно ставить его на ребро Чертежа.","Мастерская", "Вставка Крона")
+			_closed(book,"Верстак Крона","Прибор забрал. Теперь можно ставить его на ребро Чертежа.","Мастерская", "Вставка Крона")
 		else:
-			book._entry(book.TASKS,"Верстак Крона",w.data.events["P1/T1"].journal,"Мастерская")
+			book._entry(TASKS,"Верстак Крона",w.data.events["P1/T1"].journal,"Мастерская")
 	if w.has_fact("step:P2/B1"):
-		book._entry(book.FINISHED,"Второй круг","Под плитой лежала вставка. Волна выбранной пары один раз отражается от края.","Мастерская","Вставка из ниши")
+		_closed(book,"Второй круг","Под плитой лежала вставка. Волна выбранной пары один раз отражается от края.","Мастерская","Вставка из ниши")
 	for row in [["lev","Казна Левиафана","L1/P4","L1/P1"],["song","Последняя песня","L2/P1","L2/G1"]]:
 		if m.s.results.has(row[0]): continue
 		var text := ""
@@ -43,31 +78,45 @@ static func collect(book,m) -> void:
 			if ref=="L2/P1":
 				text += "Кормчий начинает и сбивается. Со вчерашнего дня большие корабли стоят у причала.\n"
 			elif ref=="L2/G1" and w.has_fact("step:L2/G3"):
-				text += "Теперь преемница помнит песню целиком. Почему глаза гавани закрыты?\n"
+				text += "Теперь преемница помнит песню целиком. Она ждёт, когда ей ответят три глаза гавани.\n"
 			elif ref=="L2/G1" and (w.has_fact("step:L2/G2") or (w.has_fact("flag:heard_reply") and w.recall("o067").get("heard",false))):
 				text += "Запев и ответ у меня. Преемница знает, что петь дальше.\n"
 			else: text += w.data.events[ref].journal+"\n"
-		if text!="": book._entry(book.TASKS,row[1],text,m.data.rooms[row[0]].name)
+		if text!="": book._entry(TASKS,row[1],text,m.data.rooms[row[0]].name)
 	for line in w.journal_entries():
 		var e: Dictionary = w.data.events[line.ref]
 		if line.ref in ["P1/T1","L1/P4","L1/P1","L2/P1","L2/G1"]: continue
-		var tab = book.FINISHED if e.set.any(func(f):return f.begins_with("result:")) else book.NOTES
-		if line.ref in ["L1/P2","L1/K03","L2/G2"]: tab = book.EVIDENCE
 		# В №11 и №12 исход закрепляется на причале. Сам переход ещё впереди.
 		var text: String = line.text
 		if not w.has_fact("step:L2/P3"):
 			if line.ref=="L2/11": text = "Преемница подхватила запев старика. Она поведёт судно."
 			if line.ref=="L2/12": text = "Показал преемнице, как совместить огни. Теперь она может вести судно без песни."
-		book._entry(tab,e.title,text,m.data.rooms[e.screens[0]].name)
+		var place: String = m.data.rooms[e.screens[0]].name
+		if e.set.any(func(f):return f.begins_with("result:")):
+			var quest: String = w.data.quests[line.ref.get_slice("/",0)].title
+			_closed(book,quest,text,place)
+			for fact: String in e.set:
+				if fact.begins_with("result:") and fact.get_slice_count(":")==3:
+					history[fact.get_slice(":",2)].append(quest+"\n"+text)
+		else:
+			book._entry(NOTES,e.title,text,place)
 	if w.has_fact("step:L1/P6") or w.has_fact("step:L1/K03"):
-		book._entry(book.EVIDENCE,"Клейма домов","Трюм III. Партии Раковины №17 и №19, Ладьи №18 и №20.\n\nВ одном сундуке сто мер.","Казначейское судно")
+		book._entry(NOTES,"Клейма домов","Трюм III. Партии Раковины №17 и №19, Ладьи №18 и №20.\n\nВ одном сундуке сто мер.","Казначейское судно")
 	if not w.has_fact("step:L2/G2"):
-		if w.has_fact("flag:heard_reply"): book._entry(book.EVIDENCE,"Грузчики","«Третью пену пропусти!»","Порт")
-		if w.recall("o067").get("heard",false): book._entry(book.EVIDENCE,"Запев","«Мыс за мысом, глаз за глазом…»","Причал")
+		if w.has_fact("flag:heard_reply"): book._entry(NOTES,"Грузчики","«Третью пену пропусти!»","Порт")
+		if w.recall("o067").get("heard",false): book._entry(NOTES,"Запев","«Мыс за мысом, глаз за глазом…»","Причал")
 	if w.has_fact("step:L1/P5"):
-		book._entry(book.CHANGES,"Тележка","Зерно у Разносчика. "+w.data.events["L1/"+m.s.results.lev].journal,"Порт")
-	if w.has_fact("step:L2/P3"):
-		book._entry(book.CHANGES,"Второй корабль",{"11":"На воде подхватили запев.","12":"Второй корабль лёг на створ.","13":"За нами вышел ещё один. Без песни."}[m.s.results.song],"Плавучий маяк")
+		book._entry(NOTES,"Тележка","Зерно у Разносчика. "+w.data.events["L1/"+m.s.results.lev].journal,"Порт")
+	if w.has_fact("step:L2/P3") and not m.s.get("notes",{}).has("Второй корабль"):
+		book._entry(NOTES,"Второй корабль",{"11":"На воде подхватили запев.","12":"Второй корабль лёг на створ.","13":"За нами вышел ещё один. Без песни."}[m.s.results.song],"Плавучий маяк")
 	for title in m.s.get("notes",{}):
 		var note: Dictionary = m.s.notes[title]
-		book._entry(book.NOTES,title,note.text,note.place)
+		book._entry(NOTES,title,note.text,note.place)
+	var tasks: Array = book.sections[TASKS]
+	book.sections[TASKS] = tasks.filter(func(t):return not t.has("closed")) + tasks.filter(func(t):return t.has("closed"))
+	for i in w.PATHS.size():
+		var path: String = w.PATHS[i]
+		var decisions: String = "\n\n".join(history[path])
+		if decisions.is_empty(): decisions = "На этом листе ещё нет записей."
+		book._entry(PATHS,NAMES[i]+" путь",decisions,"Мои решения")
+		book.sections[PATHS][-1].score = w.score(path)

@@ -169,9 +169,8 @@ func check_layers() -> void:
 			host.canvas.arrival = .5
 			host.canvas.outcome = "03"
 			await redraw()
-			var boat: Control = focus._nodes["ferry.05"]
-			var expected: Vector2 = host.art_space.to_global(host.canvas.ferry_rect().get_center())
-			check(boat.get_global_rect().get_center().distance_to(expected) < 4.0, "mask follows approaching ferry")
+			check(not focus.covers("ferry.05"),"approaching ferry is now a travel exit")
+			check(host.canvas.target_at(host.canvas.ferry_rect().get_center())=="ferry.05","click follows approaching ferry")
 		await tab(false)
 		await leave()
 	check(count == 11, "all interactive keyed layers")

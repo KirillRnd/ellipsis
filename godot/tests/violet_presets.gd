@@ -46,6 +46,7 @@ func _presets() -> bool:
 				if not _check(not preset.is_empty() and w.restore_state(preset.world), "load " + label):
 					return false
 				_check(w.screen == Presets.screen(row.id), "screen " + label)
+				_check(w.has_fact("item:Журнал")==w.has_fact("visited:shore"),"Журнал на берегу "+label)
 				if row.id == "r26:z12-return":
 					_check(w.has_fact("item:Первый Синий") and w.has_fact("equipped:player-blue-first"), "blue " + label)
 				if row.id == "r26:d01/A5-clear":
@@ -79,9 +80,11 @@ func _inspect(id: String) -> void:
 		"shore":[[244,412,"shore.01"],[952,396,"shore.02"]],
 		"z01":[[249,291,"o018.glass"],[998,285,"o018.pin"]],
 		"z12":[[461,326,"o022"],[822,326,"o023"]],
-		"port":[[445,416,"port.04"],[365,525,"port.04"]],
-		"song":[[448,319,"song.07"]],
-		"breakwater":[[126,520,"o044.0"],[247,520,"o044.1"]],
+		"port":[[608,426,"o025"],[397,543,"o026"],[308,350,"o027"],[924,364,"o029"],[964,270,"o028"]],
+		"stores":[[629,302,"o034"],[594,577,"o037"],[470,675,"o040"]],
+		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
+		"song":[[121,404,"o067"],[330,356,"o068"],[537,372,"o069"],[876,407,"o070"],[728,164,"o071"],[573,533,"o075"]],
+		"breakwater":[[126,520,"votive"],[179,285,"offering"]],
 		"z03":[[429,326,"o063.0"],[830,326,"o063.1"]],
 		"beacon":[[937,302,"o088"],[833,302,"o089"]],
 	}
@@ -93,12 +96,25 @@ func _inspect(id: String) -> void:
 		for i in 4: await process_frame
 		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)
 		if p[2] not in c.exits: _check(c.focus.covers(p[2]),id+" outline "+str(p))
-		if id=="port": _check((c.contact=="Разносчик")==(p[1]==416),"actor vs cart")
+		if id=="port": _check((c.contact=="Разносчик")==(p[2]=="o025"),"actor vs cart")
 	for door in c.rm.routes:
 		if not door.to in c.exits: continue
 		var pin := Vector2(door.pin[0],door.pin[1])
 		var hit: String = c.target_at(pin)
 		_check(hit==door.to,id+" centre to "+door.to+" got "+hit)
+	if id in ["vh","port","stores","lev","breakwater","song","d01/entry","d02/entry"]:
+		for route in c.rm.routes:
+			if route.side=="Z" or not route.to in c.exits: continue
+			var motion := InputEventMouseMotion.new()
+			motion.position = h.art_space.to_global(Vector2(route.pin[0],route.pin[1]))
+			motion.global_position = motion.position
+			root.push_input(motion,true)
+			for i in 4: await process_frame
+			var cursor = h.adventure.field_cursor()
+			_check(cursor._needle.visible and cursor._side==StringName(route.side),id+" bearing to "+route.to)
+			if id=="vh" and route.to=="port":
+				_check(cursor._side==&"TR","подъём вправо в порт")
+			await _capture("go-"+id+"-"+route.to)
 	if id not in ["vh","port","lev","stores","breakwater"]: return
 	var targets: Dictionary = h.waves.targets
 	for receiver in targets:

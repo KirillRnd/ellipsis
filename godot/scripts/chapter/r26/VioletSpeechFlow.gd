@@ -129,12 +129,17 @@ func _rows(key: String) -> Array:
 					line[1] = line[1].replace("На ней Астарим", "На ней учитель").replace("Астарим говорил", "Учитель говорил")
 				return rows
 		"S1.1/J1":
-			return dialogs["story03-enter"].lines + dialogs["ferry-journal"].lines + script_lines[key]
+			return dialogs["story03-enter"].lines
 		"S1.1/P3":
-			match _result("S1.1"):
-				"g": return dialogs["story03-arrive03"].lines + script_lines[key]
-				"s": return dialogs["story03-arrive04"].lines + script_lines[key]
-				"o": return script_lines.walk + script_lines[key]
+			var path := _result("S1.1")
+			var arrival: Array = script_lines.walk
+			if path == "g": arrival = dialogs["story03-arrive03"].lines
+			if path == "s": arrival = dialogs["story03-arrive04"].lines
+			if heard("gift/old"): return arrival + script_lines[key]
+			# Вопрос «Ты пишешь?» теперь у каждого исхода свой. Вставки со
+			# старой развилкой получения Журнала в этой сцене нет.
+			var gift: Array = script_lines["gift/" + path] + dialogs["ferry-journal"].lines.slice(1)
+			return arrival + gift + script_lines["gift/note"] + script_lines[key]
 		"S1.1/G1":
 			return dialogs["story03-ferry"].choices[4].after
 		"S1.1/S1":
@@ -181,6 +186,7 @@ func opening(room: String) -> Array:
 			if _done("L1/P5"): return _say("cart/" + _result("L1"))
 		"song":
 			if _done("L2/P1") and _result("L2") == "": return _say("L2/P1")
+		"z18": return reaction("0.2/K2")
 		"beacon":
 			if _done("0.2/P1") and not _done("0.2/R1"): return _say("0.2/P1")
 	return []

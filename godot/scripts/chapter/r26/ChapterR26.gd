@@ -4,7 +4,7 @@ extends RefCounted
 ## Правила переходов и тексты читаются из сборки схем, без сценария агента.
 
 const DATA := "res://chapter/r26.json"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const PATHS := ["g", "s", "o"]
 const AMPLIFIER := "item:Путевой усилитель"
 
@@ -173,6 +173,8 @@ func map_notes() -> Array:
 
 func journal_tasks() -> Array:
 	var tasks := []
+	if not has_fact("flag:journal"):
+		return tasks
 	for key in data.tasks:
 		var task: Dictionary = data.tasks[key]
 		if matches(task.when):
@@ -498,7 +500,9 @@ func save_state() -> Dictionary:
 
 
 func restore_state(state: Dictionary) -> bool:
-	if data.is_empty() or state.get("chapter") != "r26" or state.get("schema") != SAVE_VERSION:
+	if data.is_empty() or state.get("chapter") != "r26":
+		return false
+	if state.get("schema") != 1 and state.get("schema") != SAVE_VERSION:
 		return false
 	if state.get("screen") not in data.screens or not state.get("facts") is Array:
 		return false
@@ -513,6 +517,16 @@ func restore_state(state: Dictionary) -> bool:
 			_s = before
 			return false
 		_s.facts[key] = true
+	if _s.schema == 1:
+		# В первой версии Журнал выдавался ещё на ближнем берегу.
+		# Не отменяем знакомство, решение и уже заработанное очко.
+		if has_fact("step:S1.1/J1") and not has_fact("visited:shore"):
+			if not has_fact("flag:journal") or not has_fact("item:Журнал"):
+				_s = before
+				return false
+			_s.facts.erase("flag:journal")
+			_s.facts.erase("item:Журнал")
+		_s.schema = SAVE_VERSION
 	if not _valid_checkpoint():
 		_s = before
 		return false
@@ -523,6 +537,10 @@ func restore_state(state: Dictionary) -> bool:
 
 func _valid_checkpoint() -> bool:
 	if not has_fact("visited:" + screen) or not has_fact("visited:" + data.start):
+		return false
+	var handed_over := has_fact("step:S1.1/P3")
+	if handed_over != has_fact("visited:shore") or handed_over != has_fact("flag:journal") \
+			or handed_over != has_fact("item:Журнал") or (handed_over and not has_fact("result:S1.1")):
 		return false
 	var active: Dictionary = current_arena()
 	if active.is_empty():

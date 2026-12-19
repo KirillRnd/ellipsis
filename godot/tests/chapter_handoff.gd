@@ -94,7 +94,7 @@ func _map_and_resume() -> void:
 	await _art_click(Vector2(883,489))
 	if not _check(current_scene.speech.visible,"Rahn answers"): return
 	current_scene.speech.skip()
-	if not _check(current_scene.model.has("Журнал"),"journal on meeting Rahn"): return
+	if not _check(!current_scene.model.has("Журнал"),"знакомство до помощи"): return
 	await _frames()
 	await _art_click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
 	await create_timer(.57).timeout
@@ -109,7 +109,7 @@ func _map_and_resume() -> void:
 	await _slot(1)
 	if not _check(_in_chapter(),"resume from menu"): return
 	_check(current_scene.active_id=="ferry" and current_scene.speech.visible and current_scene.model.s.speech==line,"resume dialogue")
-	_check(current_scene.waves.balls.size()==2 and current_scene.model.s.bag.count("Журнал")==1,"retained devices and journal")
+	_check(current_scene.waves.balls.size()==2 and current_scene.model.s.bag.count("Журнал")==0,"после загрузки остаются приборы, Журнал ещё у Рахна")
 	_check(ChapterOneJournal.path_totals(progress).golden==1,"one result, no duplicates")
 	current_scene.speech.skip()
 	await _frames()
@@ -173,7 +173,7 @@ func _walk_to_bench() -> void:
 	await _art_click(Vector2(883,489))
 	if not _check(current_scene.active_id=="ferry" and current_scene.speech.visible, "met Rahn"): return
 	if not await _listen(): return
-	if not _check(current_scene.model.has("Журнал"), "journal received"): return
+	if not _check(!current_scene.model.has("Журнал"), "Журнал пока у Рахна"): return
 	await _art_click(Vector2(595,588),MOUSE_BUTTON_RIGHT)
 	await create_timer(.57).timeout
 	await _art_click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
@@ -186,6 +186,7 @@ func _walk_to_bench() -> void:
 	await create_timer(2.8).timeout
 	if not _check(current_scene.active_id=="shore", "landed"): return
 	if not await _listen(): return
+	_check(current_scene.model.s.bag.count("Журнал")==1, "Журнал получен один раз после переправы")
 	await _art_click(Vector2(678,389))
 	if not _check(current_scene.active_id=="vh", "entered workshop"): return
 	if not await _listen(): return

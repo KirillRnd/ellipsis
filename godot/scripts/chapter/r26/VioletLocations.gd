@@ -1,13 +1,17 @@
 extends RefCounted
 ## Plate coordinates, independent of resolution. Reuse the accepted masks,
 ## positions and whole backgrounds at their original authored scale.
+const Market := preload("res://scripts/chapter/r26/VioletMarket.gd")
+const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
 const ROOT := "res://assets/chapter/r26/"
-const OLD := {"z02":"zoom-02"}
+const LEGACY_FRAME := {"z02":"zoom-02","song":"song"}
 const PLATES := {
+	"z02":"scales/balance","song":"harbour/song",
 	"shore":"landing/shore", "vh":"workshop/studio", "z01":"bench/walnut", "z12":"workshop/door",
+	"port":"markets/street", "lev":"markets/shell", "stores":"markets/quay",
 	"breakwater":"breakwater","z03":"cargo",
 	"d01/entry":"shoal", "d01/hold":"hold", "d01/gap":"membrane", "d02/entry":"stern",
-	"beacon":"beacon","z18":"ballast","z11":"marginalia","z13":"ledger","z14":"ledger",
+	"beacon":"beacon","z18":"surf/ballast","z11":"marginalia","z13":"ledger","z14":"ledger",
 	"z15":"silk","z16":"horizon","z17":"horizon","z19":"marginalia"
 }
 const KEYS := {
@@ -18,6 +22,7 @@ const KEYS := {
 	"song.01":"o067","song.07":"o068","song.02":"o075","song.05":"o073","song.06":"o072"
 }
 const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок","o050.rule":"Мерная полоска",
+	"votive":"Виды гавани", "offering":"Кораблик в нише", "figurine":"Обетная ладья",
 	"vh.tower":"Колокольня за водой","vh.cups":"Кружки на столе",
 	"shore.loop":"Тяговая петля","shore.boat":"Оставленный паром","shore.light":"Окна привода",
 	"o018.glass":"Стекло стенда","o018.pin":"Мерный штырь",
@@ -30,22 +35,17 @@ const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок","o050.rule
 	"o020":"Двойная арка","o021":"Поля Карты"}
 const ROUTES := {
 	"shore":{"vh":[393,167,633,322,"T","По ступеням под латаный парус"]},
-	"vh":{"shore":[45,254,214,177,"L","По ступеням к парому"],
-		"port":[1089,184,179,255,"R","Мимо сушильных стоек в порт"],
+	"vh":{"shore":[45,254,214,177,"TL","По ступеням к парому"],
+		"port":[1089,184,179,255,"TR","Мимо сушильных стоек в порт"],
 		"z11":[835,483,269,133,"Z","Разложить Карту"],
 		"z01":[380,479,418,126,"Z","Верстак Крона"],
 		"z12":[716,80,243,156,"Z","Бронзовая плита"]},
-	"port":{"lev":[922,352,157,127,"R","Ряд лавок"], "stores":[224,320,127,107,"T","Краны за аркой"]},
-	"lev":{"port":[44,495,133,109,"L","На улицу"], "stores":[254,156,207,112,"T","Пристань за лавкой"], "z14":[746,473,150,78,"Z","Общая книга"]},
-	"stores":{"lev":[690,268,131,75,"T","Лавка под навесом"],"breakwater":[907,476,156,112,"R","За складом"],
-		"d01/entry":[888,231,173,170,"TR","К тёмной отмели"],"d01/gap":[820,459,76,108,"B","Спуск по стропу"],
-		"z02":[418,312,166,141,"Z","Грузовые весы"], "z13":[523,468,94,62,"Z","Бирки и ведомость"], "z15":[331,270,91,112,"Z","Тюки под навесом"]},
-	"breakwater":{"stores":[24,611,267,101,"BL","К складам"],"song":[447,317,239,153,"T","К судну"]},
+	"port":Market.EXITS.port, "lev":Market.EXITS.lev, "stores":Market.EXITS.stores,
+	"breakwater":{"stores":[24,611,267,101,"BL","К складам"],"song":[470,307,224,172,"TR","К судну"]},
 	"d01/entry":{"stores":[30,355,233,192,"L","Лодки у причала"],"d01/A1":[544,133,458,253,"T","В пасть Левиафана"],"port":[56,91,229,148,"TL","К портовым кранам"]},
 	"d01/hold":{"d01/gap":[963,85,227,220,"TR","Пролом в переборке"]},
 	"d01/gap":{"d01/A4":[392,107,176,178,"T","Дальше к сердцу"],"stores":[0,259,99,140,"L","По стропу на склад"],"z03":[105,262,200,138,"Z","Сундуки и петля"]},
-	"song":{"breakwater":[971,203,103,127,"R","К волнолому"],"d02/entry":[553,208,169,113,"T","На корму"],
-		"z16":[121,529,162,63,"Z","Вдоль настила"],"z17":[690,460,201,97,"Z","Сесть в лодку"]},
+	"song":Harbour.ROUTES,
 	"d02/entry":{"song":[40,214,177,200,"L","Сойти на причал"],"vout":[700,224,242,104,"T","Отчалить"],"d02/A1":[577,453,665,198,"T","Взяться за румпель"]},
 	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"]},
 }
@@ -54,12 +54,12 @@ const TARGETS := {
 	"vh":{"o014":[604,542,"f"],"o013":[791,152,"f"]},
 	"z01":{"o018":[640,310,"ff"],"o018.glass":[249,291,"f"]},
 	"z12":{"o022":[461,326,"f"],"o023":[822,326,"s"]},
-	"port":{"o028":[857,334,"f"]},"lev":{"o032":[605,468,"f"]},
-	"stores":{"o040":[514,369,"f"],"o041":[560,495,"f"]},
-	"breakwater":{"o044":[199,426,"f"]},
+	"port":{"o028":[964,270,"f"]},"lev":{"o032":[186,501,"f"]},
+	"stores":{"o040":[430,427,"f"],"o041":[704,490,"f"]},
+	"breakwater":{"o044":[205,422,"f"]},"breakwater/views":{"o044":[640,231,"f"]},
 	"d01/hold":{"o058.0":[684,401,"f"],"o058.1":[818,407,"f"],"o058.2":[971,414,"f"],"o058.3":[1145,419,"f"]},
 	"d01/gap":{"o061":[260,202,"ff"],"o062":[692,204,"ff"]},
-	"song":{"o069":[706,312,"f"],"o070":[1090,453,"f"],"o071":[793,234,"f"]},
+	"song":Harbour.TARGETS,
 	"beacon":{"o088":[937,302,"s"],"o089":[833,302,"fs"]},
 }
 const MARKS := ["mark:boat","mark:shell","mark:old1","mark:old2"]
@@ -73,7 +73,7 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 	for id in world.data.screens:
 		var record: Dictionary = world.data.screens[id]
 		if record.disc != 0 and id not in ["beacon","z18","z19"]: continue
-		var src: String = OLD.get(id,id)
+		var src: String = LEGACY_FRAME.get(id,id)
 		var room: Dictionary = data.rooms.get(src,{}).duplicate(true)
 		room.id = id
 		room.name = record.title
@@ -82,17 +82,14 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		room.items = room.get("items",[]).filter(func(x):return x.id in KEYS or x.id=="ferry.04")
 		# The new drawings register their own silhouettes. Old plate bounds
 		# (including invisible people) must not participate in hover or Tab.
-		if id in ["shore","vh"]:
+		if id in ["shore","vh","port","stores","lev"]:
 			room.items.clear()
 		room.erase("placement")
-		if src != id:
-			room.edge_id = src
-			art.backgrounds[id] = art.backgrounds[src]
-		elif PLATES.has(id):
+		if PLATES.has(id):
 			art.backgrounds[id] = ROOT+PLATES[id]+".png"
 		elif room.kind == "arena":
 			art.backgrounds[id] = art.backgrounds.sea if id.begins_with("d02/") else ROOT+"leviathan.png"
-		if PLATES.has(id) or room.kind=="arena":
+		if (PLATES.has(id) and not LEGACY_FRAME.has(id)) or room.kind=="arena":
 			# The two knots are 432 field units apart. Keep the entire painting
 			# in the same fixed window and leave room for their shared source.
 			room.art = [0,0,800,450] if id=="d01/gap" else [0,0,1280,720]

@@ -1,6 +1,8 @@
 extends Control
 ## Painted plates remain untouched. Light, actors, pickups, stateful mechanisms,
 ## hover shapes and travelling wave fronts share the same 1280×720 transform.
+const SeaSprites := preload("res://scripts/chapter/r26/SeaSprites.gd")
+const STOP_PIN := preload("res://assets/chapter/r26/bench/plunger.png")
 const LooseProps := preload("res://scripts/chapter/ChapterLooseProps.gd")
 const Mechanisms := preload("res://scripts/chapter/ChapterMechanisms.gd")
 var mechanisms := Mechanisms.new()
@@ -294,6 +296,10 @@ func scaled(a: Array) -> Rect2:
 	var b := box(a)
 	return Rect2(rect.position+b.position*factor,b.size*factor)
 
+## Some chapter scenes supply the background, cast, props and masks together.
+func own_staging() -> bool:
+	return false
+
 func _draw() -> void:
 	focus.begin_pass()
 	if base==null:
@@ -303,7 +309,9 @@ func _draw() -> void:
 		draw_texture_rect(base, SceneUiContract.ARENA_RECT, false)
 		return
 	draw_set_transform(-position)
-	Cast.draw_set(self,visible_speech())
+	var staged := own_staging()
+	if staged: paint_plate(base)
+	else: Cast.draw_set(self,visible_speech())
 	if rm.id=="ferry":
 		paint_ferry()
 	if rm.id=="camp" and outcome!="": paint_open_gate()
@@ -316,9 +324,9 @@ func _draw() -> void:
 	bench.draw()
 	mechanisms.draw()
 	if rm.kind=="arena" and rm.id in host.model.s.cleared: Aftermath.draw(self,rm.id)
-	paint_layers()
+	if not staged: paint_layers()
 	paint_points()
-	LooseProps.paint(self)
+	if not staged: LooseProps.paint(self)
 	paint_consequences()
 	if trip>=0:
 		# Fade the fully composed embarkation, including crank and boat.
@@ -411,7 +419,7 @@ func standing(image: Texture2D, feet: Vector2, height: float, mirror := false) -
 func paint_points() -> void:
 	var m = host.model
 	Cast.draw_company(self)
-	if rm.id == "ferry":
+	if rm.id == "ferry" and outcome.is_empty():
 		var hull := ferry_rect()
 		focus.fixture("ferry.05", "ferry", hull.get_center(), hull.size)
 	for x in rm.items:
@@ -550,11 +558,8 @@ func paint_ferry() -> void:
 		var stripe := Rect2(hull.position.x+sin(clock*1.8+j*4.3)*2.1,water+j*span,hull.size.x,span*.83)
 		draw_texture_rect_region(sheet,stripe,Rect2(sprite_rect.position.x,sprite_rect.end.y-(j+1)*6,sprite_rect.size.x,6),Color(reflected,reflected.a*(1.0-j/17.0)))
 	draw_texture_rect_region(sheet,hull,sprite_rect,Color(.91,.88,.92))
-	for j in 6:
-		var dx := hull.size.x*(.10+j*.14)
-		var a := hull.position.x+dx+sin(j*3.2+clock)*4
-		var y := water+1.4*sin(clock*1.5+j*3)
-		draw_line(Vector2(a,y),Vector2(a+hull.size.x*.11,y+.4),Color("fff1df99"),1.2,true)
+	var glint := Vector2(hull.get_center().x+sin(clock)*3,water+1.5)
+	SeaSprites.paint(self,SeaSprites.SPRAY,SeaSprites.GLINT,glint,hull.size*Vector2(1.05,.17),Color(1,1,1,.47+.09*sin(clock*2)))
 	if outcome.is_empty(): return
 	foreground([Vector2(165,341),Vector2(191,343),Vector2(196,324),Vector2(217,321),Vector2(241,324),
 		Vector2(245,348),Vector2(260,353),Vector2(261,368),Vector2(275,369),Vector2(275,395),
@@ -563,8 +568,10 @@ func paint_ferry() -> void:
 		Vector2(316,383),Vector2(338,395),Vector2(355,406),Vector2(355,433),Vector2(157,444)],760)
 	if outcome=="04":
 		# A physical stop at the ratchet, well below Rahn's hands.
-		draw_line(Vector2(710,588),Vector2(762,545),Color("372b22"),10,true)
-		draw_line(Vector2(710,586),Vector2(762,543),Color("bc9663"),5,true)
+		draw_set_transform(Vector2(735,565)-position,.88)
+		draw_texture_rect(STOP_PIN,Rect2(-10,-39,23,82),false,Color("200e04a6"))
+		draw_texture_rect(STOP_PIN,Rect2(-12,-41,23,82),false)
+		draw_set_transform(-position)
 
 func paint_crossing() -> void:
 	var t := smoothstep(0,2.4,trip)
@@ -731,11 +738,14 @@ func paint_consequences() -> void:
 
 func paint_focus() -> void:
 	if look_at == "" and not hint: return
-	Painted.draw(self)
-	Scenery.draw(self)
-	Details.draw(self)
+	if not own_staging():
+		Painted.draw(self)
+		Scenery.draw(self)
+		Details.draw(self)
 	for route in rm.routes:
-		if not exits.has(route.to): continue
+		# Walking exits use only the brass cursor. Zoomable subjects are
+		# still tangible objects and keep their inspection highlight.
+		if route.side != "Z" or not exits.has(route.to) or focus.covers(route.to): continue
 		var active: bool = look_at == route.to
 		if not active and not hint: continue
 		var poly: PackedVector2Array = exits[route.to]
@@ -743,9 +753,6 @@ func paint_focus() -> void:
 		Focus.passage(self,poly,col,3.0 if active else 2.0)
 		if not hint or (active and host.pointer.distance_to(point(route.pin)) < 30): continue
 		var p := point(route.pin)
-		if route.side == "Z":
-			for width in [7,3]:
-				for arm in [Vector2(10,0), Vector2(0,10)]:
-					draw_line(p-arm,p+arm,Color("382211") if width==7 else col,width,true)
-		else:
-			PhaseCursor.draw_bearing(self,p,PhaseCursor.BEARINGS[StringName(route.side)],1.45)
+		for width in [7,3]:
+			for arm in [Vector2(10,0), Vector2(0,10)]:
+				draw_line(p-arm,p+arm,Color("382211") if width==7 else col,width,true)

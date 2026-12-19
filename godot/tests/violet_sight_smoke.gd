@@ -3,8 +3,8 @@ extends SceneTree
 ## Обе точки наблюдения, ввод и автоматический итог на самой сцене Фиолетового.
 
 const Presets := preload("res://scripts/developer/VioletPresets.gd")
-const DECK := Vector2(193,565)
-const BOAT := Vector2(787,510)
+const DECK := Vector2(771,534)
+const BOAT := Vector2(1080,536)
 const LINE := Vector2(640,326)
 var checks := 0
 var failures := 0

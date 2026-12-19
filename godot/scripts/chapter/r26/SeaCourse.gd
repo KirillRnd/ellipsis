@@ -95,10 +95,17 @@ func _draw_reef(i: int, y: float) -> void:
 		_draw_cross_foam(i, y)
 	var lit := _lit.has(i)
 	var offset := float(_water.width) + 34.0 + (EXTRA if lit else 0.0)
-	if i == index:
-		super._draw_reef(i, y)
-	else:
-		_draw_rocks(i, y, offset, lit)
+	if i == index and lit:
+		# Включённый поворот виден по тёплым отражениям обеих вех.
+		# Середина остаётся чистой даже в узком проходе ночной гряды.
+		var span := maxf(0, WATERLINE-y)
+		for side in [-1,1]:
+			for j in 4:
+				var phase := fposmod(beat*.41+j*.25,1.0)
+				var center := Vector2(channel[i]+side*_width(), y+phase*span)
+				var light := Color(GOLD, .78*sin(phase*PI)*smoothstep(0,36,span))
+				Surf.paint(self,Surf.SPRAY,Surf.GLINT,center,Vector2(39,span*.48),light,.08*sin(j*12.7+beat))
+	_draw_rocks(i, y, offset, lit)
 	for side in [-1, 1]:
 		var p := Vector2(channel[i] + side * offset, y - 19)
 		_glow(p, GOLD if lit else ICE, 1.0 if lit else 0.56, 48 if lit else 21)
@@ -107,10 +114,20 @@ func _draw_reef(i: int, y: float) -> void:
 func _draw_cross_foam(i: int, y: float) -> void:
 	# Полоса входит в кадр раньше гряды, чтобы направление было видно
 	# до сноса. В отличие от обычного кильватера, она бежит поперёк.
-	for j in 35:
-		var x := AREA.position.x + fposmod(j * 73 + beat * 153 * _jets[i], AREA.size.x)
-		var dy := 20.0 + fposmod(j * 53, 105) + 8.0 * sin(x * 0.03 + j)
-		var p := Vector2(x, y + dy)
-		var tail := Vector2(-_jets[i] * (13.0 + 5.0 * sin(j * 5.1 + beat)), -3.0)
-		draw_line(p, p + tail, Color("d4f5ff81"), 2, true)
-		draw_circle(p, 2.8, Color("e6ffffd1"), true, -1, true)
+	var direction := float(_jets[i])
+	var span := AREA.size.x+184
+	for j in 11:
+		# Вся полоса идёт в одном направлении. Отдельные гребни
+		# поднимаются и опадают вразнобой, как перед настоящей грядой.
+		var phase := 2.4*j+1.79*i
+		var swell := .5+.5*sin(phase+beat*2.3)
+		var travel := beat*175*direction+23*sin(phase+beat*.8)+13*cos(3.21*j+i)
+		var x := AREA.position.x-92+fposmod(j*span/11+travel,span)
+		var dy := 83+38*sin(phase+.9)+9*cos(beat*1.6+j*3.84)
+		var size := Vector2(96+48*cos(phase*1.36)+30*swell,16+18*swell)
+		var tilt := .13*cos(phase+beat*.57)-.03
+		var light := Color("e2fcff",.28+.47*swell)
+		var p := Vector2(x,y+dy)
+		Surf.paint(self,Surf.SPRAY,Surf.JET,p,size,light,tilt,direction<0)
+		Surf.paint(self,Surf.SPRAY,Surf.GLINT,p+Vector2(direction*size.x*.29,4),
+			size*Vector2(.6,1.42),Color(light,.31*swell),tilt)

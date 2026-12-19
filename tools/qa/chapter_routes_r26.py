@@ -35,7 +35,7 @@ APPROACHES = ("stores", "song", "camp", "river", "war", "cat", "hub", "line")
 FINALE = {"g": "line", "s": "bridge", "o": "start"}
 # Sample contacts, not the number of stamps or coordinates for the final artwork.
 MARKS = gates.MARKS
-EYES = ("нос лодки", "камень мола", "перекладина")
+EYES = ("борт корабля", "камень мола", "перекладина")
 PROCESSION = ("near", "middle", "far")
 NIGHTINGALES = ("left", "right")
 BLUE_MICRO = (
@@ -555,10 +555,10 @@ class Player:
                 together = [eye for eye in EYES if eye in hits[at]]
                 if len(together) == 3 and self.has("L2/G3") and "L2" not in self.results:
                     self.flags.add("eyes")
-                    self.note("Три глаза открылись разом. Преемница подхватывает запев")
+                    self.note("Три глаза вспыхнули разом. Преемница подхватывает запев")
                     return True
                 if together:
-                    self.note("Мигнули · " + ", ".join(together))
+                    self.note("Вспышка · " + ", ".join(together))
         elif micro:
             self.tool("Ф · свободный залп")
         return False
@@ -581,11 +581,11 @@ class Player:
                 raise ValueError("Сначала собрать песню")
             if self.o.get("trial"):
                 self.violet(dict(zip(EYES, (1, 3, 2))))
-                self.note("Отодвинуть Ф от носа лодки к потёртости на настиле")
+                self.note("Переставить Ф вдоль борта ближе к носу, на равное расстояние от трёх глаз")
             if not self.violet(dict.fromkeys(EYES, 1)):
                 raise ValueError(ref)
         if ref == "L2/11" and not ("eyes" in self.flags and self.has("L2/G4")):
-            raise ValueError("Три глаза ещё не открылись вместе")
+            raise ValueError("Три глаза ещё не вспыхнули вместе")
 
     def probe_indigo(self):
         """An optional shot at the details the player noticed on this visit."""
@@ -990,13 +990,13 @@ class Player:
 
     def effects(self, r):
         b = r in self.skip_used
-        if r == "S1.1/J1":
+        if r == "S1.1/P3":
             self.flags.add("journal")
             self.take("Журнал")
         if r in ("S1.1/G1", "P1/F1", "P1/F2"):
             self.tool("Ф/Ф")
         if r == "P2/F1":
-            self.tool("Ф · левый круг")
+            self.tool("Ф · стекло плиты")
         if r in ("S1.1/S1", "L3/O1", "L4/S3", "L5/O1", "L6/O2"):
             self.tool("Ковырялка · штатно")
         if r == "L1/K03" and self.location == "z03":
@@ -1756,12 +1756,15 @@ def check_exits(w):
         p = Player(w, "Путник", path, 0)
         p.use_bar = False
         p.seq("S1.1", "P1 J1 H1 O1 O2")
+        assert "journal" not in p.flags
         assert not targets("ferry") and not p.allow_map("ferry", "vh")
         trigger, result = {"g": ("G1", "03"), "s": ("S1", "04"), "o": ("O3", "05")}[path]
         p.seq("S1.1", trigger if path == "o" else "H1 " + trigger)
         closed("S1.1/G1", "S1.1/S1", "S1.1/O3")
         assert targets("ferry") == {"shore"}
+        assert "journal" not in p.flags
         p.seq("S1.1", result + " P3")
+        assert "journal" in p.flags and p.location == "shore"
         p.seq("S2.1", "intro1 intro2 intro3 intro4")
         p.intent = ""
         for dest in ("port", "stores", "d01/entry", "stores"):

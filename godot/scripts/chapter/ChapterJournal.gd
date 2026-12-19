@@ -8,6 +8,7 @@ signal sound(key: String)
 const Document := preload("res://scripts/ui/DocumentSurface.gd")
 const Type := preload("res://scripts/ui/UiTypography.gd")
 const BOOK := preload("res://chapter/documents/journal.png")
+const Violet := preload("res://scripts/chapter/r26/VioletJournal.gd")
 
 enum { TASKS, EVIDENCE, NOTES, FINISHED, LAPSED, CHANGES }
 const TABS := ["Дела", "Свидетельства", "Заметки", "Завершено", "Минуло", "Перемены"]
@@ -85,6 +86,8 @@ const FIGURE_BOTTOM := 557
 const ROW_WIDTH := 398
 
 var sections: Array = []
+var _labels := TABS
+var _violet := false
 var section := TASKS
 var selected := 0
 var _hover := ""
@@ -123,7 +126,13 @@ func _close() -> void:
 
 
 func open_book(model: RefCounted) -> void:
-	sections = [[], [], [], [], [], []]
+	_violet = model.s.get("r26",false)
+	_labels = Violet.TABS if _violet else TABS
+	sections.clear()
+	for label in _labels: sections.append([])
+	if _violet and not model.has("Журнал"):
+		hide()
+		return
 	if model.has("Журнал"):
 		_collect(model)
 	_hover = ""
@@ -136,8 +145,8 @@ func _entry(tab: int, title: String, text: String, place: String, art := "") -> 
 
 
 func _collect(m: RefCounted) -> void:
-	if m.s.get("r26",false):
-		preload("res://scripts/chapter/r26/VioletJournal.gd").collect(self,m)
+	if _violet:
+		Violet.collect(self,m)
 		return
 	var s: Dictionary = m.s
 	var rooms: Dictionary = m.data.rooms
@@ -294,7 +303,7 @@ func _lapsed(m: RefCounted) -> void:
 
 func _entry_for_page() -> Dictionary:
 	if sections[section].is_empty():
-		return {"title": TABS[section], "text": BLANK[section], "place": "", "art": ""}
+		return {"title": _labels[section], "text": BLANK[0] if _violet else BLANK[section], "place": "", "art": ""}
 	return sections[section][selected]
 
 
@@ -337,10 +346,14 @@ func _step(line: String) -> int:
 
 func _tab_rect(i: int) -> Rect2:
 	var y := 11 if i == section else 23
+	if _violet:
+		return Rect2(156 + i * 156, y, 145, 70 - y)
 	return Rect2(158 + i * 162, y, 154, 70 - y)
 
 
 func _row_rect(i: int) -> Rect2:
+	if _violet and section==Violet.PATHS:
+		return Rect2(168, 200 + i * 122, 429, 111)
 	return Rect2(168, 197 + i * 61, 429, 55)
 
 
@@ -349,7 +362,7 @@ func _first() -> int:
 
 
 func _target(p: Vector2) -> String:
-	for i in TABS.size():
+	for i in _labels.size():
 		if _tab_rect(i).has_point(p):
 			return "tab/" + str(i)
 	var count: int = sections[section].size()
@@ -370,6 +383,10 @@ func _target(p: Vector2) -> String:
 func _change(tab: int, index: int) -> void:
 	var old := selected
 	var previous := section
+	if _violet and tab==Violet.PATHS and previous!=tab:
+		var rows: Array = sections[tab]
+		for i in rows.size():
+			if rows[i].score > rows[index].score: index = i
 	_select(tab, index)
 	if old != selected or previous != section:
 		sound.emit("book" if previous != section or old - old % PER_PAGE != _first() else "button")
@@ -393,9 +410,9 @@ func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
-		KEY_LEFT: _change(posmod(section - 1, TABS.size()), 0)
-		KEY_RIGHT: _change((section + 1) % TABS.size(), 0)
-		KEY_TAB: _change(posmod(section + (-1 if event.shift_pressed else 1), TABS.size()), 0)
+		KEY_LEFT: _change(posmod(section - 1, _labels.size()), 0)
+		KEY_RIGHT: _change((section + 1) % _labels.size(), 0)
+		KEY_TAB: _change(posmod(section + (-1 if event.shift_pressed else 1), _labels.size()), 0)
 		KEY_UP: _turn(-1)
 		KEY_DOWN: _turn(1)
 		KEY_PAGEUP: _turn(-1, true)
@@ -482,7 +499,7 @@ func _rule(x: int, y: int, width: int) -> void:
 
 func _tabs() -> void:
 	# Leave the lower end of each fabric tab behind the book cover.
-	for i in TABS.size():
+	for i in _labels.size():
 		var tab := _tab_rect(i)
 		var tint := Color(TAB_COLORS[i])
 		var active := i == section
@@ -497,9 +514,9 @@ func _tabs() -> void:
 		draw_texture_rect_region(weave, strip, Rect2(Vector2(205 + i * 202, 410), strip.size), Color(1,1,1,.21))
 		var seam := tab.position + Vector2(6, 6)
 		draw_dashed_line(seam, seam + Vector2(tab.size.x - 12, 0), GOLD if active else Color("f4d39680"), 1.0, 3.0)
-		_text(TABS[i], tab.position + Vector2(5, 33), tab.size.x - 10, _bold if active else _roman, 19, Color("fff3d4"), true)
+		_text(_labels[i], tab.position + Vector2(5, 33), tab.size.x - 10, _bold if active else _roman, 19, Color("fff3d4"), true)
 		if active:
-			_diamond(tab.position + Vector2(77, 47), 5, GOLD)
+			_diamond(tab.position + Vector2(tab.size.x*.5, 47), 5, GOLD)
 
 
 func _index() -> void:
@@ -507,6 +524,9 @@ func _index() -> void:
 	_text("Журнал", Vector2(170, 161), 216, _italic, 41, RUBRIC)
 	_text("Бесцветный", Vector2(420, 160), 175, _italic, 22, MUTED, true)
 	_rule(170, 184, PAGE_WIDTH)
+	if _violet and section==Violet.PATHS:
+		Violet.draw_scores(self,entries)
+		return
 	for i in PER_PAGE:
 		var row := _row_rect(i)
 		var idx := _first() + i
@@ -516,7 +536,11 @@ func _index() -> void:
 		var picked := idx == selected
 		if picked or _hover == "row/" + str(idx):
 			_box(row, Color("ae652a22") if picked else Color("aa774c1d"), 4)
-		if picked:
+		if entries[idx].get("closed",false):
+			var check := row.position + Vector2(11,28)
+			draw_line(check+Vector2(-6,0),check+Vector2(-1,5),MUTED,2.4,true)
+			draw_line(check+Vector2(-1,5),check+Vector2(7,-7),MUTED,2.4,true)
+		elif picked:
 			_diamond(row.position + Vector2(12, 27), 6, RUBRIC)
 		var font := _bold if picked else _roman
 		var lines := _wrap(entries[idx].title, font, 21, ROW_WIDTH)
@@ -525,7 +549,7 @@ func _index() -> void:
 			_text(lines[j], row.position + Vector2(26, offset), ROW_WIDTH, font, 21, RUBRIC if picked else INK)
 	if entries.is_empty():
 		_text("Чистый лист", Vector2(170, 230), PAGE_WIDTH, _italic, 22, MUTED, true)
-	_folio(PREV, NEXT, 1 + floori(selected / float(PER_PAGE)), ceili(entries.size() / float(PER_PAGE)), TABS[section])
+	_folio(PREV, NEXT, 1 + floori(selected / float(PER_PAGE)), ceili(entries.size() / float(PER_PAGE)), _labels[section])
 
 
 func _folio(prev: Rect2, next: Rect2, page: int, total: int, caption: String) -> void:

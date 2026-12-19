@@ -40,6 +40,10 @@ func cancel() -> void:
 	adventure.set_volley_down(false)
 	rays.clear()
 
+# One world location can contain a separate close-up with its own field.
+func device_key(room_id: String) -> String:
+	return room_id
+
 func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
 	cancel()
 	partial.clear()
@@ -51,7 +55,7 @@ func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT
 		instruments.append(Equipment.instance(id))
 	adventure.configure_playable_scene({"id": room.id, "ui_id": str(room.disc), "title": room.name, "external_background": true, "field_rect": frame}, instruments)
 	board = adventure.resonance_field().placement_rect
-	var prev: Dictionary = s.get("devices", {}).get(room.id, {})
+	var prev: Dictionary = s.get("devices", {}).get(device_key(room.id), {})
 	ghost = prev.get("ghost", {}).duplicate()
 	cursor = int(prev.get("cursor",0)) % 3
 	# v9 snapshots were ordered by vertex, not always by placement time.
@@ -84,7 +88,7 @@ func update_gear(s: Dictionary) -> void:
 
 func remember(s: Dictionary) -> void:
 	if not s.has("devices"): s.devices = {}
-	s.devices[s.room] = {"balls":balls.duplicate(true), "cursor":cursor, "ghost":ghost.duplicate()}
+	s.devices[device_key(s.room)] = {"balls":balls.duplicate(true), "cursor":cursor, "ghost":ghost.duplicate()}
 
 func place(p: Vector2, s: Dictionary) -> String:
 	if adventure.resonance_field().physical_pairs and adventure._place_cooldown > 0.0:
