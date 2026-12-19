@@ -180,8 +180,22 @@ func start(route: String) -> void:
 			await tap(h.art_space.to_global(Vector2(633,588)),MOUSE_BUTTON_RIGHT)
 			check(h.waves.balls.size()==1,"cooldown between consecutive placements")
 			await wait(16)
-			await place(762,588)
-			await shoot()
+			await key(KEY_SPACE)
+			await wait(40)
+			check(h.waves.partial.has("ferry.02") and h.waves.feedback.has("ferry.02") and not h.step("S1.1/G1"),"одна волна освещает стекло, не запускает паром")
+			check(h.note.contains("стекло"),"отклик при касании, а не только после затухания")
+			await capture("drive-one")
+			await wait(48)
+			await place(787,566)
+			await key(KEY_SPACE)
+			for i in 90:
+				if stopped or h.step("S1.1/G1"): break
+				await process_frame
+			await wait(10)
+			check(h.step("S1.1/G1") and not h.speech.visible,"приёмник виден до ответа Рахна")
+			await capture("drive-two")
+			await wait(34)
+			await speak()
 		"s":
 			await key(KEY_E)
 			await click(729,484)
@@ -193,21 +207,31 @@ func start(route: String) -> void:
 	if not check(h.world.has_fact("result:S1.1:"+route),"ferry "+route): return
 	if route!="o":
 		await tap(h.art_space.to_global(h.canvas.ferry_rect().get_center()))
-		await wait(82)
+		await wait(24)
+		await capture("crossing")
+		await wait(58)
 		await speak()
 	await door("vh")
 	if not check(h.step("S2.1/intro4"),"table"): return
+	check(not h.Places.map_on_table(h.world),"сначала стол без Карты")
+	await capture("workshop")
 	if route=="o":
 		# No introductions beyond the four compulsory speeches, no workshop.
 		await door("port")
 		await click(445,416)
 		await speak()
 		return
+	if route=="g":
+		await click(490,337,"vh.01")
+		await speak("S2.1/K1")
+		check(h.Places.map_on_table(h.world),"Крон попросил показать Карту")
+		await capture("unfolded")
 	await click(490,337,"vh.01")
 	await speak("S2.1/K3")
 	await door("z01")
 	await click(155,552,"o015")
 	if route=="g":
+		await capture("stand")
 		await drag(Vector2(467,490),Vector2(552,360))
 		await click(278,497)
 		await drag(Vector2(278,497),Vector2(430,350))
@@ -219,7 +243,9 @@ func start(route: String) -> void:
 		await place(646,360)
 		await shoot()
 		if not check(h.step("P1/F1"),"first calibration"): return
+		await capture("stand-measure")
 		await drag(Vector2(509,357),Vector2(579,362))
+		await capture("stand-aligned")
 		await shoot()
 		await click(552,360,"o019")
 		await speak()
@@ -227,13 +253,17 @@ func start(route: String) -> void:
 	await back()
 	await door("z12")
 	await place(421,296)
-	await shoot()
+	await key(KEY_SPACE)
+	await wait(18)
+	await capture("plate-left")
+	await wait(74)
 	check(h.step("P2/F1") and not h.step("P2/K1"),"one edge only")
 	await back()
 	await door("z11")
 	await click(490,148,"o020")
 	await speak()
 	await back()
+	check(not h.Places.map_on_table(h.world),"после сверки лист убран")
 	await door("port")
 	await click(445,416)
 	await speak()
@@ -299,22 +329,34 @@ func treasure(route: String, by_hand:=false) -> void:
 	await door("d01/gap")
 	if route=="g":
 		await place(476,203)
+		var device = h.adventure.resonance_field()._sources[0]
+		var scale_x: float = device._sprite.global_scale.x / ResonatorVisualCatalog.world_scale(device._sprite.texture).x
+		check(is_equal_approx(scale_x,SceneUiContract.STAGE_RECT.size.x / SceneUiContract.VIEW_RECT.size.x),"масштаб прибора как в трюме")
 		await place(194,407)
 		await shoot(80)
 		await capture("one-knot")
 		check(not h.step("L1/G1"),"one knot")
-		await place(758,409)
+		check(not h.waves.traces.is_empty(),"у плёнки видно, где прошёл первый разряд")
+		await place(743,390)
 		await shoot(82)
 		await capture("two-knots")
 		check(h.step("L1/G1"),"both discharges")
 		await wait(26)
+		check(h.waves.traces.is_empty(),"след разряда исчезает")
 		await capture("open")
 		await door("d01/A4")
 		await _fight()
 		await _fight()
 		if not _room("d01/A5"): return
-		await key(KEY_ENTER)
+		await capture("two-ways")
+		var guide := Pilot.new(h.trial)
+		guide.key(KEY_D,true)
+		for frame in 180:
+			if h.active_id!="d01/A5": break
+			await process_frame
+		guide.release()
 		await wait()
+		if not _room("d01/B6"): return
 		await _fight()
 		await capture("return")
 		await door("port")
@@ -525,7 +567,7 @@ func light(late:=false) -> void:
 	if not check(h.step("P2/K1"),"both receivers"): return
 	await wait(38)
 	await capture("open-plate")
-	await click(554,447)
+	await click(554,472,"o024")
 	check(h.step("P2/B1"),"second amplifier")
 	await insert("Вставка из ниши",Vector2(392,443))
 	await back()

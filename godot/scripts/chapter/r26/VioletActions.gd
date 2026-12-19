@@ -3,7 +3,7 @@ extends RefCounted
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const GLANCES := {
 	"o003":"Паром на том берегу. Если идти пешком, придётся обогнуть всю гавань.",
-	"o004":"На приводе два окошка. Светится только одно.",
+	"o004":"Два фиолетовых стекла. Одно чуть светится. Между ними след от разряда.",
 	"o005":"Собачку закусило. Пальцами не вытянуть.",
 	"ferry.04":"Трос натянут до звона.",
 	"o028":"На солнце нити одного цвета. В тени различаю четыре.",
@@ -179,11 +179,19 @@ func wave(id: String, kind: String) -> void:
 			"song":
 				if not host.complete("L2/G4","Все три глаза открылись разом."): host.tell("Глаза открылись. С берега не ответили.")
 		return
-	if id in ["o022","o023","o018"]: host.view.violet_bench.flash(host,id)
+	if id in ["o022","o023","o018","o018.glass"]: host.view.violet_bench.flash(host,id)
 	match id:
 		"ferry.02":
-			if not host.complete("S1.1/G1","Привод подхватил трос."): host.tell("У ворота уже кто-то работает.")
+			if kind=="partial":
+				host.tell("Левое стекло отозвалось. Второе осталось тёмным.")
+			elif not host.step("S1.1/J1"):
+				host.tell("Оба стекла вспыхнули. Надо предупредить того, кто держит рукоять.")
+			elif not host.step("S1.1/G1"):
+				host.complete("S1.1/G1","Оба окна загорелись. Привод подхватил трос.")
+		"o018.glass":
+			if not host.step("P1/K2"): host.tell("Стекло отвечает на волну. На стенде ещё нет целого прибора.")
 		"o018":
+			if host.step("P1/F2"): return
 			if not host.complete("P1/F1","На пластинах проступили две риски."):
 				if not host.complete("P1/F2","Вспыхнула одна сплошная черта."): host.tell("Риски ещё не совпали." if host.step("P1/K2") else "Контакты пусты.")
 		"o022": host.complete("P2/F1","Приподнялся только левый край.")

@@ -59,10 +59,10 @@ func target_at(p: Vector2) -> String:
 	if rm.id=="port" and not host.model.company_present("Разносчик") and Rect2(397,353,96,116).has_point(p):
 		return ""
 	if rm.id=="stores" and Rect2(675,357,83,159).has_point(p): return "o040"
-	if rm.id=="vh" and host.model.absent("vh.03") and Rect2(660,270,99,160).has_point(p):
-		return ""
 	if rm.id=="song" and host.step("L2/S1") and Rect2(190,464,67,44).has_point(p): return ""
-	return super.target_at(p)
+	var fallback := super.target_at(p)
+	if rm.id=="vh" and fallback in ["vh.01","vh.03"] and host.model.absent(fallback): return ""
+	return fallback
 
 func contact_name(p: Vector2, id: String) -> String:
 	if id.begins_with("o"):
@@ -117,16 +117,33 @@ func _seal(index: int, p: Vector2, size_: float, active: bool) -> void:
 			draw_line(p-a,p+a,ink,2,true)
 	if rm.id=="d01/hold": _round(id,p,size_+6)
 
+const PAPER := [Vector2(348,448),Vector2(429,449),Vector2(407,493),Vector2(302,492)]
+
+func _prepare_exits() -> void:
+	super._prepare_exits()
+	if rm.id=="vh" and exits.has("z11"):
+		exits.z11 = PackedVector2Array(PAPER)
+
+func _table_map() -> void:
+	# Subdivide in depth so the image follows the perspective of the boards.
+	var paper := PackedVector2Array(PAPER)
+	draw_colored_polygon(Transform2D(0.0,Vector2(1,3))*paper,Color("22131866"))
+	draw_colored_polygon(Transform2D(0.0,Vector2(0,1))*paper,Color("895238"))
+	for i in 12:
+		var a := i/12.0
+		var b := (i+1)/12.0
+		var strip := PackedVector2Array([paper[0].lerp(paper[3],a),paper[1].lerp(paper[2],a),
+			paper[1].lerp(paper[2],b),paper[0].lerp(paper[3],b)])
+		var uv := PackedVector2Array([Vector2(0,a),Vector2(1,a),Vector2(1,b),Vector2(0,b)])
+		draw_colored_polygon(strip,Color("efd6c9"),uv,MAP)
+
 func paint_points() -> void:
 	super.paint_points()
 	_spots.clear()
 	var w = host.world
 	match rm.id:
 		"vh":
-			# Foreshorten the loose sheet on the tabletop.
-			draw_set_transform(Vector2(391,484)-position,-.04,Vector2(1,.46))
-			draw_texture_rect(MAP,Rect2(-80,-41,160,91),false,Color("eedad0"))
-			draw_set_transform(-position)
+			if Places.map_on_table(w): _table_map()
 			_lens("z12",Vector2(594,315),VIOLET,host.waves.feedback.has("o013"),10)
 			_lens("z12",Vector2(633,315),BLUE,false,10)
 		"port":
@@ -225,7 +242,7 @@ func _membrane() -> void:
 		var id := "o061" if i==0 else "o062"
 		var level := float(host.waves.feedback.get(id,0))
 		if host.waves.partial.has(id): continue
-		strain[i] = sin(PI*clampf(level/1.15,0,1))
+		strain[i] = smoothstep(0,.32,level)
 	if open or strain.max()>0.0:
 		var skin := texture(Places.ROOT+"membrane_open.png")
 		var boundary := PackedVector2Array()

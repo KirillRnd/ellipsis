@@ -101,6 +101,8 @@ func _map_and_resume() -> void:
 	await _art_click(Vector2(739,588),MOUSE_BUTTON_RIGHT)
 	await _art_click(Vector2(266,479))
 	await create_timer(1.0).timeout
+	_check(current_scene.step("S1.1/G1") and not current_scene.speech.visible, "сначала видны оба стекла и паром")
+	await create_timer(1.0).timeout
 	print("receiver: ",current_scene.active_id," / ",current_scene.model.s.results," / ",current_scene.note," / ",current_scene.waves.balls.size())
 	if not _check(current_scene.model.s.results.get("ferry")=="03" and current_scene.speech.visible,"two waves and dialogue"): return
 	var line: Dictionary = current_scene.model.s.speech.duplicate(true)
@@ -178,6 +180,7 @@ func _walk_to_bench() -> void:
 	await _art_click(Vector2(266,479))
 	await create_timer(1.0).timeout
 	if not _check(current_scene.model.s.results.get("ferry")=="03", "wave starts crossing"): return
+	await create_timer(1.0).timeout
 	if not await _listen(): return
 	await _art_click(current_scene.canvas.ferry_rect().get_center())
 	await create_timer(2.8).timeout

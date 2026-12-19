@@ -198,4 +198,5 @@ func paint(c: Control, offset: Vector2) -> void:
 			c.draw_arc(ray.p-offset,dist,0,TAU,100,color,2,true)
 	if not ghost.is_empty():
 		var tex := ResonatorVisualCatalog.texture_for_instance(instruments[ghost.i])
-		c.draw_texture_rect(tex,ResonatorVisualCatalog.rect_for_keypoint_span(tex,ghost.p-offset,84),false,Color(1,1,1,.4))
+		var span := ResonatorVisualCatalog.WORLD_KEYPOINT_SPAN * adventure.resonance_field().instrument_scale
+		c.draw_texture_rect(tex,ResonatorVisualCatalog.rect_for_keypoint_span(tex,ghost.p-offset,span),false,Color(1,1,1,.4))

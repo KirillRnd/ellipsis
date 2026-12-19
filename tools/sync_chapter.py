@@ -178,7 +178,8 @@ def main():
                 rect=[obj[v] for v in ("x", "y", "width", "height")]))
     for who in ("tiu", "warn", "irvel", "orum", "golden_knight"):
         publish(BASE/"artbook"/(who+".png"), "portraits/"+who+".png")
-    for name in ("allies","locals","fixtures"):
+    # Varn's standalone rifle pose supersedes the earlier figure in allies.
+    for name in ("allies","locals","fixtures","warn_rifle"):
         meta = ATLAS/"sprites"/(name+".json")
         if not meta.is_file():
             continue

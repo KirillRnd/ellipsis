@@ -7,6 +7,9 @@ var resonator_instance: ResonatorInstance
 var front_angle := 0.0
 var pulse := 0.0
 var effect_radius := 0.0
+# Compensate for the framing of a painted room. The gameplay radius and
+# the centre of emission remain in field coordinates.
+var art_scale := 1.0
 var _sprite: Sprite2D
 
 
@@ -21,9 +24,9 @@ func configure_instance(instance: ResonatorInstance, new_sequence_id: int, new_f
 		_sprite = Sprite2D.new()
 		_sprite.name = "ResonatorSprite"
 		_sprite.texture = texture
-		_sprite.scale = ResonatorVisualCatalog.world_scale(texture)
+		_sprite.scale = ResonatorVisualCatalog.world_scale(texture) * art_scale
 		_sprite.rotation = front_angle if String(ResonanceCatalog.color_spec(color_index)["geometry"]) == "line" else 0.0
-		_sprite.position = ResonatorVisualCatalog.world_offset(texture).rotated(_sprite.rotation)
+		_sprite.position = ResonatorVisualCatalog.world_offset(texture).rotated(_sprite.rotation) * art_scale
 		add_child(_sprite)
 	queue_redraw()
 
@@ -35,7 +38,7 @@ func trigger() -> void:
 func _process(delta: float) -> void:
 	pulse = maxf(0.0, pulse - delta * 3.5)
 	if is_instance_valid(_sprite):
-		var pulse_scale := 1.0 + pulse * (0.12 * 0.8)
+		var pulse_scale := art_scale * (1.0 + pulse * (0.12 * 0.8))
 		_sprite.scale = ResonatorVisualCatalog.world_scale(_sprite.texture) * pulse_scale
 		_sprite.position = ResonatorVisualCatalog.world_offset(_sprite.texture).rotated(_sprite.rotation) * pulse_scale
 	queue_redraw()

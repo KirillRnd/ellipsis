@@ -16,6 +16,7 @@ var view: Deck
 var voice: Theatre
 var state: VioletState
 var _load_failed := false
+var _drive_response := 0.0
 
 func _prepare_model(catalog: Dictionary) -> void:
 	canvas = Deck.new()
@@ -62,11 +63,25 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 	snd.cue("goal" if ref in ["L1/08","L1/09","P1/R1","P2/B1","0.2/R1","L2/G4","L2/S2","L1/G1"] else "use")
 	state.refresh_world()
 	tell(message)
-	voice.after_event(ref)
+	if ref=="S1.1/G1":
+		# Give the two windows and the moving ferry a beat on screen before
+		# the dialogue covers the lower half of the winch.
+		_drive_response = ResonatorGameplayRules.METRONOME_PERIOD
+	else:
+		voice.after_event(ref)
 	sync()
 	return true
 
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _drive_response<=0.0 or _paused_field: return
+	_drive_response = maxf(0,_drive_response-delta)
+	if _drive_response==0.0 and active_id=="ferry":
+		voice.after_event("S1.1/G1")
+		sync()
+
 func show_room(message: String, talk:=true) -> void:
+	_drive_response = 0.0
 	while world.battle=="clear" and world.screen!="d01/A5":
 		var choices := world.available_exits()
 		if choices.is_empty() or not world.go(choices.front().to): break
@@ -187,6 +202,9 @@ func _input(e: InputEvent) -> void:
 	super._input(e)
 
 func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
+	if _drive_response>0.0:
+		get_viewport().set_input_as_handled()
+		return
 	var id := canvas.target_at(p)
 	if e.button_index!=MOUSE_BUTTON_LEFT or id=="" or id in canvas.exits or e.is_action_pressed("place_resonator") or e.is_action_pressed("crossbar"):
 		super._field_click(e,p)

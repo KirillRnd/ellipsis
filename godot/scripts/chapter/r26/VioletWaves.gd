@@ -8,13 +8,46 @@ var edges: Array
 var screen := ""
 var results: Dictionary
 var last_volley := -1
+var traces := {}
+const HOLD := Rules.METRONOME_PERIOD
+# A receiver is as wide as its glass. Two windows on the ferry share a drive.
+const FACES := {"ferry.02":30.0,"o061":26.0,"o062":26.0,"o022":51.0,"o023":51.0,"o018.glass":72.0}
 
 func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
 	screen = room.id
 	results = s.results
 	targets = Places.TARGETS.get(screen,{})
-	adventure.resonance_field().physical_pairs = true
+	var field := adventure.resonance_field()
+	field.physical_pairs = true
+	field.instrument_scale = frame.size.x / SceneUiContract.VIEW_RECT.size.x
 	super.restore(room,s,frame)
+
+func cancel() -> void:
+	traces.clear()
+	super.cancel()
+
+func paint(c: Control, offset: Vector2) -> void:
+	super.paint(c,offset)
+	# A fading image of the last real arcs, including misses, helps align
+	# the next volley. A trace never participates in a receiver check.
+	for trace in traces.values():
+		var power := smoothstep(0.0,HOLD,trace.life)
+		var line := Transform2D(0.0,-offset) * (trace.path as PackedVector2Array)
+		c.draw_polyline(line,Color("be73ff",.25*power),5,true)
+		c.draw_polyline(line,Color("f7caff",.81*power),1.25,true)
+
+func _remember_arcs(snap: Dictionary, delta: float) -> void:
+	for key in traces.keys():
+		traces[key].life -= delta
+		if traces[key].life<=0: traces.erase(key)
+	if not snap.get("safe_zones",[]).is_empty():
+		traces.clear()
+		return
+	for group in snap.get("groups_by_type",{}).get("ff",[]):
+		var edge := _edge(group)
+		if edge<0 or group.first.volley_index!=group.second.volley_index: continue
+		var path: PackedVector2Array = group.get("contact_path",PackedVector2Array())
+		if path.size()>1: traces[edge] = {"life":HOLD,"path":path}
 
 func emitted(fronts: Array[Dictionary], model) -> void:
 	if fronts.is_empty(): return
@@ -36,8 +69,11 @@ func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
 	if shot.struck.has(token): return
 	shot.struck[token] = true
 	if kind=="partial":
+		if shot.struck.has(id+"pair"): return
 		partial[id] = true
-		feedback[id] = .42
+		feedback[id] = 1.28 if id=="ferry.02" else .42
+		if id=="ferry.02" and not results.has("ferry") and shot.native==1:
+			due.append({"id":id,"verb":"partial","volley":shot.index})
 	else:
 		partial.erase(id)
 		feedback[id] = 1.15
@@ -75,21 +111,27 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 				if group.first.volley_index!=shot.index or group.second.volley_index!=shot.index: continue
 				var edge := _edge(group)
 				if edge<0: continue
-				var radius := 17.0 + (SNAP*.5 if edges[edge]=="Вставка Крона" else 0.0)
+				var radius := float(FACES.get(id,17.0)) + (SNAP*.5 if edges[edge]=="Вставка Крона" else 0.0)
 				if not Contact.pair_hits(group,at,radius,snap.simulation_age): continue
 				_trigger(shot,id,"pair",due)
 				if screen=="d01/gap":
 					# Both knots must be live. Different edges of three devices
 					# necessarily have one real source in common.
 					var other := "o062" if id=="o061" else "o061"
-					shot.pairs[id] = [edge,shot.d]
-					if shot.pairs.has(other) and shot.pairs[other][0]!=edge and absf(shot.pairs[other][1]-shot.d)<=12:
-						shot.ready = true
+					if not shot.pairs.has(id): shot.pairs[id] = {}
+					shot.pairs[id][edge] = shot.d
+					# The tissue holds tension for one beat after the last
+					# contact. No change to the speed or life of either wave.
+					feedback[id] = 1.15
+					partial.erase(id)
+					for side in shot.pairs.get(other,{}):
+						if side!=edge and absf(shot.pairs[other][side]-shot.d)<=HOLD*SPEED:
+							shot.ready = true
 			if shot.struck.has(id+"pair"): continue
 		for wave in snap.get("waves",[]):
 			if wave.volley_index!=shot.index or wave.owner!=&"player": continue
 			if ("s" if wave.color_index==1 else "f") not in wants: continue
-			if not DeveloperWaveGeometry.front_intersects_circle(wave,at,11): continue
+			if not DeveloperWaveGeometry.front_intersects_circle(wave,at,float(FACES.get(id,11))): continue
 			if wants.length()==2:
 				_trigger(shot,id,"partial",due)
 			else:
@@ -98,7 +140,7 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 			for i in range(shot.native,shot.sources.size()):
 				var source: Dictionary = shot.sources[i]
 				if ("s" if source.c=="С" else "f")!=wants: continue
-				if absf(at.distance_to(source.p)-shot.d)<=11:
+				if absf(at.distance_to(source.p)-shot.d)<=float(FACES.get(id,11)):
 					_activation(shot,id,{"id":-i-1,"origin":source.p},due)
 	if screen=="z12" and shot.struck.has("o022wave") and shot.struck.has("o023wave"): shot.ready = true
 	if shot.ready and not shot.struck.has("simultaneous"):
@@ -107,6 +149,7 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 
 func advance(delta: float) -> Array:
 	var due := []
+	if screen=="d01/gap": _remember_arcs(adventure.resonance_field()._snapshot,delta)
 	if not rays.is_empty() and not (screen=="song" and results.has("song")):
 		var snap: Dictionary = adventure.resonance_field()._snapshot
 		for shot in rays:

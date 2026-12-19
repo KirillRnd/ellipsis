@@ -17,6 +17,7 @@ const KEYS := {
 	"song.01":"o067","song.07":"o068","song.02":"o075","song.05":"o073","song.06":"o072"
 }
 const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок","o050.rule":"Мерная полоска",
+	"o018.glass":"Стекло стенда","o018.pin":"Мерный штырь",
 	"o016.base":"Основание","o016.left":"Контактная пластина","o016.right":"Контактная пластина",
 	"o016.slot":"Выемка в стенде","o018":"Стенд Крона","o017":"Перемычка","o022":"Фиолетовая эмаль","o023":"Синяя эмаль",
 	"o091":"Клапан у настила","o092":"Клапан со стороны моря","o075":"Швартов",
@@ -25,7 +26,7 @@ const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок","o050.rule
 	"o053.good":"Тёмный тюк","o053.bad":"Светлая кромка","o085.post":"Причальная тумба",
 	"o020":"Двойная арка","o021":"Поля Карты"}
 const ROUTES := {
-	"vh":{"z11":[310,461,166,45,"Z","Карта на столе"],"z01":[497,424,202,65,"Z","Верстак"],"z12":[557,264,111,98,"Z","Бронзовая плита"]},
+	"vh":{"z11":[285,448,139,49,"Z","Разложить Карту"],"z01":[497,424,202,65,"Z","Верстак"],"z12":[557,264,111,98,"Z","Бронзовая плита"]},
 	"port":{"lev":[922,352,157,127,"R","Ряд лавок"], "stores":[224,320,127,107,"T","Краны за аркой"]},
 	"lev":{"port":[44,495,133,109,"L","На улицу"], "stores":[254,156,207,112,"T","Пристань за лавкой"], "z14":[746,473,150,78,"Z","Общая книга"]},
 	"stores":{"lev":[690,268,131,75,"T","Лавка под навесом"],"breakwater":[907,476,156,112,"R","За складом"],
@@ -43,7 +44,7 @@ const ROUTES := {
 const TARGETS := {
 	"ferry":{"ferry.02":[667,588,"ff"]},
 	"vh":{"o014":[557,450,"f"],"o013":[595,319,"f"]},
-	"z01":{"o018":[552,360,"ff"]},
+	"z01":{"o018":[552,360,"ff"],"o018.glass":[168,223,"f"]},
 	"z12":{"o022":[421,371,"f"],"o023":[687,371,"s"]},
 	"port":{"o028":[857,334,"f"]},"lev":{"o032":[605,468,"f"]},
 	"stores":{"o040":[514,369,"f"],"o041":[560,495,"f"]},
@@ -88,6 +89,9 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		rooms[id] = room
 	data.rooms = rooms
 
+static func map_on_table(world) -> bool:
+	return world.has_fact("step:S2.1/K1") and not world.has_fact("step:0.1/M1") and world.actor_present("kron")
+
 static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 	room.routes = []
 	var id: String = room.id
@@ -107,6 +111,7 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 		if coords.is_empty():
 			if room.kind == "arena" or id=="vout": continue
 			coords = [500,640,170,60,"B","Отойти"]
-		room.routes.append({"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":coords[5],
+		var title: String = "Карта на столе" if to=="z11" and map_on_table(world) else coords[5]
+		room.routes.append({"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":title,
 			"pin":[coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
 			"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]})

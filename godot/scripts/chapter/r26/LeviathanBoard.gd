@@ -6,6 +6,9 @@ const STEP := ResonatorGameplayRules.WAVE_STEP_DISTANCE
 const T := GameplayMetronome.T
 const CENTER := Vector2(586, 367)
 const PASSAGE := Rect2(162, 188, 848, 358)
+const EXIT_RADIUS := 52.0
+const RETURN_TO_GAP := Vector2(296, 367)
+const TO_HEART := Vector2(876, 367)
 const RINGS := [Vector2(350, 298), Vector2(580, 446), Vector2(810, 294)]
 const RIDGES := [Vector2(382, 390), Vector2(607, 319), Vector2(815, 370)]
 const SACS := [Vector2(280, 433), Vector2(506, 281), Vector2(716, 438), Vector2(891, 253)]
@@ -26,6 +29,7 @@ var opening := -1.0
 var bounds := PASSAGE
 var finishing := 0.0
 var previous_x := 0.0
+var player_radius := 0.0
 
 
 func walkable_surface() -> Rect2:
@@ -45,8 +49,15 @@ func setup() -> void:
 			_tissue(0.0)
 		"d01/A2":
 			passage.y = 276
+			player.motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+			player_radius = ceilf((player.get_node("CollisionShape2D").shape as CircleShape2D).radius)
+			var wall := StaticBody2D.new()
+			add_child(wall)
 			for p in RINGS:
 				_add_fold(p, 45.0)
+				var ring := folds.back() as Dictionary
+				ring.upper = _valve(wall, ring.half)
+				ring.lower = _valve(wall, ring.half)
 			_tissue(0.0)
 			hud.instruction = "Белая кайма бежит по стенке перед сокращением кольца."
 		"d01/A3":
@@ -82,7 +93,7 @@ func setup() -> void:
 			heart = _organ(2, CENTER, HEART_HP)
 			if game.crossroads:
 				origin = CENTER
-				hud.instruction = "Впереди бьётся сердце. Сзади всё ещё открыт путь к трюму."
+				hud.instruction = "Слева за проломом виден трюм. Справа бьётся сердце."
 			elif boss:
 				hud.instruction = "Перед сердцем два боковых сосуда. Токи перебегают с одного на другой."
 			else:
@@ -107,6 +118,12 @@ func _describe() -> void:
 
 
 func update_board(delta: float) -> void:
+	if game.crossroads:
+		if player.position.distance_to(RETURN_TO_GAP) < EXIT_RADIUS:
+			game.enter_passage("d01/gap")
+		elif player.position.distance_to(TO_HEART) < EXIT_RADIUS:
+			game.enter_passage("d01/B6")
+		return
 	match room:
 		"d01/A1", "d01/A2": _tissue(delta)
 		"d01/A3", "d01/A4":
@@ -118,7 +135,7 @@ func update_board(delta: float) -> void:
 			_hunt(delta)
 		_: _circulation()
 	previous_x = player.position.x
-	if game.rules.win == "reach" and player.position.distance_to(passage) < 52:
+	if game.rules.win == "reach" and player.position.distance_to(passage) < EXIT_RADIUS:
 		flash(passage)
 		game.finish()
 
@@ -131,6 +148,34 @@ func fade_effects(delta: float) -> void:
 
 func _add_fold(p: Vector2, width: float) -> void:
 	folds.append({"p": p, "half": width, "lo": 0.0, "hi": 0.0, "closed": false, "warning": 0.0})
+
+
+func _valve(wall: StaticBody2D, half_width: float) -> CollisionShape2D:
+	var block := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(half_width * 2.0, AREA.size.y)
+	block.shape = shape
+	wall.add_child(block)
+	return block
+
+
+# Обе половины кольца останавливают обычный ход и рывок в move_and_slide.
+# Когда края сами идут навстречу, до следующего тика надо освободить тело.
+func _contract(fold: Dictionary, impact: bool) -> void:
+	var x := float(fold.p.x)
+	fold.upper.position = Vector2(x, fold.lo - AREA.size.y * 0.5)
+	fold.lower.position = Vector2(x, fold.hi + AREA.size.y * 0.5)
+	var p := player.position
+	var reach := float(fold.half) + player_radius
+	if absf(p.x - x) >= reach:
+		return
+	if fold.closed:
+		if impact and absf(p.x - x) <= float(fold.half):
+			player.take_hit(6)
+		p.x = x + (-reach if previous_x < x else reach)
+	elif absf(p.x - x) <= float(fold.half):
+		p.y = clampf(p.y, fold.lo + player_radius, fold.hi - player_radius)
+	player.position = p
 
 
 # Челюсть и пищевод используют одни физические границы, разный ритм движения.
@@ -159,7 +204,9 @@ func _tissue(delta: float) -> void:
 		if impact and (not jaw or i == 0):
 			game.sound.emit("stone")
 		fold.closed = shut
-		if delta > 0.0:
+		if not jaw:
+			_contract(fold, impact)
+		elif delta > 0.0:
 			_block(fold, impact)
 
 
@@ -200,7 +247,8 @@ func _acid() -> void:
 
 func _spawn(large := false) -> void:
 	var p: Vector2 = PLACES[spawned]
-	brood.append({"p": p, "id": spawned, "large": large, "hp": 11 if large else 4, "marks": {},
+	var hp := 11 if large else 4
+	brood.append({"p": p, "id": spawned, "large": large, "hp": hp, "max_hp": hp, "marks": {},
 			"phase": "hunt", "start": beat, "next": beat + 0.2 * spawned, "direction": p.direction_to(origin),
 			"from": p, "to": p, "bitten": false})
 	spawned += 1

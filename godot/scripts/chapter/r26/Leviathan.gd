@@ -10,8 +10,6 @@ signal proceed(to: String)
 
 const Board := preload("res://scripts/chapter/r26/LeviathanView.gd")
 const DEFEAT := "Силы иссякли"
-const BACK := Rect2(330, 487, 236, 48)
-const DEEPER := Rect2(606, 487, 236, 48)
 const INSERTS := {"cron": "Вставка Крона", "niche": "Вставка из ниши", "garden": "Вставка из галереи"}
 
 var rules: Dictionary
@@ -47,38 +45,24 @@ func _start() -> void:
 	field.physical_pairs = true
 	hud.allow_exit = not crossroads and rules.retreat_mode == "free"
 	if crossroads:
-		_active = false
-		player.controls_enabled = false
 		hud.waiting = false
-		hud.controls = ""
 	if retrying:
 		retried.emit()
 
 
-func _input(event: InputEvent) -> void:
-	if _closed or room.is_empty() or get_tree().paused:
+func enter_passage(to: String) -> void:
+	if not crossroads or _closed:
 		return
-	if crossroads:
-		if event.is_pressed() and not event.is_echo():
-			var go_back := event.is_action_pressed("toggle_pause_menu")
-			var onward := false
-			if event is InputEventKey:
-				go_back = go_back or event.keycode == KEY_ESCAPE
-				onward = event.keycode in [KEY_ENTER, KEY_KP_ENTER]
-			elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-				var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
-				go_back = BACK.has_point(p)
-				onward = DEEPER.has_point(p)
-			if go_back or onward:
-				_closed = true
-				sound.emit("travel")
-				proceed.emit("d01/gap" if go_back else "d01/B6")
-		get_viewport().set_input_as_handled()
-		return
-	super._input(event)
+	_closed = true
+	_active = false
+	player.controls_enabled = false
+	sound.emit("travel")
+	proceed.emit(to)
 
 
 func _leave() -> void:
+	if crossroads:
+		return
 	if _active and rules.retreat_mode != "free":
 		hud.hint("За спиной сомкнулись складки.")
 		return
@@ -100,9 +84,6 @@ func finish() -> void:
 
 
 func _process(delta: float) -> void:
-	if crossroads:
-		board.queue_redraw()
-		return
 	if _remaining <= 0.0:
 		super._process(delta)
 		return

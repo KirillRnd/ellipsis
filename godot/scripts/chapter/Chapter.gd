@@ -541,7 +541,7 @@ func _process(delta: float) -> void:
 	if active or fading:
 		canvas.queue_redraw()
 		if active and waves.rays.is_empty() and waves.contacts==0:
-			tell("Одно окно вспыхнуло и погасло." if waves.partial.has("ferry.02") else "Волна погасла.")
+			tell("От волны вспыхнуло одно стекло. Между стёклами нужен разряд." if waves.partial.has("ferry.02") else "Волна погасла.")
 	if cursor != null:
 		pointer = art_space.to_local(cursor.get_world_position())
 	var over_return := is_detail() and SceneUiContract.DETAIL_BACK.has_point(art_space.to_global(pointer))

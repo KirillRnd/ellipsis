@@ -36,6 +36,11 @@ const FIGURES := {
 	"lev.05":"letter","court.05":"letter","gates.02":"letter"
 }
 const CHANGE := "res://chapter/changes/"
+const FERRY_RAIL := preload("res://assets/chapter/r26/ferry_rail.png")
+const DRIVE := preload("res://assets/chapter/r26/ferry_drive.png")
+const DRIVE_CENTER := Vector2(667,588)
+const DRIVE_SIZE := Vector2(60,29)
+const DRIVE_SKEW := 0.042
 var host
 var art: Dictionary
 var rm: Dictionary
@@ -407,7 +412,6 @@ func paint_points() -> void:
 	var m = host.model
 	Cast.draw_company(self)
 	if rm.id == "ferry":
-		focus.fixture("ferry.02", "receiver", Vector2(667,588) + kick("ferry.02"), Vector2(68,51))
 		var hull := ferry_rect()
 		focus.fixture("ferry.05", "ferry", hull.get_center(), hull.size)
 	for x in rm.items:
@@ -511,7 +515,8 @@ func paint_workshop() -> void:
 	if rm.id=="vh":
 		if not m.absent("vh.01") and not in_dialogue("cron"): figures["vh.01"] = figure("cron",Vector2(488,368),Vector2(126,242))
 		if not in_dialogue("irvel"): figures["vh.02"] = figure("irvel",Vector2(356,377),Vector2(120,226))
-		if not m.absent("vh.03") and not in_dialogue("warn"): figures["vh.03"] = figure("warn",Vector2(710,383),Vector2(124,231))
+		# The rifle projects to the right. Keep Varn's head and feet in place.
+		if not m.absent("vh.03") and not in_dialogue("warn"): figures["vh.03"] = figure("warn",Vector2(724,383),Vector2(146,231))
 		front.append(foreground([Vector2(160,297),Vector2(249,250),Vector2(499,249),Vector2(568,297),
 			Vector2(568,317),Vector2(160,317)],760))
 		# The instrument projects above the rear edge.
@@ -571,12 +576,9 @@ func paint_crossing() -> void:
 	draw_texture_rect(horizon,approaching,false,fade)
 	var margin := (frame_rect.size - rect.size) * (1+push) * .5
 	paint_edges(Rect2(approaching.position-margin, approaching.size+2*margin),texture("res://chapter/edges/shore.png"),fade)
-	var line := 595.0+80.0*t+sin(trip*4)*4
-	draw_line(Vector2(-10,line+43),Vector2(1110,line+37),Color("402d22"),17,true)
-	draw_line(Vector2(-10,line+38),Vector2(1110,line+32),Color("c69d69"),5,true)
-	for x in [203,942]:
-		draw_line(Vector2(x,line+39),Vector2(x,line+97),Color("563b26"),13,true)
-		draw_circle(Vector2(x,line+37),9,Color("c69d69"))
+	var line := 588.0+141.0*t+sin(trip*4)*4
+	var width := frame_rect.size.x+24
+	draw_texture_rect(FERRY_RAIL,Rect2(frame_rect.position.x-12,line,width,width*FERRY_RAIL.get_height()/FERRY_RAIL.get_width()),false)
 
 func marker(x: Dictionary) -> Vector2:
 	if LooseProps.handles(x.id): return LooseProps.center(self, x)
@@ -640,31 +642,42 @@ func paint_open_gate() -> void:
 		var edge := mid+side*far
 		draw_line(Vector2(edge,296+t*17),Vector2(edge,floor_y-t*8),Color("362d46"),1+3*t,true)
 
+func _paint_drive() -> void:
+	# The plate is riveted to the drum. Only its glass lights up.
+	var center := DRIVE_CENTER + kick("ferry.03")
+	var plate := Rect2(-DRIVE_SIZE*.5, DRIVE_SIZE)
+	draw_set_transform(center-position,DRIVE_SKEW)
+	draw_texture_rect(DRIVE,Rect2(plate.position+Vector2(0,2),plate.size),false,Color("1a0909bf"))
+	draw_texture_rect(DRIVE,plate,false)
+	var lit: bool = outcome=="03" or host.model.did("lit")
+	var contact: float = host.waves.feedback.get("ferry.02",0.0)
+	var energy := smoothstep(0.0,0.65,contact)
+	for i in 2:
+		var lens := Vector2(-14 if i==0 else 13,0)
+		var strength := energy if i==0 or not host.waves.partial.has("ferry.02") else 0.0
+		if lit: strength = maxf(strength,.74)
+		elif i==0: strength = maxf(strength,.25+sin(clock*2.7)*.055)
+		if strength>0: glass_light(self,lens,9.3,Color("bd52ff"),strength)
+	draw_set_transform(-position)
+	focus.offer("ferry.02",DRIVE,Rect2(center+plate.position,plate.size),DRIVE_SKEW)
+
+static func glass_light(c: CanvasItem, at: Vector2, radius: float, hue: Color, strength: float) -> void:
+	# Broad tinted reflection in the glass, a hot centre and light spilling
+	# onto adjacent metal. Preserve the painted bevel under the falloff.
+	for j in 12:
+		var f := float(j)/11.0
+		c.draw_circle(at,radius*(2.45-1.42*f),Color(hue,(.018+.095*f*f)*strength),true,-1,true)
+	c.draw_circle(at,radius,Color(hue.lightened(.13),strength*.81),true,-1,true)
+	for j in 12:
+		var f := float(j)/11.0
+		c.draw_circle(at,radius*(.97-.76*f),Color(hue.lightened(.4+.58*f),(.09+.2*f)*strength),true,-1,true)
+
 func paint_consequences() -> void:
 	var m = host.model
 	var res: Dictionary = m.s.results
 	match rm.id:
 		"ferry":
-			var y := 588
-			var hit := kick("ferry.02")
-			figure("receiver",Vector2(667,y)+hit,Vector2(68,51),response_tint("ferry.02"))
-			var strength: float = host.waves.feedback.get("ferry.02",0.0)
-			var half: bool = host.waves.partial.has("ferry.02")
-			# One window shines at rest. The second follows the actual receiver.
-			for i in 2:
-				var lens := Vector2(665+i*20,y+2-i*3) + hit
-				if strength > 0 and (not half or i==0):
-					var shine := clampf(strength / (.42 if half else 1.2),0,1)
-					for j in range(1,9):
-						draw_circle(lens,8+j*4,Color(Color("ffbe51"),.13*shine*(1-j/10.0)))
-					draw_line(lens-Vector2(3,14)*shine,lens+Vector2(3,14)*shine,Color(1,.9,.7,shine),2,true)
-				if i==0 or outcome=="03" or m.did("lit"):
-					draw_circle(lens,11,Color("f7c46944"))
-					draw_circle(lens,6,Color("f7b653"))
-					draw_circle(lens,4,Color("fff0b2"))
-				else:
-					draw_circle(lens,6,Color("26122f"))
-					draw_circle(lens-Vector2(2,2),1.5,Color("826688"))
+			_paint_drive()
 		"shore":
 			match res.get("ferry",""):
 				"03":

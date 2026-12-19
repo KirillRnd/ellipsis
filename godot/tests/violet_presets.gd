@@ -74,8 +74,8 @@ func _inspect(id: String) -> void:
 	# Check the actual cursor plus the underlying silhouette in the finished
 	# drawing. In particular the cart and its owner share no click or glow.
 	var samples := {
-		"ferry":[[881,485,"ferry.01"]],
-		"vh":[[490,337,"vh.01"]],
+		"ferry":[[881,485,"ferry.01"],[667,588,"ferry.02"]],
+		"vh":[[490,337,"vh.01"],[780,333,"vh.03"]],
 		"port":[[445,416,"port.04"],[365,525,"port.04"]],
 		"song":[[448,319,"song.07"]],
 		"breakwater":[[126,520,"o044.0"],[247,520,"o044.1"]],

@@ -8,10 +8,9 @@ const CREATURE := Rect2(100, 57, 448, 511)
 const HEART := Rect2(655, 18, 529, 566)
 const VESSEL := Rect2(113, 625, 425, 590)
 const TOOTH := Rect2(737, 589, 333, 652)
-const PLANK := preload("res://assets/arena/mechanisms/hatch.png")
-const PlateButton := preload("res://scripts/ui/MenuPlate.gd")
+const HOLD := preload("res://assets/chapter/r26/hold.png")
+const GAP := preload("res://assets/chapter/r26/membrane_open.png")
 const BRINE := Color("b9e8ef")
-const GLAND := Color("ecd287")
 
 
 func _draw() -> void:
@@ -28,13 +27,17 @@ func _draw() -> void:
 				_pool(pool)
 		_: _chamber()
 	if game.rules.win == "reach":
-		_passage()
+		if room == "d01/A3":
+			_passage(passage, HOLD, Vector2(0.88, 0.30), Vector2(0.15, 0.29), Color("fed79a"))
+		elif room == "d01/A4":
+			_passage(passage, GAP, Vector2(0.66, 0.4), Vector2(0.19, 0.34), Color("ff935d"))
+		else:
+			_passage(passage, HOLD, Vector2(0.16, 0.32), Vector2(0.17, 0.32), BRINE)
+	elif game.crossroads:
+		_passage(RETURN_TO_GAP, GAP, Vector2(0.119, 0.48), Vector2(0.143, 0.36), Color("60fbea"))
+		_passage(TO_HEART, GAP, Vector2(0.66, 0.4), Vector2(0.19, 0.34), Color("ff935d"))
 	for animal in brood:
 		_parasite(animal)
-	if game.crossroads:
-		_choice(game.BACK, "Esc   К пролому")
-		_choice(game.DEEPER, "Enter   К сердцу")
-		return
 	super._draw()
 
 
@@ -146,8 +149,6 @@ func _parasite(animal: Dictionary) -> void:
 			stretch += pressure * 0.32
 			size *= 1.0 - pressure * 0.23
 			tone = tone.lerp(Color(1.6, 1.0, 0.64), pressure)
-			draw_line(center, animal.to, Color(RED, 0.23 * pressure), 26, true)
-			draw_line(center, animal.to, Color(GLAND, 0.65 * pressure), 2, true)
 		"bite":
 			size *= 1.3
 			stretch = 0.67
@@ -159,21 +160,43 @@ func _parasite(animal: Dictionary) -> void:
 			angle += sin(beat * TAU + animal.id) * 0.14
 			stretch += sin(beat * 9.0 + animal.id) * 0.06
 	_part(CREATURE, center, size, angle, tone, stretch)
+	if animal.phase != "dead":
+		_health(animal, 54, center.y - (62 if animal.large else 43))
 
 
-func _passage() -> void:
-	var alpha := 0.62 + 0.25 * sin(beat * 2.0)
-	if room == "d01/A3":
-		sprite(PLANK, passage, 132)
-	else:
-		draw_circle(passage, 66, Color("19091670"))
-		draw_circle(passage, 50, Color("170613a1"))
-		draw_circle(passage, 33, Color("100310df"))
-	draw_arc(passage, 49, 0.62*PI, 1.38*PI, 40, Color(GOLD, alpha), 3.2, true)
-	for i in 2:
-		var p := passage + Vector2(-12.0 + i * 14.0, 0)
-		draw_polyline(PackedVector2Array([p+Vector2(-9,-12), p, p+Vector2(-9,12)]), INK, 6, true)
-		draw_polyline(PackedVector2Array([p+Vector2(-9,-12), p, p+Vector2(-9,12)]), GOLD, 3.0, true)
+# Сквозь складки виден фрагмент той же живописи, что в трюме и у пролома.
+# Свет ложится на пол со стороны прохода, узкий край уходит под стенку.
+func _passage(p: Vector2, plate: Texture2D, uv: Vector2, span: Vector2, light: Color) -> void:
+	var side := 1.0 if p.x > CENTER.x else -1.0
+	var pulse := maxf(0.0, cos(beat * TAU)) if p == TO_HEART else sin(beat * 1.8) * 0.5 + 0.5
+	var size := Vector2(92, 111) * (1.0 + 0.04 * pulse)
+	var glow := Color(light, 0.26 + 0.13*pulse)
+	var inner := Color.WHITE.lerp(Color(light, 1.0), 0.14)
+	var outer := Color("2c1025", 0.0)
+	var tip := p + Vector2(side*10, 0)
+	var ray := Vector2(side*56.0, 0)
+	for i in 24:
+		var a := Vector2.from_angle(TAU * float(i) / 24)
+		var b := Vector2.from_angle(TAU * float(i+1) / 24)
+		draw_primitive(PackedVector2Array([p, p + size*a*1.5 - ray, p + size*b*1.5 - ray]),
+			PackedColorArray([glow, Color(glow, 0), Color(glow, 0)]), PackedVector2Array())
+	for i in 32:
+		var a := TAU * float(i) / 32
+		var b := TAU * float(i + 1) / 32
+		var u := Vector2.from_angle(a) * (1.0 + 0.08 * sin(a * 3.0))
+		var v := Vector2.from_angle(b) * (1.0 + 0.08 * sin(b * 3.0))
+		var first := tip + size*u*0.68
+		var last := tip + size*v*0.68
+		draw_primitive(PackedVector2Array([tip, first, last]),
+			PackedColorArray([Color(Color.WHITE*(1.15 + pulse*0.21), 1.0), inner, inner]),
+			PackedVector2Array([uv, uv+span*u*0.68, uv+span*v*0.68]), plate)
+		draw_primitive(PackedVector2Array([first, tip+size*u, tip+size*v, last]),
+			PackedColorArray([inner, outer, outer, inner]),
+			PackedVector2Array([uv+span*u*0.68, uv+span*u, uv+span*v, uv+span*v*0.68]), plate)
+	for edge: int in [-1, 1]:
+		var start := p + Vector2(side*129, edge*73)
+		var end := p + Vector2(-side*59, edge*91)
+		_muscle(start, end, 54, Color.WHITE.lerp(light, 0.32))
 
 
 func _chamber() -> void:
@@ -226,13 +249,8 @@ func _charge(organ: Dictionary) -> float:
 
 
 func _health(organ: Dictionary, span: float, y: float) -> void:
-	var r := Rect2(organ.p.x - span*0.5, y, span, 6)
-	draw_rect(r.grow(2), INK)
-	draw_rect(r, Color("703650"))
-	r.size.x *= float(organ.hp) / organ.max_hp
-	draw_rect(r, BRINE)
-
-
-func _choice(rect: Rect2, caption: String) -> void:
-	PlateButton.paint(self, rect, rect.has_point(get_local_mouse_position()))
-	draw_string(Type.face(), rect.position + Vector2(0, 30), caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 18, GOLD)
+	var bg := Rect2(organ.p.x - span*0.5, y, span, 5)
+	var ratio := float(organ.hp) / float(organ.max_hp)
+	draw_rect(bg, Color(0.02, 0.015, 0.025, 0.85))
+	draw_rect(Rect2(bg.position, Vector2(span * ratio, 5)), Color(0.26, 0.78, 1.0, 0.90))
+	draw_rect(bg, Color(0.82, 0.92, 1.0, 0.55), false, 1.0)

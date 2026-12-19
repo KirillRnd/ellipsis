@@ -6,13 +6,16 @@ const EDGE := preload("res://chapter/goods/vh-edge.png")
 const MIRROR := preload("res://chapter/goods/secret-edge.png")
 const RULER := preload("res://chapter/goods/05_graduations.png")
 const PAINT := preload("res://chapter/art/zoom-01.png")
+const SOCKET := preload("res://assets/chapter/r26/bench_socket.png")
+const NICHE := preload("res://assets/chapter/r26/bench_niche.png")
+const WINDOW := Vector2(168,223)
 const FieldFocus := preload("res://scripts/chapter/ChapterFieldFocus.gd")
 const ANGLE := 0.083
 const SCALE := 0.82
 const CENTER := Vector2(552, 360)
 const SENSORS := [Vector2(421, 371), Vector2(687, 371)]
 const SCALE_MARK := Vector2(155, 552)
-const MIRROR_POS := Vector2(554, 447)
+const MIRROR_POS := Vector2(554,478)
 const START := {
 	"o016.base": Vector2(488, 510), "o016.left": Vector2(278, 482),
 	"o016.right": Vector2(718, 528), "o017": Vector2(886, 556),
@@ -88,6 +91,10 @@ func click(host, id: String) -> void:
 				host.snd.cue("glass")
 		"o016.slot":
 			host.tell("Выемка вровень с длинным основанием.")
+		"o018.glass":
+			host.tell("В глубине стекла отражаются контакты стенда.")
+		"o018.pin":
+			host.tell("Штырь поднялся до упора." if host.step("P1/K3") else "Штырь свободно ходит в гнезде. К нему тянется тяга от перемычки.")
 		"o018":
 			if not host.step("P1/T1"):
 				host.tell("Здесь что-то собирают. Сам Крон как раз рядом.")
@@ -206,6 +213,7 @@ func draw(c) -> void:
 
 func _bench(c) -> void:
 	var host = c.host
+	_gauge(c)
 	if not host.step("pickup/o015"):
 		_sprite(c, "o015", RULER, SCALE_MARK, 160.0)
 	if host.step("P1/R1"):
@@ -256,6 +264,55 @@ func _bench(c) -> void:
 		var pos: Vector2 = START[id] + (_motion if _drag == id else Vector2.ZERO)
 		var shape := _draw_piece(c,id,pos,angle)
 		_target(c,id,shape)
+
+
+func _alignment(host) -> float:
+	if not host.step("P1/F1") or host.step("P1/R1"): return 0.0
+	if host.step("P1/K3"): return 1.0
+	var slider := _slider(host, _motion if _drag == "o017" else Vector2.ZERO)
+	return 1.0-clampf(absf(slider-STOP)/(STOP-REST),0.0,1.0)
+
+
+func _gauge(c) -> void:
+	# Both fittings belong to the tester. A wave reaches the window directly,
+	# a discharge on the instrument couples it to the height of the plunger.
+	var sampling: bool = c.host.step("P1/F1") and not c.host.step("P1/R1")
+	var age := minf(_age(c,"o018"),_age(c,"o018.glass"))
+	var flash_level := 1.0-smoothstep(.15,1.18,age)
+	var alignment := _alignment(c.host)
+	if age<1.2: _animate(c)
+	var power := maxf(.18+.45*alignment if sampling else .0,flash_level)
+	c.draw_set_transform(WINDOW-c.position,-.42,Vector2(1,.79))
+	if power>0: c.glass_light(c,Vector2.ZERO,84,Color("c06bff"),power)
+	c.draw_set_transform(-c.position)
+	var lens := PackedVector2Array()
+	for i in 36: lens.append(WINDOW+(Vector2.from_angle(i*TAU/36)*Vector2(94,74)).rotated(-.42))
+	_target(c,"o018.glass",lens)
+
+	var factor: Vector2 = c.rect.size/PAINT.get_size()
+	var top: Vector2 = c.rect.position+Vector2(1236,88)*factor
+	var patch := Rect2(top,SOCKET.get_size()*factor)
+	c.draw_texture_rect(SOCKET,patch,false)
+	# Slide the original cylindrical shaft into the painted socket. Keep
+	# its cap, grain and rim at their original scale throughout calibration.
+	var pop := sin(PI*clampf(age/.67,0.0,1.0))
+	var height := 55.0+25.0*pop
+	if sampling:
+		var rise := smoothstep(0,.35,_age(c,"o018"))
+		height = lerpf(55.0,119.0+alignment*145.0, rise if not c.host.step("P1/K3") else 1.0)
+	var base := Vector2(98,354)
+	var section := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for p in [Vector2(-30,0),Vector2(-24,7),Vector2(-12,10),Vector2(4,11),Vector2(21,8),Vector2(29,2),
+			Vector2(29,-height),Vector2(25,-height-7),Vector2(11,-height-12),Vector2(-6,-height-13),
+			Vector2(-21,-height-10),Vector2(-29,-height-5)]:
+		var d: Vector2 = base+p+Vector2(-p.y*.012,0)
+		section.append(top+d*factor)
+		uv.append((Vector2(1236,88)+d+Vector2(2,70+height-354))/PAINT.get_size())
+	c.draw_colored_polygon(section,Color.WHITE,uv,PAINT)
+	var pin_zone := PackedVector2Array([top+Vector2(58,354-height-18)*factor,top+Vector2(140,354-height-18)*factor,
+			top+Vector2(144,399)*factor,top+Vector2(51,399)*factor])
+	_target(c,"o018.pin",pin_zone)
 
 
 func _draw_piece(c, id: String, pos: Vector2, angle: float) -> PackedVector2Array:
@@ -330,20 +387,22 @@ func _niche(c) -> void:
 		lift = smoothstep(0.0, 0.68, float(c.clock) - _lifted)
 	var left := sin(PI * clampf(_age(c,"o022")/0.85,0,1))
 	var right := sin(PI * clampf(_age(c,"o023")/0.85,0,1))
-	var rise := Vector2(left,right) * 28 * (1.0-lift) + Vector2.ONE * 175 * lift
-	if (opened and lift < 1.0) or minf(_age(c,"o022"),_age(c,"o023")) < 0.88:
+	var motion := _plate_motion(left,right,lift)
+	if (opened and lift < 1.0) or minf(_age(c,"o022"),_age(c,"o023")) < 1.36:
 		_animate(c)
-	if rise.length() > 0.05:
+	if motion != Transform2D.IDENTITY:
 		var plate := FieldFocus.Focus.contours(FieldFocus.SHAPES["secret.01"])[0]
-		var moved := PackedVector2Array()
-		var uv := PackedVector2Array()
-		for q in plate:
-			moved.append(_raise(q,rise))
-			uv.append((q-c.rect.position)/c.rect.size)
-		var shade := PackedColorArray([Color("211421")])
-		c.draw_polygon(plate, shade, uv, c.base)
-		c.draw_line(Vector2(281,532),Vector2(819,532),Color("cf946d"),3,true)
-		c.draw_polygon(moved,PackedColorArray([Color.WHITE]),uv,c.base)
+		# The whole casting slides behind the masonry. Keep texture coordinates
+		# on the rigid piece, clipping the hidden part against the arch.
+		var moved := motion * plate
+		var inverse := motion.affine_inverse()
+		c.draw_colored_polygon(plate,Color("22171e"))
+		c.draw_texture_rect(NICHE,Rect2(278,394,542,140),false)
+		for visible in Geometry2D.intersect_polygons(plate,moved):
+			var uv := PackedVector2Array()
+			for q in visible:
+				uv.append((inverse*q-c.rect.position)/c.rect.size)
+			c.draw_colored_polygon(visible,Color.WHITE,uv,c.base)
 		c.draw_line(moved[0], moved[-1],Color("291b1c"),8,true)
 		c.draw_line(moved[0], moved[-1],COPPER,3,true)
 	if lift > 0.88 and not c.host.step("P2/B1"):
@@ -355,26 +414,25 @@ func _niche(c) -> void:
 		var uv := PackedVector2Array()
 		for k in 48:
 			var unit := Vector2.from_angle(k*TAU/48.0)
-			lens.append(_raise(pad + unit*67.0,rise))
+			lens.append(motion*(pad + unit*67.0))
 			uv.append((Vector2(182,267)+unit*Vector2(122,105))/Vector2(1280,853))
-		var pos := _raise(pad,rise)
-		var pulse := 1.0-smoothstep(0.08,0.87,_age(c,id))
+		var pos := motion * pad
+		var pulse := 1.0-smoothstep(0.26,1.35,_age(c,id))
 		var glass := Color("ac39ef") if i == 0 else Color("1745fb")
 		var ring := PackedColorArray([Color.WHITE])
 		c.draw_polygon(Transform2D(0.0,Vector2(3,6)) * lens,PackedColorArray([Color("220f1280")]))
 		c.draw_polygon(lens,ring,uv,PAINT)
-		c.draw_set_transform(pos-c.position,0,Vector2(1.0,1.0-lift*0.435))
+		c.draw_set_transform(pos-c.position,motion.get_rotation())
 		c.draw_circle(Vector2.ZERO,51,Color(glass,0.25 if i == 0 else 0.58),true,-1,true)
 		c.draw_arc(Vector2.ZERO,47,3.54,4.2,12,Color("d9e7ff67"),2,true)
 		c.draw_arc(Vector2.ZERO,52,0,TAU,48,Color("f6c391"),2,true)
-		if pulse > 0:
-			c.draw_circle(Vector2.ZERO,74,Color(glass,0.34 * pulse),true,-1,true)
-			c.draw_arc(Vector2.ZERO,55,0,TAU,48,Color(SPARK,pulse),7,true)
+		if pulse > 0: c.glass_light(c,Vector2.ZERO,51,glass.lightened(.18),pulse)
 		c.draw_set_transform(-c.position)
 		if not opened:
 			_target(c,id,lens)
 
 
-func _raise(p: Vector2, rise: Vector2) -> Vector2:
-	var travel := lerpf(rise.x, rise.y, (p.x-278.0)/542.0)
-	return p - Vector2(0, travel * (p.y-132.0)/402.0)
+func _plate_motion(left: float, right: float, lift: float) -> Transform2D:
+	var angle := (left-right)*.036*(1.0-lift)
+	var hinge := Vector2(820 if angle>0 else 278,534)
+	return Transform2D(angle,hinge-hinge.rotated(angle)-Vector2(0,137*lift))

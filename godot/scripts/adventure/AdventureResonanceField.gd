@@ -10,6 +10,7 @@ var placement_rect := SceneUiContract.ADVENTURE_PLACEMENT_RECT
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
 var physical_pairs := false
+var instrument_scale := 1.0
 
 var _placement_queue := ResonatorPlacementQueue.new()
 var _sources: Array[GameplayResonator] = []
@@ -91,6 +92,7 @@ func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: 
 		_remove_source_for_entry(removed)
 	var source := GameplayResonator.new()
 	source.position = position
+	source.art_scale = instrument_scale
 	source.configure_instance(instance, _next_source_id, front_angle)
 	_next_source_id += 1
 	add_child(source)

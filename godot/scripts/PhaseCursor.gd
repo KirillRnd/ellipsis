@@ -8,6 +8,7 @@ enum InputMode {
 }
 
 const CURSOR_TEXTURE := preload("res://assets/ui/cursor_phase_compass.png")
+const SPIRE := preload("res://assets/ui/compass_spire.png")
 const PRYING_TOOL_TEXTURE := preload("res://assets/items/steel_crossbar_topdown.png")
 const MOUSE_SIZE := 54.0
 const GAMEPAD_SIZE := 68.0
@@ -155,17 +156,16 @@ func set_field_focus(active := false, side := &"") -> void:
 
 
 func _draw_needle() -> void:
-	draw_bearing(_needle, Vector2(0,-22))
+	# The socket seats over the rivet in the upper arm. The ring stays open.
+	draw_bearing(_needle, Vector2(0,-23))
 
 
 static func draw_bearing(canvas: CanvasItem, at: Vector2, bearing := 0.0, scale_by := 1.0) -> void:
 	# Pointer and the overview of exits use the same brass compass point.
-	var shape := PackedVector2Array([Vector2(-9,7),Vector2(0,-8),Vector2(9,7),Vector2(0,3)])
-	var brass := Transform2D(bearing, Vector2.ONE * scale_by, 0.0, at) * shape
-	canvas.draw_colored_polygon(brass, Color("da9b52"))
-	canvas.draw_colored_polygon(PackedVector2Array([brass[0], brass[1], brass[3]]), Color("fff3cf"))
-	brass.append(brass[0])
-	canvas.draw_polyline(brass, Color("382211"), 1.65*scale_by, true)
+	var ornament := Transform2D(bearing, Vector2.ONE * scale_by, 0.0, at)
+	var corners := PackedVector2Array([Vector2(-7,-12),Vector2(7,-12),Vector2(7,12),Vector2(-7,12)])
+	var uv := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
+	canvas.draw_colored_polygon(ornament * corners, Color.WHITE, uv, SPIRE)
 
 
 func _set_pointer_position(value: Vector2) -> void:

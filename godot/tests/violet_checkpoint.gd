@@ -104,6 +104,15 @@ func _hold() -> bool:
 	return _at("d01/gap")
 
 
+func _passage(key: Key) -> void:
+	var driver := Driver.new(current_scene.trial)
+	driver.key(key,true)
+	for frame in 180:
+		if current_scene.active_id!="d01/A5": break
+		await process_frame
+	driver.release()
+	await _frames()
+
 func _heart() -> bool:
 	if not await _seed(2, "d01/A5"): return false
 	var driver := Driver.new(current_scene.trial)
@@ -123,11 +132,11 @@ func _heart() -> bool:
 	await _frames()
 	if not await _load("d01/A5", "clear"): return false
 	_check(current_scene.trial.crossroads, "выбор после сосудов")
-	await _key(KEY_ESCAPE)
+	await _passage(KEY_A)
 	if not _at("d01/gap"): return false
 	await _click(Vector2(485,172))
 	if not _at("d01/A5", "clear"): return false
-	await _key(KEY_ENTER)
+	await _passage(KEY_D)
 	if not _at("d01/B6", "active"): return false
 	await _key(KEY_ESCAPE)
 	_check(not current_scene.trial._closed, "до поражения отступать нельзя")

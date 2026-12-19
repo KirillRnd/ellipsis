@@ -442,7 +442,8 @@ func _mirror() -> void:
 	if not m.did("varnWon") and placed > .78:
 		var actor: Dictionary = c.art.actors.warn
 		var face: Rect2 = c.box(actor.rect)
-		face.size.y = 342
+		# Crop around the mask, leaving the projecting barrel out of the mirror.
+		face.size = Vector2(.47,.43)*face.size.y
 		c.draw_texture_rect_region(c.texture(actor.path),Rect2(center-Vector2(22,21),Vector2(44,40)),face,Color("d6e8f4c7"))
 	_line(center+Vector2(7,-20),center+Vector2(-6,18),Color("29282d"),1.4)
 

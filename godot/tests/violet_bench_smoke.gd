@@ -118,6 +118,8 @@ func _work() -> bool:
 		return false
 	var work := canvas.violet_bench
 	await _open()
+	_check(work.hit(canvas,Work.WINDOW)=="o018.glass","стекло — часть стенда")
+	_check(work.hit(canvas,Vector2(952,305))=="o018.pin","штырь — часть стенда")
 	await _gesture("o015",Work.SCALE_MARK)
 	_check(world.has_fact("item:Мерная полоска"),"взять до разговора")
 	_check(work.hit(canvas,Work.START["o016.base"]) == "","Крон ещё не выложил детали")
@@ -141,12 +143,14 @@ func _work() -> bool:
 	_check(step("P1/K2"),"перемычка установлена")
 	complete("P1/F1","")
 	work.flash(self,"o018")
+	_check(is_zero_approx(work._alignment(self)),"штырь внизу, риски врозь")
 	await _gesture("o017",Vector2(509,357),Work.CENTER)
 	_check(not step("P1/K3") and world.restore_state(world.save_state()),"неполная калибровка")
 	await _open()
 	_check(absf(world.recall("o017").x) < 2.0,"положение бегунка сохранено")
 	await _gesture("o017",Work.CENTER,Vector2(579,362))
 	_check(step("P1/K3"),"риски совпали")
+	_check(is_equal_approx(work._alignment(self),1.0),"штырь наверху, риски совпали")
 	complete("P1/F2","")
 	work.flash(self,"o018")
 	await process_frame
@@ -155,6 +159,11 @@ func _work() -> bool:
 	_check(world.has_fact("item:Ребро · полоса") and work.hit(canvas,Work.CENTER) == "","усилитель снят")
 	if not _walk(">vh >z12"): return false
 	await _open()
+	for pose in [Vector3(1,0,0),Vector3(0,1,0),Vector3(.4,.1,.6),Vector3(0,0,1)]:
+		var movement := work._plate_motion(pose.x,pose.y,pose.z)
+		var a: Vector2 = movement*Work.SENSORS[0]
+		var b: Vector2 = movement*Work.SENSORS[1]
+		_check(is_equal_approx(a.distance_to(b),266.0) and is_equal_approx(movement.determinant(),1.0),"плита сохраняет размеры")
 	var count := world.journal_entries().size()
 	await _gesture("o022",Work.SENSORS[0])
 	await _gesture("o023",Work.SENSORS[1])

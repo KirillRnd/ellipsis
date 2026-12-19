@@ -1,0 +1,23 @@
+{
+  "prompt": "Edit the first image as a production transparent sprite for an original hand-painted adventure game. The second image is the authoritative reference of this same character with his personal light rifle. Keep the first image's entire figure recognizably the same, especially that same head facing a bit left, shape, smile, high single white horn growing out of the middle of the mask, black button eye holes, ivory costume, gloves, pouch, boots, pose, daylight ink and watercolour texture and body scale. Remove the book completely and place only the exact fantasy light rifle of image two into his two gloved hands. He stands calmly at a table conversing with friends, head turned to his left (screen left) as in the first. Carry the white ivory light rifle affectionately across his chest, at rest pointing to screen RIGHT and tilted a little UP to keep the weapon fully visible above the waist, as in image two. Right hand on grip at viewer's left, left hand a little ahead under the barrel. Copy exactly the distinctive broad, blocky white silhouette, vertical strip of segmented glowing yellow glass in the thick chunky central housing, black outlines, open rectangular frame muzzle with two long ivory rails separated by a glowing yellow window at the tip. It should read at small size. No firing, no beam, no special effects. No detached canister or prop on floor. No book, absolutely no environment, no shadow. Portrait 2:3 isolated full body from high horn to soles with four clear margins including end of barrel. Do not crop. Fully transparent alpha background, no gray, no text.",
+  "transparent_background": true,
+  "referenced_image_paths": [
+    "production/chapter_one/scenes_r1/sprites/allies.png",
+    "artbook/warn.png"
+  ],
+  "reference_crop_xywh": [
+    949,
+    44,
+    348,
+    810
+  ],
+  "sha256": "67d049c4bde8328e70052e6fa94402382f517ba280b87a103f5c96438231e388",
+  "regions": {
+    "warn": [
+      58,
+      26,
+      926,
+      1496
+    ]
+  }
+}

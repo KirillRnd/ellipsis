@@ -83,6 +83,41 @@ func _tap(key: Key) -> void:
 	await process_frame
 
 
+func _choose(key: Key, destination: String) -> bool:
+	await _tap(KEY_ENTER)
+	await _tap(KEY_ESCAPE)
+	driver.click(Vector2(678, 497), MOUSE_BUTTON_LEFT)
+	await process_frame
+	if not _check(world.screen == "d01/A5", "направление выбирается движением"): return false
+	driver.key(key, true)
+	for frame in 180:
+		if world.screen != "d01/A5": break
+		await process_frame
+	driver.release()
+	await process_frame
+	return _check(world.screen == destination, "выход в " + destination)
+
+
+func _walls() -> bool:
+	# Попытка проскочить под первой парой мышц вдоль нижней стены.
+	driver.key(KEY_S, true)
+	for i in 150:
+		await process_frame
+		if trial.player.position.y > 535: break
+	driver.key(KEY_S, false)
+	driver.key(KEY_D, true)
+	await _tap(KEY_SPACE)
+	var stopped := false
+	for i in 90:
+		await process_frame
+		if trial.player.get_slide_collision_count() > 0:
+			stopped = trial.player.get_slide_collision(0).get_collider() is StaticBody2D
+			break
+	driver.release()
+	await process_frame
+	return _check(stopped and trial.player.position.x < 290.0, "физическое препятствие под кольцом")
+
+
 func _run() -> void:
 	root.get_node("SceneUI").hide()
 	root.get_node("Settings").set_menu_button_visible(false)
@@ -115,6 +150,9 @@ func _test() -> bool:
 	if not _walk(">d01/A1"):
 		return false
 	for next in ["d01/A2", "d01/A3", "d01/hold"]:
+		if world.screen == "d01/A2":
+			_setup()
+			if not await _walls(): return false
 		if not await _play() or not _walk(">" + next):
 			return false
 	if not _walk("+mark:boat +mark:old2 +mark:old1 +mark:shell L1/P2 >d01/gap L1/G1 >d01/A4"):
@@ -124,13 +162,12 @@ func _test() -> bool:
 	_setup()
 	_check(trial.crossroads, "вход к сердцу остаётся выбором")
 	_capture("choice")
-	await _tap(KEY_ESCAPE)
+	if not await _choose(KEY_A, "d01/gap"): return false
 	if not _walk(">d01/A4 >d01/A5"):
 		return false
 	_setup()
 	_check(trial.crossroads, "после возврата оба сосуда затихли")
-	await _tap(KEY_ENTER)
-	_check(world.screen == "d01/B6", "сердце")
+	if not await _choose(KEY_D, "d01/B6"): return false
 	_setup()
 	await _tap(KEY_ESCAPE)
 	_check(world.battle == "active" and not trial._closed, "нельзя уйти из боя до поражения")

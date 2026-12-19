@@ -312,12 +312,12 @@
       ]
     },
     "warn": {
-      "path": "res://chapter/people/allies.png",
+      "path": "res://chapter/people/warn_rifle.png",
       "rect": [
-        955,
-        53,
-        336,
-        792
+        58,
+        26,
+        926,
+        1496
       ]
     },
     "tiu": {

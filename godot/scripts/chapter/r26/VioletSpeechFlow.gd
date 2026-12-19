@@ -171,6 +171,8 @@ func resume(parts: Array) -> Array:
 
 func opening(room: String) -> Array:
 	match room:
+		"ferry":
+			if _done("S1.1/G1"): return _say("S1.1/G1")
 		"shore":
 			if _done("S1.1/P3"): return _say("S1.1/P3")
 		"vh":
