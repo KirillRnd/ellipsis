@@ -120,7 +120,7 @@ func _inspect(id: String) -> void:
 		"stores":[[1131,237,"o034"],[1183,595,"o037"],[748,632,"o040"],[227,596,"o035"],[60,613,"o036"],[82,229,"z15"],[1018,608,"z13"],[783,378,"z02"],[1041,434,"z02"]],
 		"lev":[[700,270,"o030"],[190,498,"o032"],[1183,381,"o031"]],
 		"song":[[121,404,"o067"],[330,356,"o068"],[535,373,"o069"],[879,391,"o070"],[739,158,"o071"],[573,533,"o075"]],
-		"breakwater":[[126,520,"votive"],[179,285,"offering"],[520,226,"o043.blue"],[982,223,"o043.violet"]],
+		"breakwater":[[126,520,"votive"],[190,357,"offering"],[166,401,"offering"],[520,226,"o043.blue"],[982,223,"o043.violet"]],
 		"d02/entry":[[1154,311,"lighter"]],
 		"d01/hold":[[182,349,"d01/entry"],[1110,574,"o060"]],
 		"d01/gap":[[382,416,"d01/hold"],[226,316,"o059"]],
@@ -212,6 +212,8 @@ func _harbour(id: String) -> void:
 		_check(c.target_at(Vector2(705,355))=="breakwater","ящики у склада")
 		_check(c.target_at(Vector2(573,435))=="breakwater","канат грузовой лодки")
 	elif id=="breakwater":
+		_check(c.target_at(Vector2(179,285))=="","камень над нишей")
+		_check(c.target_at(Vector2(260,494))=="votive","правая гравюра малого причала")
 		_check(c.target_at(Vector2(457,414))=="stores","за дальнее кольцо к складу")
 		_check(c.target_at(Vector2(360,518))=="stores","за ближнее кольцо к складу")
 		_check(c.target_at(Vector2(692,517))=="stores","тупой нос грузовой лодки")
@@ -289,7 +291,7 @@ func _catalogue(selected: Array[String] = []) -> bool:
 				_check(dock.target_at(Vector2(704,458))=="stores","Разносчик не заслоняет лодку")
 				await _hover(Vector2(24,60))
 				await _capture("mole-porter")
-				await _click(Vector2(179,285))
+				await _click(Vector2(190,357))
 				_check(current_scene.is_detail() and dock.exits.is_empty(),"модель открывает гравюры, лодка скрыта")
 				await _click(current_scene.art_space.to_local(SceneUiContract.DETAIL_BACK.get_center()))
 				_check(not current_scene.is_detail() and dock.target_at(Vector2(704,458))=="stores","лодка доступна после осмотра")

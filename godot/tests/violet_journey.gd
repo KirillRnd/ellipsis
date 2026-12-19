@@ -512,7 +512,7 @@ func ledger() -> void:
 	await door("stores")
 	await door("breakwater")
 	await place(879,381)
-	await click(179,285,"offering")
+	await click(190,357,"offering")
 	check(h.waves.balls.is_empty(),"на крупном плане своё поле")
 	check(h.is_detail(),"с кораблика к парным видам")
 	check(h.scene_ui.current_scene_id=="Фиолетовый диск","подпись диска на гравюрах")
