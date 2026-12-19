@@ -9,6 +9,11 @@ from itertools import product, permutations
 from statistics import mean
 import argparse, hashlib, html, json, random, re, subprocess
 
+if __package__:
+    from . import r26_gates as gates
+else:
+    import r26_gates as gates
+
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs"
 ATLAS = DOC / "chapter_one_geography_r26.html"
@@ -29,7 +34,7 @@ ARENAS = ("arena", "quiet", "boss")
 APPROACHES = ("stores", "song", "camp", "river", "war", "cat", "hub", "line")
 FINALE = {"g": "line", "s": "bridge", "o": "start"}
 # Sample contacts, not the number of stamps or coordinates for the final artwork.
-MARKS = ("boat", "shell", "old1", "old2")
+MARKS = gates.MARKS
 EYES = ("нос лодки", "камень мола", "перекладина")
 PROCESSION = ("near", "middle", "far")
 NIGHTINGALES = ("left", "right")
@@ -73,8 +78,8 @@ class World:
     def __init__(self, src, reg):
         self.reg = reg
         self.steps = reg["steps"]
-        self.objects = reg["objects"]
-        self.states = reg["states"]
+        self.objects = [o[:5] for o in reg["objects"]]
+        self.states = [s[:4] for s in reg["states"]]
         self.pickups = {n: s for s, t, n, *_ in self.objects if t == "item"}
         self.zooms = {a: b for a, b, *_ in reg["zooms"]}
         self.rooms = {}
@@ -185,6 +190,13 @@ class World:
 
         self.verify_entrances()
         self.verify_dungeons()
+        self.gates = {
+            (a, b, t): gates.conditions(self, a, b, t)
+            for a, exits in self.links.items() for b, t in exits
+        }
+        self.map_gates = {
+            (a, b): gates.map_conditions(self, a, b) for a in self.rooms for b in self.stops
+        }
 
     def verify_entrances(self):
         # A hall label (dNN/) is a diagram link. Its entrance (dNN/entry) is a real
@@ -285,11 +297,10 @@ class Player:
         self.rewards = {}
         self.location = ""
         self.recent = ""
-        self.phase = ""
         self.intent = ""
         self.skip_used = set()
         self.arena_visits = Counter()
-        self.map_stops = set()
+        self.defeat_at = None
         self.fast = 0
         self.fight = ""
         self.blue_slots = 0
@@ -312,119 +323,25 @@ class Player:
             return self.o[key]
         return self.o.get("all", self.choose(rate))
 
-    def allow(self, a, b, t, target):
-        f = self.flags
-        if b == "z19" and "signal" not in f:
+    def allow(self, a, b, t):
+        return gates.matches(self.w.gates.get((a, b, t), False), self)
+
+    def allow_map(self, a, b):
+        return gates.matches(self.w.map_gates.get((a, b), False), self)
+
+    def plan_step(self, a, b, t, dest):
+        # Agent policy only. A wandering player sees all legal exits, even when
+        # the shortest route to a chosen objective would never use one of them.
+        if b in self.w.zooms and b != dest:
             return False
-        if b in self.w.zooms:
-            return b == target
-        if a in self.w.zooms:
-            return True
-        if b in self.w.arena and b != target and b not in self.cleared:
+        if b in self.w.arena and b != dest and b not in self.cleared:
             return False
-        if b.startswith("d") and "/" in b and not b.startswith("d0" + self.phase + "/"):
-            return False
-        if a == "ferry" and b == "shore":
-            return self.intent.startswith("S1.1/0")
-        if b == "vout":
-            return a == "d02/entry" and self.results.get("L2") in ("g", "s")
-        if b == "d02/A1" and a == "d02/entry":
-            return self.has("L2/O1") and "L2" not in self.results
-        if a == "vout" and b == "beacon":
-            return self.has("L2/C1")
-        if a == "d02/A3" and b == "beacon":
-            return self.intent == "L2/13"
-        if a == "beacon" and b == "camp":
-            return "signal" in f and self.has("0.2/M1")
-        if a == "d03/entry" and b == "d03/A1":
-            return "Письмо" in self.bag
-        if {a, b} == {"camp", "gates"}:
-            return "field" in f
-        if a == "camp" and b == "town":
-            return self.has("S1.2/O2")
-        if {a, b} == {"market", "town"}:
-            return self.has("S1.2/S4")
-        if {a, b} == {"parade", "town"}:
-            return "procession" in f and self.has("S1.2/G4")
-        if a == "iout" and b == "hub":
-            return "S1.2" in self.results
-        if a == "cat" and b == "road":
-            return "L6" in self.results
-        if a == "line" and b == "bridge":
-            return False
-        if a == "d08/B8" and b in ("line", "bridge"):
-            return b == ("line" if self.fight == "g" else "bridge")
-        if b == "d09/entry":
-            if a == "d09/B1":
-                return a in self.cleared
-            return "d09/B1" not in self.cleared and a == FINALE.get(self.results.get("S1.3"))
-        if a == "d09/entry":
-            if "d09/B1" not in self.cleared:
-                return b == "d09/B1"
-            return b == "turn" and self.has("S2.3/P1")
-        if b.startswith("d08/"):
-            if "ready" not in f or "Лодка" not in self.bag or len(self.cross) != 3:
+        if "/" in b:
+            hall = b.split("/")[0] + "/"
+            if not any(self.w.zooms.get(s, s).startswith(hall) for s in (dest, self.location)):
                 return False
-            if a == "d08/entry" and b == "d08/A1":
-                return "d08/A3" not in self.cleared and "d08/A9" not in self.cleared
-            if b == "d08/A4":
-                return (
-                    "d08/A3" in self.cleared
-                    and self.has("S1.3/D1")
-                    and self.fight == {"gold": "g", "grey": "s"}.get(t)
-                )
-            if b == "d08/A9":
-                return "d08/A1" not in self.cleared and self.fight == "o"
-        if a in ("roads", "strait") or b in ("roads", "strait"):
-            return self.intent.startswith("S2.2/")
-        if {a, b} == {"stores", "d01/gap"}:
-            return "sling" in f and "L1" not in self.results
-        if (a, b) == ("d01/hold", "d01/gap"):
-            return self.lit.issuperset(MARKS)
-        if (a, b) == ("d01/gap", "d01/A4"):
-            return "membrane" in f
-        if (a, b) == ("d01/entry", "port"):
-            return "d01/B6" in self.cleared
-        if b == "d04/deck" and a in ("red", "d04/entry"):
-            return "deck" in f
-        if b == "d04/A6" and "water" in f:
-            return False
-        if b == "d04/barge":
-            return "deck" in f and self.has("L4/G2")
-        if b == "d04/machine" and a == "d04/barge":
-            return "d04/B8" in self.cleared
-        if b == "d04/plate":
-            return "water" not in f and "d04/B8" in self.cleared
-        if b == "d04/machine":
-            return "water" in f
-        if b == "river" and a == "d04/plate":
-            return self.has("L4/S3")
-        if b == "river" and a == "d04/machine":
-            return self.has("L4/G5")
-        if b == "d05/helm":
-            return self.has("L5/B2") and "peace" not in f
-        if b == "d05/workers" and a == "d05/entry":
-            return self.has("L5/G2")
-        if b == "d05/light":
-            return not self.has("L5/S1")
-        if b == "d05/remains":
-            return self.has("L5/S1")
-        if {a, b} == {"glass", "d06/lift"}:
-            return "ladder" in f
-        if b == "d06/rose":
-            return "arch" in f and self.has("L6/G1") and self.has("L6/M1")
-        if b == "d06/mould":
-            return self.has("L6/S2")
-        if b == "d06/down":
-            return self.has("L6/O1")
-        if a == "hub" and b == "d07/pane":
-            return "pane" in f and "varn" not in f
-        if b == "d07/still":
-            return "varn" in f
-        if a == "d07/B6" and b == "hub":
-            return self.intent == "P3/P8"
-        if a == "d07/entry" and b == "d07/A1" and "pane" in f:
-            return False
+        if b == "d08/A4":
+            return t == ("grey" if self.intent == "S1.3/S1" else "gold")
         return True
 
     def walk(self, dest):
@@ -440,12 +357,12 @@ class Player:
         while pending and dest not in prev:
             a = pending.popleft()
             for b, t in self.w.links[a]:
-                if b not in prev and self.allow(a, b, t, dest):
+                if b not in prev and self.allow(a, b, t) and self.plan_step(a, b, t, dest):
                     prev[b] = (a, t)
                     pending.append(b)
         if dest not in prev:
             raise ValueError(
-                (self.intent, self.location, "→", dest, self.phase, self.results, self.events[-3:])
+                (self.intent, self.location, "→", dest, self.results, self.events[-3:])
             )
         route = []
         s = dest
@@ -454,28 +371,37 @@ class Player:
             route.append((s, t))
             s = a
         for b, t in reversed(route):
+            assert self.allow(self.location, b, t), (self.location, b, t)
             self.enter(b, t)
 
     def travel(self, dest):
-        assert dest in self.map_stops and self.location not in self.w.arena and "ready" not in self.flags
         if self.location in self.w.zooms:
             self.walk(self.w.zooms[self.location])
+        assert self.allow_map(self.location, dest), (self.location, dest)
         self.enter(dest, "map")
         self.fast += 1
 
     def enter(self, s, how):
+        for fact in gates.effects(self.location, s, how):
+            kind, key = fact.split(":", 1)
+            if kind == "flag":
+                self.flags.add(key)
+            else:
+                assert kind == "fight" and not self.fight
+                self.fight = key
         self.location = s
         self.seen[s] += 1
         self.events.append([s, how, [], []])
-        if s in self.w.stops:
-            self.map_stops.add(s)
         # A glance at the second bench and back is still the same visit for
         # incidental inspections. Do not reroll the tabletop or advance the RNG.
         if how == "zoom" and (s == "z41" or (len(self.events) > 1 and self.events[-2][0] == "z41")):
             return
         if s in self.w.arena:
             self.arena_visits[s] += 1
-            if s not in self.cleared:
+            if s == self.defeat_at:
+                self.defeat_at = None
+                self.note("Поражение")
+            elif s not in self.cleared:
                 self.cleared.add(s)
                 self.note("Пройти арену")
             else:
@@ -544,6 +470,11 @@ class Player:
     def note(self, msg):
         if msg not in self.events[-1][3]:
             self.events[-1][3].append(msg)
+
+    def remember_reply(self):
+        assert self.location == "port"
+        self.flags.add("heard_reply")
+        self.note("Запомнить ответ грузчиков")
 
     def take(self, name):
         if name in self.bag:
@@ -908,7 +839,7 @@ class Player:
             self.note("Следующее Сближение совпало с контуром. Прокрутить дальше")
             f.add("cycle")
         elif ref == "L4/G4" and room == "d04/mill":
-            self.use("Голубой маяк")
+            self.use("Синий маяк")
             f.add("mounted")
             if self.o.get("trial_b"):
                 self.blue_salvo({"lamp": 1}, purple={"lamp": 1})
@@ -954,19 +885,9 @@ class Player:
         self.intent = ref
         w = self.w
         assert ref in w.steps, ref
+        if not gates.matches(gates.choice_open(ref), self):
+            raise ValueError(("Выбор уже сделан или не подтверждён", ref, self.location))
         k, key = ref.split("/")
-        self.phase = {
-            "L1": "1",
-            "L2": "2",
-            "S1.2": "3",
-            "L4": "4",
-            "L5": "5",
-            "L6": "6",
-            "P3": "7",
-            "S1.3": "8",
-            "S2.3": "9",
-            "S2.4": "9",
-        }.get(k, "0")
         if ref in w.optional and self.o.get("bare"):
             raise ValueError(ref)
         # One physical item, even if it is picked up before its quest starts.
@@ -980,12 +901,6 @@ class Player:
             self.note("Обнаружить течь")
             self.walk("river")
             self.take("Лён")
-        if ref == "L5/B2":
-            self.flags.add("defeated")
-        if ref == "P3/R1":
-            self.flags.add("varn")
-        if ref == "L4/G3":
-            self.flags.add("water")
         route = (screen or w.steps[ref]).split()
         if ref == "S1.3/P1" and self.location == "z30":
             route = ["z30"]
@@ -1003,7 +918,7 @@ class Player:
             if w.rooms[self.location][2] == 1:
                 self.indigo_action(ref, skip)
             if ref == "L4/G4" and s == "d04/machine":
-                self.take("Голубой маяк")
+                self.take("Синий маяк")
             if w.rooms[self.location][2] == 2:
                 self.blue_action(ref)
             if ref == "L6/M1" and s == "z09":
@@ -1036,6 +951,10 @@ class Player:
                     self.visited_items.add(i)
         if skip:
             assert ref in self.skip_used
+        if self.location in w.arena and self.location not in self.cleared:
+            # The fight was attempted. No victory event or loot is available.
+            self.recent = ref
+            return
         self.seen_refs.add(ref)
         self.effects(ref)
         if ref in w.ends:
@@ -1125,6 +1044,8 @@ class Player:
             self.use("Лён")
         if r == "L4/P3":
             self.flags.add("deck")
+        if r == "L5/B2":
+            self.flags.add("defeated")
         if r == "L5/28":
             self.flags.add("peace")
         if r == "L6/P2":
@@ -1137,6 +1058,8 @@ class Player:
             self.use("Роза")
         if r == "L6/S1":
             self.use("Осколки")
+        if r == "P3/R1":
+            self.flags.add("varn")
         if r == "P3/P4":
             self.flags.add("pane")
         if r == "S2.2/N2":
@@ -1205,6 +1128,8 @@ class Player:
         if attention:
             self.seq("0.1", "M1")
         if self.opt("bench", self.gear):
+            if not self.has("S2.1/K3"):
+                self.action("S2.1/K3")
             self.seq("P1", "W0 T1 K1 K2 F1 K3 F2 R1")
         if o.get("early", attention):
             self.walk("z01")
@@ -1238,7 +1163,7 @@ class Player:
         if sea == "g":
             if attention:
                 self.walk("port")
-                self.note("Запомнить ответ грузчиков")
+                self.remember_reply()
             self.seq("L2", first + ("G1 G3" if attention else "G1 G2 G3") + " G4 11 C1 P3")
         elif sea == "s":
             self.seq("L2", first + ("S1 " if advice else "") + "K1 S2 12 C1 P3")
@@ -1329,14 +1254,14 @@ class Player:
         if o.get("revisit_b"):
             self.walk("z31")
             if "peace" in self.flags:
-                self.phase = "5"
                 self.walk("z08")
                 self.walk("war")
         self.seq("0.4", "P1 P2 K1 P3 P4")
         var = "V2" if "varn" in self.flags else "V1" if "pane" in self.flags else "V0"
         self.seq("0.4.4", "P1 " + var + " P2 P3 " + ("I1 " if attention else "") + "P4 K42")
-        self.fight = self.route("S1.3")
-        self.seq("S1.3", self.trace("S1.3", self.fight))
+        chosen = self.route("S1.3")
+        self.seq("S1.3", self.trace("S1.3", chosen))
+        assert self.fight == chosen
         self.seq("S2.3", self.trace("S2.3", self.fight))
         self.seq("S2.4", "R1 W1 P1 K1 P2 P3")
         assert self.location == "return" and "journal" in self.flags and self.seen["d09/B1"] == 1
@@ -1406,10 +1331,11 @@ class Player:
                 return
             if mode == "later":
                 self.seq("P3", "J1 P4")
+            if mode == "lost":
+                self.defeat_at = "d07/B6"
             self.seq("P3", "I1 B6")
             if mode == "lost":
-                self.cleared.discard("d07/B6")
-                self.note("Поражение")
+                assert "d07/B6" not in self.cleared and not self.has("P3/B6")
                 self.seq("P3", "P8")
                 return
             self.seq("P3", "R1")
@@ -1436,7 +1362,7 @@ class Player:
             self.walk("z38")
             self.place_shards()
             self.blue_salvo({"joint": 1})
-            assert "arch" not in self.flags and not self.allow("d06/A5", "d06/rose", "gate", "d06/rose")
+            assert "arch" not in self.flags and not self.allow("d06/A5", "d06/rose", "gate")
             # At G1, but no successful experiment or commitment yet.
             if after.startswith("G2 "):
                 self.note("Оставить модель у витражиста. Прививки ещё нет")
@@ -1511,12 +1437,11 @@ def check_violet(w):
     assert any("равновесие" in v for v in p.events[-1][3])
 
     p = Player(w, "Механик", "g", 0, bare=True)
-    p.phase = "1"
     p.enter("d01/hold", "fixture")
     assert not p.violet({"boat": 1, "shell": 2})
     p.enter("d01/hold", "fixture")  # Recreate the screen with partial progress.
     assert not p.violet({"boat": 1, "old1": 2})
-    assert not p.allow("d01/hold", "d01/gap", "gate", "d01/gap")
+    assert not p.allow("d01/hold", "d01/gap", "gate")
     assert p.violet({"old2": 1})
     p.walk("d01/gap")
     for fronts in [
@@ -1526,12 +1451,12 @@ def check_violet(w):
         ({"left": 1, "right": 1}, {"left": 1, "right": 1}),
     ]:
         assert not p.violet(*fronts)
-        assert not p.allow("d01/gap", "d01/A4", "gate", "d01/A4")
+        assert not p.allow("d01/gap", "d01/A4", "gate")
     assert p.violet({"left": 1}, {"left": 1, "right": 1}, {"right": 1})
     p.walk("d01/A4")
     p.walk("d01/A5")
     p.walk("d01/gap")
-    assert p.allow("d01/gap", "d01/A4", "gate", "d01/A4") and not p.results
+    assert p.allow("d01/gap", "d01/A4", "gate") and not p.results
 
     for solution in [(dict.fromkeys(EYES, 2),), ({EYES[0]: 2}, {EYES[1]: 2, EYES[2]: 2})]:
         p = Player(w, "Механик", "g", 0, bare=True)
@@ -1599,7 +1524,7 @@ def check_indigo(w):
     assert "Первый Синий" in p.bag and "signal" not in p.flags
     p.indigo(blue={"glass": 1, "reflector": 2})
     p.indigo({"reflector": 2})
-    assert "glass" in p.flags and not p.allow("beacon", "z19", "zoom", "z19")
+    assert "glass" in p.flags and not p.allow("beacon", "z19", "zoom")
     p.indigo({"reflector": 1}, blue={"reflector": 2})
     assert "signal" not in p.flags
     p.indigo({"reflector": 2}, blue={"reflector": 2})
@@ -1800,6 +1725,127 @@ def blue_orders(w, examples):
             rows.append([p.order, order.index("N") + 1, take + 1, at("L6/G1") + 1,
                          imprint + 1, at("0.4/K1") + 1, slug])
     return rows
+
+
+def check_exits(w):
+    """Try exits before the next objective is selected, including rejected actions.
+
+    All three runs start at the bank. For every choice, inspect the other exits
+    on the same save before committing, instead of inferring them from a trace.
+    """
+    assert set(gates.EXITS) <= {(a, b) for a, b, t in w.gates}
+    assert all(w.gates[z, parent, "zoom"] for z, parent in w.zooms.items())
+
+    def exits(room):
+        return [(b, t) for b, t in w.links[room] if p.allow(room, b, t)]
+
+    def targets(room):
+        return {b for b, _ in exits(room)}
+
+    def click(dest):
+        # A player clicks a visible destination. No BFS, mission or destination
+        # supplied to the condition evaluator. Ambiguous choices need a tag.
+        options = [kind for b, kind in exits(p.location) if b == dest]
+        assert len(options) == 1, (p.location, dest, options)
+        p.enter(dest, options[0])
+
+    def closed(*refs):
+        assert all(not gates.matches(gates.choice_open(r), p) for r in refs), refs
+
+    for path in "gso":
+        p = Player(w, "Путник", path, 0)
+        p.use_bar = False
+        p.seq("S1.1", "P1 J1 H1 O1 O2")
+        assert not targets("ferry") and not p.allow_map("ferry", "vh")
+        trigger, result = {"g": ("G1", "03"), "s": ("S1", "04"), "o": ("O3", "05")}[path]
+        p.seq("S1.1", trigger if path == "o" else "H1 " + trigger)
+        closed("S1.1/G1", "S1.1/S1", "S1.1/O3")
+        assert targets("ferry") == {"shore"}
+        p.seq("S1.1", result + " P3")
+        p.seq("S2.1", "intro1 intro2 intro3 intro4")
+        p.intent = ""
+        for dest in ("port", "stores", "d01/entry", "stores"):
+            click(dest)
+        assert "d01/gap" not in targets("stores")
+        assert not p.allow_map("stores", "beacon")
+        assert not p.allow_map("d01/entry", "vh")
+        p.seq("L2", "P1 O1 A1 A2 A3")
+        assert targets("d02/A3") == {"beacon", "d02/entry"}
+        if path != "o":
+            click("d02/entry")
+            click("song")
+            p.seq("L2", "P1 G1 G2 G3 G4" if path == "g" else "P1 K1 S2")
+            closed("L2/G4", "L2/S2", "L2/O1", "L2/13")
+            assert "d02/A1" not in targets("d02/entry")
+            p.seq("L2", "11 C1 P3" if path == "g" else "12 C1 P3")
+        else:
+            p.seq("L2", "13 P3")
+        assert not {"camp", "z19"} & targets("beacon")
+        assert not p.allow_map("beacon", "hub")
+        p.travel("vh")
+        assert targets("d02/entry") == {"song"}
+        p.travel("beacon")
+        p.seq("0.2", "P1 K1 K2 B1 R1 P2 M1 P3")
+        assert "d03/A1" not in targets("d03/entry")
+        p.seq("S1.2", p.trace("S1.2", path))
+        click("hub")
+        points = p.score.copy()
+        p.travel("beacon")
+        p.walk("hub")  # Rewalk the city's selected route; no repeated assault or award.
+        assert "d03/A1" not in targets("d03/entry") and points == p.score
+        assert all(v == path for v in p.results.values()) and sum(p.score.values()) == 3
+
+        p.seq("S2.2", "P1 M1 J0")
+        if path == "s":
+            p.seq("L5", "P1 A1 A2 A3 A4 B1 B2 K1")
+            assert {"d05/light", "d05/entry"} <= targets("d05/helm")
+            p.seq("L5", "S1")
+            assert targets("d05/helm") == {"z36", "d05/remains"}
+            closed("L5/28", "L5/O1")
+            p.seq("L5", "S2 29")
+        else:
+            p.seq("L5", p.trace("L5", path))
+        closed("L5/28", "L5/29", "L5/30")
+        assert "d05/A1" not in targets("d05/entry")
+        if path == "g":
+            p.walk("z08")
+            assert not p.allow_map("z08", "vh")
+            p.walk("war")
+        assert "roads" not in targets("harbor") and "strait" not in targets("wharf")
+        for i, key in enumerate(p.order, 1):
+            p.crossing(key, False)
+            p.action("S2.2/J0" if i < 3 else "S2.2/P3", p.location)
+            assert len(p.cross) == i and sum(p.score.values()) == 4 + i
+            assert "d08/entry" not in targets("line") and "d08/A9" not in targets("start")
+        assert "roads" not in targets("harbor") and "strait" not in targets("wharf")
+        p.seq("0.4", "P1 P2 K1 P3 P4")
+        p.seq("0.4.4", "P1 V0 P2 P3 P4 K42")
+        p.seq("S1.3", "P1")
+        assert not any(p.allow_map("line", b) for b in w.stops)
+        assert targets("line") == {"z30", "start", "d08/entry"}
+        assert targets("d08/entry") == {"line", "d08/A1"}
+        # Even with the plan at the stone a missing cross or missing boat locks both routes.
+        for inventory, token in [(p.bag, "Лодка"), *((p.cross, c) for c in "WNE")]:
+            inventory.remove(token)
+            assert targets("line") == {"z30"}
+            inventory.add(token)
+        if path == "o":
+            p.seq("S1.3", "O1")
+            assert "d08/A9" in targets("start") and "d08/entry" not in targets("line")
+            p.seq("S1.3", "O2 O3 O4 23")
+        else:
+            p.seq("S1.3", "A1 A2 A3")
+            assert targets("d08/entry") == {"line"} and "start" not in targets("line")
+            p.seq("S1.3", "D1")
+            assert not p.fight and {t for d, t in exits("d08/entry") if d == "d08/A4"} == set(gates.FRONTS)
+            p.seq("S1.3", p.trace("S1.3", path).split("D1 ")[1])
+        assert p.fight == path and sum(p.score.values()) == 8
+        assert "d09/entry" not in targets(p.location) and not p.seen["d09/B1"]
+        p.seq("S2.3", p.trace("S2.3", path))
+        assert targets("d09/entry") == {"turn"} and p.seen["d09/B1"] == 1
+        p.seq("S2.4", "R1 W1 P1 K1 P2 P3")
+        assert p.location == "return" and not exits(p.location)
+        assert not any(p.allow_map(p.location, b) for b in w.stops)
 
 
 def experiment(w, seeds=36):
@@ -2052,6 +2098,12 @@ def experiment(w, seeds=36):
     check_violet(w)
     check_indigo(w)
     check_blue(w)
+    check_exits(w)
+    tests.append([
+        "Свободный ход и закрытые направления", 3,
+        "Проверены выходы до и после выбора, три крестика и собственная лодка. После возврата через маяк "
+        "осаду можно пересечь без повторного боя и начисления очков. Финал нельзя запустить дважды.",
+    ])
     orders = blue_orders(w, examples)
     tests.append([
         "Второй Синий · шесть порядков", len(orders) * 3,
