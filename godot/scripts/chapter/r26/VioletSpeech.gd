@@ -1,0 +1,81 @@
+extends "res://scripts/chapter/ChapterSpeech.gd"
+## Показ, ввод, затемнение музыки и пауза поля остаются у ChapterSpeech.
+## На стороне r26 только выбор реплик, имена участников и переход в обход.
+
+signal leave_to(screen_id: String)
+
+const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
+const VioletFlow := preload("res://scripts/chapter/r26/VioletSpeechFlow.gd")
+
+var world: World
+var routes: VioletFlow
+
+
+func bind_world(state: World) -> void:
+	world = state
+
+
+func setup(data: Dictionary, model: RefCounted, adventure: Adventure = null) -> void:
+	super.setup(data, model, adventure)
+	routes = VioletFlow.new(data, model, world)
+	routes.updated.connect(changed.emit)
+	flow = routes
+
+
+func start_room(_id: String) -> bool:
+	if visible: return false
+	var saved: Dictionary = flow.s.get("speech", {})
+	flow.s.erase("speech")
+	if saved.get("violet_screen") == world.screen:
+		var parts := routes.resume(saved.get("parts", []))
+		if _begin(parts, saved): return true
+	return _begin(routes.opening(world.screen))
+
+
+func after_event(ref: String) -> bool:
+	if visible: return false
+	return _begin(routes.reaction(ref))
+
+
+func _remember() -> void:
+	super._remember()
+	flow.s.speech.violet_screen = world.screen
+
+
+func _present() -> void:
+	# После вставки третьего лица вопросы остаются адресованы тому,
+	# на кого нажал игрок. Присутствующих не дублируем на заднем плане.
+	if _current.has("ask"):
+		_partner = routes.name_for(_current.ask)
+	for pair in _current.get("lines", []):
+		var alias := ""
+		match pair[0]:
+			"Незнакомец": alias = "Рахн"
+			"Купец Ладьи", "Купец Раковины": alias = "Купец"
+			"Преемница": alias = "Кормчий"
+			"Грузчик": alias = "Носильщик"
+		if alias != "" and alias not in participants:
+			participants.append(alias)
+	super._present()
+
+
+func _voice(who: String) -> StringName:
+	match who:
+		"Купец Ладьи": return &"orum"
+		"Купец Раковины": return &"irvel"
+		"Преемница": return &"tiu"
+	return super._voice(who)
+
+
+func _face(who: String) -> Texture2D:
+	match who:
+		"Купец Ладьи": return super._face("Купец")
+		"Купец Раковины": return super._face("Гребец")
+		"Преемница": return super._face("Кормчий")
+	return super._face(who)
+
+
+func _finish(event := {}) -> void:
+	var walk: bool = _current.get("mark") == "S1.1/O3" and world.has_fact("step:S1.1/O3")
+	super._finish(event)
+	if walk and world.screen == "ferry": leave_to.emit("shore")
