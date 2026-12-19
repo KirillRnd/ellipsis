@@ -56,16 +56,17 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 		view.opening_at = view.clock
 		snd.cue("release")
 	if ref=="L2/G4":
-		# The three eyes have answered. Recall the instruments before boarding.
+		# Recall the instruments in the same save as №11, but let the eyes fade.
+		var flashes := waves.feedback.duplicate()
 		waves.clear()
+		waves.feedback = flashes
 		waves.remember(model.s)
 		deferred_hits.clear()
 	snd.cue("goal" if ref in ["L1/08","L1/09","P1/R1","P2/B1","0.2/R1","L2/G4","L2/S2","L1/G1"] else "use")
 	state.refresh_world()
 	tell(message)
-	if ref=="S1.1/G1" or (ref=="0.2/K2" and bypass):
-		# Let the winch start moving or the splintered hull take water
-		# before the speakers cover the lower half of the painting.
+	if ref in ["S1.1/G1","L2/G4"] or (ref=="0.2/K2" and bypass):
+		# Only the presentation waits. Travel or a reload must keep the result.
 		_reaction = ref
 		_reaction_time = 1.3 if bypass else ResonatorGameplayRules.METRONOME_PERIOD
 	else:
@@ -83,11 +84,11 @@ func _finish_response() -> void:
 	var event := _reaction
 	_reaction = ""
 	_reaction_time = 0.0
-	if event=="L2/G4":
-		actions.wave("song","simultaneous")
-	else:
-		voice.after_event(event)
-		sync()
+	voice.after_event(event)
+	sync()
+
+func eyes_flashing() -> bool:
+	return _reaction=="L2/G4"
 
 func show_room(message: String, talk:=true) -> void:
 	_reaction_time = 0.0
@@ -278,11 +279,4 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 
 func _contact(hit: Dictionary) -> void:
 	waves.last_volley = int(hit.get("volley",-1))
-	if hit.id=="song" and hit.verb=="simultaneous" and "L2/G4" in world.available_events():
-		# Let the reply on all three eyes finish before the singers answer.
-		if _reaction=="":
-			_reaction = "L2/G4"
-			_reaction_time = ResonatorGameplayRules.METRONOME_PERIOD
-			tell("Все три глаза вспыхнули разом.")
-		return
 	actions.wave(hit.id,hit.verb)

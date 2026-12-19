@@ -46,7 +46,9 @@ func refresh() -> void:
 		"lev":
 			if host.step("L1/08"): alternate = "markets/shell_trade"
 			elif host.step("L1/07"): alternate = "markets/shell_clear"
-		"song": alternate = Harbour.plate(host)
+		"song":
+			if host.eyes_flashing(): outcome = ""
+			alternate = Harbour.plate(host)
 		"d02/entry":
 			if Harbour.released(host): alternate = "harbour/ready"
 		"beacon": base = VioletBeacon.background(self)

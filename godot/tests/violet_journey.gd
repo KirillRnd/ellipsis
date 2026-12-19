@@ -227,6 +227,7 @@ func start(route: String) -> void:
 	await door("vh",Vector2(873,214))
 	if not check(h.step("S2.1/intro4"),"table"): return
 	check(not h.Places.map_on_table(h.world),"сначала стол без Карты")
+	check(h.canvas.target_at(Vector2(951,532))=="z11" and h.canvas.target_at(Vector2(848,578))=="","до просьбы Крона нажимается свиток, свободный край стола пуст")
 	await capture("workshop")
 	if route=="o":
 		# No introductions beyond the four compulsory speeches, no workshop.
@@ -245,6 +246,7 @@ func start(route: String) -> void:
 		await click(580,301,"vh.01")
 		await speak("S2.1/K1")
 		check(h.Places.map_on_table(h.world),"Крон попросил показать Карту")
+		check(h.canvas.target_at(Vector2(848,578))=="z11","развёрнутый лист занимает край стола")
 		await capture("unfolded")
 	await click(580,301,"vh.01")
 	await speak("S2.1/K3")
@@ -294,6 +296,7 @@ func start(route: String) -> void:
 	await speak()
 	await back()
 	check(not h.Places.map_on_table(h.world),"после сверки лист убран")
+	check(h.step("0.1/M1") and h.canvas.target_at(Vector2(951,532))=="z11" and h.canvas.target_at(Vector2(848,578))=="","после сверки снова доступен только свиток")
 	await door("port")
 	await click(362,307,"o025")
 	check(h.speech.visible and h.canvas.target_at(Vector2(362,307))!="o025","the speaker leaves the street")
@@ -612,8 +615,10 @@ func sea(route: String) -> void:
 				await process_frame
 			await wait(4)
 			check(h.view.outcome=="" and not h.speech.visible and h.waves.feedback.has("o069"),"вспышка до смены рисунка")
+			check(h.step("L2/11") and not h.canvas.exits.has("z16") and not h.canvas.exits.has("z17"),"исход закреплён уже во время вспышки")
 			await capture("eyes")
 			await wait(45)
+			check(h.speech.visible,"песня после вспышки")
 			await speak()
 			check(h.step("L2/11"),"three eyes")
 			check(h.waves.balls.is_empty() and h.waves.rays.is_empty(),"apparatus stays at the old viewpoint")

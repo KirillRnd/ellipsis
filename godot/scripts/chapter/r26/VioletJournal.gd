@@ -25,6 +25,33 @@ static func draw_scores(book, entries: Array) -> void:
 		book.draw_line(row.position+Vector2(4,116),row.end+Vector2(-4,5),Color("98704052"),1)
 
 
+static func _treasure(book, m) -> void:
+	if m.s.results.has("lev"): return
+	var w = m.world
+	var lines := PackedStringArray()
+	var place := "lev"
+	for ref in ["L1/P4","L1/P1"]:
+		if w.has_fact("step:"+ref): lines.append(w.data.events[ref].journal)
+	# The hold and the warehouse can be discovered before either introduction.
+	if w.has_fact("step:L1/K03"):
+		place = "stores"
+		lines.append("Освободил строп. Теперь со склада Ладьи можно спуститься прямо в трюм.")
+	elif m.visited("d01/hold"):
+		place = "d01/hold"
+		if w.has_fact("step:L1/P2"):
+			lines.append("В свете клейм разглядел пролом в переборке и бирку на стропе.")
+		else:
+			lines.append("Левиафан проглотил казначейское судно целиком. В трюме на сундуках видны клейма.")
+	elif m.visited("d01/A1"):
+		place = "d01/entry"
+		lines.append("С мостков на отмели можно попасть в пасть Левиафана.")
+	elif w.recall("o037").get("read",false) and not w.has_fact("step:L1/P1"):
+		place = "stores"
+		lines.append("В книге Ладьи записано, сколько сундуков погрузили на судно. Куда делся груз?")
+	if not lines.is_empty():
+		book._entry(TASKS,w.data.quests.L1.title,"\n".join(lines),m.data.rooms[place].name)
+
+
 static func collect(book,m) -> void:
 	var w = m.world
 	if not w.has_fact("flag:journal"): return
@@ -58,10 +85,10 @@ static func collect(book,m) -> void:
 			book._entry(TASKS,"Верстак Крона",w.data.events["P1/T1"].journal,m.data.rooms.vh.name)
 	if w.has_fact("step:P2/B1"):
 		_closed(book,"Второй круг","Под плитой лежала вставка. Волна выбранной пары один раз отражается от края.",m.data.rooms.vh.name,"Вставка из ниши")
-	for row in [["lev","Казна Левиафана","L1/P4","L1/P1"],["song","Последняя песня","L2/P1","L2/G1"]]:
-		if m.s.results.has(row[0]): continue
+	_treasure(book,m)
+	if not m.s.results.has("song"):
 		var text := ""
-		for ref in row.slice(2):
+		for ref in ["L2/P1","L2/G1"]:
 			if not w.has_fact("step:"+ref): continue
 			if ref=="L2/P1":
 				text += "Кормчий начинает и сбивается. Со вчерашнего дня большие корабли стоят у причала.\n"
@@ -70,7 +97,7 @@ static func collect(book,m) -> void:
 			elif ref=="L2/G1" and (w.has_fact("step:L2/G2") or (w.has_fact("flag:heard_reply") and w.recall("o067").get("heard",false))):
 				text += "Запев и ответ у меня. Преемница знает, что петь дальше.\n"
 			else: text += w.data.events[ref].journal+"\n"
-		if text!="": book._entry(TASKS,row[1],text,m.data.rooms[row[0]].name)
+		if text!="": book._entry(TASKS,w.data.quests.L2.title,text,m.data.rooms.song.name)
 	for line in w.journal_entries():
 		var e: Dictionary = w.data.events[line.ref]
 		if line.ref in ["P1/T1","L1/P4","L1/P1","L2/P1","L2/G1"]: continue

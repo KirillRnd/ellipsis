@@ -39,7 +39,7 @@ func _run() -> void:
 	root.add_child(book)
 	book.closed.connect(func(): closed = true)
 	book.sound.connect(func(key): sounds.append(key))
-	for test in [_first_page, _spread, _overheard, _outcomes, _layout, _navigation, _long_entry, _violet, _filled]:
+	for test in [_first_page, _spread, _overheard, _outcomes, _layout, _navigation, _long_entry, _violet, _found_treasure, _filled]:
 		if await test.call() != true:
 			_check(false, "%s interrupted" % test.get_method())
 	book.queue_free()
@@ -279,6 +279,47 @@ func _violet() -> bool:
 			_check(book.selected==i and book._entry_for_page().score==int(i==variant-1), "счёт Пути "+World.PATHS[i])
 		_check(violet.presentation()==before,"просмотр не меняет счётчики")
 	return true
+
+
+func _found_treasure() -> bool:
+	var saved := Presets.snapshot("port",4,"action")
+	var world := World.new()
+	if not world.load_data() or not world.restore_state(saved.world): return false
+	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json"))
+	var violet := Violet.new(JSON.parse_string(FileAccess.get_file_as_string("res://chapter/data.json")),art.items)
+	violet.prepare(world,art,saved)
+	var title: String = world.data.quests.L1.title
+	book.open_book(violet)
+	_check(not book.sections[Journal.Violet.TASKS].any(func(t): return t.title==title),"улица сама по себе не открывает L1")
+	if not world.go("stores") or not world.go("d01/entry"): return false
+	for arena in ["d01/A1","d01/A2","d01/A3"]:
+		if not world.go(arena) or not world.win_arena(): return false
+	if not world.go("d01/hold"): return false
+	violet.refresh_world()
+	book.open_book(violet)
+	_check(book.sections[Journal.Violet.TASKS].any(func(t): return t.title==title and "судно" in t.text),"трюм до разговора и чтения книг")
+	for mark in Violet.Places.MARKS:
+		if not world.mark(mark): return false
+	if not world.go("z03") or not world.resolve("L1/K03") or not world.go("d01/hold"): return false
+	if not world.go("stores") or not world.resolve("L1/P10"): return false
+	if not world.restore_state(world.save_state()): return false
+	violet.refresh_world()
+	book.open_book(violet)
+	var tasks: Array = book.sections[Journal.Violet.TASKS].filter(func(t): return t.title==title)
+	_check(tasks.size()==1 and "строп" in tasks[0].text and not tasks[0].get("closed",false),"после загрузки остаётся одно дело со стропом")
+	_check(book.sections[Journal.Violet.NOTES].any(func(t): return t.title=="Клейма домов"),"клейма остались в заметках")
+	if not world.go("port") or not world.resolve("L1/P4"): return false
+	violet.refresh_world()
+	book.open_book(violet)
+	tasks = book.sections[Journal.Violet.TASKS].filter(func(t): return t.title==title)
+	_check(tasks.size()==1 and "Разносчику" in tasks[0].text and "строп" in tasks[0].text,"поздний разговор дополняет запись")
+	for step in ">lev >z14 L1/P8 L1/P9 >lev >stores L1/09".split(" "):
+		var ok := world.go(step.substr(1)) if step.begins_with(">") else world.resolve(step)
+		if not _check(ok,step): return false
+	violet.refresh_world()
+	book.open_book(violet)
+	tasks = book.sections[Journal.Violet.TASKS].filter(func(t): return t.title==title)
+	return _check(tasks.size()==1 and tasks[0].get("closed",false),"исход закрывает дело без дубликата")
 
 
 func _filled() -> bool:

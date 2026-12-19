@@ -185,6 +185,8 @@ func opening(room: String) -> Array:
 		"port":
 			if _done("L1/P5"): return _say("cart/" + _result("L1"))
 		"song":
+			# The player may have travelled or reloaded during the three-eye flash.
+			if _done("L2/G4") and not _done("L2/P3"): return reaction("L2/G4")
 			if _done("L2/P1") and _result("L2") == "": return _say("L2/P1")
 		"z18": return reaction("0.2/K2")
 		"beacon":

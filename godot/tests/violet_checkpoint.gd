@@ -176,6 +176,34 @@ func _sea() -> bool:
 	return _at("d02/A2", "active")
 
 
+func _eyes() -> bool:
+	# Stage the collected verses only. The last event must come from the wave.
+	if progress.create_slot(3) != OK: return false
+	var saved := Start.snapshot("song",0,"action")
+	var world := Start.World.new()
+	if not world.load_data() or not world.restore_state(saved.world): return false
+	for step in Start.SONG_G.trim_suffix(" L2/G4").split(" "):
+		var ok := world.go(step.substr(1)) if step.begins_with(">") else world.resolve(step)
+		if not ok: return false
+	saved.world = world.save_state()
+	Start.prepare(progress,saved)
+	if progress.commit_scene() != OK or not await _load("song"): return false
+	var before := world.score("g")
+	await _click(Vector2(709,334), MOUSE_BUTTON_RIGHT)
+	await _frames(16)
+	await _key(KEY_SPACE)
+	for i in 80:
+		if current_scene.eyes_flashing(): break
+		await process_frame
+	if not _check(current_scene.eyes_flashing() and current_scene.step("L2/11"), "№11 в момент вспышки"): return false
+	if not await _load("song"): return false
+	_check(current_scene.world.score("g")==before+1 and not current_scene.canvas.exits.has("z17"),"№11 восстановлен до начала песни")
+	_check(current_scene.speech.visible and current_scene.waves.balls.is_empty(),"прерванная песня начинается без повторного залпа")
+	await _key(KEY_ESCAPE)
+	if not await _load("song"): return false
+	return _check(not current_scene.speech.visible and current_scene.world.score("g")==before+1,"нет повтора песни или очка")
+
+
 func _mooring() -> bool:
 	if not await _seed(3, "song"): return false
 	if not _check(current_scene.speech.visible, "первое знакомство у лодки"): return false
@@ -251,7 +279,7 @@ func _run() -> void:
 	if DirAccess.make_dir_recursive_absolute(progress.save_directory) != OK:
 		quit(2)
 		return
-	for test in [_hold, _heart, _sea, _port, _workshop, _mooring]:
+	for test in [_hold, _heart, _sea, _port, _workshop, _mooring, _eyes]:
 		_check(await test.call() == true, str(test))
 		if is_instance_valid(current_scene): unload_current_scene()
 		await _frames()

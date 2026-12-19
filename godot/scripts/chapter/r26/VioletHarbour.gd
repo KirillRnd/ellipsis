@@ -51,7 +51,7 @@ static func _path(c, coords: Array) -> PackedVector2Array:
 	return polygon
 
 static func released(host) -> bool:
-	return not host.step("L2/P3") and (host.step("L2/O1") or host.world.has_fact("result:L2"))
+	return not host.step("L2/P3") and (host.step("L2/O1") or (host.world.has_fact("result:L2") and not host.eyes_flashing()))
 
 static func plate(host) -> String:
 	if host.step("L2/P3"):
@@ -81,7 +81,7 @@ static func _actor(c, id: String, name: String, texture: Texture2D, at: Vector2,
 	c.focus.actor(id,name,box,texture,name,cut)
 
 static func _people(c) -> void:
-	var aboard: bool = c.host.world.has_fact("result:L2") and not c.host.step("L2/P3")
+	var aboard: bool = c.outcome!="" and not c.host.step("L2/P3")
 	if not aboard and not c.in_dialogue("Преемница"):
 		_shade(c,416,564,138,29)
 		for x in [374,477]: _shade(c,x,582,38,10)
@@ -138,7 +138,7 @@ static func draw(c) -> void:
 			625,448,673,438,688,421,701,383,699,344,708,339,717,364,714,406,698,448,
 			706,463,696,476,697,495,711,503,737,529,752,547,750,564,705,586]))
 	_people(c)
-	if not c.host.world.has_fact("result:L2"): _cork(c)
+	if c.outcome=="": _cork(c)
 	if c.host.step("L2/P3"):
 		match c.outcome:
 			"11": c._spot("chorus",_path(c,[292,316,310,239,353,210,487,212,605,220,807,191,827,281,761,314,599,329]))

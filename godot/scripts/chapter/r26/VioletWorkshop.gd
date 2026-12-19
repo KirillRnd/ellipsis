@@ -9,6 +9,8 @@ const COMPANY := [
 	["vh.03","warn",preload("res://assets/chapter/r26/company/varn.png"),Rect2(71,83,1049,1158),Vector2(981,530),303.0]
 ]
 const TESTER := Rect2(376,477,422,125)
+const SCROLL := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
+const ROLL := Rect2(873,501,191,91)
 const PAPER := [Vector2(862,482),Vector2(1082,489),Vector2(1111,607),Vector2(820,597)]
 const TABLE := [
 	Vector2(0,570),Vector2(77,509),Vector2(187,450),Vector2(212,450),Vector2(221,433),
@@ -34,7 +36,12 @@ static func fit_routes(c) -> void:
 		var pin := 460 if c.host.step("P1/F1") and not c.host.step("P1/R1") else 491
 		c.exits.z01 = _path([377,513,411,495,435,477,462,477,479,495,
 			740,495,740,pin,769,pin,769,495,792,495,798,low,377,low])
-		c.exits.z11 = PackedVector2Array(PAPER)
+		if c.exits.has("z11"):
+			if c.Places.map_on_table(c.host.world):
+				c.exits.z11 = PackedVector2Array(PAPER)
+			else:
+				# Keep a small click margin around the roll, not the footprint of the sheet.
+				c.exits.z11 = _path([869,548,886,531,1043,496,1061,503,1069,541,1056,556,897,597,875,585])
 		c.exits.z12 = _path([714,102,734,78,941,78,961,103,961,219,938,239,735,239,714,219])
 
 static func crew(c) -> void:
@@ -59,6 +66,11 @@ static func furniture(c) -> void:
 	var age := float(c.host.waves.feedback.get("o013",0))
 	c.plate.wall(c,sin(PI*clampf(age/1.15,0,1)))
 	c.violet_bench.draw_tester(c,TESTER)
+	if c.exits.has("z11") and not c.Places.map_on_table(c.host.world):
+		for offset in [Vector2(2,3),Vector2(4,5)]:
+			c.draw_texture_rect(SCROLL,Rect2(ROLL.position+offset,ROLL.size),false,Color("270f0866"))
+		c.draw_texture_rect(SCROLL,ROLL,false,Color("edc49f"))
+		c.focus.offer("z11",SCROLL,ROLL)
 	if c.host.waves.feedback.has("o014"):
 		var pulse := sin(PI*float(c.host.waves.feedback.o014)/1.15)
 		for x in [506,693]: c._light(Vector2(x,539),Color("ffce70"),9,pulse)
