@@ -148,7 +148,7 @@ func _steer(stage: int) -> bool:
 	_capture("entry-%d" % stage)
 	_check(trial.waiting_for_input and b.channel.size() == 7 and b.misses == 0, "старт с целым корпусом")
 	_check(b._jets.size() == stage * 2, "число сносов")
-	_check(root.get_node("Audio").current_music_cue_id() == Sound.VIOLET, "музыка моря")
+	_check(root.get_node("Audio").current_music_cue_id() == Sound.OPEN_SEA, "боевая музыка моря")
 	notifications.clear()
 	notes.clear()
 	var signals := 0
@@ -186,6 +186,7 @@ func _passenger(singing: bool) -> bool:
 		return false
 	_open()
 	_check(not trial.waiting_for_input and not trial.hud.visible, "переход без румпеля и пробоин")
+	_check(root.get_node("Audio").current_music_cue_id() == Sound.VIOLET, "спокойное море сохраняет музыку причала")
 	var heard := false
 	for i in 750:
 		await process_frame

@@ -9,6 +9,7 @@ const VioletFlow := preload("res://scripts/chapter/r26/VioletSpeechFlow.gd")
 
 var world: World
 var routes: VioletFlow
+var _music: MusicDirector
 
 
 func bind_world(state: World) -> void:
@@ -40,6 +41,19 @@ func after_event(ref: String) -> bool:
 func _remember() -> void:
 	super._remember()
 	flow.s.speech.violet_screen = world.screen
+
+
+func _current_message() -> void:
+	super._current_message()
+	# Впервые называя себя, Рахн всё ещё подписан Незнакомцем.
+	# Узнаваемый вступительный ритм на одну фразу, без перехода к бою.
+	if _current.get("mark") != "S1.1/J1" or _index + 1 >= _current.lines.size():
+		return
+	if _current.lines[_index][0] != "Незнакомец" or _current.lines[_index+1][0] != "Рахн":
+		return
+	if is_instance_valid(_audio) and _audio.current_music_cue_id() == &"rahn_i.continuous":
+		_music = _audio.get_node("MusicDirector") as MusicDirector
+		_music.play_motif(&"rahn_dialogue", 7.4)
 
 
 func _present() -> void:
@@ -76,6 +90,9 @@ func _face(who: String) -> Texture2D:
 
 
 func _finish(event := {}) -> void:
+	if is_instance_valid(_music):
+		_music.end_motif()
+		_music = null
 	var walk: bool = _current.get("mark") == "S1.1/O3" and world.has_fact("step:S1.1/O3")
 	super._finish(event)
 	if walk and world.screen == "ferry": leave_to.emit("shore")

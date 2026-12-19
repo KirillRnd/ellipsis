@@ -50,8 +50,8 @@ func play_2d(event_id: StringName, world_position: Vector2) -> bool:
 	return _play_event(event_id, world_position, true)
 
 
-func play_global(event_id: StringName) -> bool:
-	return _play_event(event_id, Vector2.ZERO, false)
+func play_global(event_id: StringName, gain_db := 0.0) -> bool:
+	return _play_event(event_id, Vector2.ZERO, false, gain_db)
 
 
 func play_material(key: String) -> bool:
@@ -159,15 +159,15 @@ func _create_voice_pools() -> void:
 		_global_voices.append(voice)
 
 
-func _play_event(event_id: StringName, world_position: Vector2, positional: bool) -> bool:
+func _play_event(event_id: StringName, world_position: Vector2, positional: bool, gain_db := 0.0) -> bool:
 	if _event_index.is_empty() and sfx_catalog != null:
 		rebuild_catalog()
-	return _play_sound(_event_index.get(event_id), world_position, positional)
+	return _play_sound(_event_index.get(event_id), world_position, positional, gain_db)
 
 
 ## Runtime excerpts share the ordinary pool, priorities, cooldowns and audio buses.
 ## Do not insert derived samples in the persistent catalogue.
-func _play_sound(event: SoundEvent, world_position: Vector2, positional: bool) -> bool:
+func _play_sound(event: SoundEvent, world_position: Vector2, positional: bool, gain_db := 0.0) -> bool:
 	if event == null or event.event_id.is_empty():
 		return false
 	var event_id := event.event_id
@@ -196,6 +196,7 @@ func _play_sound(event: SoundEvent, world_position: Vector2, positional: bool) -
 	_active_plays[play_id] = {
 		"event_id": event_id,
 		"key": concurrency_key,
+		"gain_db": gain_db,
 		"priority": event.priority,
 		"started": now,
 		"remaining": selected_layers.size(),
@@ -251,7 +252,7 @@ func _start_layer(
 
 	voice.stream = layer.stream
 	voice.bus = layer.bus
-	voice.volume_db = layer.choose_volume_db()
+	voice.volume_db = layer.choose_volume_db() + float(play_data.gain_db)
 	voice.pitch_scale = layer.choose_pitch()
 	if voice is AudioStreamPlayer2D:
 		voice.global_position = world_position

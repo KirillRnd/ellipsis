@@ -25,7 +25,7 @@ func setup(host, world) -> void:
 	var vertices: Array = world.blueprint().vertices
 	var colors := vertices.map(func(id): return "С" if StringName(id) in Equipment.BLUE else "Ф")
 	var with_cork: bool = not _calm and world.has_fact("step:L2/S1")
-	host.snd.enter("sea", "violet", "arena")
+	host.snd.enter(world.screen, "violet", "street" if _calm else "arena")
 	withdrawn.connect(withdrew.emit)
 	begin("sea", {
 		"vertex_ids": vertices, "tri": colors, "done": ["float"] if with_cork else [],
@@ -130,5 +130,5 @@ func _process(delta: float) -> void:
 			won.emit()
 		return
 	super._process(delta)
-	if is_instance_valid(_singing) and board.beat >= Crossing.VERSES.size() * 2.5:
+	if is_instance_valid(_singing) and not board.singing():
 		_end_song()

@@ -9,9 +9,11 @@ const VERSES := [
 ]
 const TURN := 3.75
 const LAST := 8.5
+const LINE_BEATS := 2.5
 var _caption := Caption.new()
 var _verse := -1
-var _phoneme := -1
+var _phoneme := 0
+var _onsets := PackedFloat32Array()
 var _aligned_lights := false
 var _lit := false
 
@@ -53,23 +55,48 @@ func update_board(delta: float) -> void:
 		game.finish()
 
 
+func singing() -> bool:
+	return _caption.singing and not _caption.line.is_empty()
+
+
 func _sing() -> void:
-	var line := floori(beat / 2.5)
+	var line := floori(beat / LINE_BEATS)
 	if line >= VERSES.size():
 		_caption.line = ""
 		return
+	var voice: Dictionary = InterludeOverlay.VOICE_PROFILES[VERSES[line][0]]
 	if line != _verse:
 		_verse = line
-		_phoneme = -1
+		_phoneme = 0
+		_onsets = _phrase(VERSES[line][2], voice)
 		_caption.line = "%s     «%s»" % [VERSES[line][1], VERSES[line][2]]
-	var voice: Dictionary = InterludeOverlay.VOICE_PROFILES[VERSES[line][0]]
-	var character := floori(GameplayMetronome.seconds(beat - line * 2.5) * voice.speed)
-	var sound_index := floori(float(character) / voice.step)
-	if character < VERSES[line][2].length() and sound_index > _phoneme:
-		_phoneme = sound_index
-		var audio := get_node_or_null("/root/Audio") as AudioRuntime
-		if audio != null:
-			audio.play_global(voice.event)
+	var elapsed := GameplayMetronome.seconds(beat - line * LINE_BEATS)
+	if _phoneme >= _onsets.size() or elapsed < _onsets[_phoneme]:
+		return
+	while _phoneme < _onsets.size() and elapsed >= _onsets[_phoneme]:
+		_phoneme += 1
+	var audio := get_node_or_null("/root/Audio") as AudioRuntime
+	if audio != null:
+		audio.play_global(voice.event)
+
+
+# Субтитр виден целиком. В самой фразе сохраняем паузы и расстояние
+# между фонемами собеседника с причала. На пробелах голос молчит.
+static func _phrase(text: String, voice: Dictionary) -> PackedFloat32Array:
+	var result := PackedFloat32Array()
+	var t := 0.0
+	var left := 0
+	for ch in text:
+		if InterludeOverlay.PUNCTUATION_PAUSES.has(ch):
+			t += InterludeOverlay.PUNCTUATION_PAUSES[ch]
+			left = 0
+		elif not ch.strip_edges().is_empty():
+			if left == 0:
+				result.append(t)
+				left = voice.step
+			left -= 1
+		t += 1.0 / voice.speed
+	return result
 
 
 func _draw() -> void:

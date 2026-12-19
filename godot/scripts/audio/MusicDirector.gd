@@ -10,6 +10,7 @@ var _track_a: AudioStreamPlayer
 var _track_b: AudioStreamPlayer
 var _tracks_connected := false
 var _active_player: AudioStreamPlayer
+var _motif: AudioStreamPlayer
 var _current_cue_id: StringName
 var _fade_tween: Tween
 
@@ -48,6 +49,7 @@ func play_cue(cue_id: StringName, fade_override: float = -1.0) -> bool:
 		return true
 
 	var previous_player := _get_transition_source()
+	_motif = null
 	var next_player := _track_b if previous_player == _track_a else _track_a
 	var fade_seconds := cue.fade_seconds if fade_override < 0.0 else fade_override
 
@@ -77,7 +79,43 @@ func play_cue(cue_id: StringName, fade_override: float = -1.0) -> bool:
 	return true
 
 
+## A brief musical phrase borrows the other deck. The bed stays on its
+## own clock, including while the dialogue is open or the phrase fades.
+func play_motif(cue_id: StringName, seconds: float) -> void:
+	var cue: MusicCue = _cue_index.get(cue_id)
+	if cue == null or cue.stream == null or _active_player == null or _motif != null:
+		return
+	if is_instance_valid(_fade_tween):
+		_fade_tween.kill()
+	_motif = _track_b if _active_player == _track_a else _track_a
+	_stop_player(_motif)
+	_motif.stream = cue.stream
+	_motif.bus = cue.bus
+	_motif.volume_db = SILENCE_DB
+	_motif.play(_get_start_position(cue))
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(_active_player, "volume_linear", db_to_linear(SILENCE_DB), cue.fade_seconds)
+	_fade_tween.parallel().tween_property(_motif, "volume_linear", db_to_linear(cue.volume_db), cue.fade_seconds)
+	_fade_tween.tween_interval(maxf(0.0, seconds - cue.fade_seconds))
+	_fade_tween.tween_callback(end_motif)
+
+
+func end_motif() -> void:
+	if _motif == null:
+		return
+	if is_instance_valid(_fade_tween):
+		_fade_tween.kill()
+	var bed: MusicCue = _cue_index[_current_cue_id]
+	_fade_tween = create_tween().set_parallel(true)
+	_fade_tween.tween_property(_active_player, "volume_linear", db_to_linear(bed.volume_db), 0.52)
+	_fade_tween.tween_property(_motif, "volume_linear", db_to_linear(SILENCE_DB), 0.52)
+	_fade_tween.chain().tween_callback(_stop_player.bind(_motif))
+	_motif = null
+
+
 func _get_transition_source() -> AudioStreamPlayer:
+	if is_instance_valid(_motif) and _motif.playing and _motif.volume_db > _active_player.volume_db:
+		return _motif
 	if is_instance_valid(_active_player) and _active_player.playing:
 		return _active_player
 	var track_a_playing := is_instance_valid(_track_a) and _track_a.playing
@@ -108,6 +146,7 @@ func set_state(state: StringName) -> bool:
 func stop_music(fade_seconds: float = 0.5) -> void:
 	if not _ensure_tracks():
 		return
+	_motif = null
 	if is_instance_valid(_fade_tween):
 		_fade_tween.kill()
 		_fade_tween = null
