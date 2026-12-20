@@ -303,12 +303,12 @@
       ]
     },
     "irvel": {
-      "path": "res://chapter/people/allies.png",
+      "path": "res://assets/chapter/r26/company/irvel.png",
       "rect": [
-        542,
-        87,
-        276,
-        757
+        14,
+        15,
+        790,
+        1505
       ]
     },
     "warn": {

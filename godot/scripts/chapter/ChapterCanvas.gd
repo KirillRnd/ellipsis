@@ -96,6 +96,7 @@ static func point(a: Array) -> Vector2:
 
 func bind(controller) -> void:
 	host = controller
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(focus)
 	bench.bind(self)
 	mechanisms.bind(self)
@@ -172,7 +173,7 @@ func refresh() -> void:
 	if rm.id in ["song", "cat", "camp"] and outcome != "" and not own_staging():
 		edge_id = path.get_file().get_basename()
 	var strip := "res://chapter/edges/" + str(rm.get("edge_id", edge_id)) + ".png"
-	edges = texture(strip) if rm.kind != "arena" and ResourceLoader.exists(strip) else null
+	edges = texture(strip) if rm.kind != "arena" and rm.id not in ["bank", "ferry"] and ResourceLoader.exists(strip) else null
 	queue_redraw()
 
 # The generated strips have a short transparent overlap, so a new painting
@@ -187,6 +188,11 @@ func paint_edges(target: Rect2, image: Texture2D, tint := Color.WHITE) -> void:
 	draw_texture_rect_region(image, Rect2(target.end - extent, extent), Rect2(sheet - half, half), tint)
 
 func paint_plate(image: Texture2D) -> void:
+	if rm.id in ["bank", "ferry"]:
+		# These two paintings include both margins. Only the original prop
+		# and interaction coordinates retain their narrower frame.
+		draw_texture_rect(image, frame_rect, false)
+		return
 	draw_texture_rect(image, rect, false)
 	if rm.id == "song" and image != base and outcome != "":
 		paint_edges(frame_rect, texture("res://chapter/edges/song.png"))
@@ -560,12 +566,7 @@ func paint_ferry() -> void:
 	draw_texture_rect_region(sheet,hull,sprite_rect,Color(.91,.88,.92))
 	var glint := Vector2(hull.get_center().x+sin(clock)*3,water+1.5)
 	SeaSprites.paint(self,SeaSprites.SPRAY,SeaSprites.GLINT,glint,hull.size*Vector2(1.05,.17),Color(1,1,1,.47+.09*sin(clock*2)))
-	if outcome.is_empty(): return
-	foreground([Vector2(165,341),Vector2(191,343),Vector2(196,324),Vector2(217,321),Vector2(241,324),
-		Vector2(245,348),Vector2(260,353),Vector2(261,368),Vector2(275,369),Vector2(275,395),
-		Vector2(284,393),Vector2(285,367),Vector2(277,359),Vector2(276,351),Vector2(283,346),
-		Vector2(297,343),Vector2(312,345),Vector2(326,352),Vector2(327,358),Vector2(320,365),
-		Vector2(316,383),Vector2(338,395),Vector2(355,406),Vector2(355,433),Vector2(157,444)],760)
+	Cast.draw_ferry_quay(self)
 	if outcome=="04":
 		# A physical stop at the ratchet, well below Rahn's hands.
 		draw_set_transform(Vector2(735,565)-position,.88)

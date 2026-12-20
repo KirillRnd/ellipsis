@@ -55,6 +55,7 @@ func _presets() -> bool:
 		titles[place] = title
 	var catalogue := Presets.catalogue()
 	_check(catalogue.size() == Presets.IDS.size(), "all preview entries")
+	_check(Presets.thumbnail("r26:ferry", art.backgrounds).resource_path == "res://chapter/changes/empty.png", "preview uses the wide ferry pier")
 	for id in w.data.screens:
 		if w.data.screens[id].disc == 0:
 			_check(id in Presets.IDS, "missing " + id)
@@ -129,6 +130,17 @@ func _inspect(id: String) -> void:
 	}
 	if id=="shore":
 		_check(c.target_at(Vector2(545,288))!="vh" and c.target_at(Vector2(871,249))=="vh","один проход справа под парус")
+	if id=="vh":
+		var portrait := h.speech._face("Ирвель") as AtlasTexture
+		var irvel: Array = c.Workshop.COMPANY.filter(func(actor): return actor[1]=="irvel").front()
+		_check(portrait != null and portrait.atlas == irvel[2] and portrait.region == irvel[3], "один Ирвель на сцене и в беседе")
+		_check(c.target_at(Vector2(343,154))=="vh.02" and c.target_at(Vector2(343,469))!="vh.02", "шлем и край стола")
+		# A stale smaller mip can reveal the boots despite correct hit testing.
+		var mask: Image = c.focus._regions["actor/irvel"].get_image()
+		if mask.get_mipmap_count() >= 3:
+			var data := mask.get_data().slice(mask.get_mipmap_offset(2), mask.get_mipmap_offset(3))
+			var mip := Image.create_from_data(mask.get_width() >> 2, mask.get_height() >> 2, false, mask.get_format(), data)
+			_check(mip.get_used_rect().end.y < mip.get_height() * .9, "на столе нет контура ног Ирвеля")
 	for p in samples.get(id,[]):
 		await _hover(h.art_space.to_global(Vector2(p[0],p[1])))
 		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)

@@ -4,6 +4,7 @@ extends RefCounted
 ## Background extras belong to the scenery. No player proxy is drawn in Adventure.
 
 const Locals := preload("res://scripts/chapter/LocalPortraits.gd")
+const Painted := preload("res://scripts/chapter/ChapterPaintedActors.gd")
 const EMPTY := {
 	"ferry":"empty", "camp":"camp_after", "lev":"lev_empty",
 	"song":"song_empty", "court":"court_empty", "river":"river_empty",
@@ -83,11 +84,6 @@ static func draw_company(c) -> void:
 # Each cut stores the width of the reference composition followed by its
 # outline, clockwise. The coordinates refer to the art, never to hit boxes.
 const CUTS := {
-	"ferry": [
-		[1280, 885,422, 1097,422, 1111,533, 1207,618, 1196,716,
-			1280,716, 1280,765, 1131,793, 906,843, 785,845, 903,780,
-			963,755, 949,721, 943,623, 886,584],
-	],
 	"camp": [
 		[1280, 219,359, 421,359, 434,448, 475,483, 553,483, 554,527,
 			449,535, 476,764, 570,770, 565,819, 380,838, 226,824],
@@ -138,20 +134,34 @@ const CUTS := {
 const MASON_FLOOR := [1024, 133,432, 166,396, 169,379, 232,377, 268,350,
 	307,349, 329,369, 349,382, 351,457, 411,475, 314,486, 272,496,
 	255,505, 228,501, 220,470, 139,465]
-const MOORING := [1280, 449,577, 543,571, 570,591, 565,643, 632,696,
-	644,704, 644,741, 585,742, 568,716, 464,705]
+# Only the old rope, never its original patch of water or the old bollard.
+const MOORING := [1535, 567,769, 576,765, 604,770, 631,770, 656,764, 664,767,
+	666,781, 699,805, 717,819, 747,835, 770,847, 770,860, 739,849,
+	702,826, 680,809, 670,805, 706,855, 719,866, 770,864, 770,879,
+	722,883, 709,876, 690,854, 664,818, 595,818, 560,812, 558,801,
+	567,794, 566,786, 570,780]
+# Foreground occlusion on the full 16:9 pier. The ferry itself still moves
+# through the original 3:2 space shared with the wheel and its receiver.
+const STEPS := [1280, 306,483, 374,487, 377,461, 383,459, 443,461,
+	446,465, 450,499, 470,501, 474,525, 488,528, 490,561, 496,565,
+	497,581, 507,576, 508,522, 503,515, 494,512, 491,504, 495,497,
+	513,490, 538,488, 557,491, 569,496, 574,504, 571,511, 565,514,
+	557,523, 558,574, 569,579, 570,589, 594,592, 596,613, 306,613]
+const BETWEEN_ARMS := [1280, 906,452, 914,460, 922,467, 919,460, 936,467,
+	936,474, 926,477, 912,479, 910,476, 912,469]
 
 static func empty_plate(c) -> Texture2D:
 	if not EMPTY.has(c.rm.id): return c.base
 	return c.texture("res://chapter/changes/" + EMPTY[c.rm.id] + ".png")
 
-static func draw_cut(c, source: Texture2D, cut: Array) -> void:
+static func draw_cut(c, source: Texture2D, cut: Array, wide := false) -> void:
+	var bounds: Rect2 = c.frame_rect if wide else c.rect
 	var polygon := PackedVector2Array()
 	var coords := PackedVector2Array()
 	for i in range(1, cut.size(), 2):
-		var pos: Vector2 = Vector2(cut[i], cut[i+1]) * (c.rect.size.x / float(cut[0]))
-		polygon.append(c.rect.position + pos)
-		coords.append(pos / c.rect.size)
+		var pos: Vector2 = Vector2(cut[i], cut[i+1]) * (bounds.size.x / float(cut[0]))
+		polygon.append(bounds.position + pos)
+		coords.append(pos / bounds.size)
 	c.draw_polygon(polygon, PackedColorArray([Color.WHITE]), coords, source)
 
 static func draw_rope(c) -> void:
@@ -162,12 +172,32 @@ static func draw_rope(c) -> void:
 	src.position *= c.base.get_width()/1280.0
 	src.size *= c.base.get_width()/1280.0
 	for strand in [Rect2(636,721,168,19),Rect2(801,722,162,19),
-			Rect2(960,724,163,19),Rect2(1120,726,161,19)]:
+			Rect2(960,724,163,19),Rect2(1120,726,161,19),Rect2(1279,727,124,19)]:
 		c.draw_texture_rect_region(c.base,Rect2(c.rect.position+strand.position*scale,strand.size*scale),src)
 	c.draw_set_transform(c.rect.position-c.position+Vector2(637,703)*scale,.43)
 	c.draw_texture_rect_region(c.base,Rect2(Vector2.ZERO,Vector2(72,14)*scale),
 		Rect2(src.position,Vector2(src.size.x*.47,src.size.y)))
 	c.draw_set_transform(-c.position)
+	draw_cut(c,c.base,MOORING)
+
+static func draw_ferry_quay(c) -> void:
+	if not c.outcome.is_empty():
+		draw_cut(c,empty_plate(c),STEPS,true)
+	draw_rope(c)
+	if c.visible_speech(): return
+	# Reuse the silhouette that the player points at. A rectangular restoration
+	# would bring back the old grey water between the legs and around the hair.
+	var shape: PackedVector2Array = Painted._plates.ferry["ferry.01"][0]
+	var projected := Transform2D(0.0, c.factor, 0.0, c.rect.position)
+	var uv := Transform2D(0.0, Vector2.ONE / c.base.get_size(), 0.0, Vector2.ZERO)
+	# Both feet stay on the quay. The line through the soles in this pose
+	# rises by 8 pixels per 100 (y = 1002 - .08x) in the source.
+	var shadow := Transform2D(Vector2(1.08,-.1056), Vector2(1.0,-.32), Vector2(-1002,1322.64))
+	var shade := projected * shadow * shape
+	for offset in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		c.draw_colored_polygon(Transform2D(0.0,offset*.76) * shade,Color("3728501d"))
+	c.draw_polygon(projected * shape, PackedColorArray([Color.WHITE]), uv * shape, c.base)
+	draw_cut(c,empty_plate(c),BETWEEN_ARMS,true)
 
 static func draw_set(c, speaking: bool) -> void:
 	var id: String = c.rm.id
@@ -187,9 +217,7 @@ static func draw_set(c, speaking: bool) -> void:
 		# The army and closed leaves remain even when Rahn is in close-up.
 		draw_cut(c,c.base,[1280,0,490,178,491,177,603,0,603])
 		draw_cut(c,c.base,[1280,821,296,1064,296,1073,640,821,640])
-	if id=="ferry":
-		draw_rope(c)
-		draw_cut(c,c.base,MOORING)
+	if id=="ferry": return # The ferry must pass behind the mooring.
 	if speaking or (id=="camp" and c.outcome!=""): return
 	for cut in CUTS[id]:
 		draw_cut(c,c.base,cut)

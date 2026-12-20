@@ -179,6 +179,10 @@ func actor(id: String, key: String, dest: Rect2, image: Texture2D = null,
 			var project := Transform2D(0, scale, 0, -dest.position * scale)
 			for cut in foreground:
 				Focus.fill_shape(pixels, project * cut, Color.TRANSPARENT)
+		# Cutting the foreground only edits the base image. Otherwise a
+		# minified outline can still trace the actor's legs over the table.
+		if pixels.has_mipmaps() and (not foreground.is_empty() or dest.size.x < 0):
+			pixels.generate_mipmaps()
 		_regions[slot] = ImageTexture.create_from_image(pixels)
 	offer(id, _regions[slot], Rect2(dest.position, dest.size.abs()), 0.0, slot, person)
 

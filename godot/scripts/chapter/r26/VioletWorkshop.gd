@@ -4,7 +4,8 @@ extends RefCounted
 const FERRY := preload("res://assets/chapter/r26/landing/ferry.png")
 const LOOP := preload("res://assets/chapter/r26/landing/loop.png")
 const COMPANY := [
-	["vh.02","irvel",preload("res://assets/chapter/r26/company/irvel.png"),Rect2(213,37,591,1469),Vector2(314,492),350.0],
+	# Left padding before mirroring keeps the portrait's branches clear of the awning rope.
+	["vh.02","irvel",preload("res://assets/chapter/r26/company/irvel.png"),Rect2(14,15,790,1505),Vector2(319,495),417.0],
 	["vh.01","cron",preload("res://assets/chapter/r26/company/kron.png"),Rect2(66,19,741,1472),Vector2(563,583),496.0],
 	["vh.03","warn",preload("res://assets/chapter/r26/company/varn.png"),Rect2(71,83,1049,1158),Vector2(981,530),303.0]
 ]
