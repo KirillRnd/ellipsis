@@ -126,7 +126,7 @@ func _rows(key: String) -> Array:
 			if not world.has_fact("flag:name"):
 				var rows: Array = script_lines[key].duplicate(true)
 				for line in rows:
-					line[1] = line[1].replace("На ней Астарим", "На ней учитель").replace("Астарим говорил", "Учитель говорил")
+					line[1] = line[1].replace("На ней Астарим", "На ней Учитель").replace("Астарим говорил", "Учитель говорил")
 				return rows
 		"S1.1/J1":
 			return dialogs["story03-enter"].lines

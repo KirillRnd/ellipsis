@@ -72,37 +72,37 @@ func click(host, id: String) -> void:
 	_motion = Vector2.ZERO
 	if START.has(id) and host.step("P1/T1") and not host.step("P1/R1"):
 		if id == "o017" and host.step("P1/K2") and not host.step("P1/F1"):
-			host.tell("На пластинах едва видны риски. Интересно, как они отзовутся на резонанс?")
+			host.tell("По чему её выставлять? Хоть бы одну риску сделали.")
 			return
 		_drag = id
 		_origin = host.pointer
 		return
 	match id:
 		"o015":
-			if host.complete("pickup/o015", "На полоске выбиты деления. Ноль отмечен глубоким надрезом."):
+			if host.complete("pickup/o015", "Такая зарубка у нуля, что я её с закрытыми глазами найду."):
 				host.snd.cue("pin")
 		"o019":
-			if host.complete("P1/R1", "Усилитель готов. Можно поставить на ребро Чертежа."):
+			if host.complete("P1/R1", ""):
 				host.snd.cue("glass")
 		"o016.slot":
-			host.tell("Выемка вровень с длинным основанием.")
+			host.tell("Как раз по длине основания.")
 		"o018.glass":
-			host.tell("В глубине стекла отражаются контакты стенда.")
+			host.tell("Оба контакта в стекле отражаются. Удобно.")
 		"o018.pin":
-			host.tell("Штырь поднялся до упора." if host.step("P1/K3") and not host.step("P1/R1") else "Штырь свободно ходит в гнезде.")
+			host.tell("Штырь поднялся до упора." if host.step("P1/K3") and not host.step("P1/R1") else "Ходит совершенно свободно.")
 		"o018":
 			if not host.step("P1/T1"):
-				host.tell("Здесь что-то собирают. Сам Крон как раз рядом.")
+				host.tell("А что Крон здесь собирает?")
 			elif not host.step("P1/K1"):
-				host.tell("На концах основания есть гнёзда для контактов.")
+				host.tell("По гнезду с каждого конца. Как раз на две пластины.")
 			elif not host.step("P1/K2"):
-				host.tell("Между контактами остался паз.")
+				host.tell("А паз посередине для чего?")
 			elif not host.step("P1/F1"):
-				host.tell("Нужен резонанс двух Фиолетовых. Прямо на корпусе.")
+				host.tell("Что ж, посмотрим, как тебе понравится дуга.")
 			elif not host.step("P1/K3"):
-				host.tell("Одна риска ходит вместе с перемычкой.")
+				host.tell("Ага. Верхняя стоит, а нижнюю я могу сдвинуть.")
 			else:
-				host.tell("Риски совпали. Проверю ещё одним залпом.")
+				host.tell("Вровень. Проверю ещё одним залпом.")
 	host.canvas.queue_redraw()
 
 
@@ -120,11 +120,11 @@ func drag(host, p: Vector2, released: bool) -> void:
 		if absf(now - STOP) <= 9.0:
 			host.world.remember(id, {"x": STOP})
 			host.snd.cue("latch")
-			host.complete("P1/K3", "Одна линия. Ещё один залп.")
+			host.complete("P1/K3", "Совпали! Ещё один залп.")
 		else:
 			host.world.remember(id, {"x": now})
 			host.snd.cue("pin")
-			host.tell("Риски всё ещё врозь.")
+			host.tell("Риски пока врозь.")
 			host.sync()
 		return
 	var state: Dictionary = host.world.recall("o016")
@@ -136,38 +136,38 @@ func drag(host, p: Vector2, released: bool) -> void:
 			host.snd.cue("pin")
 			host.sync()
 		else:
-			host.tell("Защёлки войдут в паз между пластинами." if id == "o017" else "Основание можно перетащить в выемку.")
+			host.tell("Вот куда эта перемычка встанет. Защёлки как раз под этот паз." if id == "o017" else "Основание   ·   перетащить в выемку")
 		return
 	var slot := _slot(id)
 	var in_place := Vector2(START[id]) + _motion - slot
 	if absf(in_place.y) > 61 or absf(in_place.x) > (128 if id == "o016.base" else 71):
 		host.snd.cue("wood")
-		host.tell("Не здесь.")
+		host.tell("Не сюда.")
 		return
 	if id == "o017":
 		if not host.step("P1/K1"):
-			host.tell("Перемычка крепится между двумя контактами.")
+			host.tell("Ей же с обеих сторон нужен контакт.")
 			host.snd.cue("blocked")
 			return
 		host.snd.cue("latch")
-		host.complete("P1/K2", "Перемычка встала. Теперь нужен резонанс на корпусе.")
+		host.complete("P1/K2", "Превосходно. А теперь посмотрим, что я собрал.")
 		return
 	if id in PLATES:
 		if not state.get("base", false):
-			host.tell("Пластины не на что крепить.")
+			host.tell("К чему я её здесь прикреплю?")
 			host.snd.cue("blocked")
 			return
 		if int(state.get(id, 3)) != 0:
-			host.tell("Выступ не попадает в вырез. Щелчком можно повернуть пластину.")
+			host.tell("А, выступ-то у меня не с той стороны.")
 			host.snd.cue("blocked")
 			return
 	state[id.get_slice(".",1)] = true
 	host.world.remember("o016", state)
 	host.snd.cue("latch")
 	if state.get("left",false) and state.get("right",false):
-		host.complete("P1/K1", "Пластины встали заподлицо. Между ними свободный паз.")
+		host.complete("P1/K1", "Обе вровень. А вот сюда что-то защёлкивается.")
 	else:
-		host.tell("Встало точно. Пластины можно повернуть щелчком." if id == "o016.base" else "Контакт закреплён.")
+		host.tell("Щелчок по пластине   ·   поворот" if id == "o016.base" else "Пластина встала.")
 		host.sync()
 
 

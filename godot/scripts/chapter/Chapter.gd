@@ -17,7 +17,6 @@ const STORIES := {
 }
 const PATHS := {"gold":"golden","grey":"gray","other":"other"}
 const MILESTONES := ["shore","vh","camp","town","hub","line","after","exit"]
-const HINT := "Осмотритесь. Выберите предмет или дорогу."
 var model: State
 var art: Dictionary
 var icons := {
@@ -40,7 +39,7 @@ var deferred_hits := []
 var _paused_field := false
 var ui := Interface.new()
 var pages := Control.new()
-var note := HINT
+var note := ""
 var mode := ""
 var overlay := ""
 var focus_id := ""
@@ -96,6 +95,7 @@ func _mount() -> void:
 	add_child(art_space)
 	art_space.add_child(canvas)
 	canvas.add_child(adventure)
+	adventure.get_node("PlayableHud/AbilityHud").use_chapter_captions()
 	waves.bind(adventure)
 	waves.receiver_touched.connect(snd.contact)
 	waves.receiver_touched.connect(canvas.impact)
@@ -248,7 +248,7 @@ func _speech_end() -> void:
 
 func tell(value: String) -> void:
 	last_action_pointer = pointer
-	note = value if not value.is_empty() else HINT
+	note = value
 	ui.message(note)
 
 func _gear_changed() -> void:
@@ -278,13 +278,11 @@ func close_page() -> void:
 
 func document(key: String) -> void:
 	if is_instance_valid(trial) or canvas.trip>=0: return
+	if key=="book" and not model.has("Журнал"): return
 	if overlay==key:
 		close_page()
 		return
 	close_page()
-	if key=="book" and not model.has("Журнал"):
-		tell("У меня пока только карта Астарима и Чертёж.")
-		return
 	overlay = key
 	adventure.deselect_prying_tool()
 	_update_modal()
@@ -334,7 +332,7 @@ func arm_item(item: String) -> void:
 	close_page()
 	armed = item
 	mode = "use"
-	tell(item+"   ·   Выберите, где применить предмет.")
+	tell(item)
 	ui.redraw_hud()
 
 func _emitted(fronts: Array[Dictionary]) -> void:
@@ -350,7 +348,7 @@ func tool(key: String) -> void:
 		adventure.set_volley_down(false)
 	elif key=="pry":
 		mode = "pry" if adventure.toggle_prying_tool() else ""
-		tell("Ковырялка в руке." if mode=="pry" else HINT)
+		tell("")
 	ui.redraw_hud()
 
 func reset_devices() -> void:
@@ -358,18 +356,19 @@ func reset_devices() -> void:
 	waves.remember(model.s)
 	mode=""
 	armed=""
-	tell("Приборы сняты.")
+	tell("")
 	sync()
 
 func place(p: Vector2) -> void:
 	if adventure.is_prying_tool_selected(): return
-	var problem := waves.place(p,model.s)
+	var problem: Variant = waves.place(p,model.s)
+	if problem == null: return
 	if problem!="":
 		tell(problem)
 		return
 	mode = ""
 	armed = ""
-	tell("Резонатор установлен.")
+	tell("")
 	sync()
 
 func discuss(id: String) -> void:
@@ -456,7 +455,7 @@ func move(to: String) -> void:
 		canvas.arrival = 1.0
 		canvas.trip = 0.0
 		snd.cue("release")
-		tell("Паром отходит от причала.")
+		tell("")
 		return
 	var msg := model.move(to)
 	if model.error.is_empty():
@@ -541,7 +540,7 @@ func _process(delta: float) -> void:
 	if active or fading:
 		canvas.queue_redraw()
 		if active and waves.rays.is_empty() and waves.contacts==0:
-			tell("От волны вспыхнуло одно стекло. Между стёклами нужен разряд." if waves.partial.has("ferry.02") else "Волна погасла.")
+			_volley_missed()
 	if cursor != null:
 		pointer = art_space.to_local(cursor.get_world_position())
 	var over_return := is_detail() and SceneUiContract.DETAIL_BACK.has_point(art_space.to_global(pointer))
@@ -557,16 +556,14 @@ func _process(delta: float) -> void:
 		canvas.look_at=hover
 		canvas.contact=contact
 		canvas.queue_redraw()
-		var desc := ""
-		if hover in canvas.exits:
-			desc = ui.exit_label(hover)
-		elif contact!="":
-			desc = contact
-		elif hover!="":
-			desc = ui.object_label(model._point(hover))
-		if mode=="pry": desc="Ковырялка    ·    "+desc
-		if mode=="use": desc=armed+"    ·    "+desc
+		var desc := ui.hover_label(hover, contact)
+		if hover!="" and hover not in canvas.exits:
+			if mode=="pry": desc="Ковырялка    ·    "+desc
+			if mode=="use": desc=armed+"    ·    "+desc
 		ui.message(desc if hover!="" and not show_note else note)
+
+func _volley_missed() -> void:
+	tell("")
 
 func _contact(hit: Dictionary) -> void:
 	act(hit.id,hit.verb)
@@ -600,7 +597,7 @@ func _input(e: InputEvent) -> void:
 				adventure.deselect_prying_tool()
 				mode=""
 				armed=""
-				tell(HINT)
+				tell("")
 				ui.redraw_hud()
 			elif is_detail(): leave_detail()
 			else: document("menu")
@@ -623,11 +620,10 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 	elif e.is_action_pressed("crossbar"):
 		tool("pry")
 	elif e.button_index==MOUSE_BUTTON_LEFT and id in canvas.exits:
-		if mode in ["","pry"]:
-			adventure.deselect_prying_tool()
-			mode = ""
-			move(id)
-		else: tell("Сначала уберите предмет клавишей Esc.")
+		adventure.deselect_prying_tool()
+		mode = ""
+		armed = ""
+		move(id)
 	elif e.button_index==MOUSE_BUTTON_LEFT and id!="":
 		if id=="ferry.05" and model.s.results.has("ferry"):
 			adventure.deselect_prying_tool()
@@ -658,7 +654,7 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 		mode=""
 		armed=""
 		adventure.deselect_prying_tool()
-		tell(HINT)
+		tell("")
 		ui.redraw_hud()
 	elif e.is_action_pressed("resonator_volley"):
 		adventure.set_volley_down(true)

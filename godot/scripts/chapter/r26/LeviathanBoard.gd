@@ -43,7 +43,7 @@ func setup() -> void:
 			for i in 8:
 				var p := Vector2(313 + 82 * i, CENTER.y + 48.0 * sin(i * 1.15))
 				_add_fold(p, 34.0)
-			hud.instruction = "На вдохе вода тянет к зубам. Смыкаясь, они отсекают путь."
+			hud.instruction = "На вдохе тянет к зубам. Потом челюсти смыкаются."
 			_tissue(0.0)
 		"d01/A2":
 			passage.y = 276
@@ -57,7 +57,7 @@ func setup() -> void:
 				ring.upper = _valve(wall, ring.half)
 				ring.lower = _valve(wall, ring.half)
 			_tissue(0.0)
-			hud.instruction = "Белая кайма бежит по стенке перед сокращением кольца."
+			hud.instruction = "Перед сжатием кольцо белеет."
 		"d01/A3":
 			passage.y = 470
 			for i in RIDGES.size():
@@ -67,7 +67,7 @@ func setup() -> void:
 				folds[i].hi = p.y if i == 1 else AREA.end.y
 			for i in 4:
 				_spawn()
-			hud.instruction = "Из расщелин выползают паразиты. Среди складок виден вросший в стенку борт."
+			hud.instruction = "Из складок лезут паразиты. За ними виден борт."
 		"d01/A4":
 			passage.y = 458
 			for i in 6:
@@ -75,7 +75,7 @@ func setup() -> void:
 			for p in SACS:
 				pools.append({"p": p, "size": 0.0, "active": false, "strength": 0.0})
 			_acid()
-			hud.instruction = "Желудочный сок заливает низины. Между ними остаются островки сухой ткани."
+			hud.instruction = "Желудочный сок заливает впадины."
 		"d01/A5", "d01/B6":
 			var boss := room == "d01/B6"
 			origin = Vector2(571, 499)
@@ -88,9 +88,9 @@ func setup() -> void:
 				vessels.append(emitter)
 			heart = _organ(2, CENTER, HEART_HP)
 			if boss:
-				hud.instruction = "Перед сердцем два боковых сосуда. Токи перебегают с одного на другой."
+				hud.instruction = "По обе стороны от сердца вспыхивают разряды."
 			else:
-				hud.instruction = "В стенках пробегают разряды. Перед каждым импульсом сосуд набухает."
+				hud.instruction = "Перед разрядом сосуд набухает и светлеет."
 	previous_x = origin.x
 	player.set_movement_bounds(bounds)
 
@@ -98,14 +98,14 @@ func setup() -> void:
 func _describe() -> void:
 	match room:
 		"d01/A1": hud.objective = "Доберитесь до глотки"
-		"d01/A2": hud.objective = "Пройдите мышечные кольца"
-		"d01/A3": hud.objective = "Проберитесь к затонувшему судну"
+		"d01/A2": hud.objective = "Пройдите сквозь кольца"
+		"d01/A3": hud.objective = "Проберитесь к судну"
 		"d01/A4": hud.objective = "Выберитесь из желудка"
 		_:
 			if opening >= 0.0:
 				hud.objective = "Остановите сердце     %d / %d" % [heart.hp, heart.max_hp]
 			else:
-				hud.objective = "Остановите сосуды     %d / %d" % [int(vessels[0].hp <= 0) + int(vessels[1].hp <= 0), vessels.size()]
+				hud.objective = "Сосуды     %d / %d" % [int(vessels[0].hp <= 0) + int(vessels[1].hp <= 0), vessels.size()]
 
 
 func update_board(delta: float) -> void:
@@ -336,7 +336,7 @@ func _circulation() -> void:
 			return
 		opening = beat
 		heart.next = beat + 1.0
-		hud.instruction = "Сердце обнажилось. Стенки камеры сходятся."
+		hud.instruction = "Сердце обнажилось. Стенки сходятся."
 		hud.hint("Сосуды затихли", LIT)
 		game.sound.emit("weight")
 	var pressure := smoothstep(0.0, 12.0, beat - opening)
@@ -347,5 +347,5 @@ func _circulation() -> void:
 		_pulse(heart)
 	if heart.hp <= 0:
 		hud.objective = "Сердце остановилось"
-		hud.instruction = "Всё стихло. Из трюма хлынула вода."
+		hud.instruction = "Хлынула вода."
 		game.finish()

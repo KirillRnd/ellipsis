@@ -137,21 +137,21 @@ func _manifest(c) -> void:
 	_ink(c, "№ " + TAG, 245, 287, 36, NOTE if tagged else INK, false, 197)
 	if tagged: c.draw_line(Vector2(293, 296), Vector2(396, 292), NOTE, 3, true)
 	if not tagged:
-		_ink(c, "Судно с серебром", 188, 402, 25, FADED, true)
-		_ink(c, "Дубликат у весовщика", 188, 435, 24, FADED, true)
+		_ink(c, "Казначейское судно", 188, 402, 25, FADED, true)
+		_ink(c, "Копия весовщика", 188, 435, 24, FADED, true)
 	else:
 		_ink(c, "Ладья   ·   № " + TAG, 183, 401, 26, NOTE, true)
 		if checked.is_empty():
-			_ink(c, "В какой трюм грузили?", 183, 465, 24, NOTE, true)
+			_ink(c, "В каком трюме?", 183, 465, 24, NOTE, true)
 		else:
 			_ink(c, "Трюм III", 183, 464, 27, NOTE, true)
 			var numbers := PackedStringArray()
 			for id in LOTS:
 				if id in checked: numbers.append(id)
 			_ink(c, "Партии    " + "   ·   ".join(numbers), 183, 499, 23, NOTE)
-			if not done: _ink(c, "Что ещё в этом трюме?", 183, 562, 23, NOTE, true)
-			else: _ink(c, "Сверить с книгами домов", 183, 562, 23, NOTE, true)
-	_ink(c, "Ведомость судна", 656, 112, 31, INK, true, 408)
+			if not done: _ink(c, "Что ещё погружено сюда?", 183, 562, 23, NOTE, true)
+			else: _ink(c, "Сверить с обеими книгами", 183, 562, 23, NOTE, true)
+	_ink(c, "Погрузочная ведомость", 656, 112, 31, INK, true, 408)
 	var columns := [663, 730, 810, 943]
 	for j in 4:
 		_ink(c, ["№", "Трюм", "Сундуков", "Тыс. мер"][j], columns[j], 145, 21, FADED, false, [67, 80, 133, 111][j])
@@ -205,11 +205,11 @@ func _book(c) -> void:
 	if ready:
 		_ink(c, "Партии сверены", 179, 529, 23, NOTE, true)
 	elif seal != "":
-		_ink(c, "Печать в руке   ·   " + HOUSE[seal], 179, 528, 23, NOTE, true)
+		_ink(c, "Печать   ·   " + HOUSE[seal], 179, 528, 23, NOTE, true)
 	else:
-		_ink(c, "Справа две печати", 179, 529, 23, NOTE, true)
+		_ink(c, "Печати домов", 179, 529, 23, NOTE, true)
 	if not ready:
-		_ink(c, "Номера партий в Журнале", 179, 565, 22, NOTE, true)
+		_ink(c, "«Клейма домов» в Журнале", 179, 565, 22, NOTE, true)
 	_ink(c, "Доли домов", 660, 112, 31, INK, true, 403)
 	for house in [SHELL, SHIP]:
 		var y := 177 if house == SHELL else 305
@@ -239,13 +239,13 @@ func _book(c) -> void:
 		else:
 			c.draw_dashed_line(Vector2(774, 534), Vector2(1030, 534), NOTE, 2, 9)
 	else:
-		_ink(c, "Один трюм", 680, 464, 24, FADED, true)
-		_ink(c, "Два дома", 680, 497, 24, FADED, true)
+		_ink(c, "Казначейское судно", 680, 464, 24, FADED, true)
+		_ink(c, "Раковина и Ладья", 680, 497, 24, FADED, true)
 
 
 func click(host, id: String) -> void:
 	if host.world.has_fact("result:L1"):
-		host.tell("Оба дома уже рассчитались.")
+		host.tell("Они уже сторговались.")
 		return
 	if host.world.screen == "z13":
 		_match_tag(host, id)
@@ -262,71 +262,71 @@ func _save(host, object: String, state: Dictionary, text: String) -> void:
 
 func _match_tag(host, id: String) -> void:
 	if host.step("L1/K11"):
-		host.tell("В III трюме четыре партии. Сверю их с книгами обоих домов.")
+		host.tell("Третий трюм, четыре партии. У каждого дома свой счёт.")
 		return
 	var state: Dictionary = host.world.recall("o042")
 	if id == "o041":
 		state.tag = true
-		_save(host, "o042", state, "Клеймо Ладьи. На бирке номер партии, восемнадцать.")
+		_save(host, "o042", state, "Ладья. Восемнадцатая партия.")
 		return
 	var number := id.get_slice(".", 1)
 	if number not in HOLD or not state.get("tag", false):
-		host.tell("На ведомости только номера. А на бирках?")
+		host.tell("Номера есть, а чья какая партия? Посмотрю на бирках.")
 		return
 	if not host.step("L1/P1"):
-		host.tell("Надо сверить судно с записью у Раковины.")
+		host.tell("Это точно то самое судно? Посмотрю ещё в книге Раковины.")
 		return
 	var rows: Array = state.get("rows", [])
 	if rows.is_empty() and number != TAG:
-		host.tell("На бирке Ладьи другой номер.")
+		host.tell("У Ладьи на бирке другой номер.")
 		return
 	if number not in LOTS:
-		host.tell("Этот груз в другом трюме.")
+		host.tell("Это не из третьего трюма.")
 		return
 	if number not in rows: rows.append(number)
 	state.rows = rows
 	if rows.size() == LOTS.size():
 		host.world.remember("o042", state)
-		host.complete("L1/K11", "Трюм III. В книгах Ладьи и Раковины должно быть видно, где чьё серебро.")
+		host.complete("L1/K11", "Все четыре в одном трюме. Теперь бы узнать по книгам, сколько у каждого.")
 	else:
-		_save(host, "o042", state, "Трюм III. Отмечу всё, что грузили туда же.")
+		_save(host, "o042", state, "Третий трюм. Посмотрим, что ещё туда погрузили.")
 
 
 func _assign(host, id: String) -> void:
 	if host.step("L1/P8"):
 		if host.step("L1/P9"): return
 		if id == "o047":
-			_save(host, "o047", {"signed":true}, "Разносчику. Купец поставил печать. Заберу расписку.")
+			_save(host, "o047", {"signed":true}, "Разносчику. И печать уже стоит.")
 		elif id == "o048" and host.world.recall("o047").get("signed", false):
-			host.complete("L1/P9", "С этой распиской к Ладье за зерном.")
+			host.complete("L1/P9", "Посмотрим, даст ли Ладья за эту бумажку зерно.")
 		return
 	if "L1/P8" not in host.world.available_events():
-		host.tell("Купцы пока не согласны оставить серебро в трюме.")
+		host.tell("Я бы долю и сейчас купил. А они всё боятся, что Левиафан уплывёт.")
 		return
 	var state: Dictionary = host.world.recall("o046")
 	var k := id.get_slice(".", 1)
 	var number := id.get_slice(".", 2)
 	if k in HOUSE and number == "":
 		state.seal = k
-		_save(host, "o046", state, "Печать дома «%s». Приложу к его партиям." % HOUSE[k])
+		_save(host, "o046", state, "Печать Ладьи. Где тут её партии?" if HOUSE[k]=="Ладья" else "Печать Раковины. С каких сундуков начнём?")
 	elif k in LOTS:
 		if state.get("seal", "") not in HOUSE:
-			host.tell("Чьё серебро? Нужна печать дома.")
+			host.tell("Чья это партия? Вместо имени тут ставят печать.")
 			return
 		state[k] = state.seal
 		state.erase("sum_boat")
 		state.erase("sum_shell")
-		var text := "Клеймо стоит. Печать ещё у меня."
+		var text := "Оттиск есть. Печать пока у меня."
 		if _owners_match(state):
-			text = "Оба купца согласны. Теперь сложу вес серебра каждого дома."
+			text = "А на какую сумму каждый из них теперь может выдать расписок?"
 		elif LOTS.all(func(lot): return state.has(lot)):
-			text = "Купцы спорят о клеймах. Сверю номера партий с Журналом."
+			text = "Перепутал клейма. Я же записал, у кого какие номера."
 		_save(host, "o046", state, text)
 	elif k in HOUSE and _owners_match(state) and int(number) in SUMS:
 		state["sum_" + k] = int(number)
 		if state.get("sum_boat") == _total(SHIP) and state.get("sum_shell") == _total(SHELL):
 			host.world.remember("o046", state)
-			host.complete("L1/P8", "Купец Раковины отдаёт восьмую часть своей доли. Кому он задолжал?")
+			host.complete("L1/P8", "Восьмая часть его доли? Вот это я понимаю, плата за работу! На чьё имя выписать?")
 		else:
 			var both := state.has("sum_boat") and state.has("sum_shell")
-			_save(host, "o046", state, "Вес не сходится. Пересчитаю." if both else "Впишу вторую долю.")
+			_save(host, "o046", state, "Мда. Придётся ещё раз сложить." if both else "Осталось вписать, сколько у второго.")

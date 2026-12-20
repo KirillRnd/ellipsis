@@ -78,6 +78,8 @@ func _finish() -> void:
 
 
 func _select(key: String) -> bool:
+	_check(not talk._overlay._advance_label.visible, "во время выбора нет подсказки продолжения")
+	_check(talk._options.any(func(row): return row.key=="" and row.text=="Закончить разговор"), "выход из беседы с " + key)
 	for i in talk._options.size():
 		if talk._options[i].key == key:
 			var event := InputEventMouseButton.new()
@@ -86,6 +88,7 @@ func _select(key: String) -> bool:
 			event.position = talk._choice_rect(i).get_center()
 			talk._input(event)
 			if not _check(talk._current.get("mark") == key, "выбрали мышью " + key): return false
+			_check(talk._overlay._advance_label.visible and talk._overlay._advance_label.text=="Enter  ·  дальше", "подсказка вернулась после ответа")
 			seen[key] = true
 			_finish()
 			return true

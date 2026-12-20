@@ -108,7 +108,7 @@ func _back_through_mouth() -> bool:
 	await _click(Vector2(181,347))
 	if not await _load("d01/entry"): return false
 	if not _check(current_scene.canvas.target_at(Vector2(795,224)) == "d01/A1", "пасть открыта до развязки L1"): return false
-	_check(current_scene.ui.exit_label("d01/A1") == "Через пасть в трюм", "подсказка ведёт в трюм")
+	_check(current_scene.ui.exit_label("d01/A1") == "В трюм через пасть", "подсказка ведёт в трюм")
 	await _click(Vector2(795,224))
 	if not _at("d01/hold"): return false
 	_check(current_scene.canvas.exits.has("stores") == current_scene.step("L1/K03"), "строп и пасть независимы")

@@ -279,8 +279,13 @@ func _show_message() -> void:
 
 # Ветвление остаётся у сценария. Ответы занимают ту же панель и тот же
 # шрифт, что и обычная реплика. Без ответов геометрия пролога неизменна.
+func set_advance_caption(caption: String) -> void:
+	_advance_label.text = caption
+
+
 func _set_answers(values: Array, selected: int) -> void:
 	_answer_count = values.size()
+	_advance_label.visible = values.is_empty()
 	var extra := maxi(0, _answer_count - 3) * 31
 	var rect := SceneUiContract.INTERLUDE_PANEL_RECT
 	if _in_field:

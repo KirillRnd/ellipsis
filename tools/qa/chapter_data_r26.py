@@ -1,4 +1,4 @@
-"""Compile r26 directly from the three diagrams. Python 3.10+ and Node.js."""
+"""Compile r26 from the diagrams and the Violet dialogue book. Python 3.10+ and Node.js."""
 import argparse
 import json
 import re
@@ -332,6 +332,49 @@ def atlas_data(data):
     )
 
 
+def violet_copy(data):
+    """Apply the approved dialogue book after compiling the design atlas.
+
+    Source line numbers in the book are historical. Join on stable story IDs.
+    """
+    book = (model.ROOT / "docs/chapter_one_violet_texts.html").read_text(encoding="utf-8")
+
+    def section(key):
+        return json.loads(book.split(f'id="{key}">', 1)[1].split("</script>", 1)[0])
+
+    edits = {**section("passData")["ed"], **section("editionData")}
+    labels = data["known_exits"] = {}
+    for row in section("records"):
+        key = row["id"]
+        row.update(edits.get(key, {}))
+        if not row["src"].startswith("godot/chapter/r26.json#") or "proposed" not in row:
+            continue
+        kind, text, ref = row["kind"], row["proposed"], row.get("ref", "")
+        if kind == "Переход":
+            origin, dest = ref.split(" → ")
+            labels.setdefault(origin, {})[dest] = text
+        elif kind == "Журнал":
+            event = data["events"][ref]
+            if key.startswith("J.07."):
+                event["title"], text = text.split("\n", 1)
+            event["journal"] = text
+        elif kind == "Карта":
+            data["map_notes"][ref]["title"] = text
+        elif kind in ("Точка", "Нижняя строка"):
+            obj = {"ferry.01": "o001", "ferry.05": "o003"}.get(ref, key.split(".")[-1])
+            data["objects"][obj]["name" if kind == "Точка" else "text"] = text
+        elif ref.startswith("rewards/"):
+            _, level, path = ref.split("/")
+            data["rewards"][level]["descriptions"][path] = f"«{text}»"
+        elif kind == "Выбор":
+            data["dialogue"][ref]["ask"] = text
+        elif kind == "Реплика":
+            lines = data["dialogue"][ref.rsplit("/", 1)[0]]["lines"]
+            next(line for line in lines if line["id"] == ref)["text"] = text
+        else:
+            raise ValueError(key)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="Rebuild the atlas projection and runtime JSON")
@@ -350,9 +393,10 @@ def main():
         else:
             from r26_replay import verify_routes
         print(verify_routes(w, data))
-    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     old = model.block(src, "world")
     projection = model.compact(atlas_data(data))
+    violet_copy(data)
+    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     if args.write:
         tag = '<script type="application/json" id="r26-world">'
         model.ATLAS.write_text(

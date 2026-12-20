@@ -5,13 +5,13 @@ extends "res://scripts/chapter/r26/SeaWater.gd"
 const WATERWAYS := [
 	{"name": "День", "xs": [245, 174, 263, 205, 119, 178, 95], "width": 76.0,
 		"jets": [1, -1], "strength": 132.0, "sky": Color("fff9ee"),
-		"cue": "Пройдите между башнями. Дальше синие бакены слева, фиолетовые справа. Поперечная пена выдаёт снос. После трёх пробоин придётся вернуться к началу участка."},
+		"cue": "Синие огни слева, фиолетовые справа. Поперечная пена выдаёт течение. Три пробоины — повтор участка или возврат в порт."},
 	{"name": "Сумерки", "xs": [153, 221, 164, 238, 285, 207, 147], "width": 56.0,
 		"jets": [-1, 1, 1, -1], "strength": 151.0, "sky": Color("a885bc"),
-		"cue": "Волна с борта зажигает бакены. За каждой грядой течение может перемениться."},
+		"cue": "За каждой грядой течение может сменить направление. Зажигайте бакены волной с борта."},
 	{"name": "Ночь", "xs": [194, 135, 210, 265, 186, 118, 185], "width": 39.0,
 		"jets": [1, -1, 1, -1, 1, -1], "strength": 175.0, "sky": Color("334678"),
-		"cue": "Ориентируйтесь по огням и светлой пене. У последней гряды синий огонь унесло в море."},
+		"cue": "Следите за течением. На последней гряде слева нет синего огня."},
 ]
 const EXTRA := 20.0
 const JET_LEAD := 1.65
@@ -31,18 +31,18 @@ func setup() -> void:
 		_jets[int(rules.surge[n]) - 1] = _water.jets[n]
 	hud.title = "%s   ·   %s" % [rules.title, _water.name]
 	hud.instruction = _water.cue
-	hud.controls = "Волна (%s) расширяет проход. Можно удерживать." % hud.bindings.resonator_volley
+	hud.controls = "%s   Расширить проход волной    ·    Удержание   Серия залпов" % hud.bindings.resonator_volley
 
 
 func _describe() -> void:
 	super._describe()
 	hud.objective = "Гряды   %d / %d" % [index, int(rules.gates)]
 	if reflector:
-		hud.sea_gear = "Проход шире"
-		hud.controls = "Ведите судно по светлой воде."
+		hud.sea_gear = "Проход расширен"
+		hud.controls = "Держитесь светлой воды."
 	else:
 		hud.sea_gear = "Волна идёт" if next_wave > beat else "Волна готова"
-	hud.sea_cue = "Поперёк курса!" if _surge() else "По пене"
+	hud.sea_cue = "Сильный снос!" if _surge() else "В просвет"
 
 
 func _harbour_gate(row: int) -> bool:
@@ -86,7 +86,7 @@ func emit_wave() -> void:
 func _light_channel(buoy: Vector2) -> void:
 	reflector = true
 	_lit[index] = true
-	success(buoy, "Огни вспыхнули. Теперь проход шире." if _lit.size() == 1 else "", "receiver")
+	success(buoy, "Огни зажглись. Проход стал шире." if _lit.size() == 1 else "", "receiver")
 
 
 func update_board(delta: float) -> void:

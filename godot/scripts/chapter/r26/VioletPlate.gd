@@ -35,10 +35,10 @@ func flash(host, id: String) -> void:
 func click(host, id: String) -> void:
 	match id:
 		"o024":
-			if host.complete("P2/B1","Ещё одна вставка для ребра Чертежа."):
+			if host.complete("P2/B1","Вот это да! Как раз под кружок на ребре Чертежа."):
 				host.snd.cue("glass")
-		"o022": host.tell("Фиолетовое стекло в бронзовой оправе.")
-		"o023": host.tell("Синее стекло. Такой же обод, как слева.")
+		"o022": host.tell("Фиолетовое стекло. В бронзе хорошо смотрится.")
+		"o023": host.tell("Синее. А оправа точь-в-точь как у фиолетового.")
 
 func hit(c, p: Vector2) -> String:
 	var subject: Dictionary = c.focus.subject_at(p)

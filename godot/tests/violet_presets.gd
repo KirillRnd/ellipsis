@@ -132,6 +132,9 @@ func _inspect(id: String) -> void:
 	for p in samples.get(id,[]):
 		await _hover(h.art_space.to_global(Vector2(p[0],p[1])))
 		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)
+		if p[2] in ["o030","o034","o068"]:
+			var label := {"o030":"Купец дома Раковины","o034":"Купец дома Ладьи","o068":"Преемница"}
+			_check(h.ui.hover_label(c.look_at,c.contact)==label[p[2]],"подпись НПС "+id)
 		if p[2] not in c.exits: _check(c.focus.covers(p[2]),id+" outline "+str(p))
 		if id=="port": _check((c.contact=="Разносчик")==(p[2]=="o025"),"actor vs cart")
 	for door in c.rm.routes:
@@ -229,11 +232,11 @@ func _harbour(id: String) -> void:
 			if h.waves.feedback.has_all(["o069","o070","o071"]): break
 			await process_frame
 		_check(h.waves.feedback.has_all(["o069","o070","o071"]),"одна волна проходит через три глаза")
-		_check("Глаза вспыхнули" in h.note,"глаза отозвались одновременно без песни")
+		_check("Все три разом!" in h.note,"глаза отозвались одновременно без песни")
 		await _capture("pier-eyes")
 	elif id=="d02/entry":
 		await _click(Vector2(1154,311))
-		_check(h.active_id==id and "Грузовая лодка" in h.note,"осмотр с корабля без отплытия")
+		_check(h.active_id==id and "за ящиками" in h.note,"осмотр с корабля без отплытия")
 		await _click(Vector2(51,258))
 		if not _check(h.active_id=="song" and c.base.resource_path.ends_with("/cast_off.png"),"пристань со снятым швартовом"): return
 		_pier_walk(c)

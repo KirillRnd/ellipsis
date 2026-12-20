@@ -61,7 +61,7 @@ func _run() -> void:
 	_hover(sheet._center("indigo"))
 	_check(sheet.selected == "indigo" and Map.STOPS.indigo in hints.back(), "подсказка при наведении на диск")
 	_hover(close.get_center())
-	_check(sheet.selected == "" and sheet.message() in hints.back(), "возврат к подсказке карты")
+	_check(sheet.selected == "" and hints.back() == hints.front(), "возврат к подсказке карты")
 	_click(sheet._center("indigo"))
 	_check(signals == ["indigo"] and model.s.room == "camp", "маска Сине-фиолетового")
 	_click(sheet._center("violet"))
@@ -79,7 +79,7 @@ func _run() -> void:
 	_open("hub")
 	_click(sheet._center("indigo"))
 	_key(KEY_ENTER)
-	_check(model.s.room == "hub" and signals.is_empty() and sheet.selected.is_empty() and "разговор" in hints.back(), "карта в диалоге открыта только для чтения")
+	_check(model.s.room == "hub" and signals.is_empty() and sheet.selected.is_empty() and hints.back()=="Esc  Свернуть", "карта в диалоге открыта только для чтения")
 	sheet.read_only = false
 	_open("hub")
 	_key(KEY_TAB)
@@ -94,7 +94,8 @@ func _run() -> void:
 	for id in ["sea", "battle", "zoom-06", "fight", "vault"]:
 		_open(id)
 		_click(sheet._center("indigo"))
-		_check(signals.is_empty() and sheet._tabs.is_empty() and not sheet.message().is_empty(), id)
+		_check(signals.is_empty() and sheet._tabs.is_empty() and "Enter" not in hints.back(), id)
+		if id=="zoom-06": _check(hints.back()=="Esc  Свернуть","на крупном плане только сворачивание")
 	model.s.results.line = "23"
 	_open("after")
 	_click(sheet._center("violet"))
@@ -125,7 +126,8 @@ func _open(room: String) -> void:
 	signals.clear()
 	hints.clear()
 	sheet.open_map(model, paper, settings._document_host.map)
-	_check(sheet.selected.is_empty() and hints.size() == 1 and sheet.message() in hints[0], "начальная подсказка " + room)
+	var can_travel := not sheet.read_only and not model.destinations().is_empty()
+	_check(sheet.selected.is_empty() and hints.size() == 1 and hints[0].ends_with("Esc  Свернуть") and ("Enter" in hints[0]) == can_travel, "начальная подсказка " + room)
 	_check(sheet._tabs.size() == model.destinations().size(), "доступные диски в " + room)
 	for id in Map.DISCS:
 		_check(sheet._glows[id].visible == (not sheet.read_only and model.destinations().has(id)), "подсветка " + room + " → " + id)

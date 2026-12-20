@@ -3,6 +3,7 @@ extends "res://scripts/chapter/ChapterSpeech.gd"
 ## На стороне r26 только выбор реплик, имена участников и переход в обход.
 
 signal leave_to(screen_id: String)
+signal afterthought(text: String)
 
 const Market := preload("res://scripts/chapter/r26/VioletMarket.gd")
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
@@ -103,6 +104,11 @@ func _finish(event := {}) -> void:
 	if is_instance_valid(_music):
 		_music.end_motif()
 		_music = null
-	var walk: bool = _current.get("mark") == "S1.1/O3" and world.has_fact("step:S1.1/O3")
+	var mark: String = _current.get("mark", "")
+	var walk: bool = mark == "S1.1/O3" and world.has_fact("step:S1.1/O3")
 	super._finish(event)
+	# Resolve by story mark so resuming a saved conversation works too.
+	match mark:
+		"L1/09": afterthought.emit("Любопытно, как скоро эта бумажка обойдёт всю улицу.")
+		"L1/P11": afterthought.emit("Весь тюк развернулся! Так и есть, справа кромка выцвела. Беру левый.")
 	if walk and world.screen == "ferry": leave_to.emit("shore")

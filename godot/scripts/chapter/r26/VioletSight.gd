@@ -62,17 +62,17 @@ func hit(c, p: Vector2) -> String:
 func click(host, id: String) -> void:
 	if id == "o076":
 		if host.step("L2/K1"):
-			host.tell("С причала видны оба огня. Как они сойдутся с воды?")
+			host.tell("С берега огни порознь. А с воды?")
 			return
 		_dragging = true
 		_start = host.pointer.x - _shift
 	elif id == "o077" and not host.step("L2/S2"):
 		if not host.step("L2/K1"):
-			host.tell("Надо бы сперва присмотреться к зарубкам на пристани.")
+			host.tell("Эх, мне бы сейчас встать на берег. С перил прицелился бы в два счёта.")
 		elif absf(_near.x - _far.x) <= THRESHOLD:
-			host.complete("L2/S2", "Два огня на мгновение стали одним. Пора поворачивать.")
+			host.complete("L2/S2", "")
 		else:
-			host.tell("Рано. В зарубке должен остаться один огонь.")
+			host.tell("Нет, опять два. Ещё разок.")
 			host.snd.cue("wood")
 		host.canvas.queue_redraw()
 
@@ -91,9 +91,9 @@ func drag(host, p: Vector2, released: bool) -> void:
 	_dragging = false
 	host.world.remember("o076", {"shift":0.0 if aligned else _shift})
 	if aligned:
-		host.complete("L2/K1","Из зарубки в зарубку. С берега видно два огня. А с лодки?")
+		host.complete("L2/K1","Ага! Зарубки сошлись, и обе башни как на ладони. Что же видно с лодки?")
 	else:
-		host.tell("Сдвинусь вдоль перил, пока зарубки не окажутся одна за другой.")
+		host.tell("Чуть подвинусь, и ближняя зарубка уходит в сторону. Дальняя едва сдвигается.")
 		host.sync()
 
 

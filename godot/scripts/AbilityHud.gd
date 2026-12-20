@@ -14,6 +14,7 @@ var _crossbar_slot: AbilitySlot
 var _volley_slot: AbilitySlot
 var _place_slot: AbilitySlot
 var _queue_strip: ResonatorQueueStrip
+var _chapter := false
 var _scene_local_visible := true
 var _crossbar_help_enabled := false
 
@@ -125,6 +126,12 @@ func set_state(
 	_place_slot.set_state(place_readiness, place_enabled)
 
 
+func use_chapter_captions() -> void:
+	_chapter = true
+	_queue_strip.next_caption = "ДАЛЕЕ"
+	set_language("ru")
+
+
 func set_language(language: String) -> void:
 	if language == "en":
 		_crossbar_slot.set_caption("CROSSBAR")
@@ -133,8 +140,8 @@ func set_language(language: String) -> void:
 		_place_slot.set_caption("RESONATOR")
 	else:
 		_crossbar_slot.set_caption("КОВЫРЯЛКА")
-		_volley_slot.set_caption("ВОЛНА")
-		_volley_slot.set_counter_caption("ПРИБОРЫ")
+		_volley_slot.set_caption("ЗАЛП" if _chapter else "ВОЛНА")
+		_volley_slot.set_counter_caption("УСТАНОВЛЕНО" if _chapter else "ПРИБОРЫ")
 		_place_slot.set_caption("РЕЗОНАТОР")
 
 

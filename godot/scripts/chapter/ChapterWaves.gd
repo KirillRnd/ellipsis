@@ -90,17 +90,18 @@ func remember(s: Dictionary) -> void:
 	if not s.has("devices"): s.devices = {}
 	s.devices[device_key(s.room)] = {"balls":balls.duplicate(true), "cursor":cursor, "ghost":ghost.duplicate()}
 
-func place(p: Vector2, s: Dictionary) -> String:
+## null means ignored input. Only a real placement clears the held item.
+func place(p: Vector2, s: Dictionary) -> Variant:
 	if adventure.resonance_field().physical_pairs and adventure._place_cooldown > 0.0:
-		return "Прибор ещё встаёт на место."
+		return null
 	if not board.has_point(p):
-		return "Здесь прибор не встанет."
+		return "Слишком близко к краю."
 	var old := {}
 	var edge: int = s.amp.find("Вставка из галереи")
 	for b in balls:
 		if b.i == cursor and edge >= 0 and cursor in [edge, (edge+1)%3]: old = b
 	if not adventure.place_selected_resonator(p):
-		return "У края не хватает места для прибора."
+		return null
 	if not old.is_empty(): ghost = old
 	_read_field()
 	remember(s)

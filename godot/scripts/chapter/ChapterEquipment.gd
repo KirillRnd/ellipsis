@@ -8,7 +8,7 @@ const VARIANTS := [&"tyrian", &"lissajous", &"violet-sibling-3"]
 const INSERTS := ["Вставка Крона", "Вставка из ниши", "Вставка из галереи", "Вставка Варна"]
 const EFFECTS := [
 	"Пара волн срабатывает и при небольшом опоздании одной из них.",
-	"У границы поля волна отражается и возвращается с другой стороны прибора.",
+	"Волны обоих резонаторов на этом ребре один раз отражаются от края поля.",
 	"Перенесённый прибор даёт ещё один залп с прежнего места.",
 	"Все волны достигают предела и идут обратно. Ритм сохраняется.",
 ]
@@ -57,7 +57,7 @@ func modifiers() -> Array[Dictionary]:
 			_items = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/art.json")).items
 		result.append({
 			"instance_id": StringName(title), "item_type": &"modifier", "central": i == 3,
-			"label": title, "hint": "Полоса действия резонанса на этом ребре шире." if i==0 and _s.get("r26",false) else EFFECTS[i],
+			"label": title, "hint": "На этом ребре полоса резонанса шире." if i==0 and _s.get("r26",false) else EFFECTS[i],
 			"texture": load(_items[title]),
 		})
 	return result

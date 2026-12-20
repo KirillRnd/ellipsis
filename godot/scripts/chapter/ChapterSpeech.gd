@@ -139,7 +139,7 @@ func _next(saved := {}) -> bool:
 			_options = flow.options(_current.ask)
 			if _options.is_empty(): continue
 			if not _options.any(func(row): return row.key in flow.LEAVE):
-				var wait := "Погоди. Дай ещё разок попробую." if _current.ask == "story03-ferry" else "Я ещё осмотрюсь."
+				var wait := "Погоди. Дай ещё разок попробую." if _current.ask == "story03-ferry" else "Закончить разговор"
 				_options.append({"key": "", "text": wait, "number": ""})
 			_selected = clampi(int(saved.get("selected", 0)), 0, _options.size() - 1)
 			_index = 0
@@ -240,6 +240,7 @@ func _present() -> void:
 		"messages": messages, "start_index": _index}
 	# Adventure приостанавливает взаимодействия один раз на всю беседу.
 	# У ветвления меняются только сообщения в уже открытом InterludeOverlay.
+	_overlay.set_advance_caption("Enter  ·  дальше")
 	_overlay.set_process_input(false)
 	if _adventure != null and not _adventure.is_playable_dialogue_active():
 		_adventure.show_playable_dialogue(config, "ru")

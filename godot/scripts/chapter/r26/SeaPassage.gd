@@ -9,7 +9,7 @@ signal withdrew
 
 const Course := preload("res://scripts/chapter/r26/SeaCourse.gd")
 const Crossing := preload("res://scripts/chapter/r26/SeaCrossing.gd")
-const GROUNDED := "Три пробоины. Судно село на мель"
+const GROUNDED := "Три пробоины. Судно село на мель."
 var _arena: Dictionary
 var _section := 0
 var _calm := false

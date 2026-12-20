@@ -312,7 +312,7 @@ func _found_treasure() -> bool:
 	violet.refresh_world()
 	book.open_book(violet)
 	tasks = book.sections[Journal.Violet.TASKS].filter(func(t): return t.title==title)
-	_check(tasks.size()==1 and "Разносчику" in tasks[0].text and "строп" in tasks[0].text,"поздний разговор дополняет запись")
+	_check(tasks.size()==1 and world.data.events["L1/P4"].journal in tasks[0].text and "строп" in tasks[0].text,"поздний разговор дополняет запись")
 	for step in ">lev >z14 L1/P8 L1/P9 >lev >stores L1/09".split(" "):
 		var ok := world.go(step.substr(1)) if step.begins_with(">") else world.resolve(step)
 		if not _check(ok,step): return false
@@ -347,7 +347,7 @@ func _filled() -> bool:
 	# Дополнительный осмотр второго судна уточняет ранее увиденное.
 	violet.s.notes["Второй корабль"] = {"text":"Песню слышно даже здесь.","place":violet.room().name}
 	book.open_book(violet)
-	_check(book.sections[1].size()==titles.size() and book.sections[1].any(func(note): return note.text=="Песню слышно даже здесь."),"новое наблюдение без дублирования")
+	_check(book.sections[1].size()==titles.size() and book.sections[1].any(func(note): return note.title=="Второй корабль" and "Мыс за мысом" in note.text and "С берега ответили раньше." in note.text),"новое наблюдение без дублирования, в том числе из старого сохранения")
 	for tab in 3:
 		book._change(tab,0)
 		await process_frame

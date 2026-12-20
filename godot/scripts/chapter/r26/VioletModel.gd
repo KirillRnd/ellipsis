@@ -16,18 +16,20 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 	world = state
 	Places.prepare(data, art, world)
 	data.pairs = []
+	data.known_exits = world.data.known_exits
 	for key in ["Мерная полоска", "Расписка", "Гирька Ладьи"]:
 		var other: String = {"Мерная полоска":"Шкальная полоска","Расписка":"Расписка на долю","Гирька Ладьи":"Гирька с ладьёй"}[key]
 		art.items[key] = art.items[other]
 		data.inventory[key] = data.inventory[other].duplicate()
 	art.items["Мерная полоска"] = Places.ROOT+"bench/strip.png"
-	data.inventory["Мерная полоска"].inspect = "На делениях сохранились следы бронзы. Ноль отмечен глубоким поперечным надрезом."
-	data.inventory["Расписка"].inspect = "Дом Раковины передал Разносчику восьмую часть своей доли. Клеймо настоящее."
-	data.inventory["Гирька Ладьи"].inspect = "Контрольный груз. Внизу вырезана маленькая ладья."
-	data.inventory[BLUE_ONE].inspect = "В щелях фонаря набилась соль. На синем стекле ещё видны следы оправы."
-	data.inventory["Вставка Крона"].inspect = "Я собрал её у Крона. На выбранном ребре полоса резонанса станет шире."
-	data.inventory["Вставка из ниши"].inspect = "Из-под бронзовой плиты. Волны приборов на концах ребра один раз отразятся от края поля."
-	for key in ["speech","violet_heard","devices","notes"]:
+	data.inventory["Мерная полоска"].inspect = "У нуля глубокий надрез. В деления набилась бронзовая пыль."
+	data.inventory["Расписка"].inspect = "Восьмая часть доли Раковины. Выдана Разносчику в счёт долга. На бумаге печать Раковины."
+	data.inventory["Гирька Ладьи"].inspect = "Одна мера. На донышке выбита ладья."
+	data.inventory[BLUE_ONE].label = "Первый Синий"
+	data.inventory[BLUE_ONE].inspect = "На эмали скол. В швах соль. На синем стекле остался след от оправы."
+	data.inventory["Вставка Крона"].inspect = "Собрал у Крона. Если поставить на ребро Чертежа, полоса резонанса у этой пары станет шире."
+	data.inventory["Вставка из ниши"].inspect = "Нашёл под бронзовой плитой. Волны обоих приборов на концах выбранного ребра один раз отражаются от края поля."
+	for key in ["speech","violet_heard","devices","notes","thoughts"]:
 		if snapshot.get(key) is Dictionary: s[key] = snapshot[key].duplicate(true)
 	# При загрузке старого разговора на дальнем берегу сохраняем исходный
 	# порядок реплик. В том слоте Рахн уже вручил Журнал до переправы.
@@ -36,10 +38,11 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 		s.violet_heard["gift/old"] = true
 	s.r26 = true
 	refresh_world()
+	s.edge_installed = snapshot.get("edge_installed", s.amp.slice(0,3).any(func(id): return id != ""))
 
 func presentation() -> Dictionary:
-	var snapshot := {"world":world.save_state()}
-	for key in ["speech","violet_heard","devices","notes"]:
+	var snapshot := {"world":world.save_state(), "edge_installed":s.edge_installed}
+	for key in ["speech","violet_heard","devices","notes","thoughts"]:
 		if s.has(key): snapshot[key] = s[key].duplicate(true)
 	return snapshot
 
@@ -116,9 +119,11 @@ func destinations() -> Dictionary:
 func _point(id: String) -> Dictionary:
 	var key := Places.object_key(id)
 	var label: String = Places.LABELS.get(id, world.data.objects.get(key, {}).get("name",""))
-	if key=="o068" and world.screen=="d02/entry": label="Преемница у руля"
+	if key=="o068": label="Кормчая у руля" if world.screen=="d02/entry" else "Преемница"
+	if key=="o030": label="Купец дома Раковины"
+	if key=="o034": label="Купец дома Ладьи"
 	if key=="o001" and not world.has_fact("step:S1.1/J1"): label="Незнакомец у ворота"
-	if id=="ferry.05" and s.results.has("ferry"): label="Паром у причала"
+	if id=="ferry.05" and s.results.has("ferry"): label="Сесть на паром"
 	if id=="o086" and world.has_fact("step:0.2/B1"): label="Открытый фонарь"
 	var kind: String = world.data.objects.get(key,{}).get("kind","")
 	return {"id":id,"name":label,"group":{"npc":"2.3","item":"2.2","use":"2.4"}.get(kind,"2.1")}

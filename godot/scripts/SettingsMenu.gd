@@ -1301,6 +1301,9 @@ func _place_equipment_on_sheet() -> void:
 
 
 func _blueprint_default_hint() -> void:
+	if _chapter_model != null:
+		_set_blueprint_hint("")
+		return
 	if _blueprint_placement_required and not _blueprint_lesson_complete():
 		var required_name := _required_blueprint_label()
 		_set_blueprint_hint(("Возьми %s справа и закрепи в отмеченной вершине." % required_name) if current_language == "ru" else ("Take %s from the right and secure it in the marked vertex." % required_name))
@@ -1396,6 +1399,15 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 	_blueprint_drag_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_blueprint_drag_visual.z_index = 20
 	_document_root.add_child(_blueprint_drag_visual)
+	if _chapter_model != null and not entry.get("central", false):
+		var hint := ""
+		if _blueprint_drag_kind == &"modifier":
+			if from_vertex >= 0:
+				hint = "Снять вставку — перетащить вправо за край листа."
+			elif not _chapter_model.s.get("edge_installed", false) and _blueprint_edge_ids.all(func(id): return id == &""):
+				hint = "Вставку можно перенести на любое ребро."
+		_set_blueprint_hint(hint)
+		return
 	if _blueprint_drag_kind != &"modifier":
 		_set_blueprint_hint("Поднеси резонатор к одной из трёх вершин." if current_language == "ru" else "Bring the resonator to one of the three vertices.")
 	elif entry.get("central", false):
@@ -1423,6 +1435,10 @@ func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 	if target_vertex < 0:
 		_cancel_blueprint_drag()
 		_populate_blueprint_resonators()
+		if _chapter_model != null:
+			var on_mount := _blueprint_modifier_positions().any(func(at): return pointer_position.distance_to(at) < BLUEPRINT_SNAP_RADIUS)
+			_set_blueprint_hint("Резонатор крепится в вершине." if on_mount else "")
+			return
 		_set_blueprint_hint("Отпусти корпус рядом с одной из трёх вершин." if current_language == "ru" else "Release the body close to one of the three vertices.")
 		return
 	var dragged_id := StringName(_blueprint_drag_entry.get("instance_id", ""))
@@ -1457,6 +1473,9 @@ func _finish_modifier_drag(pointer_position: Vector2) -> void:
 		var central := bool(_blueprint_drag_entry.get("central", false))
 		if target < 0 or central != (target == 3):
 			_cancel_blueprint_drag()
+			if target < 0 and _chapter_model != null:
+				_blueprint_default_hint()
+				return
 			if central:
 				_set_blueprint_hint("Эта вставка подходит только для центра." if current_language == "ru" else "This insert fits only in the centre.")
 			else:
@@ -1523,6 +1542,8 @@ func _restore_blueprint_layout() -> void:
 
 func _save_blueprint_layout() -> void:
 	if _chapter_model != null:
+		if _blueprint_edge_ids.any(func(id): return id != &""):
+			_chapter_model.s.edge_installed = true
 		_chapter_model.gear.apply(_blueprint_vertex_ids, _blueprint_modifier_ids())
 		chapter_gear_changed.emit()
 		return
@@ -2017,7 +2038,7 @@ func _refresh_text() -> void:
 	_blueprint_button.text = ""
 	_blueprint_button.tooltip_text = "Открыть Чертёж" if is_russian else "Open Blueprint"
 	_map_button.text = ""
-	_map_button.tooltip_text = "Открыть карту Астарима" if is_russian else "Open Astyrim's map"
+	_map_button.tooltip_text = "Открыть Карту Астарима" if is_russian else "Open Astyrim's map"
 	_language_label.text = "Язык" if is_russian else "Language"
 	_screen_label.text = "Режим экрана" if is_russian else "Screen mode"
 	_material_picker.refresh(current_language)

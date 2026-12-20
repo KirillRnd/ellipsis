@@ -60,8 +60,11 @@ func refresh() -> void:
 	if not alternate.is_empty(): base = texture(Places.ROOT+alternate+".png")
 
 func _process(delta: float) -> void:
+	var before := clock
 	super._process(delta)
 	if is_instance_valid(host.trial) or rm.is_empty(): return
+	if rm.id=="song" and before-cork_at<2.2 and clock-cork_at>=2.2 and not host._paused_field and host.note.is_empty():
+		host.tell("Раз… Два… А на третьей-то как снесло вбок!")
 	if rm.id in ["beacon","d01/gap","d01/hold","z18","z16","z17","breakwater"] or clock-cork_at<4.2:
 		queue_redraw()
 

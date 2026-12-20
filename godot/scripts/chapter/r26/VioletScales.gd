@@ -355,7 +355,7 @@ func _store(host, id: String, state: Dictionary, text: String, sound := "use") -
 func click(host, id: String, mode: String, item: String) -> void:
 	reset()
 	if host.world.has_fact("result:L1"):
-		host.tell("Оба дома уже рассчитались.")
+		host.tell("Они уже сторговались.")
 		return
 	if host.world.screen == "z15":
 		_cloth_click(host, id, mode)
@@ -363,20 +363,20 @@ func click(host, id: String, mode: String, item: String) -> void:
 	if host.world.screen != "z02": return
 	var state: Dictionary = host.world.recall("o049")
 	if mode == "pry":
-		host.tell("Погну коромысло. Тогда уж точно ничего не взвешу.")
+		host.tell("Ага, погну коромысло. Тогда уж точно ничего не взвешу.")
 		return
 	if mode == "use" and item == "Мерная полоска" and id in [SLIDER, RULER, "o050"]:
 		if not host.world.has_fact("item:Мерная полоска"): return
 		state.rule = true
-		_store(host,"o049",state,"Полоска встала в паз. Ноль можно сдвинуть под стрелку.", "pin")
+		_store(host,"o049",state,"Как раз по ширине! И вдоль паза двигается.", "pin")
 		return
 	if mode == "use" and item == "Гирька Ладьи" and id == "o051":
 		if not host.world.has_fact("item:Гирька Ладьи"): return
 		if not state.get("rule",false) or not state.get("unloaded",false):
-			host.tell("Сначала надо снять груз и выставить ноль на полоске.")
+			host.tell("Я так ноль не найду. Нужна шкала, и обе чаши должны быть пустыми.")
 			return
 		state.weight = true
-		_store(host,"o049",state,"Одна мера. А если передвинуть бегунок на одно деление вправо?", "weight")
+		_store(host,"o049",state,"В гирьке одна мера. Посмотрим, на сколько делений придётся сдвинуть бегунок.", "weight")
 		return
 	if mode == "use":
 		host.tell("Сюда не подойдёт.")
@@ -385,33 +385,33 @@ func click(host, id: String, mode: String, item: String) -> void:
 		"o049":
 			if not state.get("unloaded",false):
 				state.unloaded = true
-				_store(host,"o049",state,"Тюк снят. Правая подвеска даже пустая тянет вниз.", "cloth")
-			else: host.tell("Пустая чаша. Гирьку надо класть слева.")
+				_store(host,"o049",state,"Вот тебе и пустые весы. Справа всё равно тяжелее.", "cloth")
+			else: host.tell("С этой стороны пусто. А гирьку я бы положил слева.")
 		"o051":
 			if state.get("weight",false):
 				state.weight = false
-				_store(host,"o049",state,"Гирьку снял. Теперь можно положить тюки." if host.step("L1/P11") else "Гирьку снял.", "weight")
-			else: host.tell("Для проверки нужна гирька Ладьи.")
+				_store(host,"o049",state,"Теперь можно взвесить пурпур." if host.step("L1/P11") else "", "weight")
+			else: host.tell("Сюда бы гирьку Ладьи.")
 		"o050":
-			host.tell("Прямо под стрелкой след узкой полоски. На верстаке у Крона такая же.")
+			host.tell("Как вытерто! Здесь была шкала. Узенькая такая, вон паз от неё остался.")
 		"o052":
 			if not host.step("L1/K02"):
-				host.tell("Пустые чаши должны сравняться. Только тогда можно взвешивать.")
+				host.tell("Когда ж он их в последний раз проверял? Я бы для начала взвесил одну гирьку.")
 			elif not host.step("L1/P11"):
-				host.tell("Далеко не все тюки годятся. Надо посмотреть пурпур под навесом.")
+				host.tell("А что мне, собственно, взвешивать? Пойду посмотрю тюки под навесом.")
 			elif state.get("weight",false):
-				host.tell("Сначала сниму контрольную гирьку.")
+				host.tell("Уберу-ка гирьку. А то ещё придётся за неё доплачивать.")
 			else:
-				host.complete("L1/08", "Пурпур взвешен. К Ладье и Раковине разъезжаются два обоза.")
+				host.complete("L1/08", "")
 		SLIDER, RULER:
 			if host.step("L1/K02"):
-				host.tell("Уже проверено. Одно деление на одну меру.")
+				host.tell("Одно деление — одна мера.")
 				return
 			if not state.get("unloaded",false):
 				host.tell("Сначала сниму тюк с правой чаши.")
 				return
 			if id == RULER and state.get("weight",false):
-				host.tell("Чтобы поправить ноль, сниму гирьку.")
+				host.tell("С гирькой я ноль не выставлю.")
 				return
 			_drag = id
 			_origin = host.pointer
@@ -419,40 +419,40 @@ func click(host, id: String, mode: String, item: String) -> void:
 
 func _cloth_click(host, id: String, mode: String) -> void:
 	if not host.step("L1/K02"):
-		host.tell("У самого края ткань светлее. По чему здесь отмеряют пурпур за зерно?")
+		host.tell("У этого тюка край выцвел. Интересно, как они за пурпур платят, по цвету или по весу?")
 		return
 	if host.step("L1/P11"):
-		host.tell("Отобранный пурпур уже у весов.")
+		host.tell("Мой тюк уже у весов.")
 		return
 	var state: Dictionary = host.world.recall("o054")
 	if mode == "pry":
 		if id == "o055":
-			host.complete("L1/P11","Обвязка лопнула. Ткань цела, но правая кромка выцвела. На весы пойдёт левый тюк.",true)
-		else: host.tell("Жаль рвать ткань. Обвязка куда прочнее.")
+			host.complete("L1/P11","",true)
+		else: host.tell("Я так весь тюк раздеру. Попробую подцепить обвязку.")
 		return
 	match id:
-		"o055": host.tell("Узел затянут так, что пальца под бечеву не просунуть.")
+		"o055": host.tell("Вот это затянули! Даже пальца не просунуть.")
 		FOLD:
 			_drag = FOLD
 			_origin = host.pointer
-			host.tell("Потянуть за нить из сгиба до самой кромки.")
+			host.tell("Ага, эта идёт до самой кромки.")
 		"o054.water":
 			if not state.get("pulled",false):
-				host.tell("В тазу вода. Здесь остались короткие мокрые нитки.")
+				host.tell("В воде плавают обрывки ниток. Похоже, я тут не первый.")
 				return
 			state.wet = true
-			_store(host,"o054",state,"Нить намокла. Сложу пополам, здесь тень.", "cloth")
+			_store(host,"o054",state,"А мокрая совсем не блестит. Сложу-ка вдвое.", "cloth")
 		"o054.ends":
 			if not state.get("wet",false):
-				host.tell("Сухая нить вся блестит на солнце.")
+				host.tell("На сухой нитке одни блики.")
 				return
 			state.compared = true
-			_store(host,"o054",state,"У правого тюка наружный конец светлее. На левом цвет ровный.", "cloth")
+			_store(host,"o054",state,"На правом тюке один конец нитки совсем бледный. А на левом оба одинаковые.", "cloth")
 		"o053.good", "o053.bad":
 			if not state.get("compared",false):
-				host.tell("В складке цвет гуще. Тут бы сравнить на одной нитке.")
-			elif id == "o053.bad": host.tell("На кромке цвет уже сошёл.")
-			else: host.complete("L1/P11","У этого тюка и в сгибе, и с краю тот же цвет. Теперь на весы.")
+				host.tell("С краю светлее, а в сгибе темнее. Взять бы одну нитку на всю ширину…")
+			elif id == "o053.bad": host.tell("Эта кромка совсем выцвела.")
+			else: host.complete("L1/P11","А этот годится. До самой кромки цвет ровный.")
 
 
 func drag(host, p: Vector2, released: bool) -> void:
@@ -464,8 +464,8 @@ func drag(host, p: Vector2, released: bool) -> void:
 	if id == FOLD:
 		reset()
 		if p.x >= EDGE.x - 64:
-			_store(host,"o054",{"pulled":true},"До самой кромки. В тени ещё не различить.", "cloth")
-		else: host.tell("Нить тянется из сгиба вправо, до светлой кромки.")
+			_store(host,"o054",{"pulled":true},"Вот оба конца. До чего же блестят, никакой разницы не видно.", "cloth")
+		else: host.tell("Ещё чуть правее, до светлой кромки.")
 		return
 	var state: Dictionary = host.world.recall("o049")
 	var value := _value(state,id)
@@ -476,13 +476,13 @@ func drag(host, p: Vector2, released: bool) -> void:
 	if state.get("weight",false):
 		if value == goal and _value(state,RULER) == HOME:
 			host.world.remember("o049",state)
-			host.complete("L1/K02","Одна мера, одно деление. Можно отбирать пурпур под навесом.")
+			host.complete("L1/K02","Превосходно. Одна мера, одно деление. Что там у них под навесом?")
 			return
-		_store(host,"o049",state,"Весы не сходятся. Если ноль сбит, надо снять гирьку и поправить полоску.", "weight")
+		_store(host,"o049",state,"Не сходится. А если дело в нуле? Сниму гирьку, проверю.", "weight")
 		return
-	var message := "Подвески ещё на разной высоте. Подвину бегунок."
+	var message := "Всё ещё криво. Попробую чуть сдвинуть бегунок."
 	if _value(state,SLIDER) == HOME:
-		if not state.get("rule",false): message = "Коромысло ровно. Под стрелкой след узкой полоски."
-		elif _value(state,RULER) == HOME: message = "Стрелка на нуле. Положу на левую чашу гирьку Ладьи."
-		else: message = "Коромысло ровно. Осталось подвести нулевую риску под стрелку."
+		if not state.get("rule",false): message = "Так, ровно. А как я узнаю вес? От шкалы один след остался."
+		elif _value(state,RULER) == HOME: message = "Ноль. Посмотрим, что покажет с гирькой на левой чаше."
+		else: message = "Вот теперь ровно. Странно, а стрелка до сих пор не на нуле."
 	_store(host,"o049",state,message,"pin")

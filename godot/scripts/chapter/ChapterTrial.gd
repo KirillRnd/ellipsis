@@ -123,7 +123,7 @@ func _start() -> void:
 	hud.show_devices = room != "sea"
 	hud.defeat = ""
 	hud.feedback_left = 0
-	hud.controls = "%s   Ходьба      %s   Рывок" % [hud.movement, hud.bindings.dash]
+	hud.controls = "%s   Движение      %s   Рывок" % [hud.movement, hud.bindings.dash]
 	if room == "sea":
 		hud.controls = "У буя дайте волну (%s), чтобы зажечь огни." % hud.bindings.resonator_volley
 	hud.update_queue(field)
@@ -230,11 +230,11 @@ func _input(event: InputEvent) -> void:
 			hud.update_queue(field)
 		else:
 			board.rejected(field.snap_placement_position(at))
-			hud.hint("Выберите соседнюю клетку. Здесь уже есть прибор.")
+			hud.hint("Здесь прибор не встанет.")
 	elif event.is_action_pressed("resonator_volley"):
 		get_viewport().set_input_as_handled()
 		if field.placed_count() == 0:
-			hud.hint("Сначала поставьте прибор (%s)" % hud.bindings.place_resonator)
+			hud.hint("%s   Установить резонатор" % hud.bindings.place_resonator)
 		else:
 			_firing = true
 			if _volley <= 0:

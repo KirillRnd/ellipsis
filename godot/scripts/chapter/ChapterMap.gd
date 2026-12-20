@@ -10,7 +10,7 @@ const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const DISCS := {"blue": &"blue", "indigo": &"blue_violet", "violet": &"violet"}
 const NAMES := {"blue": "Синий", "indigo": "Сине-фиолетовый", "violet": "Фиолетовый"}
 const STOPS := {
-	"violet": "К общему столу Шлемоголовых", "indigo": "В лагерь у белого флага",
+	"violet": "К мастерской Крона", "indigo": "В лагерь у белого флага",
 	"blue": "К Тиу за картографический стол", "exit": "К дорожному фонарю у моря"
 }
 const LABELS := {
@@ -74,10 +74,11 @@ func _highlight() -> void:
 			glow.configure(document.disc_glow_mask(DISCS[id]), color, 3.0 if hover else 4.5, 0.0 if hover else .18)
 		glow.set_glow_active(id in _tabs and not read_only)
 	queue_redraw()
-	var prompt := "Esc — свернуть"
+	var prompt := "Esc  Свернуть"
 	if not _tabs.is_empty() and not read_only:
-		prompt = "← → — выбор     Enter — в путь     " + prompt
-	hint_changed.emit(message() + "     " + prompt)
+		prompt = "← →  Выбор    Enter  В путь    " + prompt
+	var destination := message()
+	hint_changed.emit(prompt if destination.is_empty() else destination + "     " + prompt)
 
 
 func _center(id: String) -> Vector2:
@@ -148,22 +149,19 @@ func handle_event(event: InputEvent) -> bool:
 
 
 func message() -> String:
-	if read_only: return "Сейчас идёт разговор. Отправиться в путь можно после него."
+	if read_only: return ""
 	if model.s.get("r26",false) and selected=="indigo": return "К плавучему маяку"
 	if not selected.is_empty() and model.destinations().has(selected): return STOPS[selected]
 	if not model.s.get("r26",false) and model.s.results.has("song") and not model.did("landed"):
 		return "Мы уже отчалили. Другую дорогу выберу на берегу."
 	if model.room().kind == "arena":
 		return "Я посреди испытания. Вернусь на дорогу, тогда и сверюсь с картой."
-	if model.room().kind == "zoom":
-		return "Сначала отойду, чтобы видеть дорогу."
 	if _tabs.is_empty():
 		if model.did("race_start") and not model.s.results.has("line"):
 			return "Заезд начался. Свернуть с трассы уже нельзя."
 		if model.s.results.has("line"):
 			return "Сначала доберусь до моря вместе с Кроном."
-		return "Здесь пока одна моя отметка. Другие поставлю по дороге."
-	return "Куда вернуться?"
+	return ""
 
 
 func _draw() -> void:

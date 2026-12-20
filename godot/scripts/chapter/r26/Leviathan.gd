@@ -47,7 +47,7 @@ func _start() -> void:
 
 func _leave() -> void:
 	if _active and rules.retreat_mode != "free":
-		hud.hint("За спиной сомкнулись складки.")
+		hud.hint("Складки за спиной сомкнулись.")
 		return
 	super._leave()
 

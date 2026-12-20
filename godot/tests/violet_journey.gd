@@ -166,12 +166,14 @@ func start(route: String) -> void:
 	await scene_changed
 	h = current_scene
 	await wait(5)
+	check(h.note.is_empty(),"на берегу нет общей инструкции")
 	await door("ferry")
 	await click(881,485,"ferry.01")
 	await speak()
 	check(not h.model.has("Журнал"),"знакомство не даёт Журнал")
+	var prior: String = h.note
 	await key(KEY_J)
-	check(h.overlay!="book","нельзя открыть ещё не вручённый Журнал")
+	check(h.overlay!="book" and h.note==prior,"клавиша Журнала до вручения ничего не меняет")
 	match route:
 		"g":
 			await tap(h.art_space.to_global(Vector2(572,588)),MOUSE_BUTTON_RIGHT)
@@ -184,6 +186,10 @@ func start(route: String) -> void:
 			check(h.note.contains("стекло"),"отклик при касании, а не только после затухания")
 			await capture("drive-one")
 			await wait(48)
+			check("дугу" in h.note,"после затухания первой волны Бесцветный предлагает дугу")
+			await key(KEY_SPACE)
+			await wait(88)
+			check(h.note=="Загорелось одно стекло.","при повторе только отклик стекла")
 			await place(787,566)
 			await key(KEY_SPACE)
 			for i in 90:
@@ -205,6 +211,12 @@ func start(route: String) -> void:
 	if not check(h.world.has_fact("result:S1.1:"+route),"ferry "+route): return
 	if route!="o":
 		check(not h.ui.has_node("PathPoint"), "до отплытия про очко не сообщаем")
+		await click(881,485,"ferry.01")
+		check(not h.speech.visible and "оба ждут меня" in h.note,"Рахн ждёт у парома")
+		await key(KEY_E)
+		await key(KEY_E)
+		await click(881,485,"ferry.01")
+		check(h.note.is_empty(),"мысль об ожидании не повторяется")
 		await capture("boarding-"+route)
 		await tap(h.art_space.to_global(h.canvas.ferry_rect().get_center()))
 		await wait(24)
@@ -584,7 +596,7 @@ func tab_exits(label: String) -> void:
 func sea(route: String) -> void:
 	if h.world.has_fact("result:L1"):
 		await click(589,362,"o026")
-		check(not h.speech.visible and "зерном" in h.note,"inspect grain "+route)
+		check(not h.speech.visible and "целый мешок" in h.note,"inspect grain "+route)
 		check(h.canvas.target_at(Vector2(362,307))=="o025","Разносчик вернулся к гружёной тележке")
 	await capture("paid-"+route)
 	if route=="g": await tab_exits("street")
@@ -600,7 +612,7 @@ func sea(route: String) -> void:
 	check(h.canvas.target_at(Vector2(1068,205))=="o293.violet","фиолетовая башня справа")
 	check(h.canvas.target_at(Vector2(852,370))=="sea","чистая вода между отражениями")
 	await click(853,306,"sea")
-	check("швартов" in h.note,"explain the physical obstacle")
+	check("швартов" in h.note.to_lower(),"explain the physical obstacle")
 	await capture("still-tied")
 	await door("song",Vector2(51,258))
 	match route:
@@ -633,7 +645,10 @@ func sea(route: String) -> void:
 			if h.world.has_fact("result:L1"):
 				await click(825,630,"o073")
 				await wait(34)
+				check("снесло" not in h.note,"поплавок ещё на месте")
 				await capture("cork")
+				await wait(42)
+				check("снесло" in h.note,"мысль появляется на третьей волне")
 			await door("z16",Vector2(757,461))
 			await capture("pier-notches")
 			await drag(Vector2(442,586),Vector2(640,586))

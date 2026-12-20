@@ -154,11 +154,18 @@ func exit_label(id: String) -> String:
 	if id=="secret": return "Бронзовая плита в нише"
 	if host.active_id=="secret" and not host.model.did("slab"): return "Верхний шов"
 	if id=="sea": return "Выйти в море"
-	if id=="d01/A1" and "d01/A3" in host.model.s.cleared: return "Через пасть в трюм"
+	if id=="d01/A1" and "d01/A3" in host.model.s.cleared: return "В трюм через пасть"
 	for door in host.model.room().routes:
 		if door.to==id and id not in host.model.s.seen:
 			return door.get("landmark",location(id))
-	return location(id)
+	return host.model.data.get("known_exits",{}).get(host.active_id,{}).get(id,location(id))
+
+func hover_label(id: String, person: String) -> String:
+	if id.is_empty(): return ""
+	if id in host.canvas.exits: return exit_label(id)
+	# Portrait keys also drive sprite outlines. Only change the printed name.
+	if not person.is_empty() and id not in ["o030","o034","o068"]: return person
+	return object_label(host.model._point(id))
 
 func object_label(x: Dictionary) -> String:
 	if x.id=="secret.02" and not host.model.did("niche"): return "Щель под кромкой"
@@ -188,14 +195,14 @@ func redraw_hud() -> void:
 	var surface := Surface.current(self)
 	var m = host.model
 	var rm: Dictionary = m.room()
-	var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  осмотреться"
+	var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  подсветка"
 	if host.is_detail():
 		var leave := button(self, SceneUiContract.DETAIL_BACK, "     Отойти", host.leave_detail, "primary", 19)
 		leave.name = "LeaveDetail"
 		leave.draw.connect(_back_arrow.bind(leave))
 		leave.mouse_entered.connect(leave.queue_redraw)
 		leave.mouse_exited.connect(leave.queue_redraw)
-		hint = "Esc  ·  отойти"
+		if not host.speech.visible and host.overlay.is_empty(): hint = "Esc  ·  отойти"
 	elif rm.id=="exit" and not host.speech.visible:
 		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,"primary",15)
 		return
@@ -285,7 +292,6 @@ func bag() -> void:
 	items.erase("Журнал")
 	var root := new_page("Сумка     ·     %d" % items.size())
 	if items.is_empty():
-		text(root,Rect2(20,135,910,300),"Пока здесь только свёрнутая подкладка.",21,SOFT,true)
 		return
 	if not selection in items:
 		selection = items[0]
@@ -295,7 +301,7 @@ func bag() -> void:
 		var id: String = items[page*16+i]
 		var b := item_button(root,Rect2(26+(i%4)*121,82+floori(i/4.0)*112,114,106),pick.bind(id),id==selection)
 		image(b,Rect2(14,3,86,60),host.good(id))
-		text(b,Rect2(4,62,106,43),id,12,LIGHT,true)
+		text(b,Rect2(4,62,106,43),m.data.inventory.get(id,{}).get("label",id),12,LIGHT,true)
 	if pages>1:
 		button(root,Rect2(28,541,66,38),"←",change_page.bind(-1))
 		text(root,Rect2(98,540,317,38),"%d / %d"%[page+1,pages],15,SOFT,true)
@@ -303,10 +309,9 @@ func bag() -> void:
 	var inv: Dictionary = m.data.inventory.get(selection,{})
 	recess(root,Rect2(526,80,395,159))
 	image(root,Rect2(618,84,210,151),host.good(selection))
-	text(root,Rect2(526,245,395,54),selection,22,GOLD,true)
+	text(root,Rect2(526,245,395,54),inv.get("label",selection),22,GOLD,true)
 	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
 	if host.speech.visible:
-		text(root,Rect2(532,420,382,80),"Вещи можно применить после разговора.",16,SOFT)
 		return
 	if m.has_method("is_blueprint_part") and m.is_blueprint_part(selection):
 		button(root,Rect2(532,520,384,47),"Открыть Чертёж",host.document.bind("plan"),"primary")
@@ -354,7 +359,11 @@ func menu(finale:=false) -> void:
 		var bindings := []
 		for action in [&"place_resonator",&"resonator_volley",&"crossbar"]:
 			bindings.append(host.settings.get_action_short_text(action).replace("LMB","ЛКМ").replace("RMB","ПКМ"))
-		text(c,Rect2(46,78,528,151),"%s   Резонатор    ·    %s   Залп, удерживайте для серии\n%s   Ковырялка    ·    Tab   Показать точки и проходы\nI   Сумка    ·    J   Журнал    ·    M   Карта    ·    B   Чертёж\nEsc   Отойти от крупного плана или убрать предмет\nИгра сохраняется после действия." % bindings,16,SOFT)
+		var guide := "%s   Резонатор    ·    %s   Залп    ·    Удержание %s   Серия залпов\n" % [bindings[0], bindings[1], bindings[1]]
+		guide += "%s   Ковырялка    ·    Tab   Подсветка предметов и выходов\nI   Сумка" % bindings[2]
+		if host.model.has("Журнал"): guide += "    ·    J   Журнал"
+		guide += "    ·    M   Карта    ·    B   Чертёж\nEsc   Убрать предмет или отойти от крупного плана\nИгра сохраняется после действия."
+		text(c,Rect2(34,78,552,151),guide,15,SOFT)
 		button(c,Rect2(36,248,548,50),"Настройки",host.settings_menu)
 	button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
 	button(c,Rect2(36,372,548,50),"Остаться" if finale else "Продолжить",host.close_page,"primary")

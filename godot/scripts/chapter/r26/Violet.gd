@@ -18,6 +18,7 @@ var state: VioletState
 var _load_failed := false
 var _reaction_time := 0.0
 var _reaction := ""
+var _single_glass := false
 
 func _prepare_model(catalog: Dictionary) -> void:
 	canvas = Deck.new()
@@ -40,6 +41,7 @@ func _prepare_model(catalog: Dictionary) -> void:
 		state.refresh_world()
 	voice.bind_world(world)
 	voice.leave_to.connect(move)
+	voice.afterthought.connect(tell)
 	actions.host = self
 
 func step(ref: String) -> bool:
@@ -91,7 +93,21 @@ func _finish_response() -> void:
 func eyes_flashing() -> bool:
 	return _reaction=="L2/G4"
 
+func _first_thought(key: String) -> bool:
+	if not model.s.has("thoughts"): model.s.thoughts = {}
+	if model.s.thoughts.has(key): return false
+	model.s.thoughts[key] = true
+	return true
+
+func _volley_missed() -> void:
+	if not _single_glass: return
+	_single_glass = false
+	if not speech.visible and not model.s.results.has("ferry") and _first_thought("arc"):
+		tell("Одной волной я зажгу только одно стекло. А если пустить между ними дугу?")
+		save_game()
+
 func show_room(message: String, talk:=true) -> void:
+	_single_glass = false
 	_reaction_time = 0.0
 	_reaction = ""
 	while world.battle=="clear":
@@ -100,16 +116,16 @@ func show_room(message: String, talk:=true) -> void:
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
 	state.refresh_world()
 	actions.reset()
-	if world.screen=="d01/entry" and step("L1/07"):
-		message = "К вечеру все краны порта разгрузили только нос судна."
+	if world.screen=="d01/entry" and step("L1/07") and _first_thought("cranes"):
+		message = "Уже вечер. И это они всеми портовыми кранами один только нос разгрузили!?"
 	if world.screen=="d01/hold":
-		if step("L1/K03"): message = "Строп тянется до самой пристани."
-		elif not step("L1/P2"): message = "Слева за серебряной осыпью виден свет отмели."
-	if world.screen=="d01/gap": message = "За переборкой бьётся сердце. По настилу можно вернуться в трюм."
+		if step("L1/K03"): message = "Хорошо, что я освободил этот строп. Обратно через зубы мне уже не хочется."
+		elif not step("L1/P2"): message = "Вон там слева, за серебром, дневной свет. До отмели рукой подать."
+	if world.screen=="d01/gap" and _first_thought("heartbeat"): message = "Так это его сердце стучит! Аж в пятки отдаёт."
 	if world.screen=="z16":
-		message = "Оба мыса видны. Теперь посмотрю с лодки." if step("L2/K1") else "Сдвинусь вдоль настила. Надо совместить две зарубки."
+		message = "Отсюда я вижу оба огня. Теперь бы взглянуть с лодки." if step("L2/K1") else "На обоих перилах вырезали по уголку. Прицел, что ли?"
 	if world.screen=="z17" and not step("L2/S2"):
-		message = "Покажу преемнице, когда в зарубке останется один огонь." if step("L2/K1") else "На борту одна зарубка. На пристани я видел ещё две."
+		message = "Огни то сходятся, то расходятся. А ведь с берега оба всё время были видны." if step("L2/K1") else "Через эту зарубку я уже полгавани успел разглядеть. Качает-то как!"
 	if world.screen=="beacon" and step("0.2/M1"): message = "За стеной ответили из гавани. До неё придётся пересечь город."
 	if _load_failed: message = "Повреждено сохранение. Запись отключена."
 	waves.engravings = false
@@ -183,7 +199,7 @@ func show_views(open: bool) -> void:
 	deferred_hits.clear()
 	view.look_at = ""
 	snd.cue("move")
-	tell("Виды гавани на створках." if open else "")
+	tell("")
 	sync()
 
 func move(to: String) -> void:
@@ -195,7 +211,7 @@ func move(to: String) -> void:
 		snd.cue("move")
 		show_room("")
 	else:
-		tell("Сюда сейчас не пройти.")
+		snd.cue("blocked")
 
 func finish_trip() -> void:
 	if active_id=="ferry" and world.go("shore"): show_room("")
@@ -275,7 +291,8 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 	if person=="Разносчик" and active_id=="port": key="o025"
 	if person=="Красильщик": key="o029"
 	if mode=="" and world.data.objects.get(key,{}).get("kind")=="npc":
-		if not speech.start(key): tell("Сейчас он занят.")
+		if not speech.start(key) and key=="o001" and active_id=="ferry" and model.s.results.get("ferry","") in ["03","04"]:
+			if _first_thought("waiting"): tell("Парома мы дождались. Теперь они оба ждут меня.")
 		sync()
 		return
 	if id=="ferry.05" and model.s.results.has("ferry") and mode=="":
@@ -291,4 +308,5 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 
 func _contact(hit: Dictionary) -> void:
 	waves.last_volley = int(hit.get("volley",-1))
+	if hit.id=="ferry.02": _single_glass = hit.verb=="partial"
 	actions.wave(hit.id,hit.verb)

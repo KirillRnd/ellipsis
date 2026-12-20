@@ -49,7 +49,9 @@ func _ready() -> void:
 	add_child(queue)
 	queue.position = DOCK.position + SceneUiContract.ACTION_QUEUE_RECT.position
 	_add_slot(SceneUiContract.ACTION_CROSSBAR_RECT, AbilityHud.E_TEXTURE, AbilityHud.CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
-	_add_slot(SceneUiContract.ACTION_VOLLEY_RECT, AbilityHud.LMB_TEXTURE, null, "wave", "ВОЛНА")
+	_add_slot(SceneUiContract.ACTION_VOLLEY_RECT, AbilityHud.LMB_TEXTURE, null, "wave", "ЗАЛП")
+	slots[1].set_counter_caption("УСТАНОВЛЕНО")
+	queue.next_caption = "ДАЛЕЕ"
 	_add_slot(SceneUiContract.ACTION_PLACE_RECT, AbilityHud.RMB_TEXTURE, AbilityHud.RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
 	var options := get_node_or_null("/root/Settings")
 	if options != null:
@@ -128,9 +130,9 @@ func _draw() -> void:
 	draw_circle(Vector2(536, 40), 4, ICE)
 	_line(objective, 566, 31, 19, text, 510)
 	if waiting:
-		var cue := "Начните движение (%s) или поставьте прибор (%s)." % [movement, bindings.place_resonator]
+		var cue := "%s  Движение    ·    %s  Установить резонатор" % [movement, bindings.place_resonator]
 		if not show_devices:
-			cue = "Нажмите %s или %s, чтобы отчалить." % [bindings.move_left, bindings.move_right]
+			cue = "%s или %s  ·  отчалить" % [bindings.move_left, bindings.move_right]
 		_line(cue, 566, 60, 16, hint, 510)
 	else:
 		_line(controls, 566, 60, 15, hint, 510)
@@ -145,7 +147,7 @@ func _draw() -> void:
 		_line("Румпель", 1112, 145, 17, heading, 148, true)
 		_line("%s   ←       →   %s" % [bindings.move_left, bindings.move_right], 1112, 180, 18, text, 148, true)
 		_line("%s · рывок" % bindings.dash, 1112, 214, 15, hint, 148, true)
-		_line("%s · волна" % bindings.resonator_volley, 1112, 246, 15, hint, 148, true)
+		_line("%s · залп" % bindings.resonator_volley, 1112, 246, 15, hint, 148, true)
 		_line("Течение", 1112, 312, 17, heading, 148, true)
 		_line(sea_drift, 1112, 350, 20, hint, 148, true)
 		_line(sea_cue, 1112, 432, 17, text, 148, true)
@@ -159,8 +161,8 @@ func _draw() -> void:
 		draw_rect(field, MenuSkin.SHADE)
 		MenuSkin.paint(self, Rect2(304, 266, 564, 204), id)
 		_line(defeat, 334, 325, 24, HURT, 504, true)
-		_line("Можно повторить испытание с начала.", 334, 358, 17, PAPER, 504, true)
-		_button(RETRY, "R   Повторить")
+
+		_button(RETRY, "R   Повторить арену" if show_devices else "R   Повторить участок")
 		_button(BACK, "Отступить")
 
 
