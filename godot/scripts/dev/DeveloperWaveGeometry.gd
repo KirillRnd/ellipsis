@@ -322,8 +322,11 @@ static func _segment_intersection(p: Vector2, p2: Vector2, q: Vector2, q2: Vecto
 
 static func _circle_points(wave: Dictionary) -> PackedVector2Array:
 	var points := PackedVector2Array()
+	# The same open polyline feeds rendering, hit tests and the prying tool.
+	var gap := float(wave.get("gap_half_angle", 0.0))
+	var start := float(wave.angle) + gap if gap > 0.0 else 0.0
 	for i in range(65):
-		var angle := TAU * float(i) / 64.0
+		var angle := start + (TAU - 2.0 * gap) * float(i) / 64.0
 		points.append(wave["origin"] + Vector2.from_angle(angle) * wave["extent"])
 	return points
 

@@ -10,6 +10,7 @@ const T := METRONOME_PERIOD
 const D := WAVE_STEP_DISTANCE
 const RESONATOR_EFFECT_RADIUS_STEPS := 3.25
 const RESONATOR_EFFECT_RADIUS := RESONATOR_EFFECT_RADIUS_STEPS * WAVE_STEP_DISTANCE
+const TRAINING_VIOLET_RADIUS := 2.25 * WAVE_STEP_DISTANCE
 const RESONATOR_WAVE_LIFETIME := RESONATOR_EFFECT_RADIUS_STEPS * METRONOME_PERIOD
 const SPIRAL_LONG_MAX_TURNS := RESONATOR_EFFECT_RADIUS_STEPS
 const SPIRAL_SHORT_VISIBLE_TURNS := 1.5
@@ -76,7 +77,11 @@ static func point_in_wave_effect_zone(point: Vector2, wave: Dictionary) -> bool:
 	var origin := Vector2(wave["origin"])
 	var distance_scale := float(wave.get("distance_scale", 1.0))
 	if String(wave["geometry"]) != "line":
-		var radius := RESONATOR_EFFECT_RADIUS * distance_scale
+		# The circle intersection solver works on full circles. Reject nodes
+		# that land in the missing part of a training source's front.
+		if wave.has("gap_half_angle") and absf(angle_difference(wave.angle, (point - origin).angle())) < wave.gap_half_angle:
+			return false
+		var radius := float(wave.get("effect_radius", RESONATOR_EFFECT_RADIUS)) * distance_scale
 		return point.distance_squared_to(origin) <= radius * radius + 0.01
 	var normal := Vector2.from_angle(float(wave["angle"]))
 	var tangent := Vector2(-normal.y, normal.x)

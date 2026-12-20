@@ -18,7 +18,7 @@ func configure_instance(instance: ResonatorInstance, new_sequence_id: int, new_f
 	color_index = instance.color_index
 	sequence_id = new_sequence_id
 	front_angle = new_front_angle
-	effect_radius = ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
+	effect_radius = instance.effect_radius()
 	var texture := ResonatorVisualCatalog.texture_for_instance(instance)
 	if texture != null:
 		_sprite = Sprite2D.new()

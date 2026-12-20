@@ -34,8 +34,14 @@ func set_ownership(next_state: OwnershipState) -> void:
 	ownership_state = next_state
 
 
+func effect_radius() -> float:
+	if color_index == 0 and color_data.get("training_violet", false):
+		return ResonatorGameplayRules.TRAINING_VIOLET_RADIUS
+	return ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS
+
+
 func runtime_spec(source_id: int, origin: Vector2, front_angle: float, owner: StringName = &"neutral") -> Dictionary:
-	return {
+	var spec := {
 		"source_id": source_id,
 		"resonator_instance_id": resonator_instance_id,
 		"color_index": color_index,
@@ -43,6 +49,11 @@ func runtime_spec(source_id: int, origin: Vector2, front_angle: float, owner: St
 		"angle": front_angle,
 		"owner": owner,
 	}
+	if effect_radius() != ResonatorGameplayRules.RESONATOR_EFFECT_RADIUS:
+		spec["effect_radius"] = effect_radius()
+	if owner == &"enemy" and color_data.has("gap_half_angle"):
+		spec["gap_half_angle"] = color_data.gap_half_angle
+	return spec
 
 
 func serialize() -> Dictionary:

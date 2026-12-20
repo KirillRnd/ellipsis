@@ -76,7 +76,11 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			lifetime = SHORT_SPIRAL_LIFETIME
 		elif spec["geometry"] == "line":
 			lifetime = DIRECTIONAL_WAVE_LIFETIME
-		waves.append({
+		elif source.has("effect_radius"):
+			# Shorter reach changes only when the front expires. The distance
+			# scale also affects speed and must remain shared across sources.
+			lifetime = float(source.effect_radius) / ResonanceCatalog.CIRCLE_FRONT_SPEED
+		var wave := {
 			"id": _next_wave_id,
 			"volley_index": volley_index,
 			"source_id": int(source["source_id"]),
@@ -94,7 +98,12 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 			"lifetime": lifetime,
 			"age": initial_age,
 			"extent": _initial_front_extent(initial_age, spec["geometry"], spiral_mode, distance_scale),
-		})
+		}
+		if source.has("effect_radius"):
+			wave["effect_radius"] = source.effect_radius
+		if source.has("gap_half_angle"):
+			wave["gap_half_angle"] = source.gap_half_angle
+		waves.append(wave)
 		_pending_events.append({
 			"type": &"wave_emitted",
 			"wave_id": _next_wave_id,

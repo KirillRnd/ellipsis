@@ -14,6 +14,7 @@ var instrument_scale := 1.0
 
 var _placement_queue := ResonatorPlacementQueue.new()
 var _sources: Array[GameplayResonator] = []
+var _ally: GameplayResonator
 var _runtime := ResonanceRuntime.new(false)
 var _modifier_runtime := ModifierRuntime.new()
 var _snapshot: Dictionary = {}
@@ -101,12 +102,29 @@ func place(instance: ResonatorInstance, pointer_position: Vector2, front_angle: 
 	return true
 
 
-func fire_volley(long_spiral: bool = false, initial_age: float = 0.0) -> bool:
-	if _sources.is_empty():
+## A companion can join a volley without consuming a vertex or a place in FIFO.
+func place_ally(instance: ResonatorInstance, point: Vector2) -> void:
+	if is_instance_valid(_ally): _ally.queue_free()
+	_ally = GameplayResonator.new()
+	_ally.position = placement_position(point)
+	_ally.art_scale = instrument_scale
+	_ally.configure_instance(instance, -1, 0.0)
+	add_child(_ally)
+
+
+func fire_volley(long_spiral: bool = false, initial_age: float = 0.0, ally_alone := false) -> bool:
+	var specs: Array[Dictionary] = []
+	if not ally_alone:
+		if _sources.is_empty(): return false
+		for source in _sources:
+			source.trigger()
+		specs = _source_specs()
+	if is_instance_valid(_ally):
+		_ally.trigger()
+		specs.append(_ally.resonator_instance.runtime_spec(-1, _ally.position, 0.0, &"player"))
+	if specs.is_empty():
 		return false
-	for source in _sources:
-		source.trigger()
-	_runtime.fire_volley(_source_specs(), long_spiral, initial_age)
+	_runtime.fire_volley(specs, long_spiral, initial_age)
 	if volley_fired.has_connections() and not _runtime.waves.is_empty():
 		var volley: int = _runtime.waves.back().volley_index
 		var fronts: Array[Dictionary] = []
@@ -126,6 +144,9 @@ func deploy_prying_tool(contact: Vector2) -> int:
 
 
 func clear_temporary_setup() -> void:
+	if is_instance_valid(_ally):
+		_ally.queue_free()
+		_ally = null
 	process_mode = Node.PROCESS_MODE_INHERIT
 	z_index = 0
 	for source in _sources:
