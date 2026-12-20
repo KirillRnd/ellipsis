@@ -29,7 +29,11 @@ func _prepare_model(catalog: Dictionary) -> void:
 	voice = speech
 	waves = preload("res://scripts/chapter/r26/VioletWaves.gd").new()
 	var saved := progress.snapshot(CURRENT)
-	if not world.load_data(): push_error("Не удалось прочитать r26")
+	if not world.load_data(world.DATA, progress.story_flag(&"voyage.crash")):
+		push_error("Не удалось прочитать r26")
+	if world.data.get("start") == "crash":
+		var done: Dictionary = progress.snapshot(&"prologue.voyage").get("done", {})
+		view.broken_stop = done.has("rip") and not done.has("turn")
 	if saved.has("world") and not world.restore_state(saved.world):
 		_load_failed = true
 		push_error("Повреждено сохранение r26. Перезапись отключена.")

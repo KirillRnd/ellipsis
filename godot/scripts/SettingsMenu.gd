@@ -219,6 +219,7 @@ var _open_document_id: StringName:
 	set(value): _document_host.document_id = value
 var _menu_button_enabled := true
 var _chapter_navigation := false
+var voyage_navigation := false
 var _chapter_documents := false
 var _journal_available := false
 var _default_input_events: Dictionary:
@@ -1720,6 +1721,13 @@ func _required_blueprint_label() -> String:
 
 
 func _set_blueprint_hint(text: String) -> void:
+	if _blueprint_placement_required and _blueprint_required_vertex < 0 and not _progress().snapshot(&"prologue.voyage").is_empty():
+		if _blueprint_lesson_complete():
+			text = "Готово. Можно свернуть Чертёж." if current_language == "ru" else "Ready. You can roll up the Blueprint."
+		elif _blueprint_required_instance_ids.size() == 3:
+			text = "Размести три Фиолетовых Астарима в вершинах Чертежа." if current_language == "ru" else "Fit all three of Astarim’s Violets on the Blueprint."
+		else:
+			text = "Перетащи Фиолетовый справа в свободную вершину Чертежа." if current_language == "ru" else "Drag the Violet on the right to a free vertex."
 	if _blueprint_placement_required and _blueprint_required_vertex == 0 and _blueprint_required_instance_ids == [&"prologue-cyan-babylon"]:
 		var event := "blueprint.first.valid" if _blueprint_lesson_complete() else "blueprint.first.pending"
 		if not _blueprint_lesson_complete() and _blueprint_vertex_ids.has(&"prologue-cyan-babylon"): event = "blueprint.first.invalid"
@@ -1737,9 +1745,9 @@ func _refresh_interface_buttons() -> void:
 	if is_instance_valid(_menu_button):
 		_menu_button.visible = show_buttons
 	if is_instance_valid(_blueprint_button):
-		_blueprint_button.visible = show_documents and (_chapter_navigation or _progress().is_blueprint_unlocked())
+		_blueprint_button.visible = show_documents and ((_chapter_navigation and not voyage_navigation) or _progress().is_blueprint_unlocked())
 	if is_instance_valid(_map_button):
-		_map_button.visible = show_documents and (_chapter_navigation or _progress().is_map_unlocked())
+		_map_button.visible = show_documents and ((_chapter_navigation and not voyage_navigation) or _progress().is_map_unlocked())
 	if _navigation_hud.bag_button != null:
 		_navigation_hud.magnifier.visible = show_documents and _chapter_navigation
 		_navigation_hud.bag_button.visible = show_documents and _chapter_navigation

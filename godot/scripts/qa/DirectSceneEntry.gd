@@ -4,6 +4,9 @@ const VERSION := "qa-entry-3"
 const CAPTURE_JPEG_QUALITY := 0.85
 const CAPTURE_TIMEOUT_MSEC := 2000
 const PrologueEntry := preload("res://scripts/developer/ProloguePresets.gd")
+const Voyage := preload("res://scripts/developer/VoyagePresets.gd")
+const VoyageDialogue := preload("res://scripts/adventure/PrologueVoyageDialogue.gd")
+const VOYAGE_ENTRY := "voyage_direct_entry:"
 const IDS := PrologueEntry.IDS
 const SCENE := preload("res://scenes/PrologueFourRooms.tscn")
 var directory := ""
@@ -26,7 +29,7 @@ var _measurement_rows: Array[Dictionary] = []
 
 func _on_draw() -> void:
 	draw_count += 1
-	if _measuring:
+	if _measuring and is_instance_valid(game):
 		var now := Time.get_ticks_usec()
 		if _measurement_last_usec > 0:
 			_measurement_rows.append({"wall_frame_usec":now-_measurement_last_usec,"process_usec":Performance.get_monitor(Performance.TIME_PROCESS)*1000000.0,"field_usec":game.resonance_field.last_timings_usec.duplicate(),"render_profile":DeveloperResonanceGeometry.last_profile.duplicate(),"waves":game.resonance_field._runtime.waves.size()})
@@ -173,8 +176,20 @@ func _dispatch(id: String, request: Dictionary) -> void:
 		quit()
 
 func _goto(scene_id: String, preset: String) -> String:
-	if not scene_id in IDS: return "unknown scene ID: "+scene_id
 	if not preset in ["entry","interactive"]: return "preset must be entry or interactive"
+	if scene_id.begins_with("voyage:"):
+		var state := Voyage.snapshot(scene_id, preset)
+		if state.is_empty(): return "unknown voyage scene ID: " + scene_id
+		_release_inputs()
+		await _discard_game()
+		Voyage.prepare(progress, state)
+		progress.commit_scene()
+		preparation = VOYAGE_ENTRY + preset
+		await _instantiate_game()
+		if not is_instance_valid(game): return "voyage did not initialize"
+		if game.get("at") != state.at: return "wrong voyage location: " + str(game.get("at"))
+		return ""
+	if not scene_id in IDS: return "unknown scene ID: "+scene_id
 	_release_inputs()
 	await _discard_game()
 	var index := IDS.find(scene_id)
@@ -201,6 +216,16 @@ func _discard_game() -> void:
 		await _frames(4)
 
 func _instantiate_game() -> void:
+	if preparation.begins_with(VOYAGE_ENTRY):
+		var scene := load(Voyage.SCENE) as PackedScene
+		if scene == null: return
+		game = scene.instantiate() as PrologueFourRooms
+		if game == null: return
+		root.add_child(game)
+		# The live flight hands the scene over to Chapter I.
+		current_scene = game
+		await _frames(8)
+		return
 	game = SCENE.instantiate() as PrologueFourRooms
 	game.perform_scene_transition = false
 	root.add_child(game)
@@ -383,9 +408,9 @@ func _capture(id: String) -> String:
 	var path := directory.path_join("captures").path_join(id+".jpg")
 	var quality := CAPTURE_JPEG_QUALITY
 	var jpg := image.save_jpg_to_buffer(quality)
-	# Keep qa-entry-3 reference captures at JPEG85. Alternative sizes produce
-	# bounded review copies; record the actual quality separately.
-	if requested != "1280x720":
+	# Keep old qa-entry-3 reference captures at JPEG85. Resize variants
+	# and voyage captures have a byte limit as well.
+	if requested != "1280x720" or preparation.begins_with(VOYAGE_ENTRY):
 		while jpg.size() > 200 * 1024 and quality > .15:
 			quality = snappedf(quality - .10, .01)
 			jpg = image.save_jpg_to_buffer(quality)
@@ -418,6 +443,9 @@ func _viewport_pixels() -> Array:
 
 
 func _dialogue_active() -> bool:
+	if is_instance_valid(game) and preparation.begins_with(VOYAGE_ENTRY):
+		var talk := game.get("talk") as VoyageDialogue
+		return is_instance_valid(talk) and talk.active()
 	return is_instance_valid(game) and (game.adventure.is_playable_dialogue_active() or game._scene_dialogue_overlay.is_active())
 
 func _measure(name: String, seconds: float) -> String:
@@ -430,7 +458,7 @@ func _measure(name: String, seconds: float) -> String:
 	_measuring = true
 	await create_timer(seconds).timeout
 	_measuring = false
-	game.resonance_field.collect_timings = false
+	if is_instance_valid(game): game.resonance_field.collect_timings = false
 	var intervals: Array[float] = []
 	for row in _measurement_rows: intervals.append(float(row["wall_frame_usec"]))
 	var total := 0.0
@@ -455,7 +483,7 @@ func _status() -> Dictionary:
 	data["scene"] = SceneUiContract.prologue_scene_id(game.current_room)
 	data["room_index"] = game.current_room
 	data["dialogue"] = _dialogue_active()
-	data["tutorial"] = game._tutorial_overlay.is_active()
+	data["tutorial"] = is_instance_valid(game._tutorial_overlay) and game._tutorial_overlay.is_active()
 	data["document"] = String(settings._open_document_id) if settings._document_open else ""
 	data["menu"] = settings._is_open
 	data["paused"] = paused
@@ -465,11 +493,34 @@ func _status() -> Dictionary:
 	data["window_mode"] = DisplayServer.window_get_mode()
 	data["process_frames"] = Engine.get_process_frames()
 	data["draw_count"] = draw_count
-	var overlay := game._scene_dialogue_overlay if game._scene_dialogue_overlay.is_active() else game.adventure.presentation_overlay()
+	var overlay: InterludeOverlay
+	if preparation.begins_with(VOYAGE_ENTRY):
+		var talk := game.get("talk") as VoyageDialogue
+		data["at"] = game.get("at")
+		data["done"] = game.get("done").duplicate()
+		data["carried"] = Voyage.Places.carried(data.done)
+		data["scene"] = "voyage:" + Voyage.screen(data.at, data.done)
+		data["room_index"] = Voyage.ENTRIES.keys().find(data.scene.trim_prefix("voyage:"))
+		if data.at == "flight":
+			var flight = game.get("_flight")
+			if is_instance_valid(flight):
+				data["flight"] = {"phase": flight.phase, "elapsed": flight.elapsed, "ship_x": flight.ship_x}
+		if is_instance_valid(talk):
+			data["talk"] = talk.snapshot()
+			overlay = talk._overlay
+		if is_instance_valid(game._legacy_pickup) and game._legacy_pickup.is_visible_in_tree():
+			var pickup := game._legacy_pickup.get_global_transform_with_canvas().origin
+			data["legacy_pickup"] = [pickup.x, pickup.y]
+	else:
+		overlay = game._scene_dialogue_overlay if game._scene_dialogue_overlay.is_active() else game.adventure.presentation_overlay()
 	if is_instance_valid(overlay):
 		data["dialogue_index"] = overlay._message_index
 		data["dialogue_message"] = overlay._messages[overlay._message_index] if overlay.is_active() and overlay._message_index < overlay._messages.size() else {}
-	data["controls_available"] = not _dialogue_active() and not data["tutorial"] and not settings._document_open and not settings._is_open and (game.player.controls_enabled if game._arena_active else not game.adventure._input_suspended)
+	var controls := game.player.controls_enabled if game._arena_active else not game.adventure._input_suspended
+	if preparation.begins_with(VOYAGE_ENTRY):
+		if data.at == "flight": controls = data.has("flight")
+		elif game._legacy_phase == &"pickup_pending": controls = game.player.controls_enabled
+	data["controls_available"] = not data.dialogue and not data.tutorial and not settings.is_open() and controls
 	data["cyan_outcome"] = String(game._cyan_lesson_outcome)
 	data["cyan_phase"] = String(game._cyan_lesson_phase)
 	data["player_position"] = [game.player.position.x,game.player.position.y]

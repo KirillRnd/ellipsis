@@ -88,7 +88,7 @@ static func section(id: StringName) -> MusicCue:
 
 func _music_for(id: String, disc: String, kind: String) -> StringName:
 	match id:
-		"bank", "ferry", "shore": return &"violet.ferry"
+		"crash", "bank", "ferry", "shore": return &"violet.ferry"
 		"vh":
 			return &"violet.workshop" if "table" in _state.get("violet_heard", {}) else &"violet.table"
 		"z01", "z11", "z12": return &"violet.workshop"

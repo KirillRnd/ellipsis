@@ -26,7 +26,7 @@ var health: int:
 	get: return _health
 
 
-func load_data(path := DATA) -> bool:
+func load_data(path := DATA, from_flight := false) -> bool:
 	var parsed = _read_json(path)
 	if not parsed is Dictionary or parsed.get("schema") != 1:
 		return false
@@ -58,6 +58,14 @@ func load_data(path := DATA) -> bool:
 			for edge in table[id]:
 				if not edge is Dictionary or not parsed.screens.has(edge.get("to")) or not edge.has("when"):
 					return false
+	# Only profiles that actually flew here start on the sand. Keep the
+	# original entry and its visited fact for the standalone r26 chapter.
+	if from_flight:
+		parsed.start = "crash"
+		parsed.screens.crash = {"code":"Ф–00", "title":"Парус на мелководье",
+				"disc":0, "kind":"street", "parent":""}
+		parsed.exits.crash = [{"to":"bank", "kind":"walk", "when":true}]
+		parsed.exits.bank.append({"to":"crash", "kind":"walk", "when":{"not":"visited:ferry"}})
 	data = parsed
 	_index()
 	new_game()

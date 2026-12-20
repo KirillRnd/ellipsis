@@ -45,7 +45,7 @@ const LEGACY_PICKUP_TEXTURE := preload("res://assets/items/pickup_white_glow.png
 @onready var arena: Arena = $ArenaCanvas/ArenaWindow/Arena
 @onready var resonance_field: ArenaResonanceField = arena.get_node("ResonanceField")
 @onready var player: PlayerController = arena.get_node("Player")
-var _surface := Surface.new()
+var _surface: Surface
 
 @export var perform_scene_transition := true
 @export_file("*.tscn") var completion_scene_path := "res://scenes/RahnCrossing.tscn"
@@ -129,6 +129,9 @@ var _first_map_destination: StringName = &""
 
 
 func _ready() -> void:
+	# An inherited scene may replace this script during instantiation. Give
+	# the window a surface only when it can immediately take ownership of it.
+	_surface = Surface.new()
 	_frame_gameplay()
 	_surface.z_index = arena.z_index - 1
 	_surface.size = SceneUiContract.VIEW_RECT.size
@@ -1603,7 +1606,8 @@ func _finish_prologue() -> void:
 	var progress := _progress()
 	_save_progress()
 	progress.set_story_flag(&"prologue.completed")
-	progress.set_session_location(&"chapter_one", &"bank", &"bank")
+	var shore := &"crash" if progress.story_flag(&"voyage.crash") else &"bank"
+	progress.set_session_location(&"chapter_one", shore, shore)
 	progress.set_progress_value(&"prologue.room", ROOM_EPILOGUE)
 	progress.set_snapshot(&"player.resonators", _resonator_snapshot(permanent_resonators))
 	progress.set_completion_units(ProgressState.PROLOGUE_COMPLETION_UNITS)

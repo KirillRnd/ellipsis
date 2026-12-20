@@ -309,7 +309,10 @@ func _select_slot(slot_index: int) -> void:
 		var destination := StringName(_progress.session_location().get("destination_id", ""))
 		get_tree().change_scene_to_file(GAME_SCENE if destination == &"old_sluice" else "res://scenes/RahnCrossing.tscn")
 	else:
-		get_tree().change_scene_to_file(PROLOGUE_SCENE)
+		# Profiles already in the cyan/green/yellow lessons retain their room
+		# and document transaction. A fresh profile starts in Astarim's house.
+		var previous: bool = _progress.snapshot(&"prologue.voyage").is_empty() and int(_progress.progress_value(&"prologue.room", -1)) >= 0
+		get_tree().change_scene_to_file(PROLOGUE_SCENE if previous else "res://scenes/PrologueVoyage.tscn")
 
 
 func _request_delete(slot_index: int) -> void:

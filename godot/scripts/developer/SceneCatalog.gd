@@ -7,12 +7,14 @@ signal dismissed
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const Paper := preload("res://scripts/ui/DocumentSurface.gd")
 const IDS := preload("res://scripts/developer/ProloguePresets.gd").IDS
+const Voyage := preload("res://scripts/developer/VoyagePresets.gd")
 const Presets := preload("res://scripts/developer/ChapterPresets.gd")
 const Violet := preload("res://scripts/developer/VioletPresets.gd")
 const PAGE_SIZE := 10
-const GROUPS := ["prologue", "r26", "violet", "indigo", "blue", "arena", "zoom", "docs"]
+const GROUPS := ["voyage", "r26", "prologue", "violet", "indigo", "blue", "arena", "zoom", "docs"]
 const GROUP_NAMES := {
-	"prologue": ["Пролог", "Prologue"],
+	"voyage": ["Пролог · r26", "Prologue · r26"],
+	"prologue": ["Пролог · 1.1–4.4", "Prologue · 1.1–4.4"],
 	"r26": ["Глава I · r26", "Chapter I · r26"],
 	"violet": ["Фиолетовый", "Violet"],
 	"indigo": ["Сине-фиолетовый", "Indigo"],
@@ -52,7 +54,7 @@ var _picture: TextureRect
 var _route_label: Label
 var _route_controls := Control.new()
 var _notice: Label
-var _group := "prologue"
+var _group := "voyage"
 var _index := 0
 var _mode := "entry"
 var _variant := 0
@@ -69,12 +71,13 @@ func _ready() -> void:
 
 
 func open(saved: Dictionary) -> void:
-	_group = str(saved.get("group", "docs" if not str(saved.get("document", "")).is_empty() else "prologue"))
-	if not saved.has("group") and _group == "prologue":
-		for disc in ["r26", "violet", "indigo", "blue"]:
+	_group = str(saved.get("group", "docs" if not str(saved.get("document", "")).is_empty() else "voyage"))
+	if not saved.has("group") and _group == "voyage":
+		for disc in ["prologue", "r26", "violet", "indigo", "blue"]:
 			for scene in _sections[disc]:
 				if scene.id == saved.get("id", ""): _group = disc
-	if _group not in GROUPS: _group = "prologue"
+	if _group not in GROUPS: _group = "voyage"
+	_index = 0
 	_variant = clampi(int(saved.get("variant", 0)), 0, ROUTES_RU.size() - 1)
 	_mode = str(saved.get("mode", "entry"))
 	if _mode not in MODES: _mode = "entry"
@@ -89,6 +92,7 @@ func open(saved: Dictionary) -> void:
 func _read_scenes() -> void:
 	for key in GROUPS:
 		_sections[key] = []
+	_sections.voyage = Voyage.catalogue(_en)
 	_sections.r26 = Violet.catalogue()
 	for i in IDS.size():
 		var id: String = IDS[i]
@@ -174,9 +178,9 @@ func _build() -> void:
 	_caption = _label(Rect2(808, 95, 344, 34), "", 15, true, true)
 	for i in GROUPS.size():
 		var key: String = GROUPS[i]
-		var y := 137 + i * 46 + (10 if i >= 5 else 0)
-		var b := _button("Group_" + key, Rect2(38, y, 246, 42), GROUP_NAMES[key][int(_en)], _group_change.bind(key), "quiet", true)
-		_label(Rect2(196, 0, 42, 42), str(_sections[key].size()), 14, false, true, b)
+		var y := 137 + i * 41 + (8 if i >= 6 else 0)
+		var b := _button("Group_" + key, Rect2(38, y, 246, 37), GROUP_NAMES[key][int(_en)], _group_change.bind(key), "quiet", true)
+		_label(Rect2(196, 0, 42, 37), str(_sections[key].size()), 14, false, true, b)
 		_tabs[key] = b
 	_label(Rect2(51, 518, 226, 32), "1 – 3    Entry mode" if _en else "1 – 3    Режим входа", 14)
 	_label(Rect2(51, 550, 226, 32), "Tab      Route" if _en else "Tab      Путь", 14)
@@ -224,6 +228,7 @@ func _selected(button: Button, active: bool) -> void:
 
 
 func _thumbnail(scene: Dictionary) -> Texture2D:
+	if scene.disc == "voyage": return Voyage.thumbnail(scene.id)
 	if scene.disc == "r26": return Violet.thumbnail(scene.id, _art.backgrounds)
 	match scene.get("document", ""):
 		"bag":
@@ -263,12 +268,15 @@ func _refresh() -> void:
 	var scene: Dictionary = scenes[_index]
 	_picture.texture = _thumbnail(scene)
 	_caption.text = "%s   ·   %s" % [GROUP_NAMES[scene.disc][int(_en)], KINDS[scene.kind][int(_en)]]
-	_route_controls.visible = scene.disc != "prologue"
+	_route_controls.visible = scene.disc not in ["voyage", "prologue"]
 	_route_label.text = ROUTES_EN[_variant] if _en else ROUTES_RU[_variant]
 	_modes.entry.disabled = _group == "docs"
-	_modes.after.disabled = _group == "docs" or scene.disc == "prologue" or not Presets.supports_after(scene.id, _variant)
-	if _group == "r26":
+	if _group == "voyage":
+		_modes.after.disabled = scene.id.trim_prefix("voyage:") not in Voyage.AFTER
+	elif _group == "r26":
 		_modes.after.disabled = scene.id.trim_prefix("r26:") not in Violet.AFTER
+	else:
+		_modes.after.disabled = _group == "docs" or scene.disc == "prologue" or not Presets.supports_after(scene.id, _variant)
 	if _modes[_mode].disabled: _mode = "action"
 	for key in _modes:
 		_selected(_modes[key], key == _mode)

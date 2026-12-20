@@ -8,12 +8,19 @@
 
 ## Проверка текущей ветки
 
+Новый профиль начинает [пролог r26](docs/prologue_geography.html) в доме Астарима. Из лагеря можно возвращаться домой и выходить на корабль. После поединка, выбора курса и перелёта игра продолжается на Фиолетовом диске у разбитого корабля. Сохранения уже начатого пролога 9.2 открываются в прежних сценах.
+
+В комнате разработчика нажмите F6 и выберите «Пролог · r26». Для проверки отдельных состояний доступны 16 точек входа. В том числе «Пробный пуск вдвоём» и «Отплытие в одиночку» ведут на одну палубу в разное время. Входы прежнего пролога остаются в группе «Пролог · 1.1–4.4».
+
 Для запуска из чистой копии нужны Git LFS и Godot 4.7 stable. Скрипты Windows ожидают распакованный редактор в каталоге `Godot_v4.7-stable_win64.exe` в корне проекта. Запускайте команды из корня.
 
 ```powershell
 git lfs pull
 .\tools\godot.cmd --headless --path godot --import
 python -B tools/verify_v6_static.py --bundle-only
+.\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/prologue_voyage_route.gd
+.\tools\godot.cmd --headless --fixed-fps 60 --path godot --script res://tests/voyage_presets.gd
+.\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/prologue_flight_smoke.gd
 .\tools\godot.cmd --headless --path godot --script res://tests/chapter_handoff.gd
 .\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/violet_journey.gd
 .\tools\godot.cmd --headless --fixed-fps 30 --path godot --script res://tests/chapter_routes_play.gd -- full

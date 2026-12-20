@@ -22,6 +22,7 @@ var opening_at := -5.0
 var _present := []
 var _spots := {}
 var engravings := false
+var broken_stop := false
 
 func _init() -> void:
 	focus.cursor_hints = true
@@ -115,7 +116,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func own_staging() -> bool:
-	return rm.id in ["port","lev","stores","breakwater","shore","vh","song","d02/entry"]
+	return rm.id in ["crash","port","lev","stores","breakwater","shore","vh","song","d02/entry"]
 
 func paint_plate(image: Texture2D) -> void:
 	if rm.id=="z02": return # The pans and their stand share one transform in VioletScales.
@@ -238,11 +239,34 @@ func _table_map() -> void:
 		var uv := PackedVector2Array([Vector2(0,a),Vector2(1,a),Vector2(1,b),Vector2(0,b)])
 		draw_colored_polygon(strip,Color("efd6c9"),uv,MAP)
 
+func _wreck() -> void:
+	# The winch stays on deck. Its brake retains the state from the camp.
+	var props := texture("res://assets/prologue/voyage/props.png")
+	if broken_stop:
+		Surf.paint(self,props,Rect2(532,112,128,127),Vector2(309,349),
+				Vector2(45,40),Color("f8dfd4"),-.42)
+		_round("broken_stop",Vector2(316,348),46)
+	else:
+		Surf.paint(self,props,Rect2(44,46,305,251),Vector2(261,312),
+				Vector2(122,100),Color.WHITE,0,true)
+		_contour("crank",[192,263,280,255,313,306,341,326,344,369,225,358])
+	_contour("sail",[0,360,78,386,319,562,447,628,348,674,157,682,0,610])
+	_contour("bundles",[943,560,982,505,1084,477,1161,495,1243,494,1280,529,
+			1268,596,1186,646,1094,642,1052,610,973,609,941,590])
+	_round("launch_glass",Vector2(710,315),35)
+	_contour("wreck",[0,265,207,220,536,247,692,293,744,338,620,451,
+			493,503,285,554,187,485,0,393])
+	var pulse := float(host.waves.feedback.get("launch_glass",0.0))
+	if pulse>0.0:
+		Surf.glow(self,Vector2(710,315),Vector2(99,99),Color("c291ff",pulse*.52))
+		Surf.glow(self,Vector2(710,315),Vector2(41,41),Color("fffaff",pulse*.69))
+
 func paint_points() -> void:
 	if not own_staging(): super.paint_points()
 	_spots.clear()
 	var w = host.world
 	match rm.id:
+		"crash": _wreck()
 		"shore": Workshop.landing(self,host.model.s.results.get("ferry",""))
 		"vh":
 			Workshop.furniture(self)

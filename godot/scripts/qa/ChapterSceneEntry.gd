@@ -23,7 +23,7 @@ func _goto(scene_id: String, preset: String) -> String:
 			await _key_event(KEY_F6,false)
 			await _frames(3)
 		return ""
-	if scene_id in IDS:
+	if scene_id in IDS or scene_id.begins_with("voyage:"):
 		return await super._goto(scene_id, preset)
 	if scene_id.begins_with("r26:"):
 		if preset not in ["entry", "interactive"]:
@@ -111,6 +111,15 @@ func _instantiate_game() -> void:
 		await _open_chapter("", false)
 	else:
 		await super._instantiate_game()
+		if preparation.begins_with(VOYAGE_ENTRY) and not scene_changed.is_connected(_voyage_landed):
+			scene_changed.connect(_voyage_landed, CONNECT_ONE_SHOT)
+
+
+func _voyage_landed() -> void:
+	if not preparation.begins_with(VOYAGE_ENTRY) or current_scene == null: return
+	if current_scene.scene_file_path == Violet.SCENE:
+		_chapter = current_scene
+		preparation = VIOLET_ENTRY + "landing"
 
 
 func _restore(name: String) -> String:
@@ -118,12 +127,14 @@ func _restore(name: String) -> String:
 	if reason.is_empty() and preparation.begins_with(CHAPTER_ENTRY):
 		if not is_instance_valid(_chapter) or _chapter.model == null:
 			return "chapter checkpoint could not be loaded"
+	if reason.is_empty() and preparation.begins_with(VOYAGE_ENTRY) and not is_instance_valid(game):
+		return "voyage checkpoint could not be loaded"
 	return reason
 
 
 func _status() -> Dictionary:
 	var report := super._status()
-	if current_scene != null:
+	if current_scene != null and current_scene != game and current_scene != _chapter:
 		var preview = root.get_node("ScenePreview")
 		report.scene = preview.selection.get("id","") if preview.active else "lab"
 		report.preview = preview.active

@@ -3,6 +3,12 @@ extends RefCounted
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const Journal := preload("res://scripts/chapter/r26/VioletJournal.gd")
 const GLANCES := {
+	"wreck":"Лёг на бок. А я ведь ещё за штурвал держался, когда под ногами уже был песок.",
+	"sail":"Вот и наша латка. Крепко Учитель пришил. Весь парус в клочья, а она цела.",
+	"bundles":"Оба здесь. Карта, Чертёж и приборы у меня. Пусть тюки пока сохнут.",
+	"crank":"Рукоять так и сидит в гнезде. Не зря я с ней тогда возился.",
+	"broken_stop":"Вот где отломился стопор. У Ковырялки как раз такой зуб.",
+	"launch_glass":"Пусковое стекло. Хоть бы разок ещё загорелось.",
 	"figurine":"Ванты из золотой нитки! А парус настоящий. Интересно, она поплывёт?",
 	"o033":"Из каждой такой раковины всего капля пурпура. Интересно, сколько их ушло на один парус?",
 	"o035":"Вот так пробка. Даже у этой крошечной ладьи можно вёсла пересчитать.",
@@ -215,6 +221,7 @@ func wave(id: String, kind: String) -> void:
 	if id in ["o018","o018.glass"]: host.view.violet_bench.flash(host,id)
 	if id in ["o022","o023"]: host.view.plate.flash(host,id)
 	match id:
+		"launch_glass": host.tell("Мигнуло… Еле-еле.")
 		"ferry.02":
 			if kind=="partial":
 				host.tell("Загорелось одно стекло.")

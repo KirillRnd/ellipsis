@@ -52,6 +52,9 @@ try {
     if ($PSBoundParameters.ContainsKey('Resolution') -and $Command -ne 'start') { throw 'Set -Resolution when starting the session.' }
     if ($Command -in @('help','list','start','goto')) {
         $ids += 'lab'
+        $ids += @('voyage:home','voyage:table','voyage:camp','voyage:a1','voyage:boom','voyage:ship',
+            'voyage:a2','voyage:winch','voyage:a3','voyage:pair','voyage:oath','voyage:duel',
+            'voyage:legacy','voyage:map','voyage:solo','voyage:flight')
         $chapterData = Join-Path $repo 'godot/chapter/data.json'
         if (Test-Path -LiteralPath $chapterData) {
             $ids += (Get-Content -LiteralPath $chapterData -Raw -Encoding UTF8 | ConvertFrom-Json).rooms.PSObject.Properties.Name

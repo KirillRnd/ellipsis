@@ -520,7 +520,11 @@ func _update_hover() -> void:
 		var cursor := field_cursor()
 		if cursor != null:
 			var passage := top != null and top.definition.kind == &"door" and top.state == &"open"
-			cursor.set_field_focus(top != null, &"T" if passage else &"")
+			var bearing := INF
+			if top != null and top.definition.effects.has("bearing"):
+				passage = true
+				bearing = deg_to_rad(top.definition.effects.bearing)
+			cursor.set_field_focus(top != null, &"T" if passage else &"", top != null and top.definition.kind != &"npc", bearing)
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui == null:
 		return
