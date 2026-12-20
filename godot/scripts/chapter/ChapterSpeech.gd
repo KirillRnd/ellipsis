@@ -240,7 +240,6 @@ func _present() -> void:
 		"messages": messages, "start_index": _index}
 	# Adventure приостанавливает взаимодействия один раз на всю беседу.
 	# У ветвления меняются только сообщения в уже открытом InterludeOverlay.
-	_overlay.set_advance_caption("Enter  ·  дальше")
 	_overlay.set_process_input(false)
 	if _adventure != null and not _adventure.is_playable_dialogue_active():
 		_adventure.show_playable_dialogue(config, "ru")
@@ -356,7 +355,8 @@ func set_panel_open(open: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible or _panel_open: return
-	if event is InputEventKey and event.keycode in [KEY_J, KEY_M, KEY_B, KEY_I]: return
+	if not GlobalNavigationHud.document_for(event).is_empty(): return
+	if event.is_action_pressed(&"toggle_pause_menu") and not (event is InputEventKey and event.keycode==KEY_ESCAPE): return
 	if _settings != null and (_settings.is_open() or _settings.is_menu_button_pointer_event(event)): return
 	if event is InputEventMouse:
 		var local: Vector2 = _overlay.transform.affine_inverse() * event.position

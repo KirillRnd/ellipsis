@@ -5,13 +5,13 @@ extends "res://scripts/chapter/r26/SeaWater.gd"
 const WATERWAYS := [
 	{"name": "День", "xs": [245, 174, 263, 205, 119, 178, 95], "width": 76.0,
 		"jets": [1, -1], "strength": 132.0, "sky": Color("fff9ee"),
-		"cue": "Синие огни слева, фиолетовые справа. Поперечная пена выдаёт течение. Три пробоины — повтор участка или возврат в порт."},
+		"cue": "Синие огни слева, фиолетовые справа. Волной можно расширить проход."},
 	{"name": "Сумерки", "xs": [153, 221, 164, 238, 285, 207, 147], "width": 56.0,
 		"jets": [-1, 1, 1, -1], "strength": 151.0, "sky": Color("a885bc"),
-		"cue": "За каждой грядой течение может сменить направление. Зажигайте бакены волной с борта."},
+		"cue": "За каждой грядой течение может сменить направление."},
 	{"name": "Ночь", "xs": [194, 135, 210, 265, 186, 118, 185], "width": 39.0,
 		"jets": [1, -1, 1, -1, 1, -1], "strength": 175.0, "sky": Color("334678"),
-		"cue": "Следите за течением. На последней гряде слева нет синего огня."},
+		"cue": "На последней гряде слева нет синего огня."},
 ]
 const EXTRA := 20.0
 const JET_LEAD := 1.65
@@ -31,18 +31,6 @@ func setup() -> void:
 		_jets[int(rules.surge[n]) - 1] = _water.jets[n]
 	hud.title = "%s   ·   %s" % [rules.title, _water.name]
 	hud.instruction = _water.cue
-	hud.controls = "%s   Расширить проход волной    ·    Удержание   Серия залпов" % hud.bindings.resonator_volley
-
-
-func _describe() -> void:
-	super._describe()
-	hud.objective = "Гряды   %d / %d" % [index, int(rules.gates)]
-	if reflector:
-		hud.sea_gear = "Проход расширен"
-		hud.controls = "Держитесь светлой воды."
-	else:
-		hud.sea_gear = "Волна идёт" if next_wave > beat else "Волна готова"
-	hud.sea_cue = "Сильный снос!" if _surge() else "В просвет"
 
 
 func _harbour_gate(row: int) -> bool:
@@ -86,7 +74,7 @@ func emit_wave() -> void:
 func _light_channel(buoy: Vector2) -> void:
 	reflector = true
 	_lit[index] = true
-	success(buoy, "Огни зажглись. Проход стал шире." if _lit.size() == 1 else "", "receiver")
+	success(buoy, "", "receiver")
 
 
 func update_board(delta: float) -> void:
@@ -96,7 +84,6 @@ func update_board(delta: float) -> void:
 		# Старые вехи остаются гореть за кормой. Впереди — новая пара.
 		reflector = false
 		marks.clear()
-		hud.controls = "Волна (%s) расширяет проход. Можно удерживать." % hud.bindings.resonator_volley
 	var approach := smoothstep(FIRST + (channel.size() - 2) * INTERVAL, FIRST + (channel.size() - 1) * INTERVAL, beat)
 	if section == 1:
 		water_tint = Color(_water.sky).lerp(WATERWAYS[2].sky, approach)

@@ -948,8 +948,7 @@ func _update_ability_hud() -> void:
 		in_gameplay and _resonator_available and resonance_field.placed_count() > 0,
 		clampf(place_readiness, 0.0, 1.0),
 		in_gameplay and _resonator_available,
-		resonance_field.placed_count(),
-		_resonator_limit
+		resonance_field.placed_count()
 	)
 	var queue_entries: Array[Dictionary] = []
 	for entry in resonance_field.queue_entries():

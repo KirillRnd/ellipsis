@@ -40,14 +40,12 @@ var index := 0
 var origin := Vector2.ZERO
 var flashes: Array[Dictionary] = []
 var feedback := Feedback.new()
-var crossbar_key := ""
 
 
 func start(owner_trial) -> void:
 	game = owner_trial
 	player = game.player
 	hud = game.hud
-	crossbar_key = hud.bindings.crossbar
 	field = game.field
 	flags = game.flags
 	room = game.room

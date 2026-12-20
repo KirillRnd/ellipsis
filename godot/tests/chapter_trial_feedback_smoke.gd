@@ -172,7 +172,12 @@ func _transition() -> void:
 	escape.release()
 	await process_frame
 	await process_frame
-	check(not is_instance_valid(abandoned) and not host.trial, "Esc leaves no trace")
+	var back := host.pages.find_child("TrialAction", true, false) as Button
+	check(host.overlay=="menu" and is_instance_valid(back) and not withdrawn.can_process(), "Esc pauses before retreat")
+	if is_instance_valid(back):
+		escape.click(back.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+		for i in 4: await process_frame
+	check(not is_instance_valid(abandoned) and not host.trial, "retreat leaves no trace")
 	host.queue_free()
 	await process_frame
 

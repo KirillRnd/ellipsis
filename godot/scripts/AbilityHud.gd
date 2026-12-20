@@ -72,9 +72,9 @@ func _refresh_prompts() -> void:
 	var settings = get_node_or_null("/root/Settings")
 	if not is_instance_valid(_crossbar_slot):
 		return
-	_refresh_slot_prompt(_crossbar_slot, &"crossbar", E_TEXTURE, settings)
-	_refresh_slot_prompt(_volley_slot, &"resonator_volley", LMB_TEXTURE, settings)
-	_refresh_slot_prompt(_place_slot, &"place_resonator", RMB_TEXTURE, settings)
+	refresh_slot_prompt(_crossbar_slot, &"crossbar", E_TEXTURE, settings)
+	refresh_slot_prompt(_volley_slot, &"resonator_volley", LMB_TEXTURE, settings)
+	refresh_slot_prompt(_place_slot, &"place_resonator", RMB_TEXTURE, settings)
 	_refresh_crossbar_help(settings)
 
 
@@ -99,7 +99,7 @@ func _refresh_crossbar_help(settings) -> void:
 	)
 
 
-func _refresh_slot_prompt(slot: AbilitySlot, action: StringName, fallback: Texture2D, settings) -> void:
+static func refresh_slot_prompt(slot: AbilitySlot, action: StringName, fallback: Texture2D, settings) -> void:
 	var texture := INPUT_PROMPTS.texture_for_action(action)
 	if texture == null and not is_instance_valid(settings):
 		texture = fallback
@@ -114,15 +114,10 @@ func set_state(
 	volley_enabled: bool,
 	place_readiness: float,
 	place_enabled: bool,
-	resonator_count: int,
-	resonator_limit: int
+	resonator_count: int
 ) -> void:
 	_crossbar_slot.set_state(crossbar_readiness, crossbar_enabled)
-	_volley_slot.set_state(
-		volley_readiness,
-		volley_enabled,
-		"%d/%d" % [resonator_count, resonator_limit]
-	)
+	_volley_slot.set_state(volley_readiness, volley_enabled, resonator_count)
 	_place_slot.set_state(place_readiness, place_enabled)
 
 
@@ -136,12 +131,10 @@ func set_language(language: String) -> void:
 	if language == "en":
 		_crossbar_slot.set_caption("CROSSBAR")
 		_volley_slot.set_caption("WAVE")
-		_volley_slot.set_counter_caption("DEVICES")
 		_place_slot.set_caption("RESONATOR")
 	else:
 		_crossbar_slot.set_caption("КОВЫРЯЛКА")
 		_volley_slot.set_caption("ЗАЛП" if _chapter else "ВОЛНА")
-		_volley_slot.set_counter_caption("УСТАНОВЛЕНО" if _chapter else "ПРИБОРЫ")
 		_place_slot.set_caption("РЕЗОНАТОР")
 
 

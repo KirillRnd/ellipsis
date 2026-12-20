@@ -67,7 +67,6 @@ func setup() -> void:
 				folds[i].hi = p.y if i == 1 else AREA.end.y
 			for i in 4:
 				_spawn()
-			hud.instruction = "Из складок лезут паразиты. За ними виден борт."
 		"d01/A4":
 			passage.y = 458
 			for i in 6:
@@ -75,7 +74,6 @@ func setup() -> void:
 			for p in SACS:
 				pools.append({"p": p, "size": 0.0, "active": false, "strength": 0.0})
 			_acid()
-			hud.instruction = "Желудочный сок заливает впадины."
 		"d01/A5", "d01/B6":
 			var boss := room == "d01/B6"
 			origin = Vector2(571, 499)
@@ -87,25 +85,10 @@ func setup() -> void:
 				emitter.next = 1.5 + (0.25 if boss else 1.0) * i
 				vessels.append(emitter)
 			heart = _organ(2, CENTER, HEART_HP)
-			if boss:
-				hud.instruction = "По обе стороны от сердца вспыхивают разряды."
-			else:
+			if not boss:
 				hud.instruction = "Перед разрядом сосуд набухает и светлеет."
 	previous_x = origin.x
 	player.set_movement_bounds(bounds)
-
-
-func _describe() -> void:
-	match room:
-		"d01/A1": hud.objective = "Доберитесь до глотки"
-		"d01/A2": hud.objective = "Пройдите сквозь кольца"
-		"d01/A3": hud.objective = "Проберитесь к судну"
-		"d01/A4": hud.objective = "Выберитесь из желудка"
-		_:
-			if opening >= 0.0:
-				hud.objective = "Остановите сердце     %d / %d" % [heart.hp, heart.max_hp]
-			else:
-				hud.objective = "Сосуды     %d / %d" % [int(vessels[0].hp <= 0) + int(vessels[1].hp <= 0), vessels.size()]
 
 
 func update_board(delta: float) -> void:
@@ -331,13 +314,10 @@ func _circulation() -> void:
 		if vessels[0].hp > 0 or vessels[1].hp > 0:
 			return
 		if room == "d01/A5":
-			_describe()
 			game.finish()
 			return
 		opening = beat
 		heart.next = beat + 1.0
-		hud.instruction = "Сердце обнажилось. Стенки сходятся."
-		hud.hint("Сосуды затихли", LIT)
 		game.sound.emit("weight")
 	var pressure := smoothstep(0.0, 12.0, beat - opening)
 	var half := Vector2(294 - 135 * pressure, 150 - 63 * pressure)
@@ -346,6 +326,4 @@ func _circulation() -> void:
 	if beat - opening >= 0.72:
 		_pulse(heart)
 	if heart.hp <= 0:
-		hud.objective = "Сердце остановилось"
-		hud.instruction = "Хлынула вода."
 		game.finish()

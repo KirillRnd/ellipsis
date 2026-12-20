@@ -109,7 +109,7 @@ func _run() -> void:
 		var scene_ui := root.get_node("SceneUI") as SceneUiRuntime
 		check(scene_ui._scene_id_label.get_theme_constant("outline_size") == 2, "1.3 header uses the shared HUD outline")
 		if settings.current_language == "en":
-			check("CIRCLE" in scene_ui._scene_id_label.text and "RMB" in scene_ui._context_label.text, "1.3 EN header and objective localized")
+			check("CIRCLE" in scene_ui._scene_id_label.text and "Cyan Resonator" in scene_ui._context_label.text, "1.3 EN header and objective localized")
 	await shot("cyan_idle")
 	var audio := root.get_node("Audio") as AudioRuntime
 	var director := audio._get_music_director()

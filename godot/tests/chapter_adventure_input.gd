@@ -280,9 +280,12 @@ func conversation_controls() -> void:
 	await process_frame
 	var cursor := get_first_node_in_group("phase_cursor") as PhaseCursor
 	check(cursor.get_world_position() == motion.position, "cursor follows movement inside dialogue")
-	for doc in ["menu", "book", "map", "bag", "plan"]:
-		var x: int = {"menu":1194, "book":900, "map":990, "bag":810, "plan":1080}[doc]
-		click(Vector2(x,36))
+	var hud: GlobalNavigationHud = host.settings._navigation_hud
+	var buttons := {"menu":hud.menu_button, "book":hud.journal_button, "map":hud.map_button,
+		"bag":hud.bag_button, "plan":hud.blueprint_button}
+	for doc in buttons:
+		check(buttons[doc].is_visible_in_tree(),doc+" visible over dialogue")
+		click(buttons[doc].get_global_rect().get_center())
 		await process_frame
 		check(host.overlay==doc and not panel.visible and speech.visible,doc+" opens over dialogue")
 		key(KEY_ESCAPE)

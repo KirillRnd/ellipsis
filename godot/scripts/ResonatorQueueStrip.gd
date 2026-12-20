@@ -21,6 +21,7 @@ var _replacement_source_id := -1
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Surface.watch(self, queue_redraw)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = SceneUiContract.ACTION_QUEUE_RECT.size

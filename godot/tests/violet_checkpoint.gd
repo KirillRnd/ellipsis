@@ -77,14 +77,37 @@ func _key(k: Key) -> void:
 
 
 func _click(p: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	await _screen_click(current_scene.art_space.to_global(p).round(),button)
+
+
+func _screen_click(p: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	for pressed in [true, false]:
 		var e := InputEventMouseButton.new()
-		e.position = current_scene.art_space.to_global(p).round()
+		e.position = p
 		e.global_position = e.position
 		e.button_index = button
 		e.pressed = pressed
 		root.push_input(e, true)
 	await _frames()
+
+
+func _menu_button(id: String) -> bool:
+	var button := current_scene.pages.find_child(id,true,false) as Button
+	if not _check(button!=null and button.is_visible_in_tree(),"кнопка "+id): return false
+	await _screen_click(button.get_global_rect().get_center())
+	return true
+
+
+func _pause() -> bool:
+	var h = current_scene
+	var nav = h.settings._navigation_hud
+	if not _check(nav.menu_button.is_visible_in_tree() and not nav.map_button.visible, "меню на арене доступно без документов"): return false
+	await _screen_click(nav.menu_button.get_global_rect().get_center())
+	if not _check(h.overlay=="menu" and not h.trial.can_process(), "пауза в "+h.active_id): return false
+	var when: float = h.trial.clock.elapsed_seconds
+	var pos: Vector2 = h.trial.player.position
+	await _frames(24)
+	return _check(when==h.trial.clock.elapsed_seconds and h.trial.player.position==pos, "замерли и такты, и движение")
 
 
 func _hold() -> bool:
@@ -122,6 +145,13 @@ func _heart() -> bool:
 	driver.click(Vector2(350,370), MOUSE_BUTTON_RIGHT)
 	await _frames()
 	_check(current_scene.trial.field.placed_count() == 1, "прибор на арене")
+	if not await _pause(): return false
+	if not await _menu_button("Settings"): return false
+	_check(current_scene.settings.is_open(),"настройки с арены")
+	await _key(KEY_ESCAPE)
+	if not _check(current_scene.overlay=="menu" and not current_scene.trial.can_process(),"из настроек обратно в паузу"): return false
+	if not await _menu_button("Resume"): return false
+	_check(current_scene.trial.can_process() and current_scene.trial.field.placed_count()==1,"после паузы прибор на месте")
 	if not await _load("d01/A5", "active"): return false
 	driver = Driver.new(current_scene.trial)
 	var sites := [Vector2(350,370), Vector2(510,366), Vector2(680,374), Vector2(810,375)]
@@ -135,13 +165,15 @@ func _heart() -> bool:
 	await _frames()
 	if not await _load("d01/B6", "active"): return false
 	await _key(KEY_ESCAPE)
-	_check(not current_scene.trial._closed, "до поражения отступать нельзя")
+	_check(current_scene.overlay=="menu" and current_scene.pages.find_child("TrialAction",true,false)==null, "у сердца есть меню без отступления")
+	await _key(KEY_ESCAPE)
+	_check(current_scene.overlay=="" and current_scene.trial.waiting_for_input, "пауза не начинает бой")
 	await _key(KEY_D)
 	for frame in 3400:
 		if current_scene.world.battle == "defeat": break
 		await process_frame
 	if not await _load("d01/B6", "defeat"): return false
-	await _key(KEY_ESCAPE)
+	if not await _pause() or not await _menu_button("TrialAction"): return false
 	if not await _load("d01/gap"): return false
 	_check(current_scene.world.has_fact("clear:d01/A5") and not current_scene.world.has_fact("clear:d01/B6"), "сосуды пройдены, сердце живо")
 	await _click(Vector2(385,399))
@@ -168,6 +200,8 @@ func _sea() -> bool:
 	_check(current_scene.trial.board.misses == 0 and current_scene.trial.board.index == 0, "чистый повтор сумерек")
 	if not await _load("d02/A2", "active"): return false
 	await _key(KEY_ESCAPE)
+	_check(current_scene.overlay=="menu" and current_scene.active_id=="d02/A2","Esc открывает меню в море")
+	if not await _menu_button("TrialAction"): return false
 	if not await _load("d02/entry"): return false
 	_check(current_scene.world.has_fact("clear:d02/A1") and not current_scene.world.has_fact("clear:d02/A2"), "пройден только день")
 	_check(current_scene.canvas.target_at(Vector2(881,525))!="d02/A1", "румпель не начинает переход")

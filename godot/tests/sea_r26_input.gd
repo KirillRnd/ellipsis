@@ -138,6 +138,7 @@ func _voyage() -> bool:
 			damaged_frames += 1
 			if damaged_frames>=2 and not dented:
 				dented = true
+				_check(trial.hud.health == 20 and trial.hud.hurt_left > 0.0, "удар гасит одну из трёх секций")
 				_capture("first-breach")
 	helm.key(KEY_SPACE,false)
 	helm.key(KEY_A, false)
@@ -152,9 +153,10 @@ func _voyage() -> bool:
 	_open()
 	await process_frame
 	_check(notifications.is_empty() and not trial.hud.defeat.is_empty(), "повторное открытие без второго поражения")
-	helm.key(KEY_R, true)
+	helm.click(Vector2(1102,43), MOUSE_BUTTON_LEFT)
 	await process_frame
-	helm.key(KEY_R, false)
+	_check(notifications.is_empty() and not trial._closed, "за экраном поражения нет невидимого выхода")
+	helm.click(trial.hud.RETRY.get_center(), MOUSE_BUTTON_LEFT)
 	await process_frame
 	if not _check(notifications == ["retried"] and world.retry(), "повтор дневного участка"):
 		return false
@@ -168,7 +170,8 @@ func _voyage() -> bool:
 			return false
 		_open()
 		if i == 1:
-			helm.key(KEY_ESCAPE, true)
+			_check(trial.menu_action()=="Отступить", "отступить можно через меню")
+			trial.take_menu_action()
 			await process_frame
 			_check(notifications == ["withdrew"] and world.retreat(), "отступить к румпелю")
 			await _close()
@@ -188,6 +191,10 @@ func _steer(stage: int) -> bool:
 	await process_frame
 	_capture("entry-%d" % stage)
 	_check(trial.waiting_for_input and b.channel.size() == 7 and b.misses == 0, "старт с целым корпусом")
+	_check(trial.hud.reefs == 7 and trial.hud.passed == 0 and trial.hud.health == 30
+			and trial.hud.hurt_left == 0.0 and trial.hud.objective.is_empty(), "чистые приборы на старте и при повторе")
+	_check(not trial.hud.queue.visible and not trial.hud.slots[0].visible and trial.hud.slots[1].visible
+			and not trial.hud.slots[2].visible, "на воде из инструментов виден только залп")
 	_check(b._jets.size() == stage * 2, "число сносов")
 	for row in b.channel.size():
 		_check(b._harbour_gate(row)==(stage==1 and row==0),"башни только при выходе из гавани")
@@ -200,6 +207,7 @@ func _steer(stage: int) -> bool:
 	var signals := 0
 	var last := -3.0
 	var gust := false
+	var fading := false
 	for tick in 2300:
 		if not notifications.is_empty():
 			break
@@ -212,8 +220,12 @@ func _steer(stage: int) -> bool:
 			if tick == 12:
 				helm.mouse(trial.player.position, MOUSE_BUTTON_LEFT, true)
 		await process_frame
+		if trial.hud.briefing_left > 0.0 and trial.hud.briefing_left < trial.hud.FADE:
+			fading = true
 		if not gust and b._surge() and absf(b.drift)>95:
 			gust = true
+			_check(is_equal_approx(trial.hud.current,b.drift) and is_equal_approx(trial.hud.helm,b.lean),
+					"стрелка и румпель показывают текущие снос и поворот")
 			_capture("gust-%d" % stage)
 		if notes.count("fire") != signals:
 			_check(b.beat - last >= 0.90, "ритм волн при кликах и удержании")
@@ -226,6 +238,9 @@ func _steer(stage: int) -> bool:
 		if b.beat >= 26.4:
 			_capture("coast-%d" % stage)
 	helm.release()
+	_check(fading and trial.hud.briefing_left == 0.0 and trial.hud.feedback_left == 0.0,
+			"вступление плавно скрылось, свет вех не дублируется текстом")
+	_check(trial.hud.passed == 7, "последняя гряда отмечена перед высадкой")
 	_check(gust, "сильный снос перед грядой")
 	print("%s, lit %d/7, hits %d, waves %d" % [world.screen, b._lit.size(), b.misses, signals])
 	_check(signals >= 24 and notes.count("receiver") == 7 and b._lit.size() == 7, "волны доходят до каждой из семи гряд")

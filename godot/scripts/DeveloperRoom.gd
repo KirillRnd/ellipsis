@@ -947,8 +947,7 @@ func _update_gameplay_hud() -> void:
 		not _resonators.is_empty(),
 		place_readiness,
 		true,
-		_resonators.size(),
-		_resonator_limit()
+		_resonators.size()
 	)
 	var queue_entries: Array[Dictionary] = []
 	for source in _resonators:

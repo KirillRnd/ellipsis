@@ -71,18 +71,27 @@ func _start() -> void:
 		retried.emit()
 
 
+func menu_action() -> String:
+	return "Пропустить" if _calm and not _closed else super.menu_action()
+
+
+func take_menu_action() -> void:
+	if _calm:
+		finish()
+	else:
+		super.take_menu_action()
+
+
 func _input(event: InputEvent) -> void:
 	if not _calm:
 		super._input(event)
 		return
 	if _closed or get_tree().paused or not event.is_pressed() or event.is_echo():
 		return
-	var skip: bool = event is InputEventKey and event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE]
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		skip = Hud.EXIT.has_point(get_global_transform_with_canvas().affine_inverse() * event.position)
-	get_viewport().set_input_as_handled()
-	if skip and clock.beat() > 0.35:
-		finish()
+	if event.is_action_pressed("toggle_pause_menu"): return
+	if event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE]:
+		get_viewport().set_input_as_handled()
+		if clock.beat() > 0.35: finish()
 
 
 # Залпы с борта используют тот же таймер и отпускание кнопки, что и на суше.

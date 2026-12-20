@@ -79,11 +79,11 @@ func _run() -> void:
 	_open("hub")
 	_click(sheet._center("indigo"))
 	_key(KEY_ENTER)
-	_check(model.s.room == "hub" and signals.is_empty() and sheet.selected.is_empty() and hints.back()=="Esc  Свернуть", "карта в диалоге открыта только для чтения")
+	_check(model.s.room == "hub" and signals.is_empty() and sheet.selected.is_empty() and hints.back().is_empty(), "карта в диалоге открыта только для чтения")
 	sheet.read_only = false
 	_open("hub")
 	_key(KEY_TAB)
-	_check(Map.STOPS.indigo in hints.back() and "Enter" in hints.back(), "подсказка клавиатуры")
+	_check(Map.STOPS.indigo == hints.back(), "видно только место назначения")
 	_key(KEY_ENTER)
 	_check(signals == ["indigo"] and model.s.room == "camp", "переход с клавиатуры")
 	model.s.results.song = "13"
@@ -95,7 +95,7 @@ func _run() -> void:
 		_open(id)
 		_click(sheet._center("indigo"))
 		_check(signals.is_empty() and sheet._tabs.is_empty() and "Enter" not in hints.back(), id)
-		if id=="zoom-06": _check(hints.back()=="Esc  Свернуть","на крупном плане только сворачивание")
+		if id=="zoom-06": _check(hints.back().is_empty(),"на крупном плане нет подсказок клавиш")
 	model.s.results.line = "23"
 	_open("after")
 	_click(sheet._center("violet"))
@@ -126,8 +126,7 @@ func _open(room: String) -> void:
 	signals.clear()
 	hints.clear()
 	sheet.open_map(model, paper, settings._document_host.map)
-	var can_travel := not sheet.read_only and not model.destinations().is_empty()
-	_check(sheet.selected.is_empty() and hints.size() == 1 and hints[0].ends_with("Esc  Свернуть") and ("Enter" in hints[0]) == can_travel, "начальная подсказка " + room)
+	_check(sheet.selected.is_empty() and hints.size() == 1 and hints[0] == sheet.message(), "начальная подсказка " + room)
 	_check(sheet._tabs.size() == model.destinations().size(), "доступные диски в " + room)
 	for id in Map.DISCS:
 		_check(sheet._glows[id].visible == (not sheet.read_only and model.destinations().has(id)), "подсветка " + room + " → " + id)

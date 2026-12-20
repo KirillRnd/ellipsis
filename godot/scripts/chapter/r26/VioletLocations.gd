@@ -40,22 +40,28 @@ const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок со стр
 	"o058.0":"Клеймо Ладьи","o058.1":"Клеймо Раковины","o058.2":"Стёртое клеймо","o058.3":"Стёртое клеймо",
 	"o053.good":"Тёмный тюк","o053.bad":"Светлая кромка","o085.post":"Причальная тумба",
 	"o020":"Двойная арка","o021":"Поля Карты"}
+# After the hit box, side and caption: optional clockwise degrees from up
+# and a point for the Tab arrow. The point can follow a bend in the road
+# without moving the clickable area or rotating the close-up cursor.
 const ROUTES := {
-	"shore":{"vh":[741,140,278,249,"TR","К мастерской под парусом"]},
-	"vh":{"shore":[45,254,214,177,"TL","По ступеням к парому"],
-		"port":[1089,184,179,255,"TR","Мимо сушилок в порт"],
+	"shore":{"vh":[741,140,278,249,"TR","К мастерской под парусом",50,[811,316]]},
+	"vh":{"shore":[45,254,214,177,"TL","По ступеням к парому",-65,[155,379]],
+		"port":[1089,184,179,255,"TR","Мимо сушилок в порт",19,[1127,331]],
 		"z11":[835,483,269,133,"Z","Разложить Карту"],
 		"z01":[380,479,418,126,"Z","Сборочный стенд"],
 		"z12":[716,80,243,156,"Z","Бронзовая плита"]},
 	"port":Market.EXITS.port, "lev":Market.EXITS.lev, "stores":Market.EXITS.stores,
-	"breakwater":{"stores":[523,333,334,216,"T","На грузовой лодке к складу"],
-		"song":[395,646,490,66,"B","К пристани"]},
-	"d01/entry":{"stores":[30,355,233,192,"L","Лодки у причала"],"d01/A1":[544,133,458,253,"T","В пасть Левиафана"],"port":[56,91,229,148,"TL","К портовым кранам"]},
-	"d01/hold":{"d01/entry":[70,235,184,158,"TL","К свету на отмели"],
-		"d01/gap":[985,83,238,215,"TR","Пролом в переборке"],
+	"breakwater":{"stores":[523,333,334,216,"T","На грузовой лодке к складу",-15],
+		"song":[395,646,490,66,"B","К пристани",180,[640,654]]},
+	"d01/entry":{"stores":[30,355,233,192,"L","Лодки у причала",-57,[151,472]],
+		"d01/A1":[544,133,458,253,"T","В пасть Левиафана",12,[757,331]],
+		"port":[56,91,229,148,"TL","К портовым кранам",-33,[160,202]]},
+	"d01/hold":{"d01/entry":[70,235,184,158,"TL","К свету на отмели",-52,[206,346]],
+		"d01/gap":[985,83,238,215,"TR","Пролом в переборке",36,[1102,211]],
 		"z03":[913,498,346,175,"Z","Бирка над сундуками"],
-		"stores":[913,498,346,175,"BR","По стропу на склад"]},
-	"d01/gap":{"d01/A4":[392,107,176,178,"T","К сердцу Левиафана"],"d01/hold":[228,357,344,93,"B","По настилу в трюм"]},
+		"stores":[913,498,346,175,"BR","По стропу на склад",128]},
+	"d01/gap":{"d01/A4":[392,107,176,178,"TR","К сердцу Левиафана",36,[482,244]],
+		"d01/hold":[228,357,344,93,"B","По настилу в трюм",170,[475,401]]},
 	"song":Harbour.ROUTES,
 	"d02/entry":Harbour.STERN,
 	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"]},
@@ -106,7 +112,11 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 			room.art = [0,0,800,450] if id=="d01/gap" else [0,0,1280,720]
 			room.size = [1672,941]
 		room.original = {}
-		for route in room.get("routes",[]): room.original[route.to] = route
+		for route in room.get("routes",[]):
+			# The first two screens retain the original Adventure polygons.
+			if id=="bank" and route.to=="ferry": route.angle = -24
+			if id=="ferry" and route.to=="shore": route.angle = 50
+			room.original[route.to] = route
 		rooms[id] = room
 	data.rooms = rooms
 
@@ -130,6 +140,8 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 			coords = [500,640,170,60,"B","Отойти"]
 		var title: String = "Карта на столе" if to=="z11" and map_on_table(world) else coords[5]
 		if to=="z12" and world.has_fact("step:P2/K1"): title = "Открытая ниша"
-		room.routes.append({"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":title,
-			"pin":[coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
-			"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]})
+		var route := {"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":title,
+			"pin":coords[7] if coords.size()>7 else [coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
+			"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]}
+		if coords.size()>6: route.angle = coords[6]
+		room.routes.append(route)

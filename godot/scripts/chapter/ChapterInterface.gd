@@ -40,13 +40,14 @@ const ACTIONS := {
 }
 
 var host
-var footer: Label
 var layer: Control
 var selection := ""
 var page := 0
-const NOTICE_SECONDS := 3.0
+const NOTICE_SECONDS := 2.5
+const PATH_INK := {"Золотой":Color("ffda77"), "Серый":Color("d9e3ed"), "Другой":Color("f1deff")}
 var _path_notices: Array[String] = []
 var _notice_left := 0.0
+var _notice_room := ""
 
 func setup(owner_node) -> void:
 	host = owner_node
@@ -173,50 +174,64 @@ func object_label(x: Dictionary) -> String:
 	return x.name
 
 func announce_path(path_name: String) -> void:
-	_path_notices.append(path_name + " путь  +1")
+	_path_notices.append(path_name)
 	if _path_notices.size() == 1:
 		_notice_left = NOTICE_SECONDS
 		set_process(true)
 		if host.active_id == host.model.s.room: redraw_hud()
 
 func _process(delta: float) -> void:
-	# Во время переправы, боя или чтения Журнала шапка скрыта.
-	if not is_visible_in_tree() or host.settings.is_open(): return
-	if not has_node("PathPoint"): return
+	if not is_visible_in_tree() or host.settings.is_open() or _path_notices.is_empty(): return
+	var notice := get_node_or_null("PathPoint") as Label
+	if notice==null: return
+	notice.visible = not host.speech.visible and host.overlay=="" and not host.waiting_for_reaction()
+	if not notice.visible: return
+	_notice_room = host.active_id
 	_notice_left -= delta
-	if _notice_left > 0.0: return
+	if _notice_left>0.0:
+		_animate_notice(notice)
+		return
+	_next_notice()
+	redraw_hud()
+
+func _next_notice() -> void:
 	_path_notices.pop_front()
 	_notice_left = NOTICE_SECONDS
+	_notice_room = ""
 	set_process(not _path_notices.is_empty())
-	redraw_hud()
+
+func _animate_notice(notice: Label) -> void:
+	var elapsed := NOTICE_SECONDS - _notice_left
+	notice.modulate.a = smoothstep(0,.18,elapsed) * smoothstep(0,.4,_notice_left)
+	notice.position.y = SceneUiContract.STAGE_RECT.end.y - (130 if host.is_detail() else 101) + 10*(1.0-smoothstep(0,.36,elapsed))
 
 func redraw_hud() -> void:
 	clear(self)
-	var surface := Surface.current(self)
-	var m = host.model
-	var rm: Dictionary = m.room()
-	var hint := "Esc  ·  выйти из беседы" if host.speech.visible else "Tab  ·  подсветка"
 	if host.is_detail():
-		var leave := button(self, SceneUiContract.DETAIL_BACK, "     Отойти", host.leave_detail, "primary", 19)
+		var leave := button(self, SceneUiContract.DETAIL_BACK, "Отойти", host.leave_detail, "primary", 19)
 		leave.name = "LeaveDetail"
 		leave.draw.connect(_back_arrow.bind(leave))
 		leave.mouse_entered.connect(leave.queue_redraw)
 		leave.mouse_exited.connect(leave.queue_redraw)
-		if not host.speech.visible and host.overlay.is_empty(): hint = "Esc  ·  отойти"
-	elif rm.id=="exit" and not host.speech.visible:
-		button(self,Rect2(573,12,174,55),"Отправиться",host.ending,"primary",15)
-		return
-	var hint_rect := Rect2(562,8,198,60)
+	elif host.active_id=="exit" and not host.speech.visible:
+		button(self,SceneUiContract.DETAIL_BACK,"Отправиться",host.ending,"primary",15)
+	if not _notice_room.is_empty() and _notice_room!=host.active_id:
+		_next_notice()
 	if not _path_notices.is_empty():
-		var notice := text(self,Rect2(562,8,198,33),_path_notices.front(),21,LIGHT,true)
+		var path: String = _path_notices.front()
+		var notice := text(self,Rect2(SceneUiContract.STAGE_RECT.get_center().x-300,0,600,62),path+" путь  +1",35,PATH_INK[path],true)
 		notice.name = "PathPoint"
-		Surface.caption(notice, surface)
-		hint_rect = Rect2(562,40,198,24)
-	Surface.caption(text(self,hint_rect,hint,14,SOFT,true), surface)
+		notice.add_theme_font_override("font",MenuSkin.Type.face(700))
+		notice.add_theme_color_override("font_outline_color",Color("221420dd"))
+		notice.add_theme_constant_override("outline_size",5)
+		notice.add_theme_color_override("font_shadow_color",Color("1a0d19ac"))
+		notice.add_theme_constant_override("shadow_offset_y",3)
+		notice.visible = not host.speech.visible and not host.waiting_for_reaction()
+		_animate_notice(notice)
 
 func _back_arrow(leave: Button) -> void:
 	var y := 23.0 if leave.is_hovered() else 20.0
-	var chevron := PackedVector2Array([Vector2(24,y-3),Vector2(34,y+5),Vector2(44,y-3)])
+	var chevron := PackedVector2Array([Vector2(16,y-3),Vector2(24,y+4),Vector2(32,y-3)])
 	leave.draw_polyline(chevron, Color("281908"), 6, true)
 	leave.draw_polyline(chevron, LIGHT if leave.is_hovered() else GOLD, 3, true)
 
@@ -350,20 +365,19 @@ func pick(item: String) -> void:
 	bag()
 
 func menu(finale:=false) -> void:
-	var c := new_page("Конец первой главы" if finale else "Эллипс    /    Глава I",620,482)
-	recess(c,Rect2(30,78,560,151))
 	if finale:
+		var c := new_page("Конец первой главы",620,482)
+		recess(c,Rect2(30,78,560,151))
 		text(c,Rect2(46,78,528,151),"Дорога в Таши-Ло ещё впереди. Письма и наблюдения остались в Журнале. По карте можно вернуться на знакомые диски.",20,LIGHT)
 		button(c,Rect2(36,248,548,50),"Открыть карту",host.document.bind("map"))
-	else:
-		var bindings := []
-		for action in [&"place_resonator",&"resonator_volley",&"crossbar"]:
-			bindings.append(host.settings.get_action_short_text(action).replace("LMB","ЛКМ").replace("RMB","ПКМ"))
-		var guide := "%s   Резонатор    ·    %s   Залп    ·    Удержание %s   Серия залпов\n" % [bindings[0], bindings[1], bindings[1]]
-		guide += "%s   Ковырялка    ·    Tab   Подсветка предметов и выходов\nI   Сумка" % bindings[2]
-		if host.model.has("Журнал"): guide += "    ·    J   Журнал"
-		guide += "    ·    M   Карта    ·    B   Чертёж\nEsc   Убрать предмет или отойти от крупного плана\nИгра сохраняется после действия."
-		text(c,Rect2(34,78,552,151),guide,15,SOFT)
-		button(c,Rect2(36,248,548,50),"Настройки",host.settings_menu)
-	button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
-	button(c,Rect2(36,372,548,50),"Остаться" if finale else "Продолжить",host.close_page,"primary")
+		button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
+		button(c,Rect2(36,372,548,50),"Остаться",host.close_page,"primary")
+		return
+	var action: String = host.trial.menu_action() if is_instance_valid(host.trial) else ""
+	var extra := 62 if not action.is_empty() else 0
+	var pause := new_page("Эллипс    /    Глава I",520,296+extra)
+	button(pause,Rect2(32,84,456,50),"Продолжить",host.close_page,"primary").name = "Resume"
+	button(pause,Rect2(32,146,456,50),"Настройки",host.settings_menu).name = "Settings"
+	if extra:
+		button(pause,Rect2(32,208,456,50),action,host.trial_action).name = "TrialAction"
+	button(pause,Rect2(32,208+extra,456,50),"Сохранить и выйти в главное меню",host.return_to_menu)

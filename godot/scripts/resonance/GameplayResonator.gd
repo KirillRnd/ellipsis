@@ -23,6 +23,7 @@ func configure_instance(instance: ResonatorInstance, new_sequence_id: int, new_f
 	if texture != null:
 		_sprite = Sprite2D.new()
 		_sprite.name = "ResonatorSprite"
+		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_sprite.texture = texture
 		_sprite.scale = ResonatorVisualCatalog.world_scale(texture) * art_scale
 		_sprite.rotation = front_angle if String(ResonanceCatalog.color_spec(color_index)["geometry"]) == "line" else 0.0

@@ -152,7 +152,6 @@ func _ready() -> void:
 		settings.first_map_destination_selected.connect(_on_first_map_destination_selected)
 		settings.blueprint_layout_changed.connect(_on_blueprint_layout_changed)
 		settings.debug_scene_navigation_requested.connect(_on_debug_scene_navigation_requested)
-		settings.bindings_changed.connect(_refresh_movement_hint)
 		settings.language_changed.connect(_refresh_arena_language)
 	_build_resonator_sets()
 	_restore_progress()
@@ -1002,11 +1001,7 @@ func _start_arena(room_index: int) -> void:
 	else:
 		_create_training_target(config.get("target", {}))
 		_spawn_purple_opposition(config.get("enemy_sources", []))
-		_set_arena_status(String(config.get("objective_text", _arena_instruction(room_index))))
-		if room_index in [ROOM_ARENA_ZG, ROOM_ARENA_TRIO] and _language() == "en":
-			_set_arena_status(String(config["objective_text_en"]))
-		if room_index == ROOM_ARENA_CYAN and _language() == "en":
-			_set_arena_status("Place Cyan, find an opening and hit the source with a short volley.")
+		_set_arena_status(String(config.get("objective_text_en" if _language() == "en" else "objective_text", _arena_instruction(room_index))))
 	_play_room_music(room_index)
 	_update_arena_hud()
 	var entry := PrologueFourRoomCatalog.scene_dialogue(room_index)
@@ -1389,14 +1384,7 @@ func _build_arena_ui() -> void:
 func _set_arena_status(text: String) -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
-		if current_room == ROOM_ARENA_CYAN and _arena_active and not _arena_exit_open:
-			text += "  ·  " + PrologueTutorialCatalog.movement_hint(get_node("/root/Settings"), _language(), true)
 		scene_ui.set_context(text)
-
-
-func _refresh_movement_hint() -> void:
-	if current_room != ROOM_ARENA_CYAN or not _arena_active or _arena_exit_open: return
-	_set_arena_status("Place Cyan, find an opening and hit the source with a short volley." if _language() == "en" else "Поставьте Голубой, найдите просвет и поразите источник коротким залпом.")
 
 
 func _refresh_arena_language(_language_value: String) -> void:
@@ -1405,8 +1393,6 @@ func _refresh_arena_language(_language_value: String) -> void:
 	_update_arena_hud()
 	if _arena_exit_open:
 		_set_arena_status("Trial complete. The passage at the top is open." if _language() == "en" else "Испытание завершено. Открыт проход сверху.")
-	elif current_room == ROOM_ARENA_CYAN:
-		_refresh_movement_hint()
 	elif current_room == ROOM_ASTARIM_BOSS and is_instance_valid(_astarim_boss) and _astarim_boss._pattern_phase != &"idle":
 		_on_astarim_pattern_changed(_astarim_boss._pattern_phase, _astarim_boss._pattern_cycle)
 	else:
@@ -1446,7 +1432,7 @@ func _update_arena_hud() -> void:
 		})
 	var replacement_id := int(queue_entries[0]["source_id"]) if not queue_entries.is_empty() else -1
 	_arena_ability_hud.set_language(_language())
-	_arena_ability_hud.set_state(1.0, player.crossbar_enabled, 1.0, not queue_entries.is_empty(), 1.0, true, queue_entries.size(), 3)
+	_arena_ability_hud.set_state(1.0, player.crossbar_enabled, 1.0, not queue_entries.is_empty(), 1.0, true, queue_entries.size())
 	_arena_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
 
 

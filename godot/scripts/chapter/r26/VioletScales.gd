@@ -44,7 +44,6 @@ const BALE := Rect2(392, 374, 137, 83)
 var _drag := ""
 var _origin := Vector2.ZERO
 var _move := Vector2.ZERO
-var _masks := {}
 var _sway := 0.0
 
 
@@ -142,50 +141,14 @@ func hit(c, p: Vector2) -> String:
 func draw(c) -> void:
 	if c.rm.id == "z15":
 		_draw_cloth(c)
-		_cloth_edges(c)
 	else:
 		_draw_balance(c)
-
-
-func _cloth_edges(c) -> void:
-	if not c.hint and c.look_at.is_empty(): return
-	# Обе кромки уходят за нижнюю границу кадра. Зона выбора по-прежнему
-	# оставляет место нити, а по контуру светится весь видимый край.
-	for id in _cloth_zones(c):
-		if not c.hint and id != c.look_at: continue
-		if c.hint and id.begins_with("o053.") and not c.host.world.recall("o054").get("compared", false):
-			continue
-		match id:
-			"o053.good":
-				c.focus.polygon(id,_poly([-8,326,82,312,157,285,229,278,304,258,358,236,450,223,
-					582,205,667,210,742,192,812,193,896,209,922,238,949,297,965,362,980,446,
-					990,509,986,610,975,726,-8,726]))
-			"o053.bad":
-				c.focus.polygon(id,_poly([960,210,1020,207,1094,211,1165,225,1239,233,1288,242,
-					1288,726,1047,726,1035,642,1044,511,1030,421,1011,340,990,266]))
-			"o055":
-				c.focus.polygon(id,_poly([887,209,935,203,965,226,986,264,1014,332,1030,411,
-					1041,506,1033,640,1046,726,975,726,987,606,991,522,979,442,958,339,939,276,916,232]))
-			"o054.water":
-				c.focus.polygon(id,_poly([-8,202,67,182,155,177,243,185,305,201,321,215,
-					308,230,263,245,174,263,66,273,-8,272]))
-
-
-func _outline(c, id: String, src: Rect2, dest: Rect2, motion := Transform2D.IDENTITY,
-		sheet: Texture2D = PARTS) -> void:
-	if c.rm.id=="stores" or (not c.hint and c.look_at != id): return
-	if not _masks.has(src):
-		var pixels := sheet.get_image()
-		if pixels.is_compressed(): pixels.decompress()
-		_masks[src] = ImageTexture.create_from_image(pixels.get_region(Rect2i(src)))
-	var center := motion * dest.get_center()
-	var size := dest.size
-	if c.rm.id == "z02":
-		center = ORIGIN + center*ZOOM
-		size *= ZOOM
-	var rect := Rect2(center-size*.5,size)
-	c.focus.offer(id,_masks[src],rect,motion.get_rotation(),id+str(src.position))
-
+	if c.hint:
+		var zones := _zones(c)
+		for id in zones:
+			if id.begins_with("o053.") and not c.host.world.recall("o054").get("compared", false):
+				continue
+			c.focus.hint_shape(id, zones[id])
 
 func _image(c, src: Rect2, dest: Rect2, motion := Transform2D.IDENTITY,
 		tint := Color.WHITE, sheet: Texture2D = PARTS) -> void:
@@ -228,16 +191,19 @@ func _pan(c, state: Dictionary, left: bool) -> void:
 	_chain(c,knot,pan+Vector2(94,56))
 	var bowl := Rect2(pan+Vector2(-106,36),Vector2(212,76))
 	_image(c,PAN,bowl)
-	_outline(c,"o051" if left else "o049",PAN,bowl)
+	if c.hint and c.rm.id == "z02":
+		var empty: bool = not state.get("weight", false) if left else state.get("unloaded", false) and not c.host.step("L1/08")
+		if empty:
+			# The larger drop zone includes empty air above the rim.
+			var zoom := Transform2D(0.0, ZOOM, 0.0, ORIGIN)
+			c.focus.hint_shape("o051" if left else "o049", zoom * _quad(bowl))
 	if left and state.get("weight", false):
 		var place := Rect2(pan + Vector2(-51,-37), Vector2(102,102))
 		c.draw_texture_rect(WEIGHT, Rect2(place.position+Vector2(4,4),place.size),false,Color("23141099"))
 		c.draw_texture_rect(WEIGHT, place, false)
-		_outline(c,"o051",Rect2(Vector2.ZERO,WEIGHT.get_size()),place,Transform2D.IDENTITY,WEIGHT)
 	elif not left and (not state.get("unloaded", false) or c.host.step("L1/08")):
 		var package := Rect2(pan + Vector2(-75,-18),Vector2(150,83))
 		_bale(c, package, c.host.step("L1/P11"))
-		_outline(c,"o049",PARCEL,package)
 	# Front rim covers the foot of the cargo and the weight.
 	_image(c,Rect2(70,373,740,142),Rect2(bowl.position+Vector2(0,76*80.0/222),
 		Vector2(212,76*142.0/222)))
@@ -250,7 +216,6 @@ func _gauge(c, state: Dictionary) -> void:
 	var ruler := _scale(state)
 	var pitch := DIVISION/(1519.0-346.0)
 	var strip := Rect2((70-346)*pitch,-6,2030*pitch,22)
-	_outline(c,RULER if state.get("rule",false) else "o050",MEASURE,strip,ruler,STRIP_IMAGE)
 	if state.get("rule",false):
 		_image(c,MEASURE,strip,ruler,Color.WHITE,STRIP_IMAGE)
 		for i in 2:
@@ -264,7 +229,6 @@ func _gauge(c, state: Dictionary) -> void:
 	var rider := _cursor(state)
 	_image(c,RIDER,Rect2(-12,-15,29,77),rider,Color("270d1888"))
 	_image(c,RIDER,Rect2(-14.5,-18,29,77),rider)
-	_outline(c,SLIDER,RIDER,Rect2(-14.5,-18,29,77),rider)
 
 
 # С причала видны те же чаши, что и при осмотре. Колебание от Ф
@@ -302,7 +266,6 @@ func _draw_balance(c) -> void:
 	_draw_arm(c,state)
 	if state.get("unloaded", false) and not c.host.step("L1/08"):
 		_bale(c, BALE, c.host.step("L1/P11"))
-		_outline(c,"o052",PARCEL,BALE)
 	c.draw_set_transform(-c.position)
 
 
@@ -318,9 +281,6 @@ func _draw_arm(c, state: Dictionary) -> void:
 func _thread(c, src: Rect2, area: Rect2, tint := Color.WHITE, motion := Transform2D.IDENTITY) -> void:
 	_image(c,src,Rect2(area.position+Vector2(1,3),area.size),motion,Color("170c28be"),THREAD)
 	_image(c,src,area,motion,tint,THREAD)
-	if src != KNOT and not c.host.step("L1/P11"):
-		var id := "o054.ends" if c.host.world.recall("o054").get("pulled",false) else FOLD
-		_outline(c,id,src,area,motion,THREAD)
 
 
 func _draw_cloth(c) -> void:

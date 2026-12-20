@@ -56,7 +56,7 @@ func _visit(index: int, progress: ProgressState) -> void:
 		var deck := projection * SceneUiContract.VIEW_RECT
 		check(p._surface.window.is_equal_approx(deck) and p.arena.get_parent().clip_contents, label + " effects stay in frame")
 		check(p.arena.global_transform.is_equal_approx(Transform2D.IDENTITY), label + " collision coordinates unchanged")
-		check(ui._player_health_bar.visible and ui._player_health_label.visible, label + " player lens")
+		check(ui._player_health_bar.visible and ui._player_health_bar.get_rect() == SceneUiContract.PLAYER_LENS_RECT, label + " player lens")
 		if index == PrologueFourRooms.ROOM_ASTARIM_BOSS:
 			check(p._astarim_boss.combat_running and p.player.controls_enabled, label + " duel active after dialogue and tutorial")
 			check(ui._boss_health_bar.visible, label + " opponent lens")
@@ -84,7 +84,7 @@ func _visit(index: int, progress: ProgressState) -> void:
 		await frames(4)
 		return
 	var adventure := p.adventure
-	check(not ui._player_health_bar.visible and not ui._player_health_label.visible, label + " no player HP in Adventure")
+	check(not ui._player_health_bar.visible, label + " no player HP in Adventure")
 	var window := adventure.get_parent() as Control
 	var background := adventure.get_node("Background") as TextureRect
 	var hud := adventure.get_node("PlayableHud/AbilityHud") as AbilityHud

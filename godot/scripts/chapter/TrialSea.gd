@@ -118,23 +118,15 @@ func _current(at: float) -> float:
 
 
 func _describe() -> void:
-	hud.objective = "Проведите судно через гряды   %d / %d" % [index, channel.size()]
-	hud.sea_drift = "Без сноса" if absf(drift) < 14 else ("← Влево" if drift < 0 else "Вправо →")
-	hud.sea_gear = "На воде пробка" if "float" in flags else ""
-	if reflector:
-		hud.sea_gear = "Вехи горят"
-		hud.controls = "Проведите судно по светлой воде между огнями."
-	elif next_wave > beat:
-		hud.sea_gear = "Волна идёт"
+	hud.reefs = channel.size()
+	hud.passed = index
+	hud.current = drift
+	hud.helm = lean
 	match song:
 		"11":
 			hud.sea_cue = ["Мыс за мысом…", "…глаз за глазом!", "Пропусти пену!"][index % 3]
 		"12":
 			hud.sea_cue = "В створе" if _aligned() else ("Левее" if channel[index] < player.position.x else "Правее")
-		"13":
-			hud.sea_cue = "Боковая пена!" if _surge() else "По пене"
-		_:
-			hud.sea_cue = "Боковая пена!" if _surge() else "Между буями"
 
 
 func signal_buoy() -> void:
@@ -179,11 +171,12 @@ func update_board(delta: float) -> void:
 			misses += 1
 			scrape_side = signf(player.position.x - x)
 			player.take_hit(10)
-			hud.hint("Камни! Пробоины   %d / 3" % misses, RED)
 			if misses == 3:
 				return
 		index += 1
 		if index == channel.size():
+			# Шаг завершения выключает обычное обновление интерфейса поля.
+			hud.passed = index
 			game.finish()
 			return
 

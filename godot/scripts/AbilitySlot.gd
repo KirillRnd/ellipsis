@@ -2,14 +2,16 @@ class_name AbilitySlot
 extends Control
 
 const Surface := preload("res://scripts/ui/HudSurface.gd")
+const Volley := preload("res://assets/ui/volley.png")
 
 const FILL_RECT := Rect2(8.0, 8.0, 76.0, 76.0)
 const CAPTION_RECT := Rect2(2.0, 88.0, 88.0, 18.0)
 const CAPTION_FONT_SIZE := 11
-const COUNTER_RECT := Rect2(38.0, 2.0, 42.0, 24.0)
-const COUNTER_FONT_SIZE := 15
-const COUNTER_CAPTION_RECT := Rect2(8.0, 66.0, 76.0, 16.0)
-const COUNTER_CAPTION_FONT_SIZE := 10
+const LENS_RECT := Rect2(17, 20, 64, 64)
+# The two grooves and inner edge of the frame in volley.png, in texture coordinates.
+const GLASS_CORNER := Vector2(0.102, 0.903)
+const GLASS_RADII := [Vector2(0.350, 0.388), Vector2(0.575, 0.620), Vector2(0.766, 0.790)]
+const NO_QUEUE := -1
 
 var _prompt: Texture2D
 var _item: Texture2D
@@ -17,13 +19,13 @@ var _item_symbol := ""
 var _kind := ""
 var _caption := ""
 var _prompt_text := ""
-var _counter := ""
-var _counter_caption := ""
+var _lit_segments := NO_QUEUE
 var _readiness := 0.0
 var _enabled := false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Surface.watch(self, queue_redraw)
 	custom_minimum_size = Vector2(92.0, 108.0)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -37,12 +39,13 @@ func configure(prompt: Texture2D, item: Texture2D, kind: String, caption: String
 	queue_redraw()
 
 
-func set_state(readiness: float, enabled: bool, counter: String = "") -> void:
-	if _readiness == readiness and _enabled == enabled and _counter == counter:
+func set_state(readiness: float, enabled: bool, placed: int = NO_QUEUE) -> void:
+	var lit := clampi(placed, NO_QUEUE, GLASS_RADII.size())
+	if _readiness == readiness and _enabled == enabled and _lit_segments == lit:
 		return
 	_readiness = clampf(readiness, 0.0, 1.0)
 	_enabled = enabled
-	_counter = counter
+	_lit_segments = lit
 	queue_redraw()
 
 
@@ -58,13 +61,6 @@ func set_caption(caption: String) -> void:
 	if _caption == caption:
 		return
 	_caption = caption
-	queue_redraw()
-
-
-func set_counter_caption(caption: String) -> void:
-	if _counter_caption == caption:
-		return
-	_counter_caption = caption
 	queue_redraw()
 
 
@@ -91,7 +87,7 @@ func _draw() -> void:
 		draw_arc(FILL_RECT.get_center(), 38, -PI/2, -PI/2 + TAU*_readiness, 48, ink, 2.5, true)
 
 	if _kind == "wave":
-		_draw_wave_fragment(id)
+		_draw_volley()
 	elif is_instance_valid(_item):
 		var item_rect := _contain_texture_rect(_item, Rect2(15, 11, 62, 72))
 		var shadow := Color("180f0ace")
@@ -118,15 +114,29 @@ func _draw() -> void:
 			for offset in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
 				draw_texture_rect(_prompt, Rect2(prompt_rect.position + offset, prompt_rect.size), false, Color("2c1b13da"))
 		draw_texture_rect(_prompt, prompt_rect, false)
-	if not _counter.is_empty():
-		var counter_y := 21.0
-		if not _prompt_text.is_empty() and (not _prompt_lines().is_empty()) and ThemeDB.fallback_font.get_string_size(_prompt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 32.0:
-			counter_y = _prompt_lines().size() * 14.0 + 22.0
-			draw_rect(Rect2(COUNTER_RECT.position.x, counter_y - 17.0, COUNTER_RECT.size.x, 21.0), Color(0.025, 0.03, 0.04, 0.96), true)
-		_caption_text(COUNTER_RECT, counter_y, _counter, COUNTER_FONT_SIZE, ink if counter_y == 21 else Color.WHITE, edge)
-		if not _counter_caption.is_empty():
-			_caption_text(COUNTER_CAPTION_RECT, 80, _counter_caption, COUNTER_CAPTION_FONT_SIZE, ink, edge)
 	_caption_text(CAPTION_RECT, 102, _caption, CAPTION_FONT_SIZE, ink, edge)
+
+
+func _draw_volley() -> void:
+	draw_texture_rect(Volley, Rect2(LENS_RECT.position + Vector2(1, 2), LENS_RECT.size), false, Color("170d1ab0"))
+	# The boat uses this control as a signal, with no placed resonators.
+	if _lit_segments == NO_QUEUE:
+		draw_texture_rect(Volley, LENS_RECT, false, Color.WHITE if _enabled else Color("ccc0ced4"))
+		return
+	draw_texture_rect(Volley, LENS_RECT, false)
+	# Cover the uneven painted joint under the metal lip when the glass is dark.
+	_draw_glass(GLASS_RADII[-1] + Vector2(0.022, 0.022), Color("505e70"))
+	if _lit_segments > 0:
+		_draw_glass(GLASS_RADII[_lit_segments - 1], Color(1.16, 1.31, 1.27))
+
+
+func _draw_glass(radius: Vector2, tint: Color) -> void:
+	# Sample the same painted glass up to the selected groove. Keep the rim untouched.
+	var uv := PackedVector2Array([GLASS_CORNER])
+	for i in 25:
+		uv.append(GLASS_CORNER + Vector2.from_angle(-PI * 0.5 * i / 24.0) * radius)
+	var transform := Transform2D(0.0, LENS_RECT.size, 0.0, LENS_RECT.position)
+	draw_colored_polygon(transform * uv, tint, uv, Volley)
 
 
 func _caption_text(box: Rect2, y: float, value: String, px: int, ink: Color, edge: Color) -> void:
@@ -175,10 +185,3 @@ func _contain_texture_rect(texture: Texture2D, bounds: Rect2) -> Rect2:
 	var scale_factor := minf(bounds.size.x / texture_size.x, bounds.size.y / texture_size.y)
 	var draw_size := texture_size * scale_factor
 	return Rect2(bounds.get_center() - draw_size * 0.5, draw_size)
-
-
-func _draw_wave_fragment(id: String) -> void:
-	var tint := Color("503322") if id == "coral" else Color("dce6ff") if id == "chartres" else Color("f6dcff")
-	tint.a = 1.0 if _enabled else 0.66
-	for radius in [19.0, 30.0]:
-		draw_arc(Vector2(37, 61), radius, -2.16, 0.13, 30, tint, 5.0, true)

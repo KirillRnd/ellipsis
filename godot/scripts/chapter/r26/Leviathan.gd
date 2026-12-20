@@ -40,9 +40,12 @@ func _start() -> void:
 	var retrying := not hud.defeat.is_empty()
 	super._start()
 	field.physical_pairs = true
-	hud.allow_exit = rules.retreat_mode == "free"
 	if retrying:
 		retried.emit()
+
+
+func menu_action() -> String:
+	return "" if _active and rules.retreat_mode != "free" else super.menu_action()
 
 
 func _leave() -> void:

@@ -4,10 +4,12 @@ extends CanvasLayer
 signal language_changed(language: String)
 signal ui_material_changed
 signal bindings_changed
+signal settings_closed
 signal document_closed(document_id: StringName)
 signal chapter_travel_requested(disc: String)
 signal chapter_gear_changed
 signal chapter_navigation_requested(id: String)
+signal chapter_inspect(held: bool)
 signal blueprint_layout_changed(vertex_instance_ids: Array[StringName])
 signal blueprint_modifiers_changed(edge_item_ids: Array[StringName])
 signal map_destination_selected(destination_id: StringName, destination: Dictionary)
@@ -146,6 +148,11 @@ const REBINDABLE_ACTIONS: Array[StringName] = [
 	&"cursor_up",
 	&"cursor_down",
 	&"toggle_pause_menu",
+	&"show_hotspots",
+	&"open_bag",
+	&"open_journal",
+	&"open_map",
+	&"open_blueprint",
 	&"dev_color_previous",
 	&"dev_color_next",
 	&"dev_remove_last",
@@ -168,6 +175,11 @@ const ACTION_TEXT := {
 	"cursor_up": {"ru": "Курсор вверх", "en": "Cursor up"},
 	"cursor_down": {"ru": "Курсор вниз", "en": "Cursor down"},
 	"toggle_pause_menu": {"ru": "Меню / пауза", "en": "Menu / pause"},
+	"show_hotspots": {"ru":"Подсветка предметов и выходов", "en":"Highlight objects and exits"},
+	"open_bag": {"ru":"Сумка", "en":"Bag"},
+	"open_journal": {"ru":"Журнал", "en":"Journal"},
+	"open_map": {"ru":"Карта", "en":"Map"},
+	"open_blueprint": {"ru":"Чертёж", "en":"Blueprint"},
 	"dev_color_previous": {"ru": "Предыдущий цвет", "en": "Previous color"},
 	"dev_color_next": {"ru": "Следующий цвет", "en": "Next color"},
 	"dev_remove_last": {"ru": "Удалить последний", "en": "Remove last"},
@@ -207,6 +219,7 @@ var _open_document_id: StringName:
 	set(value): _document_host.document_id = value
 var _menu_button_enabled := true
 var _chapter_navigation := false
+var _chapter_documents := false
 var _journal_available := false
 var _default_input_events: Dictionary:
 	get: return _settings_runtime.default_input_events
@@ -333,8 +346,8 @@ func _input(event: InputEvent) -> void:
 		if handled:
 			get_viewport().set_input_as_handled()
 			return
-	if _document_open and event is InputEventKey and event.pressed and not event.echo:
-		if (_open_document_id == &"map" and event.keycode == KEY_M) or (_open_document_id == &"blueprint" and event.keycode == KEY_B):
+	if _document_open and event.is_pressed() and not event.is_echo():
+		if (_open_document_id == &"map" and event.is_action_pressed(&"open_map",false,true)) or (_open_document_id == &"blueprint" and event.is_action_pressed(&"open_blueprint",false,true)):
 			get_viewport().set_input_as_handled()
 			close_document()
 			return
@@ -401,14 +414,40 @@ func add_chapter_items(bag: Texture2D, journal: Texture2D) -> void:
 	_navigation_hud.add_chapter_items(bag, journal)
 	_navigation_hud.bag_button.pressed.connect(_navigate.bind("bag"))
 	_navigation_hud.journal_button.pressed.connect(_navigate.bind("book"))
+	_navigation_hud.magnifier.button_down.connect(chapter_inspect.emit.bind(true))
+	_navigation_hud.magnifier.button_up.connect(chapter_inspect.emit.bind(false))
+	_navigation_hud.blueprint_button.mouse_entered.connect(_queue_hover.bind(true))
+	_navigation_hud.blueprint_button.mouse_exited.connect(_queue_hover.bind(false))
 	_navigation_hud.set_language(current_language)
 
 
-func set_chapter_navigation(active: bool, journal := false) -> void:
-	if active == _chapter_navigation and journal == _journal_available: return
-	_chapter_navigation = active
-	_journal_available = journal
-	_refresh_interface_buttons()
+func _queue_hover(active: bool) -> void:
+	if _chapter_navigation:
+		_navigation_hud.blueprint_caption.modulate = Color("9bfcff") if active else Color.WHITE
+
+
+func navigation_caption() -> String:
+	return _navigation_hud.hover_caption()
+
+
+func over_blueprint_queue() -> bool:
+	return _navigation_hud.over_queue()
+
+
+func set_chapter_navigation(active: bool, journal := false, inspect := true, documents := true) -> void:
+	documents = active and documents
+	if active != _chapter_navigation or journal != _journal_available or documents != _chapter_documents:
+		_chapter_navigation = active
+		_chapter_documents = documents
+		_journal_available = journal
+		_navigation_hud.chapter_layout(active, journal)
+		_navigation_hud.blueprint_caption.modulate = Color.WHITE
+		_refresh_interface_buttons()
+	var lens: Button = _navigation_hud.magnifier
+	if lens == null: return
+	if lens.disabled != (not inspect):
+		lens.disabled = not inspect
+		lens.modulate = Color.WHITE if inspect else Color(1,1,1,.48)
 
 
 func _navigate(id: String) -> void:
@@ -584,6 +623,7 @@ func close_settings() -> void:
 	_close_button.release_focus()
 	_modal_root.visible = false
 	_refresh_interface_buttons()
+	settings_closed.emit()
 	if _tree_was_paused:
 		get_tree().paused = true
 		return
@@ -1693,7 +1733,7 @@ func _set_blueprint_hint(text: String) -> void:
 func _refresh_interface_buttons() -> void:
 	var show_buttons := (_menu_button_enabled or _chapter_navigation) and not _is_open and not _document_open
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
-	var show_documents := show_buttons and (scene_ui == null or scene_ui.navigation_documents_visible())
+	var show_documents := show_buttons and (not _chapter_navigation or _chapter_documents) and (scene_ui == null or scene_ui.navigation_documents_visible())
 	if is_instance_valid(_menu_button):
 		_menu_button.visible = show_buttons
 	if is_instance_valid(_blueprint_button):
@@ -1701,6 +1741,7 @@ func _refresh_interface_buttons() -> void:
 	if is_instance_valid(_map_button):
 		_map_button.visible = show_documents and (_chapter_navigation or _progress().is_map_unlocked())
 	if _navigation_hud.bag_button != null:
+		_navigation_hud.magnifier.visible = show_documents and _chapter_navigation
 		_navigation_hud.bag_button.visible = show_documents and _chapter_navigation
 		_navigation_hud.journal_button.visible = show_documents and _chapter_navigation and _journal_available
 
@@ -2034,11 +2075,8 @@ func _refresh_text() -> void:
 	_navigation_hud.set_language(current_language)
 	_title_label.text = "НАСТРОЙКИ" if is_russian else "SETTINGS"
 	_menu_button.text = "Меню" if is_russian else "Menu"
-	_menu_button.tooltip_text = "Меню и пауза (Esc)" if is_russian else "Menu and pause (Esc)"
 	_blueprint_button.text = ""
-	_blueprint_button.tooltip_text = "Открыть Чертёж" if is_russian else "Open Blueprint"
 	_map_button.text = ""
-	_map_button.tooltip_text = "Открыть Карту Астарима" if is_russian else "Open Astyrim's map"
 	_language_label.text = "Язык" if is_russian else "Language"
 	_screen_label.text = "Режим экрана" if is_russian else "Screen mode"
 	_material_picker.refresh(current_language)

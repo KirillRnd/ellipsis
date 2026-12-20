@@ -17,6 +17,8 @@ var _lit := {}
 var _shapes := {}
 var _alpha := {}
 var _sprites := []
+var hint_bounds := {}
+var cursor_hints := false
 
 class Pickup extends Node2D:
 	var outline := Focus.Outline.new()
@@ -46,6 +48,7 @@ func reset() -> void:
 	_shapes.clear()
 	_alpha.clear()
 	_sprites.clear()
+	hint_bounds.clear()
 	_lit.clear()
 
 
@@ -56,10 +59,20 @@ func begin_pass() -> void:
 		node.hide()
 	_lit.clear()
 	_sprites.clear()
+	hint_bounds.clear()
 
 
 func _register(id: String, image: Texture2D, dest: Rect2, angle: float, person := "") -> void:
 	_sprites.append({"id":id, "image":image, "dest":dest, "angle":angle, "person":person})
+	if cursor_hints and get_parent().hint:
+		hint_bounds[id] = dest
+
+
+func hint_shape(id: String, points: PackedVector2Array) -> void:
+	if points.is_empty() or hint_bounds.has(id): return
+	var bounds := Rect2(points[0], Vector2.ZERO)
+	for point in points: bounds = bounds.expand(point)
+	hint_bounds[id] = bounds
 
 
 func subject_at(p: Vector2) -> Dictionary:
@@ -92,6 +105,8 @@ func _mark(id: String, key: String) -> void:
 
 func _wanted(id: String, person := "") -> bool:
 	var c = get_parent()
+	if cursor_hints:
+		return c.look_at == id and c.contact == person and not c.host._paused_field and c.is_person(id)
 	# A person and a prop can share a story point but have different actions.
 	# Only Tab reveals both. A pointer selects one physical subject.
 	return (c.hint or (c.look_at == id and c.contact == person)) and not c.host._paused_field
@@ -147,6 +162,8 @@ func surface(id: String, points: PackedVector2Array, slot := "") -> void:
 
 
 func polygon(id: String, points: PackedVector2Array, slot := "") -> void:
+	if cursor_hints and get_parent().hint:
+		hint_shape(id, points)
 	if not _wanted(id) or points.size() < 3: return
 	var key := slot if slot != "" else id
 	var bounds := Rect2(points[0], Vector2.ZERO)

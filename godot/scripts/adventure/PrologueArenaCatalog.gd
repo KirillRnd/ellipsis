@@ -26,6 +26,7 @@ const PROFILES := {
 		"exit": {"mode": &"gate", "rect": FABRIC_EXIT_RECT, "trigger": FABRIC_EXIT_TRIGGER},
 		"objective": &"cyan_short_volley",
 		"objective_text": "Поставьте Голубой, найдите просвет и поразите источник коротким залпом.",
+		"objective_text_en": "Place Cyan, find an opening and hit the source with a short volley.",
 		"tutorial_id": &"prologue.arena.cyan",
 		"crossbar": true,
 	},

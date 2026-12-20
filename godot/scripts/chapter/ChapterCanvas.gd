@@ -77,6 +77,9 @@ func response_tint(id: String) -> Color:
 	return Color.WHITE
 
 var hint := false
+var cursor_hints: bool:
+	get: return focus.cursor_hints
+var hint_points := {}
 var clock := 0.0
 var arrival := 0.0
 var hinge := 0.0
@@ -307,6 +310,7 @@ func own_staging() -> bool:
 	return false
 
 func _draw() -> void:
+	hint_points.clear()
 	focus.begin_pass()
 	if base==null:
 		return
@@ -737,6 +741,10 @@ func paint_consequences() -> void:
 				"22": figure("fence",Vector2(749,483),Vector2(182,121))
 				"23": figure("flag",Vector2(847,403),Vector2(61,102))
 
+func is_person(id: String) -> bool:
+	return not id.is_empty() and not exits.has(id) and host.model._point(id).get("group","") == "2.3"
+
+
 func paint_focus() -> void:
 	if look_at == "" and not hint: return
 	if not own_staging():
@@ -745,12 +753,14 @@ func paint_focus() -> void:
 		Details.draw(self)
 	for route in rm.routes:
 		if not exits.has(route.to): continue
-		# On Tab the same compass tip marks each open path, without
-		# outlining the scenery or duplicating the cursor's triangle.
+		# The live compass already points at the hovered exit, even on Tab.
 		if route.side != "Z":
-			if hint and PhaseCursor.BEARINGS.has(route.side) and host.model.blocked(route.to)=="":
-				var scale_by := PhaseCursor.SPIRE_SCALE * frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
-				PhaseCursor.draw_bearing(self, point(route.pin), PhaseCursor.BEARINGS[route.side], scale_by, true)
+			if hint and route.to != look_at and PhaseCursor.BEARINGS.has(route.side) and host.model.blocked(route.to)=="":
+				var scale_by := frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
+				PhaseCursor.draw_bearing(self, point(route.pin), PhaseCursor.route_bearing(route), scale_by)
+			continue
+		if cursor_hints:
+			if hint: focus.hint_shape(route.to, exits[route.to])
 			continue
 		if focus.covers(route.to): continue
 		var active: bool = look_at == route.to

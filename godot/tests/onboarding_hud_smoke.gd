@@ -100,8 +100,8 @@ func _init() -> void:
 		_fail("ordinary Blue Disc interludes must use Shadows of Stained Glass")
 		return
 	var presentation: InterludeOverlay = main.adventure.presentation_overlay()
-	if presentation._advance_prompt.texture != INPUT_PROMPT_CATALOG.MOUSE_LEFT or presentation._counter.text.contains("LMB"):
-		_fail("interlude hints must use the mouse icon instead of handmade LMB text")
+	if not presentation._counter.visible or presentation._counter.text != "1 / %d" % presentation._messages.size():
+		_fail("interludes show line progress without input prompts")
 		return
 	if not presentation.is_typing():
 		_fail("interlude dialogue must begin with typewriter reveal")
@@ -229,8 +229,8 @@ func _init() -> void:
 	if not is_instance_valid(hud):
 		_fail("ability HUD is missing")
 		return
-	if hud._volley_slot._counter != "2/2":
-		_fail("ability HUD must expose the two-resonator state")
+	if hud._volley_slot._lit_segments != 2:
+		_fail("two installed resonators must light exactly two panes even at the two-device limit")
 		return
 	if hud._queue_strip._cycle_entries.any(func(entry): return entry.get("texture") == null):
 		_fail("Old Sluice FIFO must render Resonator miniatures instead of symbol placeholders")

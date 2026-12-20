@@ -35,7 +35,6 @@ var _scene_id_label: Label
 var _player_health_bar: Control
 var _player_hp := 30
 var _player_max := 30
-var _player_health_label: Label
 var _boss_health_bar: Control
 var _boss_hp := 0
 var _boss_max := 1
@@ -67,10 +66,7 @@ func _apply_material() -> void:
 	var material := Surface.current(self) if on_frame else ""
 	var light_backing := _title_on_paper or current_scene_type == SceneUiContract.SceneType.MAIN_MENU
 	Surface.caption(_scene_id_label, "coral" if light_backing else material)
-	Surface.caption(_player_health_label, material)
 	Surface.caption(_boss_health_label, material)
-	if _player_hp > 0 and _player_hp * 10 <= _player_max:
-		_player_health_label.add_theme_color_override("font_color", Color("951a0a") if material == "coral" else Color("ffb298"))
 	# SceneUI enters the tree before Settings. Its backing cannot listen
 	# for the first profile change until this autoload has subscribed.
 	_context_panel.get_node("MenuSurface").queue_redraw()
@@ -117,13 +113,11 @@ func configure(scene_type: int, scene_id: String, scene_title: String = "") -> v
 func set_player_health(current: int, maximum: int = 30) -> void:
 	var safe_maximum := maxi(1, maximum)
 	var hp := clampi(current, 0, safe_maximum)
-	if _player_hp == hp and _player_max == safe_maximum and not _player_health_label.text.is_empty():
+	if _player_hp == hp and _player_max == safe_maximum:
 		return
 	_player_hp = hp
 	_player_max = safe_maximum
-	_player_health_label.text = "%d/%d" % [hp, safe_maximum]
 	_player_health_bar.queue_redraw()
-	_apply_material()
 
 
 func _draw_lens() -> void:
@@ -157,11 +151,16 @@ func clear_boss_health() -> void:
 
 
 func set_context(text: String) -> void:
+	set_context_opacity(1.0)
 	_objective = text
 	_focus_context = ""
 	_feedback = ""
 	_feedback_left = 0.0
 	_refresh_context_text()
+
+
+func set_context_opacity(alpha: float) -> void:
+	_context_label.modulate.a = alpha
 
 
 func set_objective(text: String) -> void:
@@ -267,9 +266,7 @@ func _refresh_visibility() -> void:
 	var settings_active := bool(_overlay_states.get(SceneUiContract.OverlayType.SETTINGS, false))
 	var modal_text_active := not navigation_documents_visible()
 	_scene_id_label.visible = bool(_profile.get("show_scene_id", true))
-	var health_visible := bool(_profile.get("show_player_health", false)) and not settings_active and not modal_text_active
-	_player_health_bar.visible = health_visible
-	_player_health_label.visible = health_visible
+	_player_health_bar.visible = bool(_profile.get("show_player_health", false)) and not settings_active and not modal_text_active
 	var boss_visible := (
 		_boss_present
 		and current_scene_type == SceneUiContract.SceneType.ARENA
@@ -302,9 +299,6 @@ func _build_ui() -> void:
 	_player_health_bar.draw.connect(_draw_lens)
 	_player_health_bar.name = "PlayerHealth"
 	root.add_child(_player_health_bar)
-	_player_health_label = _label(Rect2(22, 38, 74, 32), 18)
-	_player_health_label.name = "PlayerHealthText"
-	root.add_child(_player_health_label)
 
 	var boss := SceneUiContract.BOSS_HEALTH_RECT
 	_boss_health_bar = Control.new()
@@ -334,7 +328,6 @@ func _build_ui() -> void:
 	_context_panel.add_child(_context_label)
 
 	_build_debug_guides(root)
-	set_player_health(30, 30)
 
 
 func _build_debug_guides(root: Control) -> void:

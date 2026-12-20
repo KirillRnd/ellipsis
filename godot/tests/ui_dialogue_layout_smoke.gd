@@ -37,6 +37,7 @@ func _message(message: Dictionary, language := "ru") -> void:
 	if overlay._answer_count == 0:
 		overlay._finish_typing()
 		_fits(overlay._dialogue)
+		_check(overlay._counter.visible and box.encloses(overlay._counter.get_global_rect()), "Dialogue counter inside panel")
 	else:
 		var end := overlay._speaker.get_global_rect().end.y
 		for i in overlay._answer_count:
@@ -44,7 +45,7 @@ func _message(message: Dictionary, language := "ru") -> void:
 			_check(box.encloses(rect) and rect.position.y >= end, "Overlapping answer %d" % i)
 			end = rect.end.y
 			_fits(overlay._answers[i])
-		_check(end <= overlay._advance_prompt.get_global_rect().position.y, "Mouse prompt crosses an answer")
+		_check(not overlay._counter.visible, "No navigation hints below the answers")
 
 
 func _run() -> void:

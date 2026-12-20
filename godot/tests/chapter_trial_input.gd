@@ -181,7 +181,8 @@ func _open(room: String, data: Dictionary) -> void:
 		await process_frame
 	check(trial.waiting_for_input and trial.hud.waiting and trial.clock.elapsed_seconds == 0
 		and trial.board.beat == 0 and trial.player.position == trial.board.origin
-		and trial.player.hit_points == 30 and not trial.hud.objective.is_empty()
+		and trial.player.hit_points == 30
+		and (trial.hud.reefs == 7 if room == "sea" else not trial.hud.objective.is_empty())
 		and not trial.hud.instruction.is_empty(), room + " доступна для осмотра до первого действия")
 	driver.click(Vector2(553, 340), MOUSE_BUTTON_LEFT)
 	await process_frame
@@ -233,9 +234,8 @@ func _retry() -> bool:
 	await process_frame
 	check(trial._active and trial.player.hit_points == 30 and trial.board.index == 0
 		and trial.waiting_for_input and trial.clock.elapsed_seconds == 0, "R сбрасывает испытание и отсчёт")
-	driver.key(KEY_ESCAPE, true)
-	await process_frame
-	driver.key(KEY_ESCAPE, false)
+	check(trial.menu_action() == "Отступить", "Отступление доступно в меню")
+	trial.take_menu_action()
 	await process_frame
 	check(won == 0 and left == 1, "Отступление без победы")
 	await _close()
@@ -281,7 +281,7 @@ func _steering_key() -> bool:
 	driver.key(KEY_A, true)
 	await process_frame
 	driver.key(KEY_A, false)
-	check(trial.waiting_for_input and trial.hud.bindings.move_left == "J", "Подсказка румпеля учитывает назначение")
+	check(trial.waiting_for_input, "Переназначение не начинает движение")
 	driver.key(KEY_J, true)
 	for tick in 5:
 		await process_frame

@@ -106,7 +106,35 @@ func _hover(at: Vector2) -> void:
 		await process_frame
 
 
+func _inspect_tab(id: String) -> void:
+	var c = current_scene.canvas
+	await _hover(Vector2(24,60))
+	for down in [true,false]:
+		var tab := InputEventKey.new()
+		tab.keycode = KEY_TAB
+		tab.physical_keycode = KEY_TAB
+		tab.pressed = down
+		root.push_input(tab,true)
+		for i in 3: await process_frame
+		if not down:
+			_check(not c.hint and c.hint_points.is_empty(), id+" clears markers")
+			continue
+		_check(c.hint and not c.hint_points.is_empty(), id+" Tab marks objects")
+		for point in c.hint_points:
+			_check(c.target_at(c.hint_points[point]) == point, id+" clickable marker "+point)
+			_check(not c.focus.covers(point), id+" Tab alone must not outline "+point)
+		for route in c.rm.routes:
+			if route.to in c.exits:
+				_check(c.hint_points.has(route.to) == (route.side == "Z"), id+" circle or arrow "+route.to)
+		if id in ["z12","z12-return"]:
+			_check(not c.hint_points.has("o024"), "closed plate hides reward")
+		if id == "z15":
+			_check(not c.hint_points.has("o053.good") and not c.hint_points.has("o053.bad"), "no cloth answer before comparison")
+		await _capture(id+"-exits")
+
+
 func _inspect(id: String) -> void:
+	await _inspect_tab(id)
 	var h = current_scene
 	var c = h.canvas
 	# Check the actual cursor plus the underlying silhouette in the finished
@@ -147,7 +175,10 @@ func _inspect(id: String) -> void:
 		if p[2] in ["o030","o034","o068"]:
 			var label := {"o030":"Купец дома Раковины","o034":"Купец дома Ладьи","o068":"Преемница"}
 			_check(h.ui.hover_label(c.look_at,c.contact)==label[p[2]],"подпись НПС "+id)
-		if p[2] not in c.exits: _check(c.focus.covers(p[2]),id+" outline "+str(p))
+		if p[2] not in c.exits:
+			var person: bool = c.is_person(p[2])
+			_check(c.focus.covers(p[2])==person,id+" NPC outline "+str(p))
+			_check(h.adventure.field_cursor()._opened!=person,id+" cursor "+str(p))
 		if id=="port": _check((c.contact=="Разносчик")==(p[2]=="o025"),"actor vs cart")
 	for door in c.rm.routes:
 		if not door.to in c.exits: continue
@@ -159,7 +190,7 @@ func _inspect(id: String) -> void:
 			if route.side=="Z" or not route.to in c.exits: continue
 			await _hover(h.art_space.to_global(Vector2(route.pin[0],route.pin[1])))
 			var cursor = h.adventure.field_cursor()
-			_check(cursor._needle.visible and cursor._side==StringName(route.side),id+" bearing to "+route.to)
+			_check(cursor._needle.visible and cursor._side==StringName(route.side) and is_equal_approx(cursor._visual.rotation,PhaseCursor.route_bearing(route)),id+" bearing to "+route.to)
 			if id=="vh" and route.to=="port":
 				_check(cursor._side==&"TR","подъём вправо в порт")
 			await _capture("go-"+id+"-"+route.to)
@@ -213,15 +244,6 @@ func _pier_walk(c) -> void:
 func _harbour(id: String) -> void:
 	var h = current_scene
 	var c = h.canvas
-	if "--capture" in OS.get_cmdline_user_args():
-		for down in [true,false]:
-			var tab := InputEventKey.new()
-			tab.keycode = KEY_TAB
-			tab.physical_keycode = KEY_TAB
-			tab.pressed = down
-			root.push_input(tab,true)
-			for i in 3: await process_frame
-			if down: await _capture(id+"-exits")
 	if id=="stores":
 		_check(c.target_at(Vector2(472,362))=="d01/entry","отдельная лодка к отмели")
 		_check(c.target_at(Vector2(705,355))=="breakwater","ящики у склада")

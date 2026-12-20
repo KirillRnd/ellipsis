@@ -126,7 +126,6 @@ func _draw() -> void:
 
 class Caption extends Control:
 	const Menu := preload("res://scripts/ui/MenuSkin.gd")
-	const TrialHud := preload("res://scripts/chapter/TrialHud.gd")
 	var heading := ""
 	var singing := false
 	var line := "":
@@ -145,11 +144,8 @@ class Caption extends Control:
 		var font := Menu.Type.face()
 		var ink := Menu.Surface.ink(id)
 		var outline := Menu.Surface.PALE_EDGE if id == "coral" else Menu.Surface.DARK_EDGE
-		draw_string_outline(font, Vector2(82, 50), heading, HORIZONTAL_ALIGNMENT_LEFT, 800, 24, 2, outline)
-		draw_string(font, Vector2(82, 50), heading, HORIZONTAL_ALIGNMENT_LEFT, 800, 24, ink)
-		var rect := TrialHud.EXIT
-		Menu.Plate.paint(self, rect, rect.has_point(get_local_mouse_position()))
-		draw_string(font, Vector2(rect.position.x, 46), "Пропустить", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 17, Menu.GOLD)
+		draw_string_outline(font, Vector2(82, 50), heading, HORIZONTAL_ALIGNMENT_LEFT, 450, 24, 2, outline)
+		draw_string(font, Vector2(82, 50), heading, HORIZONTAL_ALIGNMENT_LEFT, 450, 24, ink)
 		if not line.is_empty():
 			var bounds := SceneUiContract.CONTEXT_RECT
 			Menu.paint(self, bounds, id, 5)

@@ -8,7 +8,6 @@ const DEFAULT_CHARACTERS_PER_SOUND := 2
 const TYPEWRITER_SPEED_MULTIPLIER := 1.7
 const DIALOGUE_LAYER := 50
 const DOCUMENT_DIALOGUE_LAYER := 1500
-const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 const Surface := preload("res://scripts/ui/HudSurface.gd")
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 const PORTRAIT_TOP_Y := SceneUiContract.INTERLUDE_PORTRAIT_TOP_Y
@@ -60,8 +59,6 @@ var _dialogue: Label
 var _surface: Control
 var _in_field := false
 var _counter: Label
-var _advance_prompt: TextureRect
-var _advance_label: Label
 var _panel: Panel
 var _answers: Array[Label] = []
 var _answer_count := 0
@@ -279,13 +276,9 @@ func _show_message() -> void:
 
 # Ветвление остаётся у сценария. Ответы занимают ту же панель и тот же
 # шрифт, что и обычная реплика. Без ответов геометрия пролога неизменна.
-func set_advance_caption(caption: String) -> void:
-	_advance_label.text = caption
-
-
 func _set_answers(values: Array, selected: int) -> void:
 	_answer_count = values.size()
-	_advance_label.visible = values.is_empty()
+	_counter.visible = values.is_empty()
 	var extra := maxi(0, _answer_count - 3) * 31
 	var rect := SceneUiContract.INTERLUDE_PANEL_RECT
 	if _in_field:
@@ -296,9 +289,7 @@ func _set_answers(values: Array, selected: int) -> void:
 	_dialogue.visible = values.is_empty()
 	if _dialogue.visible:
 		MenuSkin.Type.fit(_dialogue, Vector2(rect.size.x - 56, 87), 21, 16)
-	_counter.position = Vector2(rect.size.x - 296, 145 + extra)
-	_advance_prompt.position = Vector2(rect.size.x - 162, 144 + extra)
-	_advance_label.position = Vector2(rect.size.x - 130, 145 + extra)
+	_counter.position = Vector2(rect.size.x - _counter.size.x - 28, 145 + extra)
 	while _answers.size() < _answer_count:
 		var label := Label.new()
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -313,7 +304,6 @@ func _set_answers(values: Array, selected: int) -> void:
 		_answers[i].visible = i < _answer_count
 		if i < _answer_count: _answers[i].text = "%d.  %s" % [i + 1, values[i]]
 	if _answer_count:
-		_counter.text = "↑ ↓   /   1–%d" % _answer_count
 		highlight_answer(selected)
 
 
@@ -470,33 +460,16 @@ func _build_ui() -> void:
 	panel.add_child(_dialogue)
 
 	_counter = Label.new()
-	_counter.position = Vector2(900, 145)
 	_counter.size = Vector2(120, 26)
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_counter.add_theme_font_size_override("font_size", 14)
 	_counter.add_theme_color_override("font_color", MenuSkin.MUTED)
 	panel.add_child(_counter)
 
-	_advance_prompt = TextureRect.new()
-	_advance_prompt.position = Vector2(1034, 140)
-	_advance_prompt.size = Vector2(26, 26)
-	_advance_prompt.texture = INPUT_PROMPTS.MOUSE_LEFT
-	_advance_prompt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_advance_prompt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_advance_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(_advance_prompt)
-
-	_advance_label = Label.new()
-	_advance_label.position = Vector2(1066, 145)
-	_advance_label.size = Vector2(104, 26)
-	_advance_label.text = "/ ENTER"
-	_advance_label.add_theme_font_size_override("font_size", 14)
-	_advance_label.add_theme_color_override("font_color", MenuSkin.MUTED)
-	panel.add_child(_advance_label)
-
 
 func _make_portrait(position: Vector2, size: Vector2) -> TextureRect:
 	var portrait := TextureRect.new()
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	portrait.position = position
 	portrait.size = size
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

@@ -74,11 +74,7 @@ func _highlight() -> void:
 			glow.configure(document.disc_glow_mask(DISCS[id]), color, 3.0 if hover else 4.5, 0.0 if hover else .18)
 		glow.set_glow_active(id in _tabs and not read_only)
 	queue_redraw()
-	var prompt := "Esc  Свернуть"
-	if not _tabs.is_empty() and not read_only:
-		prompt = "← →  Выбор    Enter  В путь    " + prompt
-	var destination := message()
-	hint_changed.emit(prompt if destination.is_empty() else destination + "     " + prompt)
+	hint_changed.emit(message())
 
 
 func _center(id: String) -> Vector2:

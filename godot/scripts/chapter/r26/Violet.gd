@@ -93,6 +93,9 @@ func _finish_response() -> void:
 func eyes_flashing() -> bool:
 	return _reaction=="L2/G4"
 
+func waiting_for_reaction() -> bool:
+	return _reaction_time>0.0
+
 func _first_thought(key: String) -> bool:
 	if not model.s.has("thoughts"): model.s.thoughts = {}
 	if model.s.thoughts.has(key): return false

@@ -129,12 +129,9 @@ func draw(c) -> void:
 		if together and not _settled and not arrived and c.host.step("L2/K1"):
 			c.host.snd.cue("pin")
 		_settled = together
-		if not arrived:
-			for i in _shapes.size():
-				# At transit the nearer tower occludes the further lantern.
-				if i==0 and absf(_near.x-_far.x)<THRESHOLD: continue
-				c.focus.polygon("o077",_shapes[i],"o077.%d" % i)
-			c.focus.polygon("o077",_rim(lip,Vector2(1.14,1.54)),"o077.notch")
+		# Both towers and the notch share one action. Mark the notch so
+		# the player can still see the two lanterns come into alignment.
+		if c.hint and not arrived: c.focus.hint_shape("o077", _grip)
 		if arrived or together:
 			Sea.glow(c,_near,Vector2(86,86),Color(Sea.VIOLET,.84))
 		return
@@ -146,22 +143,13 @@ func draw(c) -> void:
 	# Follow the cut on the wood, not the empty V through which we look.
 	var left := origin + (Vector2(592,596)-NOTCH)*FORE
 	var right := origin + (Vector2(696,596)-NOTCH)*FORE
-	var rim := _rim(origin,FORE)
 	_grip = PackedVector2Array([left-Vector2(24,8),right+Vector2(24,-8),right+Vector2(24,16),
 		_notch+Vector2(0,32),left+Vector2(-24,16)])
-	c.focus.polygon("o076",_rim(_rear_cut,Vector2(1.19,1.42)),"o076.rear")
-	c.focus.polygon("o076",rim)
+	if c.hint: c.focus.hint_shape("o076", _grip)
 	if aligned:
 		Sea.glow(c,_near,Vector2(64,64),Color(Sea.VIOLET,.6))
 		Sea.glow(c,_far,Vector2(64,64),Color(Sea.BLUE,.6))
 		Sea.glow(c,_notch,Vector2(95,40),Color("ffda8180"))
-
-
-func _rim(origin: Vector2, scale: Vector2) -> PackedVector2Array:
-	var a := origin - Vector2(52 * scale.x,0)
-	var b := origin + Vector2(52 * scale.x,0)
-	var tip := origin + (TIP-NOTCH)*scale
-	return PackedVector2Array([a-Vector2(19,0),a,tip,b,b+Vector2(19,0),tip+Vector2(0,18)])
 
 
 func _beam(c, x: float,y: float,sx: float,sy: float,tint: Color) -> void:

@@ -99,7 +99,7 @@ func _start() -> void:
 		child.queue_free()
 	clock.reset()
 	waiting_for_input = true
-	hud.waiting = true
+	hud.reset_attempt()
 	_active = true
 	_closed = false
 	_won = false
@@ -121,11 +121,6 @@ func _start() -> void:
 	player.visible = room != "sea"
 	hud.title = TITLES.get(room, "")
 	hud.show_devices = room != "sea"
-	hud.defeat = ""
-	hud.feedback_left = 0
-	hud.controls = "%s   Движение      %s   Рывок" % [hud.movement, hud.bindings.dash]
-	if room == "sea":
-		hud.controls = "У буя дайте волну (%s), чтобы зажечь огни." % hud.bindings.resonator_volley
 	hud.update_queue(field)
 	board.start(self)
 	# Нельзя случайно пустить часы удерживаемой с предыдущего экрана
@@ -166,7 +161,7 @@ func _process(delta: float) -> void:
 
 
 func _tick_hud(delta: float) -> void:
-	hud.tick(delta, clock.beat(), player.hit_points, player.get_crossbar_readiness(), _volley, _placement, field.placed_count())
+	hud.tick(delta, player.hit_points, player.get_crossbar_readiness(), _volley, _placement, field.placed_count())
 
 
 func _health(value: int) -> void:
@@ -176,6 +171,23 @@ func _health(value: int) -> void:
 	_previous_hp = value
 	if value <= 0:
 		fail("Судно село на мель" if room == "sea" else "Силы иссякли")
+
+
+func set_menu_open(open: bool) -> void:
+	# Don't change which nodes process the first move, a live fight or defeat.
+	# Stop the entire subtree and discard holds released over the menu.
+	if open:
+		_firing = false
+		player._cancel_crossbar_aim()
+	process_mode = Node.PROCESS_MODE_DISABLED if open else Node.PROCESS_MODE_INHERIT
+
+
+func menu_action() -> String:
+	return "" if _closed else "Отступить"
+
+
+func take_menu_action() -> void:
+	if not menu_action().is_empty(): _leave()
 
 
 func _input(event: InputEvent) -> void:
@@ -193,9 +205,10 @@ func _input(event: InputEvent) -> void:
 		at = get_global_transform_with_canvas().affine_inverse() * mouse.position
 	var left := mouse != null and mouse.button_index == MOUSE_BUTTON_LEFT
 	var key := event as InputEventKey
-	if event.is_action_pressed("toggle_pause_menu") or (key and key.keycode == KEY_ESCAPE) or (left and Hud.EXIT.has_point(at)):
-		get_viewport().set_input_as_handled()
-		_leave()
+	# The chapter owns the menu, including while the defeat panel is open.
+	if event.is_action_pressed("toggle_pause_menu") or (key and key.keycode == KEY_ESCAPE):
+		return
+	if mouse and not AREA.has_point(at):
 		return
 	if not _active:
 		if left and Hud.BACK.has_point(at):
@@ -211,8 +224,6 @@ func _input(event: InputEvent) -> void:
 		_engage()
 	if event.is_action_pressed("dash") and not waiting_for_input:
 		sound.emit("jump")
-	if mouse and not AREA.has_point(at):
-		return
 	if room == "sea":
 		if not waiting_for_input and event.is_action_pressed("resonator_volley"):
 			get_viewport().set_input_as_handled()
@@ -221,8 +232,8 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("place_resonator"):
 		get_viewport().set_input_as_handled()
 		if _placement > 0:
-			hud.hint("Ещё мгновение до установки")
-		elif field.put(at):
+			return
+		if field.put(at):
 			_engage()
 			player.play_action(&"place_resonator")
 			sound.emit("place")
@@ -234,7 +245,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("resonator_volley"):
 		get_viewport().set_input_as_handled()
 		if field.placed_count() == 0:
-			hud.hint("%s   Установить резонатор" % hud.bindings.place_resonator)
+			hud.hint("Сначала установите резонатор.")
 		else:
 			_firing = true
 			if _volley <= 0:

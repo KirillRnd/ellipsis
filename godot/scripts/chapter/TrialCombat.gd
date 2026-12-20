@@ -47,15 +47,15 @@ func setup() -> void:
 				max_health = 60
 				health = max_health
 				hud.hint("В отражении видны места, куда отступит Варн")
-			hud.instruction = "Поставьте приборы по обе стороны Варна (%s). Держите %s для залпов и выходите из жёлтых полос." % [hud.bindings.place_resonator, hud.bindings.resonator_volley]
+			hud.instruction = "Жёлтые полосы показывают, куда целится Варн. Получив тяжёлую рану, он сменит зеркало."
 		"battle":
 			boss = Vector2(984, 359)
 			next_attack = 0.5
-			hud.instruction = "Ставьте приборы на пути Красных (%s) и держите %s. Третий прорыв к постам сорвёт оборону." % [hud.bindings.place_resonator, hud.bindings.resonator_volley]
+			hud.instruction = "Защитите оба поста. Третий прорыв Красных сорвёт оборону."
 		"fight":
 			boss = Vector2(855, 356)
 			player.set_movement_bounds(Rect2(213, 154, 814, 387))
-			hud.instruction = "Уклоняйтесь от выпадов. За синей заслонкой вы в безопасности. У края заслонки нажмите %s, чтобы её задержать." % hud.bindings.crossbar
+			hud.instruction = "Синяя заслонка выдержит выпад Рыцаря. Её можно задержать Ковырялкой."
 
 
 func _describe() -> void:

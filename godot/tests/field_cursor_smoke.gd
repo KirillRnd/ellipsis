@@ -38,6 +38,22 @@ func _bearing(side: String) -> void:
 	if DIRECTIONS.has(side):
 		var axis := (needle.to_global(Vector2.UP * 30) - pointer.get_world_position()).normalized()
 		check(axis.dot(DIRECTIONS[side].normalized()) > .9999, "physical arrow follows passage " + side)
+		check(pointer._visual.self_modulate.a == 0 and not pointer._iris.visible, "only the folded compass is shown")
+
+
+func _inspect_exit(side: String) -> void:
+	var at := pointer.get_world_position()
+	for down in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_TAB
+		event.physical_keycode = KEY_TAB
+		event.pressed = down
+		root.push_input(event, true)
+		await frames(9)
+		check(host.canvas.hint == down, "inspection key state")
+		_bearing(side)
+		check(pointer._fold == 1 and pointer._needle.to_global(Vector2.ZERO).distance_to(at) < .001,
+			"the locked joint stays on the click while inspecting exits")
 
 
 func _prologue(progress: ProgressState) -> void:
@@ -72,6 +88,8 @@ func _chapter(id: String) -> void:
 			check(not pointer._needle.visible and host.canvas.look_at != route.to, "no invisible return on " + id)
 			continue
 		_bearing(route.side)
+		if id == "port" and DIRECTIONS.has(route.side):
+			await _inspect_exit(route.side)
 		check(pointer._visual.modulate == focus_colour, "same bronze in both chapters " + id + " -> " + route.to)
 	if host.is_detail():
 		var leave := host.ui.get_node("LeaveDetail") as Button

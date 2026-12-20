@@ -5,6 +5,8 @@ const BLUEPRINT_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_bl
 const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scroll_alpha.png")
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const ALPHA_MASK_GLOW_SCRIPT := preload("res://scripts/ui/AlphaMaskGlow.gd")
+const MAGNIFIER := preload("res://assets/ui/magnifier.png")
+const DOCUMENT_ACTIONS := {&"open_bag":"bag", &"open_journal":"book", &"open_map":"map", &"open_blueprint":"plan"}
 
 var menu_button: Button
 var blueprint_button: Button
@@ -15,6 +17,16 @@ var blueprint_caption: Label
 var map_caption: Label
 var bag_button: Button
 var journal_button: Button
+var magnifier: Button
+var _chapter := false
+var _language := "ru"
+
+
+static func document_for(event: InputEvent) -> String:
+	for action: StringName in DOCUMENT_ACTIONS:
+		if event.is_action_pressed(action, false, true):
+			return DOCUMENT_ACTIONS[action]
+	return ""
 
 
 func build(root: Control) -> void:
@@ -44,6 +56,9 @@ func add_chapter_items(bag: Texture2D, journal: Texture2D) -> void:
 	journal_button = _document_button("JournalButton", bounds, journal)
 	bounds.position.x -= 90
 	bag_button = _document_button("BagButton", bounds, bag)
+	magnifier = _document_button("MagnifierButton", bounds, MAGNIFIER)
+	root.add_child(magnifier)
+	magnifier.hide()
 	root.add_child(journal_button)
 	root.add_child(bag_button)
 	bag_button.hide()
@@ -51,15 +66,65 @@ func add_chapter_items(bag: Texture2D, journal: Texture2D) -> void:
 
 
 func set_language(language: String) -> void:
-	blueprint_caption.text = "ЧЕРТЁЖ" if language == "ru" else "BLUEPRINT"
-	map_caption.text = "КАРТА" if language == "ru" else "MAP"
+	_language = language
+	var russian := language == "ru"
+	# In the chapter these names are already shown in the lower strip.
+	map_button.tooltip_text = "" if _chapter else ("Открыть Карту Астарима" if russian else "Open Astyrim's map")
+	blueprint_button.tooltip_text = "" if _chapter else ("Открыть Чертёж" if russian else "Open Blueprint")
+	menu_button.tooltip_text = "" if _chapter else ("Меню и пауза" if russian else "Menu and pause")
+	blueprint_caption.text = "ЧЕРТЁЖ" if russian else "BLUEPRINT"
+	map_caption.text = "КАРТА" if russian else "MAP"
 	if bag_button != null:
-		bag_button.get_node("BagCaption").text = "СУМКА" if language == "ru" else "BAG"
-		journal_button.get_node("JournalCaption").text = "ЖУРНАЛ" if language == "ru" else "JOURNAL"
+		bag_button.get_node("BagCaption").text = "СУМКА" if russian else "BAG"
+		journal_button.get_node("JournalCaption").text = "ЖУРНАЛ" if russian else "JOURNAL"
+		magnifier.get_node("MagnifierCaption").text = "ОСМОТР" if russian else "INSPECT"
+
+
+func chapter_layout(active: bool, has_book: bool) -> void:
+	if not active and not _chapter: return
+	_chapter = active
+	set_language(_language)
+	# Reuse the document button over the live queue. There is only one
+	# blueprint input target, even while the chapter dialogue is open.
+	for child in blueprint_button.get_children():
+		if child != blueprint_caption and child != blueprint_glow: child.visible = not active
+	blueprint_glow.set_glow_active(false)
+	if not active:
+		_apply_rect(blueprint_button, SceneUiContract.BLUEPRINT_BUTTON_RECT)
+		_apply_rect(map_button, SceneUiContract.MAP_BUTTON_RECT)
+		_apply_rect(blueprint_caption, Rect2(2,48,80,18))
+		blueprint_button.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		return
+	var queue := SceneUiContract.ACTION_QUEUE_RECT
+	queue.position += SceneUiContract.ACTION_DOCK_RECT.position
+	queue.size.y += 14
+	_apply_rect(blueprint_button, queue)
+	_apply_rect(blueprint_caption, Rect2(0,132,queue.size.x,21))
+	blueprint_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var rect := SceneUiContract.BLUEPRINT_BUTTON_RECT
+	for button in [map_button, journal_button, bag_button, magnifier]:
+		if button == journal_button and not has_book: continue
+		_apply_rect(button,rect)
+		rect.position.x -= 90
+
+
+func over_queue() -> bool:
+	return _chapter and blueprint_button.is_visible_in_tree() and blueprint_button.is_hovered()
+
+
+func hover_caption() -> String:
+	if not _chapter: return ""
+	if magnifier.is_hovered() and not magnifier.disabled: return "Показать предметы и выходы"
+	if bag_button.is_hovered(): return "Сумка"
+	if journal_button.visible and journal_button.is_hovered(): return "Журнал"
+	if map_button.is_hovered(): return "Карта Астарима"
+	if over_queue(): return "Чертёж"
+	return ""
 
 
 func _document_button(node_name: String, bounds: Rect2, texture: Texture2D) -> Button:
 	var button := Button.new()
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	button.name = node_name
 	_apply_rect(button, bounds)
 	button.focus_mode = Control.FOCUS_NONE
@@ -79,6 +144,9 @@ func _document_button(node_name: String, bounds: Rect2, texture: Texture2D) -> B
 	if texture is AtlasTexture:
 		var region := texture.get_image()
 		if region != null and not region.is_empty():
+			# Build the small levels from the chest alone, never its neighbours.
+			if region.is_compressed(): region.decompress()
+			region.generate_mipmaps()
 			mask = ImageTexture.create_from_image(region)
 	var shadow = ALPHA_MASK_GLOW_SCRIPT.new()
 	shadow.name = "ScrollSilhouetteShadow"
@@ -90,7 +158,7 @@ func _document_button(node_name: String, bounds: Rect2, texture: Texture2D) -> B
 	var artwork := TextureRect.new()
 	artwork.name = "ScrollArtwork"
 	artwork.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	artwork.texture = texture
+	artwork.texture = mask
 	artwork.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_apply_rect(artwork, rect)
 	button.add_child(artwork)
@@ -99,11 +167,17 @@ func _document_button(node_name: String, bounds: Rect2, texture: Texture2D) -> B
 	glow.set_mask_padding(4.0)
 	glow.configure(mask, Color(1.0, 0.91, 0.62, 0.95), 1.5, 0.0)
 	button.add_child(glow)
-	button.mouse_entered.connect(glow.set_glow_active.bind(true))
+	button.mouse_entered.connect(func(): glow.set_glow_active(not _chapter or glow != blueprint_glow))
 	button.mouse_exited.connect(glow.set_glow_active.bind(false))
+	button.add_child(_caption(node_name.trim_suffix("Button") + "Caption"))
+	return button
+
+
+func _caption(id: String) -> Label:
 	var caption := Label.new()
-	caption.name = node_name.trim_suffix("Button") + "Caption"
+	caption.name = id
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.clip_text = true
 	caption.position = Vector2(2, 48)
 	caption.size = Vector2(80, 18)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -111,8 +185,7 @@ func _document_button(node_name: String, bounds: Rect2, texture: Texture2D) -> B
 	caption.add_theme_color_override("font_color", Color(0.96, 0.88, 0.70))
 	caption.add_theme_color_override("font_outline_color", Color(0.025, 0.02, 0.015, 0.95))
 	caption.add_theme_constant_override("outline_size", 3)
-	button.add_child(caption)
-	return button
+	return caption
 
 
 func _apply_rect(control: Control, rect: Rect2) -> void:

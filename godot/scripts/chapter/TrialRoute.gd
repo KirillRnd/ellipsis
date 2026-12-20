@@ -36,24 +36,24 @@ func setup() -> void:
 	match room:
 		"treasure":
 			origin = Vector2(265, 426)
-			hud.instruction = "Стойте в каждом кольце, пока оно не заполнится. Когда тянет влево, вбейте Ковырялку (%s)." % hud.bindings.crossbar
+			hud.instruction = "Стойте в каждом кольце, пока оно не заполнится. Когда тянет влево, вбейте Ковырялку."
 		"siege":
-			hud.instruction = "Пройдите в просвет между щитами. Упритесь Ковырялкой в край щита (%s), чтобы задержать его." % hud.bindings.crossbar
+			hud.instruction = "Пройдите в просвет между щитами. Край щита можно подпереть Ковырялкой."
 		"sluice":
 			player.set_movement_bounds(Rect2(190, 140, 836, 429))
 			origin = Vector2(210, 365)
-			hud.instruction = "У каждого маяка сведите пару Синих или нажмите %s вплотную. Пройдите через открывшийся затвор." % hud.bindings.crossbar
+			hud.instruction = "Затвор открывается от резонанса двух Синих у маяка. Вплотную его можно поддеть Ковырялкой."
 			if "seal" in flags:
 				hud.hint("Уплотнение на месте. Напор ослаб.")
 		"traces":
 			origin = Vector2(580, 346)
-			hud.instruction = "Поставьте прибор у досок (%s) и дайте залп (%s). Встаньте на обе доски со знаком II, пока он виден." % [hud.bindings.place_resonator, hud.bindings.resonator_volley]
+			hud.instruction = "Волна проявляет зарубки на досках. Встаньте по очереди на обе доски со знаком II, пока он виден."
 		"vault":
 			origin = Vector2(267, 520)
-			hud.instruction = "Держитесь настила и обходите осыпь. У лестницы нажмите %s, чтобы подняться к следующему пролёту." % hud.bindings.crossbar
+			hud.instruction = "Держитесь настила и обходите осыпь. У лестницы зацепитесь Ковырялкой за перекладину."
 		"race":
 			origin = LAP.back()
-			hud.instruction = "Пройдите все маяки по порядку. У маяков 3 и 6 дайте залп или нажмите %s рядом. Вернитесь на старт." % hud.bindings.crossbar
+			hud.instruction = "Пройдите маяки по порядку и вернитесь на старт. У третьего и шестого маяков поднимите лопасть волной или Ковырялкой."
 
 
 func _describe() -> void:
@@ -263,7 +263,7 @@ func _race() -> void:
 		_release_vane()
 	if feedback.touch(&"vane", _is_signal() and not released and point.distance_to(player.position) <= 50):
 		rejected(point)
-		hud.hint("Лопасть опущена. Нажмите %s или дайте залп." % hud.bindings.crossbar)
+		hud.hint("Лопасть опущена. Её поднимет волна или Ковырялка.")
 	if point.distance_to(player.position) > 50:
 		return
 	if _is_signal() and not released:
@@ -346,7 +346,7 @@ func _draw() -> void:
 					if released:
 						route(point, point + Vector2(125, 0))
 					else:
-						tag(point - Vector2(0, 45), "С + С  /  %s" % crossbar_key)
+						tag(point - Vector2(0, 45), "Затвор")
 			sprite(EMITTER, Vector2(435 + 270 * (maxi(last_fire, 0) % 3), 365), 68)
 			_draw_finish("Пульт")
 		"traces":
@@ -386,7 +386,7 @@ func _draw() -> void:
 				if i == index:
 					route(origin, point)
 					ring(point, 42)
-					tag(point + Vector2(0, 5), "Лестница · %s" % crossbar_key if i < 2 else "Пята ребра")
+					tag(point + Vector2(0, 5), "Лестница" if i < 2 else "Пята ребра")
 		"race":
 			for i in LAP.size():
 				var point: Vector2 = LAP[i]
@@ -401,8 +401,6 @@ func _draw() -> void:
 				if lit:
 					_lamp(point - Vector2(0,7), 1, LIT)
 				var text := "Финиш" if i == 7 else str(i+1)
-				if active and _is_signal() and not released:
-					text += "  ·  %s / волна" % crossbar_key
 				tag(point - Vector2(0, 44), text, GOLD if active else WHITE)
 	super._draw()
 

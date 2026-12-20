@@ -431,9 +431,9 @@ func _handle_playable_input(event: InputEvent) -> void:
 	if event.is_action_pressed("crossbar"):
 		if not _tools_available: return
 		if toggle_prying_tool():
-			_set_status(("Prying Tool selected. LMB uses it on an object; %s puts it away." if TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана. ЛКМ — применить к предмету; %s — убрать.") % _action_prompt(&"crossbar"))
+			_set_status("Prying Tool selected." if TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана.")
 		else:
-			_set_status(("Prying Tool put away. %s places the next Blueprint instrument." if TranslationServer.get_locale().begins_with("en") else "Ковырялка убрана. %s ставит следующий прибор по Чертежу.") % _action_prompt(&"place_resonator"))
+			_set_status("Prying Tool put away." if TranslationServer.get_locale().begins_with("en") else "Ковырялка убрана.")
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("place_resonator") or event.is_action_released("place_resonator"):
@@ -470,12 +470,6 @@ func _advance_volley_input(volley_down: bool) -> void:
 	_volley_was_down = true
 
 
-func _action_prompt(action: StringName) -> String:
-	var settings := get_node_or_null("/root/Settings") as SettingsMenu
-	var prompt := settings.get_action_short_text(action) if settings != null else "—"
-	return prompt.replace("RMB", "ПКМ").replace("LMB", "ЛКМ") if not TranslationServer.get_locale().begins_with("en") else prompt
-
-
 func _handle_place_button(event: InputEvent) -> void:
 	if not _tools_available or _equipped_resonators.is_empty() or _prying_mode:
 		return
@@ -501,7 +495,7 @@ func _handle_place_button(event: InputEvent) -> void:
 		if aim.length() >= DIRECTIONAL_DRAG_MIN:
 			place_selected_resonator(_directional_origin, aim.angle())
 		else:
-			_set_status("Hold the placement button, drag to aim, then release. A click leaves placement unchanged." if TranslationServer.get_locale().begins_with("en") else "Удерживайте кнопку установки, поведите в нужную сторону и отпустите. Клик не меняет расстановку.")
+			_set_status("Choose a direction for the wave." if TranslationServer.get_locale().begins_with("en") else "Задайте направление волны.")
 		_directional_aim_active = false
 	get_viewport().set_input_as_handled()
 
@@ -734,7 +728,6 @@ func _refresh_selection_hud() -> void:
 			"symbol": spec["symbol"],
 			"texture": ResonatorVisualCatalog.texture_for(instance.color_index, instance.visual_variant_id),
 		})
-	var limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 	var replacement_id := int(queue_entries[0]["source_id"]) if not queue_entries.is_empty() else -1
 	var cycle_entries: Array[Dictionary] = []
 	for instance in _equipped_resonators:
@@ -758,7 +751,6 @@ func _refresh_selection_hud() -> void:
 		1.0,
 		not _equipped_resonators.is_empty(),
 		queue_entries.size(),
-		limit,
 	)
 	_ability_hud.set_resonator_cycle(cycle_entries, _selected_slot, queue_entries, replacement_id)
 

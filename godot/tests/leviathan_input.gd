@@ -129,7 +129,9 @@ func _test() -> bool:
 	if not _walk(">ferry S1.1/J1 S1.1/H1 S1.1/O1 S1.1/O2 S1.1/O3 >shore S1.1/05 S1.1/P3 >vh >port 0.1/P1 L1/P4 >stores >d01/entry >d01/A1"):
 		return false
 	_setup()
-	await _tap(KEY_ESCAPE)
+	_check(trial.menu_action()=="Отступить", "отступление из пасти доступно в меню")
+	trial.take_menu_action()
+	await process_frame
 	_check(world.screen == "d01/entry", "отмель")
 	if not _walk(">d01/A1"):
 		return false
@@ -146,7 +148,8 @@ func _test() -> bool:
 	if not _check(world.available_exits().size()==1 and not world.go("d01/gap"), "после сосудов только сердце"): return false
 	if not _walk(">d01/B6"): return false
 	_setup()
-	await _tap(KEY_ESCAPE)
+	_check(trial.menu_action().is_empty(), "до поражения в меню нет отступления")
+	trial.take_menu_action()
 	_check(world.battle == "active" and not trial._closed, "нельзя уйти из боя до поражения")
 	await _tap(KEY_D)
 	for frame in 3400:
@@ -178,6 +181,13 @@ func _play(fresh := true) -> bool:
 	for i in 3:
 		await process_frame
 	_check(trial.waiting_for_input and trial.clock.beat() == 0.0, "до нового ввода время стоит")
+	_check(trial.hud.objective.is_empty() and trial.hud.instruction.is_empty() == (id in ["A3","A4","B6"]),
+			"краткое вступление только в пасти, кольцах и у сосудов")
+	_check(trial.hud.briefing_left == trial.hud.BRIEFING_SECONDS and trial.hud.feedback_left == 0.0,
+			"вступление не теряется в ожидании первого действия, старого отклика нет")
+	driver.click(trial.hud.queue.get_global_rect().get_center(), MOUSE_BUTTON_LEFT)
+	await process_frame
+	_check(trial.waiting_for_input and trial.hud.feedback_left == 0.0, "щёлчок по очереди не начинает бой")
 	_capture(id + "_entry")
 	var route: Array = {
 		"A1": [Vector2(1003, 365)],

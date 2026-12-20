@@ -4,15 +4,18 @@ const Surface := preload("res://scripts/ui/HudSurface.gd")
 const Lens := preload("res://scripts/ui/HealthLens.gd")
 const Plate := preload("res://scripts/ui/MenuPlate.gd")
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
+const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
+const HULL := preload("res://assets/ui/hull.png")
+const NEEDLE := preload("res://assets/ui/compass_spire.png")
+const LAMP := Rect2(205, 48, 108, 108)
+const BRIEFING_SECONDS := 3.8
+const FADE := 0.45
 
 const DOCK := SceneUiContract.ACTION_DOCK_RECT
-const EXIT := Rect2(1096, 16, 168, 48)
-const RETRY := Rect2(396, 392, 178, 46)
-const BACK := Rect2(600, 392, 178, 46)
-const INK := Color("121924")
+const RETRY := Rect2(378, 378, 194, 46)
+const BACK := Rect2(600, 378, 194, 46)
 const GOLD := Color("f4d395")
 const PAPER := Color("f4eddd")
-const ICE := Color("97d7f0")
 const HURT := Color("ff987d")
 const RULE := Color("786956")
 
@@ -21,60 +24,51 @@ var slots: Array[AbilitySlot] = []
 var title := ""
 var objective := ""
 var instruction := ""
+var briefing_left := 0.0
 var feedback := ""
 var feedback_left := 0.0
 var feedback_color := PAPER
 var defeat := ""
 var health := 30
 var hurt_left := 0.0
-var pulse := 0.0
 var show_devices := true
-var allow_exit := true
 var waiting := false
 var sea_cue := ""
-var sea_drift := ""
-var sea_gear := ""
-var controls := ""
-var bindings := {
-	"move_up": "W", "move_left": "A", "move_down": "S", "move_right": "D",
-	"dash": "Пробел", "crossbar": "E", "resonator_volley": "ЛКМ", "place_resonator": "ПКМ"
-}
-var movement := "WASD"
+var reefs := 0
+var passed := 0
+var current := 0.0
+var helm := 0.0
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	Surface.watch(self, queue_redraw)
 	size = SceneUiContract.VIEW_RECT.size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(queue)
 	queue.position = DOCK.position + SceneUiContract.ACTION_QUEUE_RECT.position
-	_add_slot(SceneUiContract.ACTION_CROSSBAR_RECT, AbilityHud.E_TEXTURE, AbilityHud.CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
-	_add_slot(SceneUiContract.ACTION_VOLLEY_RECT, AbilityHud.LMB_TEXTURE, null, "wave", "ЗАЛП")
-	slots[1].set_counter_caption("УСТАНОВЛЕНО")
+	_add_slot(SceneUiContract.ACTION_CROSSBAR_RECT, AbilityHud.CROSSBAR_TEXTURE, "crossbar", "КОВЫРЯЛКА")
+	_add_slot(SceneUiContract.ACTION_VOLLEY_RECT, null, "wave", "ЗАЛП")
 	queue.next_caption = "ДАЛЕЕ"
-	_add_slot(SceneUiContract.ACTION_PLACE_RECT, AbilityHud.RMB_TEXTURE, AbilityHud.RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
-	var options := get_node_or_null("/root/Settings")
-	if options != null:
-		for action in bindings:
-			var display: String = options.get_action_short_text(action)
-			bindings[action] = {"LMB": "ЛКМ", "RMB": "ПКМ", "SPACE": "Пробел"}.get(display, display)
-		var keys := [bindings.move_up, bindings.move_left, bindings.move_down, bindings.move_right]
-		if "".join(keys) != "WASD":
-			movement = " / ".join(keys)
-		for i in 3:
-			var key: StringName = [&"crossbar", &"resonator_volley", &"place_resonator"][i]
-			var defaults := ["E", "ЛКМ", "ПКМ"]
-			var binding: String = bindings[key]
-			if binding != defaults[i]:
-				slots[i].set_prompt_text(binding)
+	_add_slot(SceneUiContract.ACTION_PLACE_RECT, AbilityHud.RESONATOR_TEXTURE, "resonator", "РЕЗОНАТОР")
+	var settings := get_node_or_null("/root/Settings") as SettingsMenu
+	if settings:
+		settings.bindings_changed.connect(_refresh_prompts.bind(settings))
+	_refresh_prompts(settings)
 
 
-func _add_slot(rect: Rect2, icon: Texture2D, art: Texture2D, kind: String, caption: String) -> void:
+func _refresh_prompts(settings: SettingsMenu) -> void:
+	AbilityHud.refresh_slot_prompt(slots[0], &"crossbar", AbilityHud.E_TEXTURE, settings)
+	AbilityHud.refresh_slot_prompt(slots[1], &"resonator_volley", AbilityHud.LMB_TEXTURE, settings)
+	AbilityHud.refresh_slot_prompt(slots[2], &"place_resonator", AbilityHud.RMB_TEXTURE, settings)
+
+
+func _add_slot(rect: Rect2, art: Texture2D, kind: String, caption: String) -> void:
 	var slot := AbilitySlot.new()
 	slot.position = DOCK.position + rect.position
 	slot.size = rect.size
 	add_child(slot)
-	slot.configure(icon, art, kind, caption)
+	slot.configure(null, art, kind, caption)
 	slots.append(slot)
 
 
@@ -86,17 +80,38 @@ func update_queue(field) -> void:
 	queue.visible = show_devices
 	for slot in slots:
 		slot.visible = show_devices
+	slots[1].visible = true
 
 
-func tick(delta: float, beat: float, hp: int, pry: float, volley: float, put: float, count: int) -> void:
+func reset_attempt() -> void:
+	waiting = true
+	defeat = ""
+	health = 30
+	hurt_left = 0.0
+	feedback = ""
+	feedback_left = 0.0
+	briefing_left = BRIEFING_SECONDS
+	objective = ""
+	instruction = ""
+	sea_cue = ""
+	reefs = 0
+	passed = 0
+	current = 0.0
+	helm = 0.0
+
+
+func tick(delta: float, hp: int, pry: float, volley: float, put: float, count: int) -> void:
 	feedback_left = maxf(0, feedback_left - delta)
+	if not waiting:
+		briefing_left = maxf(0, briefing_left - delta)
 	hurt_left = 0.35 if hp < health else maxf(0, hurt_left - delta)
 	health = hp
-	pulse = 1.0 - fposmod(beat, 1.0)
 	if show_devices:
 		slots[0].set_state(pry, true)
-		slots[1].set_state(1.0 - volley / GameplayMetronome.T, count > 0, "%d/3" % count)
+		slots[1].set_state(1.0 - volley / GameplayMetronome.T, count > 0, count)
 		slots[2].set_state(1.0 - put / ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN, true)
+	else:
+		slots[1].set_state(1.0 - volley / GameplayMetronome.T, not waiting)
 	queue_redraw()
 
 
@@ -110,60 +125,71 @@ func _draw() -> void:
 	var field := SceneUiContract.ARENA_RECT
 	var id := Surface.current(self)
 	var text := Surface.ink(id)
-	var hint := Color("233845") if id == "coral" else Color("def2ff")
 	MenuSkin.paint(self, SceneUiContract.CONTEXT_RECT, id, 5)
 	draw_rect(field, RULE, false, 2)
-	if hurt_left > 0:
+	if hurt_left > 0 and defeat.is_empty():
 		draw_rect(field.grow(-5), Color(HURT, hurt_left * 2.4), false, 10)
 	_line(title, 24, 30, 20, text, 514)
 	if show_devices:
-		var critical := Color("951a0a") if id == "coral" else Color("ffb298")
-		_line("%d / 30" % health, 22, 60, 18, critical if health > 0 and health <= 3 else text, 74)
 		Lens.draw(self, SceneUiContract.PLAYER_LENS_RECT, health, 30)
 	else:
 		_line("Корпус", 24, 60, 16, text, 80)
-		for i in 3:
-			draw_rect(Rect2(106 + 130*i, 46, 123, 12), GOLD if i*10 < health else Color("5f4144"))
-			draw_rect(Rect2(106 + 130*i, 46, 123, 12), INK, false, 1.5)
-	draw_circle(Vector2(536, 40), 10, Color("365972"))
-	draw_circle(Vector2(536, 40), 5 + 6 * pulse, Color(ICE, 0.16 + 0.48 * pulse))
-	draw_circle(Vector2(536, 40), 4, ICE)
-	_line(objective, 566, 31, 19, text, 510)
-	if waiting:
-		var cue := "%s  Движение    ·    %s  Установить резонатор" % [movement, bindings.place_resonator]
-		if not show_devices:
-			cue = "%s или %s  ·  отчалить" % [bindings.move_left, bindings.move_right]
-		_line(cue, 566, 60, 16, hint, 510)
-	else:
-		_line(controls, 566, 60, 15, hint, 510)
-	if allow_exit or not defeat.is_empty():
-		_button(EXIT, "Esc   Отступить")
-	_line(instruction, 36, 691, 17, MenuSkin.PAPER, 1208)
+		_hull()
+	if defeat.is_empty(): _bottom_line()
 	if show_devices:
 		Surface.divider(self, Vector2(1186, 261), id)
 	else:
-		var heading := Color("5e3616") if id == "coral" else GOLD
-		Surface.divider(self, Vector2(1186, 271), id)
-		_line("Румпель", 1112, 145, 17, heading, 148, true)
-		_line("%s   ←       →   %s" % [bindings.move_left, bindings.move_right], 1112, 180, 18, text, 148, true)
-		_line("%s · рывок" % bindings.dash, 1112, 214, 15, hint, 148, true)
-		_line("%s · залп" % bindings.resonator_volley, 1112, 246, 15, hint, 148, true)
-		_line("Течение", 1112, 312, 17, heading, 148, true)
-		_line(sea_drift, 1112, 350, 20, hint, 148, true)
-		_line(sea_cue, 1112, 432, 17, text, 148, true)
-		_line(sea_gear, 1112, 580, 15, heading, 148, true)
-	if feedback_left > 0 and defeat.is_empty():
-		var width := minf(920, MenuSkin.Type.face().get_string_size(feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 42)
-		var x := 586 - width * 0.5
-		MenuSkin.paint(self, Rect2(x, 88, width, 42), id, 5)
-		_line(feedback, x+17, 115, 17, feedback_color, width-34, true)
+		_navigation(id,text)
 	if not defeat.is_empty():
 		draw_rect(field, MenuSkin.SHADE)
 		MenuSkin.paint(self, Rect2(304, 266, 564, 204), id)
-		_line(defeat, 334, 325, 24, HURT, 504, true)
-
-		_button(RETRY, "R   Повторить арену" if show_devices else "R   Повторить участок")
+		_line(defeat, 334, 337, 24, HURT, 504, true)
+		_button(RETRY, "Повторить арену" if show_devices else "Повторить участок")
 		_button(BACK, "Отступить")
+
+
+func _bottom_line() -> void:
+	# A new interaction takes precedence without extending the introduction.
+	if feedback_left > 0.0:
+		_line(feedback, 36, 691, 17, Color(feedback_color, minf(1, feedback_left / FADE)), 1208, true)
+	elif briefing_left > 0.0 and not instruction.is_empty():
+		_line(instruction, 36, 691, 17, Color(MenuSkin.PAPER, minf(1, briefing_left / FADE)), 1208, true)
+	elif not objective.is_empty():
+		# Legacy encounters can still have a live counter or a timed objective.
+		_line(objective, 36, 691, 17, MenuSkin.PAPER, 1208, true)
+
+
+func _hull() -> void:
+	# All three lenses sit between the straps of one ship's hull.
+	draw_texture_rect(HULL, Rect2(91,-23,420,140), false)
+	for i in 3:
+		var center := Vector2(183 + 111*i, 58)
+		var intact := health > 10*i
+		Lens.draw(self,Rect2(center-Vector2(49,9),Vector2(98,18)),float(intact),1)
+		if hurt_left > 0 and defeat.is_empty() and health == 10*i:
+			Surf.glow(self,center,Vector2(124,48),Color(HURT,hurt_left*2.7))
+
+
+func _navigation(id: String, text: Color) -> void:
+	var heading := Color("5e3616") if id == "coral" else GOLD
+	_line("Румпель",1112,115,17,heading,148,true)
+	Surf.paint(self,Surf.RIG,Rect2(50,6,220,314),Vector2(1186,173),Vector2(68,96),Color.WHITE,helm)
+	Surface.divider(self, Vector2(1186, 266), id)
+	_line("Снос",1112,303,17,heading,148,true)
+	var angle := clampf(current/152.0,-1.0,1.0)*PI*.47
+	var origin := Vector2(1186,372)
+	var needle_tint := Color.WHITE.lerp(Color("ff7856"),smoothstep(80,165,absf(current)))
+	draw_set_transform(origin,angle)
+	draw_texture_rect(NEEDLE,Rect2(-15,-50,30,60),false,needle_tint)
+	draw_set_transform(Vector2.ZERO)
+	if not sea_cue.is_empty(): _line(sea_cue,1112,399,13,text,148,true)
+	Surface.divider(self,Vector2(1186,538),id)
+	_line("Гряды",1112,575,17,heading,148,true)
+	for i in reefs:
+		var at := Vector2(1186 + (i-(reefs-1)*.5)*20,607)
+		var tint := Color.WHITE if i<passed else Color("403348")
+		Surf.paint(self,Surf.SIGNS,LAMP,at,Vector2(19,19),tint)
+		if i<passed: Surf.glow(self,at,Vector2(23,23),Color("ceffffa0"))
 
 
 func _button(rect: Rect2, caption: String) -> void:

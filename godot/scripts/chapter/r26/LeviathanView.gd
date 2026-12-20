@@ -1,5 +1,7 @@
 extends "res://scripts/chapter/r26/LeviathanBoard.gd"
 
+const Lens := preload("res://scripts/ui/HealthLens.gd")
+
 ## Одна основа. Корни зубов, сокращения, складки, брызги и сердцебиение
 ## остаются на игровом слое и живут в координатах самой арены.
 const PLATE := preload("res://assets/chapter/r26/leviathan.png")
@@ -232,6 +234,8 @@ func _chamber() -> void:
 		_part(HEART, CENTER + feedback.kick(2), span * (0.83 + intensity * 0.17), 0.0, tint * Color(1, intensity, intensity, 1))
 		if open > 0.0 and heart.hp > 0:
 			_glow(heart, _charge(heart))
+		if open >= 1.0 and heart.hp > 0:
+			Lens.draw(self, Rect2(CENTER.x - 212, AREA.end.y - 38, 424, 20), heart.hp, heart.max_hp, true)
 		if finishing > 0.0:
 			var start := AREA.end.x - finishing * 1100
 			Surf.glow(self,Vector2(start+544,CENTER.y),Vector2(2060,2320),Color("bcf3ff",.95))

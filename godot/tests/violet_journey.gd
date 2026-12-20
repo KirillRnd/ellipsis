@@ -221,6 +221,14 @@ func start(route: String) -> void:
 		await tap(h.art_space.to_global(h.canvas.ferry_rect().get_center()))
 		await wait(24)
 		await capture("crossing")
+		if route=="g":
+			var menu: Button = h.settings._navigation_hud.menu_button
+			check(menu.is_visible_in_tree() and h.canvas.trip>0, "меню при переправе")
+			await tap(menu.get_global_rect().get_center())
+			var trip: float = h.canvas.trip
+			await wait(80)
+			check(h.overlay=="menu" and h.canvas.trip==trip, "в меню переправа на паузе")
+			await key(KEY_ESCAPE)
 		await wait(58)
 		check(h.speech.visible and not h.ui.has_node("PathPoint"), "пока говорит Рахн надписи нет")
 		await speak()
@@ -397,7 +405,7 @@ func treasure(route: String, by_hand:=false) -> void:
 	tag.global_position = tag.position
 	root.push_input(tag,true)
 	await wait(4)
-	check(h.canvas.look_at=="z03" and h.canvas.focus.covers("z03"),"подсветка по стропу и бирке")
+	check(h.canvas.look_at=="z03" and h.adventure.field_cursor()._opened and not h.canvas.focus.covers("z03"),"указатель раскрывается над стропом и биркой")
 	await capture("hold-lit")
 	if route=="g" or by_hand:
 		await door("d01/gap",Vector2(1127,185))
@@ -695,6 +703,12 @@ func sea(route: String) -> void:
 		for i in 3: await _fight()
 	else:
 		await door("vout",Vector2(853,306))
+		if route=="g":
+			await tap(h.settings._navigation_hud.menu_button.get_global_rect().get_center())
+			var skip := h.pages.find_child("TrialAction",true,false) as Button
+			check(h.overlay=="menu" and skip!=null and skip.text=="Пропустить","меню открывается без пропуска перехода")
+			await key(KEY_ESCAPE)
+			check(h.overlay=="" and h.active_id=="vout", "вернулись к песне")
 		await wait(610)
 		await speak()
 	check(h.active_id=="beacon" and h.world.has_fact("result:L2:"+route),"reach beacon "+route)

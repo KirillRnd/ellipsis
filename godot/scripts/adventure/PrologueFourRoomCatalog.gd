@@ -217,7 +217,7 @@ static func _astarim_room() -> Dictionary:
 	var authored_intro := workshop_dialogue("workshop.enter")
 	if not authored_intro.is_empty(): intro = authored_intro
 	return _base(&"prologue_01_astarim", "ПРИВАЛ АСТАРИМА · 1/14", WORKSHOP,
-		"Чертёж лежит на столе. Нажмите на стол, чтобы открыть его.", [
+		"Чертёж лежит на столе.", [
 			_astarim(_quad(Vector2(545, 235), Vector2(665, 225), Vector2(710, 610), Vector2(515, 610)), workshop_dialogue("workshop.astarim")),
 			{"id": &"blueprint_table", "label": "СТОЛ · ЧЕРТЁЖ", "quad": _quad(Vector2(86,439),Vector2(494,377),Vector2(580,422),Vector2(155,507)), "z": 9, "persistent": false, "runtime_script": WORKSHOP_TABLE,
 			"effects": {"inspect": {"event": &"workshop_blueprint_requested"}}},
@@ -230,7 +230,7 @@ static func _cyan_adventure_room() -> Dictionary:
 	var mentor := _astarim(_quad(Vector2(315,135),Vector2(390,125),Vector2(435,425),Vector2(280,425)),story09_dialogue("prologue.cyan.inspect"))
 	mentor["runtime_script"] = CYAN_LESSON_MENTOR
 	return _base(&"prologue_03_cyan_adventure", "CIRCLE · 3/14" if english else "КРУГ · 3/14", TRAINING_GROUND,
-		"RMB — place an instrument. LMB — a short volley; hold for a cascade." if english else "ПКМ — поставить прибор. ЛКМ — короткий залп, удержание — каскад.", [
+		"Hit the circular target with a wave from the Cyan Resonator." if english else "Поразите круглую мишень волной Голубого резонатора.", [
 			mentor,
 			{"id": &"cyan_target", "label": "CIRCULAR TARGET" if english else "КРУГОВАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(780,280),Vector2(910,280),Vector2(930,450),Vector2(760,450)), "z": 5, "texture": TRAINING_TARGET, "runtime_script": CYAN_LESSON_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 2, "pry_action": &"break", "inspect_text": "The target awaits a circular front." if english else "Мишень ждёт кругового фронта.", "effects": {"wave": {"event": &"cyan_solved", "text": "The circle reached the target." if english else "Круг достиг мишени.", "set_states": {&"cyan_target": &"activated"}}, "pry": {"event": &"pry_bypass", "text": "The Prying Tool released the target's latch." if english else "Ковырялка сорвала фиксатор мишени."}}},
 		], lesson)
@@ -249,14 +249,8 @@ static func _cyan_green_resonance_room() -> Dictionary:
 static func _yellow_adventure_room() -> Dictionary:
 	var lesson := scene_dialogue(8)
 	var english := TranslationServer.get_locale().begins_with("en")
-	var settings := Engine.get_main_loop().root.get_node("Settings") as SettingsMenu
-	var placement := settings.get_action_short_text(&"place_resonator")
-	var volley := settings.get_action_short_text(&"resonator_volley")
-	if not english:
-		placement = placement.replace("RMB", "ПКМ").replace("LMB", "ЛКМ")
-		volley = volley.replace("RMB", "ПКМ").replace("LMB", "ЛКМ")
 	return _base(&"prologue_09_yellow", "НАПРАВЛЕННЫЙ ФРОНТ · 9/14", TRAINING_GROUND,
-		("Hold %s, drag to aim, then release to place Yellow. A click leaves placement unchanged. %s fires." % [placement, volley]) if english else ("Удерживайте %s, поведите в нужную сторону и отпустите — Жёлтый установлен. Клик не меняет расстановку. %s — выпуск." % [placement, volley]), [
+		"Aim the Yellow Resonator at the target." if english else "Направьте Жёлтый резонатор на мишень.", [
 			_astarim(_quad(Vector2(280, 105), Vector2(375, 95), Vector2(430, 435), Vector2(245, 435)), story09_dialogue("prologue.yellow.inspect")),
 			{"id": &"yellow_target", "label": "DIRECTIONAL TARGET" if english else "НАПРАВЛЕННАЯ МИШЕНЬ", "kind": &"mechanism", "quad": _quad(Vector2(785, 305), Vector2(915, 305), Vector2(935, 480), Vector2(760, 480)), "z": 5, "texture": TRAINING_TARGET, "health_bar": true, "grounded": true, "required_wave_color": 4, "inspect_text": "The target responds to the straight front." if english else "Мишень отвечает на прямой фронт.", "effects": {"wave": {"event": &"yellow_solved", "text": "The straight front reached the target." if english else "Прямой фронт достиг мишени.", "set_states": {&"yellow_target": &"activated"}}}},
 		], lesson)

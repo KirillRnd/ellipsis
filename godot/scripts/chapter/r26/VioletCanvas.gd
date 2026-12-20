@@ -23,6 +23,52 @@ var _present := []
 var _spots := {}
 var engravings := false
 
+func _init() -> void:
+	focus.cursor_hints = true
+
+func paint_focus() -> void:
+	super.paint_focus()
+	if not hint: return
+	# Only the landing and ferry still use the original Adventure hit boxes.
+	# Other paintings contribute the exact shapes used in this frame, including
+	# moving parts, NPC silhouettes and inspection entrances.
+	for item in rm.items:
+		if not focus.hint_bounds.has(item.id):
+			focus.hint_bounds[item.id] = box(item.hit)
+		var anchor := marker(item)
+		if target_at(anchor) == item.id:
+			hint_points[item.id] = anchor
+	if _spots.has("sea"): focus.hint_shape("sea", _spots.sea)
+	for id in focus.hint_bounds:
+		if not hint_points.has(id):
+			_place_hint(id, focus.hint_bounds[id])
+	for route in rm.routes:
+		if route.side != "Z": hint_points.erase(route.to)
+	if host.model.s.results.has("ferry"):
+		hint_points.erase("ferry.05")
+	var scale_by := frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
+	for p in hint_points.values():
+		draw_arc(p, 10*scale_by, 0, TAU, 32, Color("392515df"), 4*scale_by, true)
+		draw_arc(p, 10*scale_by, 0, TAU, 32, Color("fff0bd"), 1.8*scale_by, true)
+		draw_circle(p, 3*scale_by, Color("fff0bd"), true, -1, true)
+
+func _place_hint(id: String, bounds: Rect2) -> void:
+	# A hollow ring or a sleeve behind a table may not be clickable in the
+	# middle. Never mark a point that actually belongs to another action.
+	var visible_bounds := frame_rect.intersection(bounds)
+	if not visible_bounds.has_area(): return
+	var center := visible_bounds.get_center()
+	if target_at(center) == id:
+		hint_points[id] = center
+		return
+	for radius in [.19, .32, .44]:
+		for offset in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT,
+				Vector2(-1,-1), Vector2(1,-1), Vector2(-1,1), Vector2(1,1)]:
+			var p: Vector2 = center + offset * visible_bounds.size * radius
+			if target_at(p) == id:
+				hint_points[id] = p
+				return
+
 func show_room(next: Dictionary) -> void:
 	engravings = false
 	plate.reset()
