@@ -1,7 +1,10 @@
 class_name MusicDirector
 extends Node
 
-const SILENCE_DB := -80.0
+# A bed, a solo and their outgoing tails. Extra decks are only needed when
+# changing rooms again before the previous transition has completed.
+const MAX_DECKS := 6
+const RELEASE := 0.52
 
 @export var catalog: MusicCatalog
 
@@ -12,7 +15,10 @@ var _tracks_connected := false
 var _active_player: AudioStreamPlayer
 var _motif: AudioStreamPlayer
 var _current_cue_id: StringName
-var _fade_tween: Tween
+var _decks: Array[AudioStreamPlayer] = []
+var _fades: Dictionary[AudioStreamPlayer, Tween] = {}
+var _ends: Dictionary[AudioStreamPlayer, float] = {}
+var _motif_id: StringName
 
 
 func _ready() -> void:
@@ -48,85 +54,126 @@ func play_cue(cue_id: StringName, fade_override: float = -1.0) -> bool:
 	):
 		return true
 
-	var previous_player := _get_transition_source()
+	var fade := cue.fade_seconds if fade_override < 0.0 else fade_override
 	_motif = null
-	var next_player := _track_b if previous_player == _track_a else _track_a
-	var fade_seconds := cue.fade_seconds if fade_override < 0.0 else fade_override
-
-	_stop_player(next_player)
-	next_player.stream = cue.stream
-	next_player.bus = cue.bus
-	next_player.volume_db = SILENCE_DB if fade_seconds > 0.0 else cue.volume_db
-	next_player.play(_get_start_position(cue))
-
-	if is_instance_valid(_fade_tween):
-		_fade_tween.kill()
-		_fade_tween = null
-	_active_player = next_player
+	_motif_id = &""
 	_current_cue_id = cue_id
-
-	if fade_seconds <= 0.0:
-		if is_instance_valid(previous_player):
-			_stop_player(previous_player)
-		next_player.volume_db = cue.volume_db
-		return true
-
-	_fade_tween = create_tween().set_parallel(true)
-	_fade_tween.tween_property(next_player, "volume_db", cue.volume_db, fade_seconds)
-	if is_instance_valid(previous_player) and previous_player.playing:
-		_fade_tween.tween_property(previous_player, "volume_db", SILENCE_DB, fade_seconds)
-		_fade_tween.chain().tween_callback(_stop_player.bind(previous_player))
+	_active_player = _start(cue, _get_start_position(cue))
+	_mix_to(_active_player, cue.volume_db, fade)
 	return true
 
 
-## A brief musical phrase borrows the other deck. The bed stays on its
-## own clock, including while the dialogue is open or the phrase fades.
-func play_motif(cue_id: StringName, seconds: float) -> void:
+## Phrases run on their own playhead. The bed stays on its clock, even
+## through a loop boundary underneath the phrase.
+func play_motif(cue_id: StringName, seconds := -1.0) -> void:
 	var cue: MusicCue = _cue_index.get(cue_id)
-	if cue == null or cue.stream == null or _active_player == null or _motif != null:
+	if cue == null or cue.stream == null or _active_player == null or _motif_id == cue_id:
 		return
-	if is_instance_valid(_fade_tween):
-		_fade_tween.kill()
-	_motif = _track_b if _active_player == _track_a else _track_a
-	_stop_player(_motif)
-	_motif.stream = cue.stream
-	_motif.bus = cue.bus
-	_motif.volume_db = SILENCE_DB
-	_motif.play(_get_start_position(cue))
-	_fade_tween = create_tween()
-	_fade_tween.tween_property(_active_player, "volume_linear", db_to_linear(SILENCE_DB), cue.fade_seconds)
-	_fade_tween.parallel().tween_property(_motif, "volume_linear", db_to_linear(cue.volume_db), cue.fade_seconds)
-	_fade_tween.tween_interval(maxf(0.0, seconds - cue.fade_seconds))
-	_fade_tween.tween_callback(end_motif)
+	var start := _get_start_position(cue)
+	var end := start + seconds if seconds > 0 else cue.end_position_seconds
+	if end <= start: return
+	_motif_id = cue_id
+	_motif = _start(cue, start)
+	_ends[_motif] = end
+	_mix_to(_motif, cue.volume_db, cue.fade_seconds)
 
 
-func end_motif() -> void:
-	if _motif == null:
-		return
-	if is_instance_valid(_fade_tween):
-		_fade_tween.kill()
-	var bed: MusicCue = _cue_index[_current_cue_id]
-	_fade_tween = create_tween().set_parallel(true)
-	_fade_tween.tween_property(_active_player, "volume_linear", db_to_linear(bed.volume_db), 0.52)
-	_fade_tween.tween_property(_motif, "volume_linear", db_to_linear(SILENCE_DB), 0.52)
-	_fade_tween.chain().tween_callback(_stop_player.bind(_motif))
+func end_motif(only: StringName = &"") -> void:
+	if _motif == null or (only != &"" and only != _motif_id): return
+	var remaining := _ends[_motif] - _motif.get_playback_position()
 	_motif = null
+	_motif_id = &""
+	var bed: MusicCue = _cue_index[_current_cue_id]
+	_mix_to(_active_player, bed.volume_db, clampf(remaining, 0.0, RELEASE))
 
 
-func _get_transition_source() -> AudioStreamPlayer:
-	if is_instance_valid(_motif) and _motif.playing and _motif.volume_db > _active_player.volume_db:
-		return _motif
-	if is_instance_valid(_active_player) and _active_player.playing:
-		return _active_player
-	var track_a_playing := is_instance_valid(_track_a) and _track_a.playing
-	var track_b_playing := is_instance_valid(_track_b) and _track_b.playing
-	if track_a_playing and track_b_playing:
-		return _track_a if _track_a.volume_db >= _track_b.volume_db else _track_b
-	if track_a_playing:
-		return _track_a
-	if track_b_playing:
-		return _track_b
-	return null
+func _process(_delta: float) -> void:
+	if _active_player == null: return
+	if _motif != null and _motif.get_playback_position() >= _ends[_motif] - RELEASE:
+		end_motif()
+	var cue: MusicCue = _cue_index.get(_current_cue_id)
+	if cue == null or cue.end_position_seconds <= 0.0: return
+	var left := cue.end_position_seconds - _active_player.get_playback_position()
+	if left > cue.loop_crossfade_seconds: return
+	if not cue.loop_enabled:
+		stop_music(maxf(0.0, left))
+		return
+	# Compensate for the portion of the overlap already played between
+	# frames. Starting at the loop point every time would shift the beat.
+	var position := _loop_start(cue) + cue.loop_crossfade_seconds - left
+	var previous := _active_player
+	_active_player = _start(cue, position)
+	if _motif == null:
+		_mix_to(_active_player, cue.volume_db, maxf(0.0, left))
+	else:
+		_fade(previous, 0.0, maxf(0.0, left), true)
+
+
+func _loop_start(cue: MusicCue) -> float:
+	return cue.loop_start_seconds if cue.loop_start_seconds >= 0.0 else _get_start_position(cue)
+
+
+func _free_deck() -> AudioStreamPlayer:
+	var quietest: AudioStreamPlayer
+	for player in _decks:
+		if player == _active_player or player == _motif: continue
+		if not player.playing or player.volume_linear < .0001: return player
+		if quietest == null or player.volume_linear < quietest.volume_linear:
+			quietest = player
+	if _decks.size() >= MAX_DECKS: return quietest
+	var player := AudioStreamPlayer.new()
+	add_child(player)
+	_connect_deck(player)
+	return player
+
+
+func _start(cue: MusicCue, position: float) -> AudioStreamPlayer:
+	var player := _free_deck()
+	_stop_player(player)
+	if cue.end_position_seconds > 0.0:
+		_ends[player] = cue.end_position_seconds
+	player.stream = cue.stream
+	player.bus = cue.bus
+	player.volume_linear = 0.0
+	player.play(position)
+	return player
+
+
+func _mix_to(target: AudioStreamPlayer, db: float, seconds: float) -> void:
+	for player in _decks:
+		if player == target:
+			_fade(player, db_to_linear(db), seconds, false)
+		elif player.playing:
+			_fade(player, 0.0, seconds, player != _active_player)
+
+
+func _fade(player: AudioStreamPlayer, gain: float, seconds: float, release: bool) -> void:
+	_cancel_fade(player)
+	# Another room change can interrupt an outgoing fade. Never extend
+	# that tail past its cut, e.g. into the drums at 00:56 in Crimson Steppe.
+	if release and _ends.has(player):
+		seconds = minf(seconds, _ends[player] - player.get_playback_position())
+	var initial := player.volume_linear
+	if seconds <= 0.0 or is_equal_approx(initial, gain):
+		player.volume_linear = gain
+		if release: _stop_player(player)
+		return
+	# Interpolate power, not dB. At the midpoint two equally loud
+	# tracks contribute -3 dB each. A new transition uses the live gains.
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_fades[player] = tween
+	tween.tween_method(func(power: float): player.volume_linear = sqrt(maxf(0.0, power)),
+		initial * initial, gain * gain, seconds)
+	tween.tween_callback(func():
+		_fades.erase(player)
+		if release: _stop_player(player)
+	)
+
+
+func _cancel_fade(player: AudioStreamPlayer) -> void:
+	if _fades.has(player):
+		_fades[player].kill()
+		_fades.erase(player)
 
 
 func set_state(state: StringName) -> bool:
@@ -147,21 +194,14 @@ func stop_music(fade_seconds: float = 0.5) -> void:
 	if not _ensure_tracks():
 		return
 	_motif = null
-	if is_instance_valid(_fade_tween):
-		_fade_tween.kill()
-		_fade_tween = null
-	if fade_seconds <= 0.0:
-		_stop_all_tracks()
-		_active_player = null
-		_current_cue_id = &""
-		return
-	_fade_tween = create_tween().set_parallel(true)
-	for player in [_track_a, _track_b]:
-		if player.playing:
-			_fade_tween.tween_property(player, "volume_db", SILENCE_DB, fade_seconds)
-	_fade_tween.chain().tween_callback(_stop_all_tracks)
+	_motif_id = &""
 	_active_player = null
 	_current_cue_id = &""
+	for player in _decks:
+		if player.playing and fade_seconds > 0.0:
+			_fade(player, 0.0, fade_seconds, true)
+		else:
+			_stop_player(player)
 
 
 func get_current_cue_id() -> StringName:
@@ -198,10 +238,15 @@ func _ensure_tracks() -> bool:
 	if _track_a == null or _track_b == null:
 		return false
 	if not _tracks_connected:
-		_track_a.finished.connect(_on_track_finished.bind(_track_a))
-		_track_b.finished.connect(_on_track_finished.bind(_track_b))
+		_connect_deck(_track_a)
+		_connect_deck(_track_b)
 		_tracks_connected = true
 	return true
+
+
+func _connect_deck(player: AudioStreamPlayer) -> void:
+	_decks.append(player)
+	player.finished.connect(_on_track_finished.bind(player))
 
 
 func _get_start_position(cue: MusicCue) -> float:
@@ -212,21 +257,18 @@ func _get_start_position(cue: MusicCue) -> float:
 
 
 func _on_track_finished(player: AudioStreamPlayer) -> void:
-	if player != _active_player:
+	if player == _motif:
+		end_motif()
 		return
+	if player != _active_player: return
 	var cue: MusicCue = _cue_index.get(_current_cue_id)
-	if cue == null or not cue.loop_enabled or cue.stream == null:
-		return
-	player.play(_get_start_position(cue))
+	if cue != null and cue.loop_enabled and cue.stream != null:
+		player.play(_loop_start(cue))
 
 
 func _stop_player(player: AudioStreamPlayer) -> void:
-	if not is_instance_valid(player):
-		return
+	if not is_instance_valid(player): return
+	_cancel_fade(player)
+	_ends.erase(player)
 	player.stop()
 	player.stream = null
-
-
-func _stop_all_tracks() -> void:
-	_stop_player(_track_a)
-	_stop_player(_track_b)

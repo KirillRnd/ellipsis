@@ -27,7 +27,7 @@ var qa_room := ""
 var qa_interactive := false
 var trial: Trial
 var speech: Speech
-var snd := Sound.new()
+var snd: Sound
 var surface := preload("res://scripts/ui/HudSurface.gd").new()
 var art_space := Node2D.new()
 var canvas: Canvas
@@ -73,6 +73,7 @@ func _ready() -> void:
 	_mount()
 
 func _prepare_model(catalog: Dictionary) -> void:
+	snd = Sound.new()
 	canvas = Canvas.new()
 	speech = Speech.new()
 	waves = WaveBoard.new()
@@ -172,7 +173,7 @@ func show_room(message: String, talk:=true) -> void:
 	adventure.position = -canvas.position
 	waves.restore(room, model.s, canvas.frame_rect)
 	_room_hud()
-	snd.enter(room.get("music_location",active_id),room.disc,room.kind)
+	snd.enter(active_id,room.disc,room.kind)
 	tell(message)
 	ui.redraw_hud()
 	trial_pending = room.kind=="arena" and room.id not in model.s.cleared and not (qa_interactive and room.id==qa_room and not talk)

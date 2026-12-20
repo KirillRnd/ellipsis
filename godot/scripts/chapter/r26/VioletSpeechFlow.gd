@@ -58,7 +58,7 @@ func _once(key: String) -> void:
 func mark(key: String) -> void:
 	# Факт выдачи, согласия или знакомства фиксируем после последней реплики,
 	# в том числе при Esc. Просмотр списка вопросов ничего не меняет.
-	if key in ["S1.1/J1", "S1.1/P3", "table", "L2/P1", "0.2/P1"] or key in REPLIES or key.begins_with("cart/") or key.begins_with("return/"):
+	if key in ["S1.1/J1", "S1.1/P3", "table", "L2/P1", "0.2/P1", "letter"] or key in REPLIES or key.begins_with("cart/") or key.begins_with("return/"):
 		_once(key)
 	if key == "loaders":
 		world.mark("flag:heard_reply")
@@ -248,6 +248,7 @@ func contact(point: String, _number: String, _verb: String, _item: String) -> Ar
 			return _say("missing/reply" if _first_line() else "missing/lead")
 		"o084":
 			if not heard("0.2/P1") and not _done("0.2/R1"): return _say("0.2/P1")
+			if _done("0.2/M1") and not heard("letter"): return _say("letter")
 			if _done("0.2/P2"): return _say("tower")
 			if _done("0.2/R1"): return _say("flag")
 			if _done("0.2/K2"): return _say("moored")

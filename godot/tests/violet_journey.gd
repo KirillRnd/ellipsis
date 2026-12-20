@@ -8,6 +8,7 @@ var failures := 0
 var dialog_lines := 0
 var visited := {}
 var covered := {}
+var music: MusicDirector
 
 func _track() -> void:
 	if is_instance_valid(h) and not h.active_id.is_empty() and h.is_inside_tree():
@@ -17,6 +18,7 @@ var stopped := false
 
 func _initialize() -> void:
 	root.get_node("Progress").persistence_enabled = false
+	music = root.get_node("Audio/MusicDirector")
 	process_frame.connect(_track)
 	_run.call_deferred()
 
@@ -331,7 +333,7 @@ func start(route: String) -> void:
 	await capture("porter-speaking")
 	await speak()
 	check(h.canvas.target_at(Vector2(362,307))=="o025","porter back at the handles")
-	check(h.canvas.target_at(Vector2(589,362))!="o026","empty space above the cart")
+	check(h.canvas.target_at(Vector2(653,384))=="","сквозь пустую тележку нельзя уйти в лавку")
 	await click(597,495,"o026")
 	check(not h.speech.visible,"cart inspection")
 
@@ -387,9 +389,14 @@ func treasure(route: String, by_hand:=false) -> void:
 	check(not h.canvas.exits.has("d01/hold") and h.canvas.target_at(Vector2(905,248))!="o038","no shortcut or loose weight on first visit")
 	await capture("quay")
 	await door("d01/entry")
+	check(music.get_current_cue_id() == &"violet.shoal", "на отмели до боя")
 	await door("d01/A1")
-	for i in 3: await _fight()
+	var battle_music := music._active_player
+	for i in 3:
+		check(music.get_current_cue_id() == &"violet.maw" and battle_music == music._active_player, "три арены без перезапуска")
+		await _fight()
 	if not _room("d01/hold"): return
+	check(music.get_current_cue_id() == &"violet.hold", "трюм")
 	await place(573,410)
 	await shoot()
 	check(not h.canvas.exits.has("d01/gap") and h.world.has_fact("mark:boat"),"partial seals")
@@ -409,6 +416,7 @@ func treasure(route: String, by_hand:=false) -> void:
 	await capture("hold-lit")
 	if route=="g" or by_hand:
 		await door("d01/gap",Vector2(1127,185))
+		check(music.get_current_cue_id() == &"violet.breach", "пульс у пролома")
 		await capture("gap-back")
 		check(not h.canvas.exits.has("z03") and not h.canvas.exits.has("stores"),"у мембраны нет стропа")
 		await door("d01/hold",Vector2(384,409))
@@ -434,11 +442,15 @@ func treasure(route: String, by_hand:=false) -> void:
 		await door("d01/gap",Vector2(1127,185))
 		check(h.step("L1/G1"),"проход к сердцу остаётся открытым")
 		await door("d01/A4")
+		battle_music = music._active_player
 		await _fight()
+		check(music.get_current_cue_id() == &"violet.vessels" and battle_music == music._active_player, "до сердца без перезапуска")
 		await _fight()
 		if not _room("d01/B6"): return
+		check(music.get_current_cue_id() == &"violet.heart", "сердце")
 		await capture("direct-heart")
 		await _fight()
+		check(music._motif_id == &"violet.victory" and music.get_current_cue_id() == &"violet.harbour", "победа на отмели")
 		await capture("return")
 		await door("stores")
 		check(not h.canvas.exits.has("d01/hold"),"no sling after hunt")
@@ -518,6 +530,7 @@ func treasure(route: String, by_hand:=false) -> void:
 		await door("z02")
 		await click(113,489)
 		await click(800,626,"o052")
+		check(music._motif_id == &"violet.trade", "обмен у весов")
 		await speak()
 		await back()
 		await door("port")
@@ -585,6 +598,7 @@ func shares() -> void:
 	await door("stores")
 	await use_item("Расписка")
 	await click(1131,237,"o034")
+	check(music._motif_id == &"violet.discovery", "расчёты расписками")
 	await speak()
 	check(h.step("L1/09"),"payment")
 	await door("port")
@@ -603,7 +617,7 @@ func tab_exits(label: String) -> void:
 
 func sea(route: String) -> void:
 	if h.world.has_fact("result:L1"):
-		await click(589,362,"o026")
+		await click(653,384,"o026")
 		check(not h.speech.visible and "целый мешок" in h.note,"inspect grain "+route)
 		check(h.canvas.target_at(Vector2(362,307))=="o025","Разносчик вернулся к гружёной тележке")
 	await capture("paid-"+route)
@@ -644,6 +658,7 @@ func sea(route: String) -> void:
 			check(h.view.outcome=="" and not h.speech.visible and h.waves.feedback.has("o069"),"вспышка до смены рисунка")
 			check(h.step("L2/11") and not h.canvas.exits.has("z16") and not h.canvas.exits.has("z17"),"исход закреплён уже во время вспышки")
 			await capture("eyes")
+			check(music._motif_id == &"violet.answer", "песня начинается у глаз")
 			await wait(45)
 			check(h.speech.visible,"песня после вспышки")
 			await speak()
@@ -673,6 +688,7 @@ func sea(route: String) -> void:
 			await speak()
 			await back()
 			check(h.step("L2/12"),"headlands")
+			check(music._motif_id == &"violet.discovery", "найден створ")
 		"o":
 			await click(573,533,"o075")
 			await speak()
@@ -700,7 +716,10 @@ func sea(route: String) -> void:
 		await speak()
 	if route=="o":
 		await door("d02/A1",Vector2(853,306))
-		for i in 3: await _fight()
+		var offshore := music._active_player
+		for i in 3:
+			check(music._active_player == offshore and music.get_current_cue_id() == h.snd.OPEN_SEA, "единая тема моря")
+			await _fight()
 	else:
 		await door("vout",Vector2(853,306))
 		if route=="g":
@@ -741,6 +760,7 @@ func light(late:=false) -> void:
 	await click(580,301)
 	await capture("take-blue")
 	await click(584,322)
+	check(music._motif_id == &"violet.first_blue", "голос при извлечении Синего")
 	await speak()
 	if not check(h.model.s.tri==["Ф","Ф","С"],"first blue"): return
 	if late: await place(325,155)
@@ -760,6 +780,9 @@ func light(late:=false) -> void:
 	await click(458,504,"o094.1")
 	check(h.step("0.2/M1"),"identified tower")
 	await back()
+	check(h.voice.start("o084") and music._motif_id == &"violet.rahn", "просьба Рахна после опознания башни")
+	await speak()
+	check(h.voice.routes.heard("letter"), "предложение прозвучало")
 	await key(KEY_M)
 	if stopped: return
 	var chart = h.settings._chapter_map
@@ -813,6 +836,7 @@ func light(late:=false) -> void:
 	if stopped: return
 	var outcome: String = h.model.s.results.song
 	await capture("return-"+outcome)
+	check(music._motif == null and music.get_current_cue_id() == &"violet.pier", "при возвращении развязка не повторяется")
 	await tab_exits("return-"+outcome)
 	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[799,332,"fleet"]}[outcome]
 	await click(evidence[0],evidence[1],evidence[2])

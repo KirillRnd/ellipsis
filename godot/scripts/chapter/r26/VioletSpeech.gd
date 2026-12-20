@@ -6,12 +6,14 @@ signal leave_to(screen_id: String)
 signal afterthought(text: String)
 
 const Market := preload("res://scripts/chapter/r26/VioletMarket.gd")
+const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const VioletFlow := preload("res://scripts/chapter/r26/VioletSpeechFlow.gd")
+const Score := preload("res://scripts/chapter/r26/VioletSound.gd")
 
 var world: World
 var routes: VioletFlow
-var _music: MusicDirector
+var score: Score
 
 
 func bind_world(state: World) -> void:
@@ -53,12 +55,11 @@ func _current_message() -> void:
 		return
 	if _current.lines[_index][0] != "Незнакомец" or _current.lines[_index+1][0] != "Рахн":
 		return
-	if is_instance_valid(_audio) and _audio.current_music_cue_id() == &"rahn_i.continuous":
-		_music = _audio.get_node("MusicDirector") as MusicDirector
-		_music.play_motif(&"rahn_dialogue", 7.4)
+	if score != null: score.name_rahn()
 
 
 func _present() -> void:
+	if score != null: score.dialogue(_current.get("mark", ""))
 	# После вставки третьего лица вопросы остаются адресованы тому,
 	# на кого нажал игрок. Присутствующих не дублируем на заднем плане.
 	if _current.has("ask"):
@@ -84,26 +85,33 @@ func _voice(who: String) -> StringName:
 
 
 func _portrait_fraction(who: String) -> float:
-	# Two waist-up paintings already end at the counter.
-	if who in ["Купец Ладьи", "Красильщик"]: return 1.0
+	# Эти портреты уже заканчиваются у пояса.
+	if who in ["Купец Ладьи", "Красильщик", "Преемница"]: return 1.0
 	return super._portrait_fraction(who)
 
 
 func _faces_right(who: String) -> bool:
-	return who == "Разносчик" or super._faces_right(who)
+	if who == "Преемница": return world.screen == "d02/entry"
+	return super._faces_right(who)
 
 
 func _face(who: String) -> Texture2D:
 	var figure := Market.portrait(who)
 	if figure != null: return figure
-	if who == "Преемница": return super._face("Кормчий")
+	if who == "Преемница":
+		if world.screen == "d02/entry": return Harbour.HELM
+		# На пристани оставляем в кадре чашку, отсекаем ящик и весло.
+		if not _portraits.has(who):
+			var seated := AtlasTexture.new()
+			seated.atlas = Harbour.SUCCESSOR
+			seated.region = Rect2(42, 0, 824, 690)
+			_portraits[who] = seated
+		return _portraits[who]
 	return super._face(who)
 
 
 func _finish(event := {}) -> void:
-	if is_instance_valid(_music):
-		_music.end_motif()
-		_music = null
+	if score != null: score.end_dialogue()
 	var mark: String = _current.get("mark", "")
 	var walk: bool = mark == "S1.1/O3" and world.has_fact("step:S1.1/O3")
 	super._finish(event)

@@ -126,7 +126,6 @@ static func map_on_table(world) -> bool:
 static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 	room.routes = []
 	var id: String = room.id
-	if id=="d01/entry" and results.get("lev")=="07": room.music_location = "port"
 	for edge in world.available_exits():
 		var to: String = edge.to
 		if to == "camp": continue

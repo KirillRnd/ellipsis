@@ -153,7 +153,7 @@ func _inspect(id: String) -> void:
 		"d02/entry":[[1154,311,"lighter"]],
 		"d01/hold":[[182,349,"d01/entry"],[1110,574,"o060"]],
 		"d01/gap":[[382,416,"d01/hold"],[226,316,"o059"]],
-		"z03":[[429,326,"o063.0"],[830,326,"o063.1"]],
+		"z03":[[429,326,"o063.0"],[830,326,"o063.1"],[550,582,"o064"]],
 		"beacon":[[937,302,"o088"],[833,302,"o089"]],
 	}
 	if id=="shore":
@@ -255,9 +255,13 @@ func _harbour(id: String) -> void:
 		_check(c.target_at(Vector2(360,518))=="stores","за ближнее кольцо к складу")
 		_check(c.target_at(Vector2(692,517))=="stores","тупой нос грузовой лодки")
 	elif id=="port":
+		_check(c.target_at(Vector2(653,384))=="","просвет между прутьями не ведёт в лавку")
+		_check(c.target_at(Vector2(731,406))=="","просвет в задней стенке не ведёт на склад")
 		_check(c.target_at(Vector2(1255,445))=="song","правая кромка улицы")
 		_check(c.target_at(Vector2(1152,321))=="song","под навесы у пристани")
 	elif id=="song":
+		var seated := h.speech._face("Преемница") as AtlasTexture
+		_check(seated != null and seated.atlas == c.Harbour.SUCCESSOR, "на пристани в разговоре та же Преемница с чашкой")
 		_check(c.target_at(Vector2(904,472))=="z16" and c.target_at(Vector2(757,461))=="z16","обе зарубки")
 		_pier_walk(c)
 		await _click(Vector2(709,334),MOUSE_BUTTON_RIGHT)
@@ -269,6 +273,7 @@ func _harbour(id: String) -> void:
 		_check("Все три разом!" in h.note,"глаза отозвались одновременно без песни")
 		await _capture("pier-eyes")
 	elif id=="d02/entry":
+		_check(h.speech._face("Преемница") == c.Harbour.HELM, "портрет Преемницы на корабле у руля")
 		await _click(Vector2(1154,311))
 		_check(h.active_id==id and "за ящиками" in h.note,"осмотр с корабля без отплытия")
 		await _click(Vector2(51,258))
@@ -344,7 +349,8 @@ func _catalogue(selected: Array[String] = []) -> bool:
 			if h.speech.visible: await _key(KEY_ESCAPE)
 			for i in 5: await process_frame
 			if id == "port":
-				_check(h.canvas.target_at(Vector2(589,362))=="o026","grain in preview")
+				_check(h.canvas.target_at(Vector2(653,384))=="o026","зерно за прутьями тележки")
+				_check(h.canvas.target_at(Vector2(645,188))=="lev","мешки оставляют вход в лавку свободным")
 			elif id=="breakwater":
 				_check(h.canvas.base.resource_path.ends_with("/breakwater.png"),"same towers after "+event)
 				_check(h.canvas.target_at(Vector2(982,223))=="o043.violet","tower remains after "+event)

@@ -6,6 +6,7 @@ const CURRENT := &"chapter1.r26"
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const VioletState := preload("res://scripts/chapter/r26/VioletModel.gd")
 const Theatre := preload("res://scripts/chapter/r26/VioletSpeech.gd")
+const Score := preload("res://scripts/chapter/r26/VioletSound.gd")
 const Deck := preload("res://scripts/chapter/r26/VioletCanvas.gd")
 const Actions := preload("res://scripts/chapter/r26/VioletActions.gd")
 const Sea := preload("res://scripts/chapter/r26/SeaPassage.gd")
@@ -14,6 +15,7 @@ var world := preload("res://scripts/chapter/r26/ChapterR26.gd").new()
 var actions := Actions.new()
 var view: Deck
 var voice: Theatre
+var score: Score
 var state: VioletState
 var _load_failed := false
 var _reaction_time := 0.0
@@ -34,6 +36,9 @@ func _prepare_model(catalog: Dictionary) -> void:
 	model = VioletState.new(catalog, art.items)
 	state = model
 	state.prepare(world,art,saved if not _load_failed else {})
+	score = Score.new(state.s)
+	snd = score
+	voice.score = score
 	world.path_point_awarded.connect(_announce_path)
 	if not saved.has("world"):
 		var ids := settings.blueprint_vertex_ids()
@@ -50,6 +55,7 @@ func step(ref: String) -> bool:
 func complete(ref: String, message: String, bypass:=false) -> bool:
 	if not world.resolve(ref,bypass): return false
 	if ref=="0.2/R1":
+		score.accent(&"violet.first_blue")
 		var bp := world.blueprint()
 		bp.vertices[2] = "player-blue-first"
 		world.set_blueprint(bp.vertices,bp.edges,bp.center)
@@ -151,6 +157,7 @@ func _announce_path(path: String) -> void:
 
 func sync() -> void:
 	state.refresh_world()
+	score.results_changed()
 	super.sync()
 
 func _gear_changed() -> void:

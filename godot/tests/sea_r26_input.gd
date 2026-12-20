@@ -6,10 +6,11 @@ extends SceneTree
 
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Passage := preload("res://scripts/chapter/r26/SeaPassage.gd")
-const Sound := preload("res://scripts/chapter/ChapterSound.gd")
+const Sound := preload("res://scripts/chapter/r26/VioletSound.gd")
 const InputTest := preload("res://tests/chapter_trial_input.gd")
 var world := World.new()
-var snd := Sound.new()
+var state := {"results": {}}
+var snd := Sound.new(state)
 var trial: Passage
 var helm: InputTest.Driver
 var notifications := []
@@ -50,6 +51,8 @@ func _open() -> void:
 	trial.retried.connect(func(): notifications.append("retried"))
 	trial.withdrew.connect(func(): notifications.append("withdrew"))
 	trial.sound.connect(func(key): notes.append(key))
+	state.results.song = "11" if world.has_fact("result:L2:g") else "12"
+	snd.enter(world.screen, "violet", "street" if world.screen == "vout" else "arena")
 	trial.setup(self, world)
 	helm = InputTest.Driver.new(trial)
 
@@ -256,7 +259,7 @@ func _passenger(singing: bool) -> bool:
 	_check(not trial.waiting_for_input and not trial.hud.visible, "переход без румпеля и пробоин")
 	_check(trial.board._harbour_gate(0) and not trial.board._harbour_gate(1),"перед выходом две башни")
 	_check(not trial.board._has_marker(1,-1) and trial.board._has_marker(1,1),"у маяка остался один бакен")
-	_check(root.get_node("Audio").current_music_cue_id() == Sound.VIOLET, "спокойное море сохраняет музыку причала")
+	_check(root.get_node("Audio").current_music_cue_id() == (&"violet.singing" if singing else &""), "песня или только шум моря")
 	var heard := false
 	for i in 750:
 		await process_frame

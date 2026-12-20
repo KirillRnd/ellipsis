@@ -30,7 +30,7 @@ def sha256(path: Path) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ref", default="v9")
+    parser.add_argument("--ref", default="9.2")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--engine", type=Path, default=ROOT / "Godot_v4.7-stable_win64.exe/Godot_v4.7-stable_win64_console.exe")
     parser.add_argument("--templates", type=Path, default=Path(os.environ.get("APPDATA", "")) / "Godot/export_templates/4.7.stable")
@@ -103,7 +103,16 @@ def main() -> None:
         run(check, common + ["--script", f"res://tests/{check}_smoke.gd"], 120)
         if "PASS" not in (logs / f"{check}.log").read_text(encoding="utf-8"):
             raise RuntimeError(f"Missing PASS marker in {check}")
-    if release == "9.0":
+    if release == "9.2":
+        for check, summary in (
+            ("chapter_handoff", r"chapter_handoff: [1-9]\d* checks, 0 failures"),
+            ("violet_journey", r"violet_journey: [1-9]\d* checks, [1-9]\d* lines, 0 failures"),
+            ("violet_checkpoint", r"violet checkpoint: [1-9]\d* checks, 0 failed"),
+        ):
+            run(check, common + ["--fixed-fps", "30", "--script", f"res://tests/{check}.gd"], 300)
+            if not re.search(summary, (logs / f"{check}.log").read_text(encoding="utf-8")):
+                raise RuntimeError(f"Incomplete Violet disc check: {check}")
+    elif release == "9.0":
         run("chapter_handoff", common + ["--script", "res://tests/chapter_handoff.gd"], 120)
         run("chapter_routes", common + ["--fixed-fps", "30", "--script",
             "res://tests/chapter_routes_play.gd", "--", "full"], 300)

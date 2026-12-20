@@ -45,7 +45,6 @@ const MARCH := &"chapter.imperial"
 const BLUE := &"blue.ambient.shadows_of_stained_glass"
 const COMBAT := &"blue.combat.cathedral_of_rain"
 const OPEN_SEA := &"chapter.open_sea"
-const STORM := preload("res://audio/music/blue_cathedral_of_rain.tres")
 const SCORES := {
 	CROSSING: ["res://assets/audio/music/rahn_crossing/murex_and_cedar.wav", -6.6],
 	VIOLET: ["res://chapter/music/Cedar Hulls.ogg", -6.0],
@@ -91,13 +90,6 @@ func enter(room_id: String, disc: String, kind: String) -> void:
 	if _audio == null or (_score == next and _audio.current_music_cue_id() == next):
 		return
 	var director := _audio.get_node("MusicDirector") as MusicDirector
-	if next == OPEN_SEA and not director.has_cue(next):
-		# Ударные вступают на 41-й секунде. Оригинальная точка входа
-		# для боссов остаётся в каталоге, аудиопоток общий.
-		var storm := STORM.duplicate() as MusicCue
-		storm.cue_id = OPEN_SEA
-		storm.start_position_seconds = 40.2
-		director.register_runtime_cue(storm)
 	if not director.has_cue(next) and SCORES.has(next):
 		var track := MusicCue.new()
 		track.cue_id = next
@@ -110,10 +102,6 @@ func enter(room_id: String, disc: String, kind: String) -> void:
 
 
 func _music_for(room_id: String, disc: String, kind: String) -> StringName:
-	if room_id.begins_with("d02/A"): return OPEN_SEA
-	if room_id == "d01/B6": return COMBAT
-	if room_id.begins_with("d01/") or room_id == "z03":
-		return &"prologue.mood.salt_winds_warning"
 	match room_id:
 		"bank", "ferry", "shore": return CROSSING
 		"siege", "zoom-04": return MARCH

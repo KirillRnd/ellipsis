@@ -79,7 +79,9 @@
 | Общие планы и детали | [Порт](../godot/scripts/chapter/r26/VioletMarket.gd), лавка и склад используют отдельные спрайты персонажей. [Весы](../godot/scripts/chapter/r26/VioletScales.gd) на общем и крупном планах читают одно состояние. У [причала](../godot/scripts/chapter/r26/VioletHarbour.gd) три глаза нарисованы на самой основе. Поля Карты, книга и морской горизонт используются по два раза. |
 | Изменения основ | После победы Левиафан исчезает из вида у склада и из лавки. Меняются отмель, мембрана, груз в тележке, состояние маяка и ниши. [Мастерская](../godot/scripts/chapter/r26/VioletWorkshop.gd) рисует отдельных персонажей за передним краем стола и использует те же [стенд с деталями](../godot/scripts/chapter/r26/VioletBench.gd) и [плиту со вставкой](../godot/scripts/chapter/r26/VioletPlate.gd), что и крупные планы. |
 | Две серии арен | На шесть комнат Левиафана приходится одна основа и атлас. Меняются границы, органы, обломки, противники и источники волн. Морской фон первой версии служит и спокойному переходу, и трём участкам с разным светом и течением. [Атлас воды](../godot/scripts/chapter/r26/SeaSprites.gd) используется на переправе, у причала, в пасти, на грядах и у маяка. |
-| Звук | При знакомстве с Рахном на 7,4 секунды вступает мотив Crimson Steppe. После победы на отмели начинается портовая тема. Во время песни музыка приглушается на 5 дБ. В Сером переходе голосов нет. При пропуске реплики и приглушение прекращаются. На трёх активных морских аренах непрерывно звучит Cathedral of Rain с ударного фрагмента на 40,2 секунды. |
+| Звук | [Музыка Фиолетового диска и маяка](../godot/scripts/chapter/r26/VioletSound.gd). В гавани звучит Murex and Cedar, в мастерской и на старой пристани Evening Blue. У Левиафана меняются темы боя и исследования. При №07 на отмели один раз звучит победная часть Cedar Hulls. Во время речи и песни музыка приглушается на 5 дБ. |
+| Отплытие | №11 сопровождают голоса и тихая фраза Murex and Cedar. В №12 слышны море, ветер и сигналы огней. Пропуск освобождает звук перехода. В №13 на трёх аренах непрерывно звучит Salt Wind Resolve с 01:21. При отступлении возвращается тихая тема корабля. |
+| У маяка | На фоне Glowing Gold Mosaics звучат отдельные фразы встречи с Рахном и получения Синего. После опознания башни на Карте можно снова заговорить с Рахном. Здесь он только просит доставить письмо. Получение письма остаётся у белого флага. |
 
 ### Проверки участка
 
@@ -92,6 +94,7 @@
 .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/violet_presets.gd
 .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/violet_bench_smoke.gd
 .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/sea_r26_mix.gd
+.\tools\godot.cmd --headless --path godot --max-fps 90 --script res://tests/violet_music_loops.gd
 .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/sea_r26_input.gd
 .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/chapter_journal_smoke.gd
 .\tools\godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/violet_ledger_smoke.gd

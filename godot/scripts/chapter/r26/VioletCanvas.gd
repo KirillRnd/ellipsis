@@ -417,7 +417,7 @@ func _cargo() -> void:
 		var id := "o063."+str(i)
 		_seal(i,p,61,s.has(id))
 		_round(id,p,87)
-	focus.icon("o064",host.good("Серебро"),Vector2(550,582),Vector2(239,130))
+	focus.icon("o064",preload("res://assets/chapter/r26/cargo_ingots.png"),Vector2(550,582),Vector2(239,130))
 	focus.icon("o065",host.good("Деревянная бирка тюка"),Vector2(342,620),Vector2(127,96),.2)
 	_round("o065.loop",Vector2(163,580),116)
 	if not host.step("L1/K03") and not s.has("split"):

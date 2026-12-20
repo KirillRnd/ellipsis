@@ -4,7 +4,7 @@ extends SceneTree
 ## пользовательские настройки громкости и сохранения не затрагиваются.
 
 const Presets := preload("res://scripts/developer/VioletPresets.gd")
-const Sound := preload("res://scripts/chapter/ChapterSound.gd")
+const Sound := preload("res://scripts/chapter/r26/VioletSound.gd")
 const Sea := preload("res://scripts/chapter/r26/SeaCrossing.gd")
 const THEME := preload("res://audio/music/rahn_dialogue.tres")
 var audio: AudioRuntime
@@ -37,8 +37,8 @@ func _open(id: String, route: int) -> void:
 func _close() -> void:
 	unload_current_scene()
 	await create_timer(.61).timeout
-	_check(audio.current_music_cue_id() == &"" and not music._track_a.playing and not music._track_b.playing,
-		"обе дорожки освобождены")
+	_check(audio.current_music_cue_id() == &"" and music._decks.all(func(p): return not p.playing and p.stream == null),
+		"все дорожки освобождены")
 	_check(AudioServer.get_bus_effect_count(AudioServer.get_bus_index("Music")) == 0, "громкость восстановлена")
 
 
@@ -54,7 +54,7 @@ func _rahn(quick: bool) -> void:
 	var bed := music._active_player
 	var speech = current_scene.voice
 	if not _check(speech.start("o001"), "разговор с Незнакомцем"): return
-	_check(audio.current_music_cue_id() == Sound.CROSSING, "тема переправы")
+	_check(audio.current_music_cue_id() == &"violet.ferry", "тема переправы")
 	for i in 5:
 		_check(music._motif == null, "пока он не представился")
 		if i in [1,4]: _line(speech, "Бесцветный", &"colorless")
@@ -67,31 +67,43 @@ func _rahn(quick: bool) -> void:
 	_line(speech,"Незнакомец",&"rahn")
 	_line(speech,"Рахн",&"rahn")
 	if quick: speech.skip()
-	else: await create_timer(7.5).timeout
+	else:
+		music._motif.seek(14.4)
+		for i in 12:
+			OS.delay_msec(8)
+			await process_frame
+			if music._motif == null: break
 	await create_timer(.63).timeout
 	_check(music._motif == null and music._active_player == bed and bed.playing and absf(bed.volume_db + 6.6) < .02,
 		"та же дорожка после пропуска или окончания фразы")
 	if speech.visible: speech.skip()
 	speech.start("o001")
-	_check(music._motif == null, "мотив не повторяется в последующих репликах")
+	_check(music._motif_id == &"violet.rahn" and music._ends[music._motif] == 56.0, "продолжение беседы, без боевой части")
 	await _close()
 
 
 func _workshop() -> void:
 	await _open("vh",1)
 	var speech = current_scene.voice
+	_check(audio.current_music_cue_id() == &"violet.table", "четыре вступительные реплики")
 	_line(speech,"Ирвель",&"irvel")
 	_line(speech,"Варн",&"varn")
 	_line(speech,"Крон",&"cron")
 	_line(speech,"Бесцветный",&"colorless")
+	_check(audio.current_music_cue_id() == &"violet.workshop", "свободный разговор")
 	_check(speech.start("o009"),"вопрос Ирвелю")
 	var topic: int = speech._options.find_custom(func(row): return row.key == "S2.1/I4")
 	if _check(topic >= 0,"спросить об Астариме"):
 		speech._select(topic)
+		var phrase := music._motif
+		_check(music._motif_id == &"violet.astarim", "воспоминание об Астариме")
 		_line(speech,"Ирвель",&"irvel")
 		_line(speech,"Варн",&"varn")
 		_line(speech,"Ирвель",&"irvel")
 		_check(speech._partner == "Ирвель", "вставка Варна не меняет собеседника")
+		_check(music._motif == phrase, "вставка Варна не прерывает музыку")
+		speech.skip()
+		_check(music._motif == null, "вернулись к музыке мастерской")
 	await _close()
 
 
@@ -99,23 +111,34 @@ func _quay(route: int) -> void:
 	await _open("d02/entry",route)
 	var bed := music._active_player
 	var h = current_scene
-	_check(audio.current_music_cue_id() == Sound.VIOLET, "на корме слышен порт")
+	_check(audio.current_music_cue_id() == &"violet.ship", "на корме слышен тихий фрагмент гавани")
 	if route == 3:
 		h.move("d02/A1")
 		_check(audio.current_music_cue_id() == Sound.OPEN_SEA and music._active_player != bed, "бой при выходе в море")
-		_check(music._active_player.stream == Sound.STORM.stream and Sound.STORM.start_position_seconds == 0,
-			"тот же трек, начало для босса не изменено")
+		var resolve := load(Sound.M22) as MusicCue
+		_check(music._active_player.stream == resolve.stream and resolve.start_position_seconds == 0 and
+			music._cue_index[Sound.OPEN_SEA].start_position_seconds == 81.0, "Salt Wind Resolve, вход пролога не изменён")
 		h.trial._leave()
 		for i in 4: await process_frame
-		_check(audio.current_music_cue_id() == Sound.VIOLET, "возврат к портовой теме")
+		_check(audio.current_music_cue_id() == &"violet.ship", "возврат к кораблю")
 	else:
 		h.move("vout")
 		await create_timer(.6).timeout
-		_check(bed == music._active_player and audio.current_music_cue_id() == Sound.VIOLET, "без смены музыки на спокойном переходе")
+		_check(audio.current_music_cue_id() == (&"violet.singing" if route == 1 else &""), "песня или только море")
+		var wash: AudioStreamPlayer = h.trial.board._wash
+		if route == 2 and _check(is_instance_valid(wash) and wash.playing and wash.bus == &"SFX", "шум воды и ветра"):
+			h.document("menu")
+			await process_frame
+			_check(wash.stream_paused, "пауза моря в меню")
+			h.close_page()
+			await process_frame
+			_check(not wash.stream_paused, "сняли паузу")
+		if route == 1: _check(wash == null, "звук Серого пути не дублирует песню")
 		_check((route == 1) == (h.voice._duck != null), "приглушение только при песне")
 		h.trial.finish()
 		await create_timer(.88).timeout
-		_check(audio.current_music_cue_id() == Sound.INDIGO and h.active_id == "beacon" and not bed.playing, "высадка на маяке")
+		_check(audio.current_music_cue_id() == &"violet.beacon" and h.active_id == "beacon", "высадка на маяке")
+		_check(music._motif_id == &"violet.reunion" and not is_instance_valid(wash), "вторая встреча, море отпущено")
 		_check(h.voice.visible and h.voice._duck != null and is_equal_approx(h.voice._duck.volume_db, -5.0),
 			"один разговор на новом диске")
 	await _close()

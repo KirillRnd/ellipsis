@@ -17,6 +17,7 @@ var _phoneme := 0
 var _onsets := PackedFloat32Array()
 var _aligned_lights := false
 var _lit := false
+var _wash: AudioStreamPlayer
 
 
 func setup() -> void:
@@ -27,6 +28,28 @@ func setup() -> void:
 	game.add_child(_caption)
 	water_tint = Color("fff3dc") if _caption.singing else Color("b2c7ee")
 	sunset = 0.72 if _caption.singing else 0.0
+	if song == "12":
+		# При пропуске поле исчезает сразу. Оставляем звуку время затихнуть.
+		_wash = AudioStreamPlayer.new()
+		_wash.stream = preload("res://assets/audio/sfx/grey_crossing.ogg")
+		_wash.bus = &"SFX"
+		_wash.volume_db = -17.5
+		game.get_parent().add_child(_wash)
+		_wash.play()
+
+
+func _notification(what: int) -> void:
+	# Внутриигровое меню отключает только ветвь испытания.
+	if is_instance_valid(_wash):
+		if what == NOTIFICATION_DISABLED: _wash.stream_paused = true
+		if what == NOTIFICATION_ENABLED: _wash.stream_paused = false
+
+
+func _exit_tree() -> void:
+	if not is_instance_valid(_wash) or not _wash.is_inside_tree(): return
+	var fade := _wash.create_tween()
+	fade.tween_property(_wash, "volume_linear", db_to_linear(-80.0), 0.14)
+	fade.tween_callback(_wash.queue_free)
 
 
 func _describe() -> void:

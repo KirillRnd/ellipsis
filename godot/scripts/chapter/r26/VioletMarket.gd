@@ -5,6 +5,7 @@ const DEALERS := preload("res://assets/chapter/r26/markets/dealers.png")
 const PAYMENT := preload("res://assets/chapter/r26/markets/payments.png")
 const CART := preload("res://assets/chapter/r26/markets/cart.png")
 const PEOPLE := preload("res://assets/chapter/r26/markets/street_cast.png")
+const Locals := preload("res://scripts/chapter/VioletPortraits.gd")
 const MERCHANT := preload("res://assets/chapter/r26/markets/merchant.png")
 const WHALE := preload("res://assets/chapter/r26/markets/leviathan_back.png")
 const SLING := preload("res://assets/chapter/r26/markets/sling.png")
@@ -19,7 +20,7 @@ const EXITS := {
 		"vh":[32,230,128,298,"L","В мастерскую Крона",-71],
 		"stores":[805,201,170,215,"T","По колее к складу",15,[875,386]],
 		"song":[1076,297,176,168,"R","К Старой пристани",73],
-		"lev":[538,142,205,186,"TL","К вывеске с раковиной",-24,[645,307]]},
+		"lev":[538,110,205,124,"TL","К вывеске с раковиной",-24,[645,188]]},
 	"lev":{
 		"port":[28,130,142,234,"TL","Под аркой на портовую улицу",-19,[119,295]],
 		"stores":[1004,163,108,222,"TR","К складскому крану",15,[1058,302]],
@@ -43,9 +44,9 @@ const MASKS := {
 		"song":[0,562,0,532,195,477,369,490,727,509,1000,525,1000,562]},
 	"port":{
 		"vh":[26,470,21,75,86,52,134,86,131,351,159,412,191,441,86,489],
-		"stores":[648,166,715,133,772,159,748,235,727,284,769,364,709,490,594,558,549,557,587,325,636,264],
+		"stores":[648,166,715,133,772,159,748,235,727,284,769,364,709,490,594,558,549,557,604,423,625,326,636,264],
 		"song":[782,292,829,260,850,194,949,162,1000,145,1000,518,867,469,805,396],
-		"lev":[396,115,479,44,541,40,636,137,632,245,575,271,399,301]},
+		"lev":[396,115,479,44,541,40,636,137,632,223,555,184,399,214]},
 	"lev":{
 		"port":[17,249,28,116,59,68,99,78,112,118,101,224,132,242,76,290,13,292],
 		"stores":[675,214,684,81,768,76,776,170,748,244,685,264],
@@ -94,7 +95,7 @@ static func portrait(who: String) -> Texture2D:
 	match who:
 		"Красильщик": return _region("dyer",PEOPLE,Rect2(58,121,568,732))
 		"Грузчик": return _region("loader",PEOPLE,Rect2(1209,80,512,807))
-		"Разносчик": return _region("porter",PEOPLE,Rect2(704,5,322,881))
+		"Разносчик": return Locals.portrait(who)
 		"Купец Ладьи": return MERCHANT
 		"Купец Раковины": return _region("shell",DEALERS,Rect2(0,0,890,887))
 	return null
@@ -102,7 +103,8 @@ static func portrait(who: String) -> Texture2D:
 static func _figure(c, id: String, who: String, dest: Rect2,
 		front := PackedVector2Array(), grounded := false) -> void:
 	if c.in_dialogue(who): return
-	var sprite := portrait(who)
+	# Только на улице Разносчик держит рукоять тележки.
+	var sprite := _region("porter",PEOPLE,Rect2(704,5,322,881)) if id=="o025" else portrait(who)
 	if grounded: _shadow(c,sprite,dest,.44,.16)
 	c.draw_texture_rect(sprite,dest,false)
 	c.focus.actor(id,id,dest,sprite,who,[front] if not front.is_empty() else [])
@@ -111,9 +113,13 @@ static func _figure(c, id: String, who: String, dest: Rect2,
 	for p in front: uv.append(p/c.rect.size)
 	c.draw_colored_polygon(front,Color.WHITE,uv,c.base)
 
-static func _shadow(c, sprite: Texture2D, dest: Rect2, skew: float, depth: float) -> void:
-	var foot := dest.get_center()+Vector2(0,dest.size.y*.5)
-	c.draw_set_transform_matrix(Transform2D(Vector2.RIGHT,Vector2(skew,depth),foot-c.position))
+static func _shadow(c, sprite: Texture2D, dest: Rect2, skew: float, depth: float,
+		ground := Vector2.ZERO, slope := 0.0) -> void:
+	var foot := ground if ground != Vector2.ZERO else dest.get_center()+Vector2(0,dest.size.y*.5)
+	var vertical := Vector2(skew,depth)
+	# Оставляем на месте всю линию соприкосновения с мостовой.
+	var horizontal := Vector2.RIGHT + (Vector2.DOWN-vertical)*slope
+	c.draw_set_transform_matrix(Transform2D(horizontal,vertical,foot-c.position))
 	c.draw_texture_rect(sprite,Rect2(dest.position-foot,dest.size),false,Color("22112f62"))
 	c.draw_set_transform(-c.position)
 
@@ -131,16 +137,20 @@ static func _glint(c, id: String, region: PackedVector2Array) -> void:
 static func street(c) -> void:
 	var cloth := _shape([135,281,163,275,201,280,178,294,173,399,152,405,141,365])
 	var vat := _shape([132,278,249,269,268,277,246,365,136,380])
-	_figure(c,"o029","Красильщик",_at(108,116,132,170),vat)
+	_figure(c,"o029","Красильщик",_at(110,128,132,170),vat)
 	c._spot("o028",cloth)
 	_glint(c,"o028",cloth)
 	_figure(c,"o027","Грузчик",_at(738,190,84,132),PackedVector2Array(),true)
-	# Both prints register to the same wheel rims and the same grip under the hand.
+	# Обе оглобли привязаны к кистям Разносчика в обоих состояниях кузова.
 	var full: bool = c.host.world.has_fact("result:L1")
-	var wagon := _region("grain",CART,Rect2(53,722,922,764)) if full else _region("empty",CART,Rect2(53,79,922,615))
-	var height := 264 if full else 213
-	var dest := _at(319,498-height,268,height)
-	_shadow(c,wagon,dest,.59,.22)
+	var wagon := _region("grain" if full else "empty",CART,Rect2(0,752 if full else 32,1024,720))
+	var dest := _at(214,238,396,274)
+	var far_wheel := Vector2(405,459)*GRID
+	var near_wheel := Vector2(535,495)*GRID
+	var axle := near_wheel - far_wheel
+	_shadow(c,wagon,dest,.58,.30,far_wheel,axle.y/axle.x)
+	for wheel in [far_wheel,near_wheel]:
+		c.Surf.glow(c,wheel,Vector2(116,28)*GRID,Color("22112fce"))
 	c.draw_texture_rect(wagon,dest,false)
 	c.focus.offer("o026",wagon,dest)
 	if c.host.model.company_present("Разносчик"):
