@@ -45,6 +45,14 @@ func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0
 	_append(&"polyline", parameters)
 
 
+func draw_fading_stroke(points: PackedVector2Array, color: Color, width: float) -> void:
+	var colors := PackedColorArray()
+	for i in points.size():
+		colors.append(Color(color, color.a * smoothstep(0.0, 1.0, float(i) / (points.size() - 1))))
+	_append(&"polyline", {"points": points, "colors": colors, "width": width,
+			"color": Color(color, color.a * 0.5), "antialiased": true})
+
+
 func draw_multiline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, domain_admitted: bool = false) -> void:
 	_append(&"multiline", {
 		"points": points,

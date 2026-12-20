@@ -14,7 +14,7 @@ var instrument_scale := 1.0
 
 var _placement_queue := ResonatorPlacementQueue.new()
 var _sources: Array[GameplayResonator] = []
-var _runtime := ResonanceRuntime.new()
+var _runtime := ResonanceRuntime.new(false)
 var _modifier_runtime := ModifierRuntime.new()
 var _snapshot: Dictionary = {}
 var _render_commands: Array[Dictionary] = []
@@ -264,7 +264,7 @@ func _remove_source_for_entry(entry: Dictionary) -> void:
 
 
 func _rebuild_render_model() -> void:
-	_render_commands = Contact.build_snapshot(_snapshot, placement_rect) if physical_pairs else DeveloperResonanceGeometry.build_snapshot(_snapshot, placement_rect)
+	_render_commands = Contact.build_snapshot(_snapshot, placement_rect)
 
 
 func _consume_runtime_events() -> void:
@@ -292,7 +292,7 @@ func _apply_item_reactions() -> void:
 				var resonance_mark := "%s:%s" % [group.get("resonance_key", resonance_id), item.definition.item_id]
 				if _resonance_marks.has(resonance_mark):
 					continue
-				if physical_pairs:
+				if physical_pairs or resonance_id in ["ff", "fs"]:
 					if Contact.pair_hits(group, item.center_position(), item.interaction_radius(), _snapshot.simulation_age):
 						_resonance_marks[resonance_mark] = true
 						resonance_contact.emit(item, StringName(resonance_id), group)

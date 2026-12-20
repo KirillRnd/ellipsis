@@ -17,6 +17,8 @@ func _run() -> void:
 	_expect(field.place(first, Vector2(500, 360)), "Arena places first physical Resonator through shared rules")
 	_expect(field.place(second, Vector2(780, 360)), "Arena permits a distinct same-color physical instance")
 	_expect(field.placed_count() == 2, "Arena field owns the shared physical placement FIFO")
+	_expect(field._sources[0]._sprite.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
+			"Arena instruments keep mipmap filtering when drawn outside Adventure")
 	_expect(field.queue_entries()[0]["position"] == ResonatorGameplayRules.snap_position(Vector2(500, 360), Arena.ARENA_RECT), "Arena placement uses the same fine snap as Dev Room")
 	_expect(field.fire_volley(), "Arena manual volley is emitted by shared ResonanceRuntime")
 	field._process(GameplayMetronome.seconds(2.0))
@@ -25,6 +27,11 @@ func _run() -> void:
 	_expect((snapshot["waves"] as Array).all(func(wave): return wave["owner"] == &"player"), "placed Arena instances mark their waves as player-owned gameplay waves")
 	var saw_ff: bool = snapshot["groups_by_type"].has("ff")
 	_expect(saw_ff, "Arena produces the canonical Dev Room Violet/Violet Resonance")
+	if saw_ff:
+		var group: Dictionary = snapshot.groups_by_type.ff[0]
+		_expect(group.has("contact_path"), "Prologue Arena renders the same electrical discharge as Chapter I")
+		var center: Vector2 = (group.first.origin + group.second.origin) * 0.5
+		_expect(field._pair_contact(group, center, 0.0, 0.0), "Arena detects the live thread between the two intersections")
 	var enemy_instance := ResonatorInstance.new(&"arena-violet-enemy", 0, &"tyrian", ResonatorInstance.OwnershipState.PLACED)
 	var enemy_source := GameplayResonator.new()
 	enemy_source.position = Vector2(640, 180)

@@ -45,7 +45,7 @@ func snap_placement_position(point: Vector2) -> Vector2:
 var placement_limit := ResonatorGameplayRules.GAMEPLAY_RESONATOR_LIMIT
 var _placement_queue := ResonatorPlacementQueue.new()
 var _sources: Array[GameplayResonator] = []
-var _runtime := ResonanceRuntime.new()
+var _runtime := ResonanceRuntime.new(false)
 var _modifier_runtime := ModifierRuntime.new()
 var _snapshot: Dictionary = {}
 var _render_commands: Array[Dictionary] = []
@@ -300,7 +300,7 @@ func _remove_source_for_entry(entry: Dictionary) -> void:
 
 
 func _rebuild_render_model() -> void:
-	_render_commands = Contact.build_snapshot(_snapshot, arena_rect) if physical_pairs else DeveloperResonanceGeometry.build_snapshot(_snapshot, arena_rect)
+	_render_commands = Contact.build_snapshot(_snapshot, arena_rect)
 
 
 func _consume_runtime_events() -> void:
@@ -417,8 +417,12 @@ func _apply_player_damage() -> void:
 
 
 func _pair_contact(group: Dictionary, point: Vector2, radius: float, legacy_radius: float) -> bool:
-	if physical_pairs:
+	if physical_pairs or group.resonance.id in ["ff", "fs"]:
 		return Contact.pair_hits(group, point, radius, _snapshot.simulation_age)
+	return _node_contact(group, point, legacy_radius)
+
+
+func _node_contact(group: Dictionary, point: Vector2, legacy_radius: float) -> bool:
 	for p in group.points:
 		if Vector2(p).distance_to(point) <= legacy_radius:
 			return true

@@ -4,6 +4,7 @@ extends RefCounted
 ## касание по одной ломаной. Ребро определяется приборами, даже в каскаде.
 const THREAD_RADIUS := ResonanceVisualStyle.RESONANCE_GLOW_WIDTH * ResonanceVisualStyle.MAIN_WIDTH_RATIO * 0.5
 const CORE_RADIUS := 6.0
+const Discharge := preload("res://scripts/resonance/ResonanceDischarge.gd")
 
 
 static func suppressed(snapshot: Dictionary, point: Vector2) -> bool:
@@ -22,15 +23,42 @@ static func _thread(group: Dictionary, phase: float) -> PackedVector2Array:
 	var length := axis.length()
 	if length < 2.0:
 		return PackedVector2Array(points)
-	# Сохраняем фигуру Лиссажу 2:1. У самой точки встречи петли ещё
-	# не раскрыты. При разлёте поперечная амплитуда ограничена одним шагом.
+	# Нулевая разность фаз фиксирует узел и оба конца восьмёрки на фронтах.
+	# Движение идёт вдоль нити. Свободная прецессия уводила её с контактов.
 	var center: Vector2 = (points[0] + points[1]) * 0.5
 	var seed := DeveloperResonanceGeometry._lissajous_seed(group)
-	var age := float(group.get("effect_age", phase))
-	var precession := DeveloperResonanceGeometry._lissajous_precession_from_seed(age, seed)
 	var unit := axis / length
-	return DeveloperResonanceGeometry._lissajous_curve(center, unit, -unit.orthogonal(),
-			minf(30.0, length * 0.18), length * 0.5, Vector2i(2, 1), precession)
+	var normal := -unit.orthogonal()
+	var width := minf(30.0, length * 0.18)
+	var path := DeveloperResonanceGeometry._lissajous_curve(center, unit, normal,
+			width, length * 0.5, Vector2i(2, 1), 0.0)
+	var clock := TAU * phase / GameplayMetronome.T
+	var count := path.size() - 1
+	for i in count:
+		if i % (count >> 2) == 0: continue
+		var t := TAU * float(i) / count
+		var bend := sin(2.0 * t) * (0.09 * sin(5.0 * t + clock * 1.5 + seed)
+			+ 0.07 * sin(17.0 * t - clock * 3.0) + 0.05 * sin(41.0 * t + seed + clock * 5.0))
+		path[i] += normal * width * bend
+	return path
+
+
+static func _previous_cores(group: Dictionary) -> Array[Vector2]:
+	# В первый кадр после касания два ядра могут разойтись на десятки
+	# пикселей. Учтём пройденный за кадр отрезок, без урона от шлейфа.
+	var a: Dictionary = group.first
+	var b: Dictionary = group.second
+	var ra := float(a.get("previous_extent", 0.0))
+	var rb := float(b.get("previous_extent", 0.0))
+	if minf(ra, rb) <= 0.0:
+		return []
+	var gap: float = a.origin.distance_to(b.origin) - ra - rb
+	if gap > 0.0:
+		var closing := float(a.extent) + float(b.extent) - ra - rb
+		if closing <= 0.0: return []
+		var contact := lerpf(ra, a.extent, gap / closing)
+		return [a.origin.move_toward(b.origin, contact)]
+	return DeveloperWaveGeometry.circle_circle_intersections(a.origin, ra, b.origin, rb)
 
 
 static func pair_hits(group: Dictionary, point: Vector2, radius: float, phase: float) -> bool:
@@ -48,33 +76,31 @@ static func pair_hits(group: Dictionary, point: Vector2, radius: float, phase: f
 				return true
 		return false
 	var reach := radius + (CORE_RADIUS if a + b == 1 else ResonatorGameplayRules.SNAP_STEP)
-	for p in group.points:
+	for p: Vector2 in group.points:
 		if point.distance_squared_to(p) <= reach * reach:
 			return true
+		if a + b == 1 and not group.get("previous_cores", []).is_empty():
+			var last: Array = group.previous_cores
+			var start: Vector2 = last[0]
+			if last.size() == 2 and p.distance_squared_to(last[1]) < p.distance_squared_to(start):
+				start = last[1]
+			if point.distance_squared_to(Geometry2D.get_closest_point_to_segment(point, start, p)) <= reach * reach:
+				return true
 	return false
 
 
-static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: float) -> void:
+static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: float, zones: Array) -> void:
 	var enemy: bool = group.first.owner == &"enemy"
 	if enemy != (group.second.owner == &"enemy"):
 		# Разные стороны не получают совместную атаку.
 		return
-	var color := ResonanceCatalog.resonance_color(group.first.color_index, group.second.color_index)
 	if group.first.color_index == 0 and group.second.color_index == 0:
 		var path := _thread(group, phase)
 		group.contact_path = path
-		if path.size() > 1:
-			for layer in ResonanceVisualStyle.resonance_layers(color):
-				model.draw_polyline(path, layer.color, layer.width, true)
-			return
-	# В начале разряда и в ядрах Ф/С видна сама точка встречи, даже когда
-	# вторая точка за пределами кадра. След направлен по касательной к пути.
-	for p: Vector2 in group.points:
-		var v: Vector2 = (group.first.origin.direction_to(p) + group.second.origin.direction_to(p)).normalized()
-		for layer in ResonanceVisualStyle.resonance_layers(color):
-			model.draw_line(p - 18.0 * v, p, layer.color, layer.width, true)
-		model.draw_circle(p, 12.0, Color(color, 0.42), true, -1.0, true)
-		model.draw_circle(p, CORE_RADIUS, Color("fff5ef"), true, -1.0, true)
+		Discharge.arc(model, group, path, THREAD_RADIUS, phase, zones)
+	else:
+		group.previous_cores = _previous_cores(group)
+		Discharge.bolts(model, group, CORE_RADIUS, phase, zones)
 
 
 static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:
@@ -87,7 +113,7 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 	for kind in ["ff", "fs"]:
 		base.groups_by_type.erase(kind)
 		for group in groups.get(kind, []):
-			_paint_pair(pairs, group, snapshot.simulation_age)
+			_paint_pair(pairs, group, snapshot.simulation_age, snapshot.get("safe_zones", []))
 	var commands := DeveloperResonanceGeometry.build_snapshot(base, arena)
 	commands.append_array(DeveloperResonanceGeometry._clip_admitted_resonance_commands(
 			pairs.seal(), snapshot.get("safe_zones", [])))

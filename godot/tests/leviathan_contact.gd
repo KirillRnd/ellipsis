@@ -46,6 +46,10 @@ func _run() -> void:
 	var pair: Dictionary = snap.groups_by_type.ff[0]
 	var path: PackedVector2Array = pair.contact_path
 	_check(path.size() > 2 and Contact.pair_hits(pair, path[5], 0, 0), "Нить совмещена с нарисованной кривой")
+	_check(Contact.pair_hits(pair, P, 0, 0), "Узел восьмёрки на середине хорды")
+	for tip in pair.points:
+		_check(Contact.pair_hits(pair, tip, 0, 0), "Концы дуги на фронтах")
+		_check(not Contact.pair_hits(pair, P.lerp(tip, .66), 4, 0), "Петля оставляет свободную середину")
 	var between := path[9].lerp(path[39], 0.5)
 	_check(not Contact.pair_hits(pair, between, 0.01, 0) or between.distance_to(path[9]) < 4.0, "Просвет петли безопасен")
 	_check(field.impact(path[5], 1, {}) == 0, "Сосуды не бьют сами себя")
@@ -58,6 +62,25 @@ func _run() -> void:
 	_check(field.impact(pair.points[0], 1, {}) == 6 and field.impact(pair.points[1], 1, {}) == 6,
 			"Совместный Ф/С прибора и маяка поражает обе цели без вставки")
 	_check(field.impact(P, 1, {}) == 0, "Ядра уже разошлись")
+	var marks := {}
+	_check(field.impact(pair.points[0], 1, marks) == 6 and field.impact(pair.points[0], 1, marks) == 0,
+			"Одно ядро не наносит повторный урон одной цели")
+	field._process(T * .4)
+	_check(field.impact(field.runtime_snapshot().groups_by_type.fs[0].points[0], 1, {}) == 6,
+			"Прострел продолжается за первой целью")
+	field.clear_field()
+	# Небольшой сдвиг приборов. За один кадр фронты прошли всего 2,88,
+	# но ядра успели уйти от точки встречи дальше радиуса цели.
+	field.fire_external(0, P - Vector2(144.25, 0), &"player", 0, &"player")
+	field.fire_external(1, P + Vector2(144.25, 0), &"beacon", 0, &"environment")
+	field._process(2.0 * T)
+	_check(field.impact(P, 0, {}) == 0, "До встречи фронтов прострела нет")
+	field._process(1.0 / 30)
+	var first_frame := field.runtime_snapshot().groups_by_type.fs[0] as Dictionary
+	_check(P.distance_to(first_frame.points[0]) > 25 and field.impact(P, 0, {}) == 6,
+			"Точка рождения прострела не теряется между кадрами")
+	field._process(1.0 / 30)
+	_check(field.impact(P, 0, {}) == 0, "Шлейф не бьёт после пролёта ядра")
 	field.clear_field()
 	field.fire_external(0, l, &"player", 0, &"player")
 	field.deploy_prying_tool(P, true)

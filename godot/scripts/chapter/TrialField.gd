@@ -34,7 +34,7 @@ var previous: Dictionary = {}
 
 func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
 	clear_field()
-	var echoes := EchoRuntime.new()
+	var echoes := EchoRuntime.new(false)
 	echoes.returns = amps[3] == "Вставка Варна"
 	_runtime = echoes
 	configure_geometry({})
@@ -152,7 +152,12 @@ func impact(p: Vector2, radius: float, marks: Dictionary, blue_pair := false) ->
 				continue
 			# Встреча с внешним источником даёт резонанс без личного ребра.
 			var bonus := STEP * 0.5 if edge >= 0 and inserts[edge] == "Вставка Крона" else 0.0
-			if _pair_contact(group, p, radius + bonus, radius + STEP + bonus):
+			# В старых испытаниях у узлов остался запас в одну клетку
+			# (со вставкой Крона — полторы). В r26 работает сама нить.
+			var hit := _pair_contact(group, p, radius + bonus, radius + STEP + bonus)
+			if not hit and not physical_pairs and group.resonance.id in ["ff", "fs"]:
+				hit = _node_contact(group, p, radius + STEP + bonus)
+			if hit:
 				marks[group.resonance_key] = true
 				var amount := SAME_COLOR_RESONANCE_DAMAGE if a == b else MIXED_RESONANCE_DAMAGE
 				total = maxi(total, amount) if physical_pairs else total + amount

@@ -11,6 +11,7 @@ const PRY_CONTACT_RADIUS := ResonatorGameplayRules.PRY_CONTACT_RADIUS
 
 var simulation_age := 0.0
 var distance_scale := 1.0
+var _project_fs: bool
 var waves: Array[Dictionary] = []
 var prying_tools: Array[Dictionary] = []
 
@@ -33,9 +34,14 @@ var _snapshot := {
 }
 
 
+func _init(project_fs := true) -> void:
+	_project_fs = project_fs
+
+
 func advance(delta: float, arena: Rect2) -> void:
 	simulation_age += delta
 	for wave in waves:
+		wave["previous_extent"] = wave["extent"]
 		wave["age"] += delta
 		wave["extent"] = _front_extent(wave)
 	for index in range(waves.size() - 1, -1, -1):
@@ -301,7 +307,13 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 			_resonance_birth_ages.erase(resonance_key)
 	_active_resonance_keys = next_active_keys
 
-	for resonance_id in groups_by_type:
+	# Остовный граф для проекций Ф/С нужен в лаборатории. В игровых
+	# полях каждое ядро летит независимо, граф и его история не нужны.
+	var persistent_groups := groups_by_type
+	if not _project_fs and groups_by_type.has("fs"):
+		persistent_groups = groups_by_type.duplicate()
+		persistent_groups.erase("fs")
+	for resonance_id in persistent_groups:
 		if not resonance_id in ["fs", "gy", "gold_gold"]:
 			continue
 		var groups: Array = groups_by_type[resonance_id]
@@ -324,7 +336,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 			group["global_state"] = global_state
 			group["simulation_age"] = simulation_age
 	ResonancePersistentGeometry.advance(
-		groups_by_type,
+		persistent_groups,
 		_global_resonance_states,
 		arena,
 		simulation_age

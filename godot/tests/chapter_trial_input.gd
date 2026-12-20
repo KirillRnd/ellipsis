@@ -367,6 +367,11 @@ func _amplifiers() -> bool:
 		field._process(GameplayMetronome.T)
 		var impact := field.impact(target + Vector2.DOWN * 32, 1, {})
 		check(impact == (7 if kron else 0), "Ширина касания ребра с Кроном=%s" % kron)
+		check(field.impact(target + Vector2.DOWN * 38, 1, {}) == 0, "За границей усиленного узла")
+		field.physical_pairs = true
+		check(field.impact(target + Vector2.DOWN * 32, 1, {}) == 0, "В r26 нет старого радиуса узла")
+		check((field.impact(target + Vector2.DOWN * 10, 1, {}) == 7) == kron, "В r26 вставка расширяет саму дугу")
+		field.physical_pairs = false
 	field.free()
 	return true
 
