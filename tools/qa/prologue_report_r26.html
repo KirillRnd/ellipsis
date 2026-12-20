@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эллипс · Прогоны агентов по прологу · r26</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#172f3b;--muted:#526772;--nav:#102f3d;--gold:#e4c487;--paper:#f5f1e7;--white:#fffdf6;
+  --rule:#d5cdbc;--pass:#895421;--disc:#24766d;--deep:#195c59;--wash:#dcece5;
+  --serif:Georgia,"Times New Roman",serif;--mono:Consolas,monospace;
+  scroll-padding-top:72px;
+}
+body{margin:0;color:var(--ink);font:15px/1.4 "Segoe UI",Arial,sans-serif;background:var(--paper);font-variant-numeric:tabular-nums}
+a,button,select,summary{cursor:pointer;font:inherit;color:inherit}
+a{text-decoration:none}
+button{border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #dd933d;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+h1,h2,p{margin:0}
+h1,h2{font:normal clamp(30px,3vw,44px)/1.1 var(--serif);color:var(--nav)}
+h1{letter-spacing:-.7px}
+h2{font-size:clamp(24px,2.1vw,30px)}
+small,.note,details{font-size:13px;color:var(--muted)}
+b,strong{font-weight:600}
+.frame{width:min(1320px,94%);margin:auto}
+.row,.logo,nav,.source,.stats,.picks,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row{justify-content:space-between}
+header{background:var(--nav);color:#fff9eb;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px #102f3d22}
+.logo{font:24px var(--serif);letter-spacing:.3px;gap:10px}
+.logo svg{color:var(--gold);width:43px;height:43px}
+.logo small,.kicker{font:600 11px/1.25 "Segoe UI",Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px}
+.logo small{color:#c6d3d5;border-left:1px solid #ffffff3d;margin-left:6px;padding:4px 0 4px 15px}
+nav{gap:0}
+nav a{padding:18px 20px}
+nav a:hover,.source:hover,.logo:hover{background:#ffffff12}
+.source{color:var(--gold);font-size:14px;gap:8px;padding:9px}
+main{padding:24px 0 48px}
+.kicker{color:var(--pass);margin-bottom:5px}
+.lead{margin:9px 0;color:var(--muted)}
+.stats{gap:16px 28px}
+.stats span{color:var(--muted);font-size:14px}
+.stats b{display:block;font:normal 28px/1.15 var(--serif);color:var(--nav)}
+details{margin-top:12px;padding-block:10px;border-block:1px solid var(--rule)}
+summary{font-size:14px;font-weight:600;color:#1b4855}
+details p,details ul{margin:7px 0}
+details ul{padding-left:20px}
+code{font:13px var(--mono);overflow-wrap:anywhere}
+section{padding-top:24px}
+.heading{margin-bottom:11px;gap:6px 16px}
+.scroll{overflow-x:auto;border-block:1px solid #c8c0af}
+table{width:100%;border-collapse:collapse;font-size:14px;background:#fffdf6aa;text-align:left}
+td,th{padding:9px 12px;vertical-align:middle}
+th{font-weight:600}
+thead th{background:#e8e5da;color:#2d4856;line-height:1.25}
+tr+tr{border-top:1px solid #e1dbcd}
+tbody tr:hover{background:#fffae8}
+td small,th small{display:block;font-weight:400;margin-top:2px}
+.matrix{min-width:815px;text-align:right}
+.matrix th:first-child{text-align:left;position:sticky;left:0;z-index:1;width:31%;max-width:42vw}
+.matrix tbody th{background:var(--white)}
+.matrix tbody tr:hover th{background:#fffae8}
+.matrix td{white-space:nowrap}
+.link{color:#075b6a;text-align:left;font-weight:600}
+.link:hover,summary:hover{text-decoration:underline;text-underline-offset:3px}
+.range{width:22%}
+.track{position:relative;height:3px;background:#dedbd0;margin:5px 4px 3px}
+.track i,.track b{position:absolute;background:var(--disc)}
+.track i{height:100%}
+.track b{border-radius:50%;width:9px;height:9px;top:-3px;margin-left:-4px;background:var(--nav)}
+.foot{margin-top:8px}
+#frequencies td{width:11.5%;padding:4px 6px}
+.share{display:block;width:100%;padding:4px 7px;text-align:right;border-radius:2px;background:linear-gradient(90deg,var(--wash) var(--width),transparent var(--width))}
+button.share:hover{box-shadow:inset 0 0 0 1px var(--disc);color:var(--deep)}
+button.share:focus-visible{outline-offset:0}
+span.share{color:var(--muted)}
+.controls{align-items:end;gap:9px 14px;padding:11px 0;border-block:1px solid var(--rule)}
+label{display:grid;gap:4px;min-width:0;font-size:13px;color:var(--muted)}
+select,.picks{font-size:14px;border:1px solid #b8b8ae;border-radius:4px;color:var(--nav);background:var(--white);height:36px}
+select{min-width:0;max-width:100%;padding:5px}
+.choose{flex:1 1 215px}
+.picks{gap:0;flex-wrap:nowrap}
+.picks button{padding:0 10px;height:100%;flex:1}
+.picks button:first-child{border-radius:3px 0 0 3px}
+.picks button:last-child{border-radius:0 3px 3px 0}
+.picks button+button{border-left:1px solid var(--rule)}
+.picks button:hover:enabled{background:var(--wash)}
+.picks button[aria-pressed=true],.picks button[aria-pressed=true]:hover{background:var(--nav);color:white}
+#result{font-size:14px;margin:12px 0;justify-content:flex-start;gap:5px 15px}
+#result strong{color:var(--deep)}
+#result .fail{color:var(--pass)}
+#shown{margin-left:auto;color:var(--muted)}
+.journal td{vertical-align:top;line-height:1.46}
+.journal td:first-child{width:4ch;color:var(--muted);font:15px var(--mono)}
+.journal td:nth-child(2){width:26%}
+.journal td:last-child{width:16%;color:var(--muted)}
+.journal tr[data-kind="1"]{background:#e4f0e9}
+.journal tr[data-kind="1"] td:last-child{color:var(--deep)}
+.journal tr[data-kind="3"]{background:#fbecd5}
+.journal tr[data-kind="3"] td:last-child{color:var(--pass)}
+.local{display:block;margin-top:3px;color:#375761;font-size:13px}
+.world{margin-top:5px;padding:0;border:0;overflow-wrap:anywhere}
+.world summary{font-size:13px;font-weight:400;color:var(--muted)}
+.world .phase{white-space:nowrap}
+.phase-start .world{border-left:3px solid var(--disc);padding-left:8px}
+.phase-start summary{color:var(--deep);font-weight:600}
+.world dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:6px 0 0}
+.world dt{color:var(--ink);font-weight:600}
+.world dd{margin:0}
+.world .camp{color:var(--deep);font-weight:600}
+.tag{display:inline-block;font:600 13px var(--mono);background:#e3ebe7;color:#173947;border-radius:3px;padding:3px 6px;margin-right:6px;white-space:nowrap}
+.arrow{color:var(--pass);margin:0 5px}
+.empty{padding:16px 12px;text-align:center;color:var(--muted)}
+@media(max-width:960px){
+  .logo small{display:none}
+  nav a{padding:15px 10px;font-size:14px}
+  .stats{gap:16px}
+  .stats b{font-size:24px}
+  td,th{padding:8px}
+}
+@media(max-width:740px){
+  :root{scroll-padding-top:84px}
+  .row{gap:6px 12px}
+  header .row{gap:0}
+  .logo{font-size:20px}
+  .logo svg{width:34px;height:34px}
+  .source{padding-right:0}
+  nav{width:100%;order:3}
+  nav a{flex:1;text-align:center;padding:8px 0}
+  main{padding-top:16px}
+  .lead{font-size:14px}
+  .stats{gap:10px 18px}
+  .stats span{font-size:13px}
+  .matrix th:first-child{box-shadow:1px 0 var(--rule);width:155px;overflow-wrap:anywhere}
+  .matrix{min-width:750px}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .choose,.picks{grid-column:1/-1}
+  .controls label:first-child{grid-column:1/-1}
+  .picks{order:1}
+  .picks button{padding:0 4px}
+  #shown{margin-left:0}
+  .journal thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+  .journal,.journal tbody{display:block}
+  .journal tr{display:grid;grid-template-columns:4ch 1fr auto;padding:9px;gap:5px}
+  .journal td{padding:0}
+  .journal td:nth-child(2),.journal td:last-child{width:auto}
+  .journal td:nth-child(3){grid-column:2/-1}
+  .journal td:last-child{grid-row:1;grid-column:3;font-size:12px;text-align:right;max-width:11ch}
+  .world dl{grid-template-columns:1fr;gap:0}
+  .world dd+dt{margin-top:5px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="frame row">
+    <a class="logo" href="#top">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.45" transform="rotate(-32 24 24)">
+          <ellipse cx="24" cy="24" rx="22" ry="12"/><ellipse cx="24" cy="24" rx="16.5" ry="8"/>
+        </g>
+        <circle cx="16" cy="29" r="3" fill="currentColor"/><circle cx="33" cy="10" r="3" fill="currentColor"/>
+      </svg>Эллипс <small>Пролог</small>
+    </a>
+    <nav aria-label="Разделы отчёта"><a href="#styles">Стили</a><a href="#events">События</a><a href="#rooms">Экраны</a><a href="#journal">Журнал</a></nav>
+    <a class="source" href="../../docs/prologue_geography.html#places">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/>
+      </svg>Граф пролога ↗
+    </a>
+  </div>
+</header>
+<main class="frame" id="top">
+  <div class="row">
+    <div><p class="kicker">Пролог · Моделирование · r26</p><h1>Прогоны агентов</h1></div>
+    <div class="stats" id="totals"></div>
+  </div>
+  <p class="lead">От дома Астарима до встречи с Рахном. Один вход — одно посещение экрана, включая стартовый. В модели агенты умеют решать доступные загадки и проходят бои с первой попытки.</p>
+  <details id="model">
+    <summary>Как устроена модель и что проверено</summary>
+    <div id="checks"></div>
+  </details>
+  <section id="styles">
+    <div class="row heading"><h2>Стили прохождения</h2><p class="note">Нажмите на стиль, чтобы открыть типичный маршрут.</p></div>
+    <div class="scroll" tabindex="0" aria-label="Сравнение стилей">
+      <table class="matrix" aria-label="Длина маршрута и повторные посещения">
+        <thead><tr><th scope="col">Стиль агента</th><th scope="col">Дошли</th><th scope="col">Входы</th>
+          <th scope="col" class="range">Диапазон 10–90 %</th><th scope="col">Входы в КП</th>
+          <th scope="col">Возвраты<br>по делу</th><th scope="col">Повторы без<br>результата</th></tr></thead>
+        <tbody id="comparison"></tbody>
+      </table>
+    </div>
+    <p class="note foot">Медианы рассчитаны для дошедших до Рахна. Отрезок показывает диапазон от 10-го до 90-го перцентиля, точка — медиану входов. Шкала общая для всех стилей. КП — крупные планы.</p>
+  </section>
+  <section id="events">
+    <div class="row heading"><h2>События в пути</h2><p class="note">Доля всех прогонов каждого стиля. Выберите процент, чтобы увидеть эти прогоны.</p></div>
+    <div class="scroll" tabindex="0" aria-label="Частота событий по стилям">
+      <table class="matrix" id="frequencies" aria-label="Доля прогонов с событием">
+        <thead id="eventHead"></thead><tbody id="eventRows"></tbody>
+      </table>
+    </div>
+    <p class="note foot">Выгода К↷ показывает, на сколько входов короче самый прямой путь от первого осмотра ворота при взломе тормоза. Рукоять уже в сумке или всё равно нужно домой — 0. За остальными деталями ещё придётся в лагерь — 4. Не хватает только рукояти — 8.</p>
+  </section>
+  <section id="rooms">
+    <div class="row heading"><h2>Посещения экранов</h2><p class="note" id="distinct"></p></div>
+    <div class="scroll" tabindex="0" aria-label="Частота повторных посещений">
+      <table class="matrix">
+        <thead><tr><th>Экран</th><th>Все входы</th><th>На прогон</th><th>Впервые</th><th>По делу</th><th>Транзит</th><th>Без результата</th></tr></thead>
+        <tbody id="roomRows"></tbody>
+      </table>
+    </div>
+    <p class="note foot">Входы по всем стилям. В последней колонке учитываются повторные проверки без результата. Проходы через лагерь и выходы из крупных планов учтены отдельно.</p>
+  </section>
+  <section id="journal">
+    <div class="row heading"><h2>Журнал прогона</h2><p class="note" id="selection"></p></div>
+    <p class="note heading">Фазы I–V показывают, как пустеет лагерь. Раскройте фазу, чтобы увидеть состояние мира к концу посещения.</p>
+    <div class="controls">
+      <label>Стиль<select id="profile"></select></label>
+      <label class="choose">Событие в прогоне<select id="event"></select></label>
+      <label>Прогон<select id="run"></select></label>
+      <div class="picks" role="group" aria-label="Выбрать маршрут по числу входов">
+        <button id="short">Короткий</button><button id="typical">Типичный</button><button id="long">Длинный</button>
+      </div>
+      <label>Строки журнала<select id="filter">
+        <option value="">Все входы</option><option value="phase">Начало и смены фаз</option>
+        <option value="1">Возвраты по делу</option>
+        <option value="3">Без результата</option><option value="2">Транзит</option>
+        <option value="0">Первые входы</option>
+      </select></label>
+    </div>
+    <div class="row" id="result" role="status"></div>
+    <div class="scroll">
+      <table class="journal" aria-label="Последовательность посещений">
+        <thead><tr><th scope="col">№</th><th scope="col">Экран</th><th scope="col">Действия и состояние мира</th><th scope="col">Вход</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden></p>
+    </div>
+    <p class="note foot">Номер прогона задаёт начальное значение генератора. Кнопки выбирают самый короткий, ближайший к медиане и самый длинный маршрут среди дошедших до Рахна. Если никто не дошёл, учитываются все попытки в выборке. Фильтр строк сохраняет исходную нумерацию и итоги прогона.</p>
+  </section>
+</main>
+<script>
+"use strict";
+const report=__REPORT__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const fmt=n=>n.toLocaleString("ru-RU",{maximumFractionDigits:1});
+const profiles=report.profiles;
+const flags=Object.keys(report.flags);
+const closeups=new Set(["table","boom","winch"]);
+const kinds=["Первый вход","Возврат по делу","Транзит","Без результата"];
+const count=(run,kind)=>run.log.filter(row=>row[2]===kind).length;
+const details=run=>run.log.filter(row=>closeups.has(row[0])).length;
+const lengthOf=run=>run.log.length;
+const successful=run=>run.ok;
+const byLength=(a,b)=>lengthOf(a)-lengthOf(b)||a.seed-b.seed;
+function median(runs,measure){
+  const values=runs.map(measure).sort((a,b)=>a-b);
+  const middle=Math.floor(values.length/2);
+  return values.length%2 ? values[middle] : (values[middle-1]+values[middle])/2;
+}
+const finished=profiles.map(p=>p.runs.filter(successful).sort(byLength));
+const total=profiles.reduce((n,p)=>n+p.runs.length,0);
+const done=finished.reduce((n,runs)=>n+runs.length,0);
+const visits=Object.fromEntries(Object.keys(report.rooms).map(k=>[k,[0,0,0,0]]));
+const paths=new Set();
+for(const profile of profiles)for(const run of profile.runs){
+  for(const [room,actions,status] of run.log)visits[room][status]++;
+  if(run.ok)paths.add(run.log.map(r=>r[0]).join('/'));
+}
+$("distinct").textContent=fmt(paths.size)+" разных последовательностей экранов до Рахна";
+$("roomRows").innerHTML=Object.entries(visits).sort((a,b)=>b[1][3]-a[1][3]).map(([key,v])=>{
+  const n=v.reduce((a,b)=>a+b,0);
+  return '<tr><th scope="row">'+esc(report.rooms[key].join(" · "))+'</th>'+[n,n/total,...v].map(x=>'<td>'+fmt(x)+'</td>').join('')+'</tr>';
+}).join('');
+$("totals").innerHTML=`<span><b>${fmt(total)}</b>Прогонов</span><span><b>${fmt(done)}</b>Дошли до Рахна</span>
+  <span><b>${fmt(report.min)}</b>Минимум входов</span>`;
+$("checks").innerHTML=`<p>Проверено состояний — <b>${fmt(report.states)}</b>. Тупиков — <b>${fmt(report.dead)}</b>.</p>
+  <ul>${report.tests.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>
+  ${report.notes.map(s=>`<p>${esc(s)}</p>`).join("")}
+  <p>SHA256 графа пролога · <code>${esc(report.sha)}</code></p>`;
+
+// Common scale for all intervals. Percentiles use the nearest observed rank.
+const lengths=finished.flat().map(lengthOf);
+const low=lengths.reduce((a,b)=>Math.min(a,b),report.min);
+const high=lengths.reduce((a,b)=>Math.max(a,b),low);
+const position=n=>high===low?50:100*(n-low)/(high-low);
+function interval(runs){
+  const p=q=>lengthOf(runs[Math.ceil(q*runs.length)-1]);
+  const a=p(.1),b=p(.9),m=median(runs,lengthOf);
+  return `<td><b>${fmt(m)}</b></td><td>${a}–${b}
+    <div class="track" aria-hidden="true"><i style="left:${position(a)}%;width:${position(b)-position(a)}%"></i>
+    <b style="left:${position(m)}%"></b></div></td>`;
+}
+$("comparison").innerHTML=profiles.map((profile,i)=>{
+  const runs=finished[i];
+  const cells=runs.length ? interval(runs)+[details,r=>count(r,1),r=>count(r,3)]
+    .map(fn=>`<td>${fmt(median(runs,fn))}</td>`).join("") : "<td>—</td>".repeat(5);
+  return `<tr><th scope="row"><button class="link" data-profile="${i}">${esc(profile.name)} ↗</button>
+    <small>${esc(profile.desc)}</small></th><td>${runs.length} / ${profile.runs.length}</td>${cells}</tr>`;
+}).join("");
+$("eventHead").innerHTML=`<tr><th scope="col">Событие</th>${profiles.map(p=>`<th scope="col">${esc(p.name)}</th>`).join("")}</tr>`;
+$("eventRows").innerHTML=flags.map((key,j)=>{
+  const label=esc(report.flags[key]);
+  const cells=profiles.map((p,i)=>{
+    const n=p.runs.filter(r=>r.flags.includes(key)).length;
+    if(!n)return `<td><span class="share">${p.runs.length?"0 %":"—"}</span></td>`;
+    const pct=100*n/p.runs.length;
+    return `<td><button class="share" style="--width:${pct}%" data-profile="${i}" data-event="${j}"
+      title="${n} из ${p.runs.length}" aria-label="${esc(p.name)} · ${label} · ${n} из ${p.runs.length}">${fmt(pct)} %</button></td>`;
+  });
+  return `<tr><th scope="row">${label}</th>${cells.join("")}</tr>`;
+}).join("");
+
+const profile=$("profile"),eventSelect=$("event"),runSelect=$("run"),filter=$("filter");
+const examples=["short","typical","long"];
+profiles.forEach((p,i)=>profile.add(new Option(p.name,i)));
+eventSelect.add(new Option("Все прогоны",""));
+flags.forEach((key,i)=>eventSelect.add(new Option(report.flags[key],i)));
+if(done<total)eventSelect.add(new Option("Не дошли до Рахна","failed"));
+let subset=[],routes=[];
+function selectExample(kind){
+  const first=routes[0],last=routes.at(-1);
+  if(first){
+    const m=median(routes,lengthOf);
+    const nearest=routes.reduce((a,b)=>Math.abs(lengthOf(b)-m)<Math.abs(lengthOf(a)-m)?b:a);
+    const run={short:first,typical:nearest,long:last}[kind];
+    runSelect.value=String(run.seed);
+  }
+  showRun(kind);
+}
+function refresh(){
+  const runs=profiles[profile.value].runs;
+  const event=eventSelect.value;
+  subset=runs.filter(r=>event===""||(event==="failed"?!r.ok:r.flags.includes(flags[event])));
+  routes=subset.filter(successful);
+  if(!routes.length)routes=subset.slice();
+  routes.sort(byLength);
+  $("selection").textContent=`Подходящих прогонов — ${subset.length} из ${runs.length}`;
+  runSelect.replaceChildren(...subset.map(r=>new Option(`№ ${r.seed} · ${r.log.length}${r.ok?"":" · остановка"}`,r.seed)));
+  runSelect.disabled=!subset.length;
+  for(const key of examples)$(key).disabled=!subset.length;
+  selectExample("typical");
+}
+function worldState(view,phaseLabel,expand){
+  return `${view.local?`<span class="local">${esc(view.local)}</span>`:""}
+    <details class="world"${expand?" open":""}>
+      <summary><span class="phase">${esc(phaseLabel)}</span> · ${esc(view.title)}${view.departed?" · При отплытии":""}</summary>
+      <dl>
+        <dt>Лагерь</dt><dd class="camp">${esc(view.camp)}</dd>
+        <dt>Дом</dt><dd>${esc(view.home)}</dd>
+        <dt>Корабль</dt><dd>${esc(view.ship)}</dd>
+        <dt>Механизм</dt><dd>${esc(view.mechanism)}</dd>
+      </dl>
+    </details>`;
+}
+function showRun(example){
+  const run=subset.find(r=>String(r.seed)===runSelect.value);
+  if(example!==undefined)for(const key of examples)$(key).setAttribute("aria-pressed",String(!!run&&key===example));
+  const rows=[];
+  const phasesOnly=filter.value==="phase";
+  if(run)run.log.forEach(([room,actions,kind],i)=>{
+    const view=report.views[run.view[i]];
+    const previousPhase=i===0?null:report.views[run.view[i-1]].phase;
+    const phaseStart=previousPhase!==view.phase;
+    if(filter.value && (phasesOnly ? !phaseStart : kind!==Number(filter.value)))return;
+    const phaseLabel=phaseStart&&i>0 ? previousPhase+" → "+view.phase : "Фаза "+view.phase;
+    const [id,name]=report.rooms[room];
+    const steps=actions.map(key=>esc(report.actions[key])).join('<span class="arrow">→</span>');
+    rows.push(`<tr data-kind="${kind}" data-phase="${esc(view.phase)}"${phaseStart?' class="phase-start"':""}>
+      <td>${i+1}</td><td><span class="tag">${esc(id)}</span>${esc(name)}</td>
+      <td>${steps||'<span class="note">Без действий</span>'}${worldState(view,phaseLabel,phasesOnly)}</td>
+      <td>${kinds[kind]}</td></tr>`);
+  });
+  $("rows").innerHTML=rows.join("");
+  $("empty").hidden=rows.length>0;
+  $("empty").textContent=run?"В этом прогоне нет таких входов.":"В этом стиле нет подходящих прогонов. Выберите другое событие.";
+  $("result").innerHTML=run?`${run.ok?"<strong>Рахн встречен</strong>":`<strong class="fail">Остановка · ${esc(run.reason)}</strong>`}
+    <span>Входы <b>${lengthOf(run)}</b></span><span>Крупные планы <b>${details(run)}</b></span>
+    <span>Возвраты по делу <b>${count(run,1)}</b></span><span>Транзит <b>${count(run,2)}</b></span>
+    <span>Без результата <b>${count(run,3)}</b></span><span id="shown">Показано ${rows.length} из ${lengthOf(run)}</span>`:"";
+}
+for(const button of document.querySelectorAll("[data-profile]")){
+  button.onclick=()=>{
+    profile.value=button.dataset.profile;
+    eventSelect.value=button.dataset.event??"";
+    filter.value="";
+    refresh();
+    location.hash="journal";
+    $("journal").scrollIntoView();
+    profile.focus({preventScroll:true});
+  };
+}
+profile.onchange=eventSelect.onchange=refresh;
+runSelect.onchange=()=>showRun("");
+filter.onchange=()=>showRun();
+for(const key of examples)$(key).onclick=()=>selectExample(key);
+refresh();
+function fromLink(){
+  const match=location.hash.match(/^#run-(\d+)-(\d+)$/);
+  if(!match)return;
+  const i=Number(match[1])-1;
+  if(!profiles[i]?.runs.some(r=>r.seed===Number(match[2])))return;
+  profile.value=String(i);
+  filter.value=eventSelect.value="";
+  refresh();
+  runSelect.value=match[2];
+  showRun("");
+  $("journal").scrollIntoView();
+}
+window.addEventListener("hashchange",fromLink);
+fromLink();
+</script>
+</body>
+</html>
