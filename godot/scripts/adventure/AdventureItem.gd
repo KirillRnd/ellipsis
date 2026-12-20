@@ -194,6 +194,15 @@ func _result(text: String, changed: bool = false, event: StringName = &"") -> Di
 	}
 
 
+## Local bounds of the visible sprite. Interaction masks use the same
+## keypoints and foot placement as the painting and the hover outline.
+func painted_rect(active_texture: Texture2D) -> Rect2:
+	var bounds := current_rect().size
+	if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
+		return ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, bounds * 0.5, minf(bounds.x, bounds.y) * 0.84)
+	return _contained_texture_rect(active_texture, bounds)
+
+
 func _draw() -> void:
 	var size := current_rect().size
 	var fill := Color("59646a")
@@ -205,9 +214,7 @@ func _draw() -> void:
 	_draw_ground_shadow(size)
 	var active_texture: Texture2D = definition.state_textures.get(state, definition.texture) as Texture2D
 	if active_texture != null:
-		var texture_rect := _contained_texture_rect(active_texture, size)
-		if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
-			texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
+		var texture_rect := painted_rect(active_texture)
 		var tint := Color.WHITE
 		if definition.health_bar:
 			texture_rect.position += CombatTargetFeedback.offset(_target_hit_left)
@@ -343,8 +350,4 @@ func _sync_hover_outline() -> void:
 	if not hovered or active_texture == null or definition.kind == &"door" or (definition.health_bar and state in [&"activated", &"broken"]):
 		_sprite_outline.clear()
 		return
-	var size := current_rect().size
-	var texture_rect := _contained_texture_rect(active_texture, size)
-	if ResonatorVisualCatalog.has_keypoint_profile(active_texture):
-		texture_rect = ResonatorVisualCatalog.rect_for_keypoint_span(active_texture, size * 0.5, minf(size.x, size.y) * 0.84)
-	Focus.sprite(_sprite_outline, active_texture, texture_rect)
+	Focus.sprite(_sprite_outline, active_texture, painted_rect(active_texture))

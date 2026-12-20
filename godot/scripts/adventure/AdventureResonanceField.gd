@@ -298,13 +298,16 @@ func _apply_item_reactions() -> void:
 	for item in _items:
 		if not is_instance_valid(item) or not item.visible:
 			continue
-		if Contact.suppressed(_snapshot, item.center_position()):
+		# Item picking uses viewport coordinates. Wave geometry always lives
+		# in this field, including under a fitted Adventure painting.
+		var center := to_local(item.center_position())
+		if Contact.suppressed(_snapshot, center):
 			continue
 		for wave in _runtime.waves:
 			var wave_mark := "%s:%s" % [wave.get("id", 0), item.definition.item_id]
 			if _wave_marks.has(wave_mark):
 				continue
-			if not DeveloperWaveGeometry.front_intersects_circle(wave, item.center_position(), item.interaction_radius()):
+			if not DeveloperWaveGeometry.front_intersects_circle(wave, center, item.interaction_radius()):
 				continue
 			_wave_marks[wave_mark] = true
 			wave_contact.emit(item, wave)
@@ -314,12 +317,12 @@ func _apply_item_reactions() -> void:
 				if _resonance_marks.has(resonance_mark):
 					continue
 				if physical_pairs or resonance_id in ["ff", "fs"]:
-					if Contact.pair_hits(group, item.center_position(), item.interaction_radius(), _snapshot.simulation_age):
+					if Contact.pair_hits(group, center, item.interaction_radius(), _snapshot.simulation_age):
 						_resonance_marks[resonance_mark] = true
 						resonance_contact.emit(item, StringName(resonance_id), group)
 					continue
 				for point in group.get("points", []):
-					if Vector2(point).distance_to(item.center_position()) > item.interaction_radius() + 28.0:
+					if Vector2(point).distance_to(center) > item.interaction_radius() + 28.0:
 						continue
 					_resonance_marks[resonance_mark] = true
 					resonance_contact.emit(item, StringName(resonance_id), group)

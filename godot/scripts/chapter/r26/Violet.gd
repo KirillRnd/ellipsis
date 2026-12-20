@@ -290,15 +290,7 @@ func _input(e: InputEvent) -> void:
 			else: actions.drag(pointer,up)
 	super._input(e)
 
-func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
-	if _reaction_time>0.0:
-		get_viewport().set_input_as_handled()
-		return
-	var id := canvas.target_at(p)
-	if e.button_index!=MOUSE_BUTTON_LEFT or id=="" or id in canvas.exits or e.is_action_pressed("place_resonator") or e.is_action_pressed("crossbar"):
-		super._field_click(e,p)
-		return
-	get_viewport().set_input_as_handled()
+func _activate(id: String, p: Vector2) -> void:
 	if mode=="pry": adventure.resonance_field().deploy_prying_tool(p)
 	var person := canvas.contact_name(p,id)
 	var key := Places.object_key(id)

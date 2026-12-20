@@ -499,6 +499,16 @@ func _status() -> Dictionary:
 		data["at"] = game.get("at")
 		data["done"] = game.get("done").duplicate()
 		data["carried"] = Voyage.Places.carried(data.done)
+		var stage = game.get("stage")
+		data["overlay"] = stage.overlay
+		data["menu"] = settings._is_open or stage.overlay == "menu"
+		data["hand"] = stage.armed
+		data["hover"] = stage.canvas.look_at
+		data["inspecting"] = stage.canvas.hint
+		data["markers"] = {}
+		for id in stage.canvas.hint_points:
+			var pin: Vector2 = stage.art_space.to_global(stage.canvas.hint_points[id])
+			data.markers[id] = [pin.x,pin.y]
 		data["scene"] = "voyage:" + Voyage.screen(data.at, data.done)
 		data["room_index"] = Voyage.ENTRIES.keys().find(data.scene.trim_prefix("voyage:"))
 		if data.at == "flight":
@@ -542,7 +552,7 @@ func _status() -> Dictionary:
 	data["items"] = []
 	if game.adventure.visible:
 		for item in game.adventure.adventure_items():
-			var center: Vector2 = item.current_rect().get_center()
+			var center: Vector2 = item.center_position()
 			data["items"].append({"id":String(item.definition.item_id),"state":String(item.state),"center":[center.x,center.y],"visible":item.visible})
 	data["equipped"] = []
 	for item in game._equipped_resonators(): data["equipped"].append({"id":String(item.resonator_instance_id),"color":item.color_index})

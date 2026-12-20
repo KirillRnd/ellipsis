@@ -331,8 +331,13 @@ func _highlight(i: int) -> void:
 	_overlay.highlight_answer(i)
 
 
+func set_panel_open(open: bool) -> void:
+	if not active() or _overlay.visible == (not open): return
+	_overlay.visible = not open
+	_overlay.set_process(not open)
+
 func _input(event: InputEvent) -> void:
-	if not active(): return
+	if not active() or not _overlay.visible: return
 	if _settings != null and (_settings.is_open() or _settings.is_menu_button_pointer_event(event)): return
 	if not GlobalNavigationHud.document_for(event).is_empty(): return
 	if event is InputEventMouse:

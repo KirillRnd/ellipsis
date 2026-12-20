@@ -106,6 +106,14 @@ func make(at: String, done: Dictionary, en: bool) -> Dictionary:
 func _add(id:String, ru:String, en:String, rect:Rect2, texture:Texture2D=null, z:=1, angle:=INF, live:=true) -> void:
 	var effects := {}
 	if is_finite(angle): effects.bearing = angle
+	# Several surfaces can lead to one action. Show only its main marker.
+	match id:
+		"table_plan": effects.hint_owner = "table"
+		"target0","target1","target2","down": effects.hint_owner = "range"
+		"crane_hook": effects.hint_owner = "boom"
+		"load":
+			if is_finite(angle): effects.hint_owner = "boom"
+		"plan": effects.hint_owner = "first"
 	_items.append({"id":id,"label":en if _en else ru,"rect":rect,"z":z, "effects":effects,
 		"runtime_script":Spot, "enabled":live, "persistent":false, "texture":texture,
 		"grounded":id in ["astarim","first","second","third","packs","target0","target1","target2"],

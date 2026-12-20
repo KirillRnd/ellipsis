@@ -68,6 +68,28 @@ func _register(id: String, image: Texture2D, dest: Rect2, angle: float, person :
 		hint_bounds[id] = dest
 
 
+## A live AdventureItem owns its own outline. Register only its visible
+## geometry, in the painting's coordinates, alongside ordinary layer masks.
+func track_item(item: AdventureItem, shape: PackedVector2Array) -> void:
+	var def := item.definition
+	var id := str(def.item_id)
+	var person := def.label if def.kind == &"npc" else ""
+	var image := def.state_textures.get(item.state, def.texture) as Texture2D
+	if shape.is_empty() and image != null:
+		var bounds := item.painted_rect(image)
+		var extent := bounds.size * item.scale.abs()
+		var center := item.transform * bounds.get_center()
+		_register(id, image, Rect2(center - extent * .5, extent), item.rotation, person)
+		return
+	if shape.is_empty(): shape = def.interaction_quad
+	if shape.is_empty():
+		var end := item.current_rect().size
+		shape = PackedVector2Array([Vector2.ZERO, Vector2(end.x,0), end, Vector2(0,end.y)])
+	shape = item.transform * shape
+	_sprites.append({"id":id, "path":shape, "person":person})
+	if cursor_hints and get_parent().hint: hint_shape(id,shape)
+
+
 func hint_shape(id: String, points: PackedVector2Array) -> void:
 	if points.is_empty() or hint_bounds.has(id): return
 	var bounds := Rect2(points[0], Vector2.ZERO)

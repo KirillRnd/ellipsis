@@ -98,11 +98,14 @@ static func point(a: Array) -> Vector2:
 	return Vector2(a[0],a[1])
 
 func bind(controller) -> void:
+	_bind_canvas(controller)
+	bench.bind(self)
+	mechanisms.bind(self)
+
+func _bind_canvas(controller) -> void:
 	host = controller
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(focus)
-	bench.bind(self)
-	mechanisms.bind(self)
 	art = host.art
 	mouse_filter = MOUSE_FILTER_IGNORE
 	clip_contents = true
@@ -751,13 +754,19 @@ func paint_focus() -> void:
 		Painted.draw(self)
 		Scenery.draw(self)
 		Details.draw(self)
+	_paint_routes(self)
+
+func _show_bearing(to: String) -> bool:
+	return host.model.blocked(to) == ""
+
+func _paint_routes(layer: CanvasItem) -> void:
 	for route in rm.routes:
 		if not exits.has(route.to): continue
 		# The live compass already points at the hovered exit, even on Tab.
 		if route.side != "Z":
-			if hint and route.to != look_at and PhaseCursor.BEARINGS.has(route.side) and host.model.blocked(route.to)=="":
+			if hint and route.to != look_at and PhaseCursor.BEARINGS.has(route.side) and _show_bearing(route.to):
 				var scale_by := frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
-				PhaseCursor.draw_bearing(self, point(route.pin), PhaseCursor.route_bearing(route), scale_by)
+				PhaseCursor.draw_bearing(layer, point(route.pin), PhaseCursor.route_bearing(route), scale_by)
 			continue
 		if cursor_hints:
 			if hint: focus.hint_shape(route.to, exits[route.to])
@@ -773,3 +782,34 @@ func paint_focus() -> void:
 		for width in [7,3]:
 			for arm in [Vector2(10,0), Vector2(0,10)]:
 				draw_line(p-arm,p+arm,Color("382211") if width==7 else col,width,true)
+
+func _find_hint_points() -> void:
+	for id in focus.hint_bounds:
+		if not hint_points.has(id):
+			_place_hint(id, focus.hint_bounds[id])
+
+func _paint_hint_points(layer: CanvasItem) -> void:
+	for route in rm.routes:
+		if route.side != "Z": hint_points.erase(route.to)
+	var scale_by := frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
+	for p in hint_points.values():
+		layer.draw_arc(p, 10*scale_by, 0, TAU, 32, Color("392515df"), 4*scale_by, true)
+		layer.draw_arc(p, 10*scale_by, 0, TAU, 32, Color("fff0bd"), 1.8*scale_by, true)
+		layer.draw_circle(p, 3*scale_by, Color("fff0bd"), true, -1, true)
+
+func _place_hint(id: String, bounds: Rect2) -> void:
+	# A hollow ring or a sleeve behind a table may not be clickable in the
+	# middle. Never mark a point that actually belongs to another action.
+	var visible_bounds := frame_rect.intersection(bounds)
+	if not visible_bounds.has_area(): return
+	var center := visible_bounds.get_center()
+	if target_at(center) == id:
+		hint_points[id] = center
+		return
+	for radius in [.19, .32, .44]:
+		for offset in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT,
+				Vector2(-1,-1), Vector2(1,-1), Vector2(-1,1), Vector2(1,1)]:
+			var p: Vector2 = center + offset * visible_bounds.size * radius
+			if target_at(p) == id:
+				hint_points[id] = p
+				return

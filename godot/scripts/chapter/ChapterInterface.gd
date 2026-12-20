@@ -57,7 +57,7 @@ func setup(owner_node) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func _material_changed() -> void:
-	if is_inside_tree() and host.active_id == host.model.s.room:
+	if is_inside_tree() and host.hud_active():
 		redraw_hud()
 
 static func skin(fill: Color, edge: Color, radius:=5) -> StyleBoxFlat:
@@ -178,13 +178,13 @@ func announce_path(path_name: String) -> void:
 	if _path_notices.size() == 1:
 		_notice_left = NOTICE_SECONDS
 		set_process(true)
-		if host.active_id == host.model.s.room: redraw_hud()
+		if host.hud_active(): redraw_hud()
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or host.settings.is_open() or _path_notices.is_empty(): return
 	var notice := get_node_or_null("PathPoint") as Label
 	if notice==null: return
-	notice.visible = not host.speech.visible and host.overlay=="" and not host.waiting_for_reaction()
+	notice.visible = not host.in_dialogue() and host.overlay=="" and not host.waiting_for_reaction()
 	if not notice.visible: return
 	_notice_room = host.active_id
 	_notice_left -= delta
@@ -205,15 +205,18 @@ func _animate_notice(notice: Label) -> void:
 	notice.modulate.a = smoothstep(0,.18,elapsed) * smoothstep(0,.4,_notice_left)
 	notice.position.y = SceneUiContract.STAGE_RECT.end.y - (130 if host.is_detail() else 101) + 10*(1.0-smoothstep(0,.36,elapsed))
 
+func _tr(ru: String, en: String) -> String:
+	return en if host.settings.current_language == "en" else ru
+
 func redraw_hud() -> void:
 	clear(self)
 	if host.is_detail():
-		var leave := button(self, SceneUiContract.DETAIL_BACK, "Отойти", host.leave_detail, "primary", 19)
+		var leave := button(self, SceneUiContract.DETAIL_BACK, _tr("Отойти","Step back"), host.leave_detail, "primary", 19)
 		leave.name = "LeaveDetail"
 		leave.draw.connect(_back_arrow.bind(leave))
 		leave.mouse_entered.connect(leave.queue_redraw)
 		leave.mouse_exited.connect(leave.queue_redraw)
-	elif host.active_id=="exit" and not host.speech.visible:
+	elif host.active_id=="exit" and not host.in_dialogue():
 		button(self,SceneUiContract.DETAIL_BACK,"Отправиться",host.ending,"primary",15)
 	if not _notice_room.is_empty() and _notice_room!=host.active_id:
 		_next_notice()
@@ -226,7 +229,7 @@ func redraw_hud() -> void:
 		notice.add_theme_constant_override("outline_size",5)
 		notice.add_theme_color_override("font_shadow_color",Color("1a0d19ac"))
 		notice.add_theme_constant_override("shadow_offset_y",3)
-		notice.visible = not host.speech.visible and not host.waiting_for_reaction()
+		notice.visible = not host.in_dialogue() and not host.waiting_for_reaction()
 		_animate_notice(notice)
 
 func _back_arrow(leave: Button) -> void:
@@ -302,10 +305,9 @@ func point_menu(x: Dictionary) -> void:
 			text(b,Rect2(15,0,w-70,40),row[0],14,LIGHT,true)
 
 func bag() -> void:
-	var m = host.model
-	var items: Array = m.s.bag.duplicate()
-	items.erase("Журнал")
-	var root := new_page("Сумка     ·     %d" % items.size())
+	var contents: Dictionary = host.inventory()
+	var items: Array = contents.items
+	var root := new_page(_tr("Сумка     ·     %d","Bag     ·     %d") % items.size())
 	if items.is_empty():
 		return
 	if not selection in items:
@@ -316,27 +318,27 @@ func bag() -> void:
 		var id: String = items[page*16+i]
 		var b := item_button(root,Rect2(26+(i%4)*121,82+floori(i/4.0)*112,114,106),pick.bind(id),id==selection)
 		image(b,Rect2(14,3,86,60),host.good(id))
-		text(b,Rect2(4,62,106,43),m.data.inventory.get(id,{}).get("label",id),12,LIGHT,true)
+		text(b,Rect2(4,62,106,43),contents.entries.get(id,{}).get("label",id),12,LIGHT,true)
 	if pages>1:
 		button(root,Rect2(28,541,66,38),"←",change_page.bind(-1))
 		text(root,Rect2(98,540,317,38),"%d / %d"%[page+1,pages],15,SOFT,true)
 		button(root,Rect2(431,541,66,38),"→",change_page.bind(1))
-	var inv: Dictionary = m.data.inventory.get(selection,{})
+	var inv: Dictionary = contents.entries.get(selection,{})
 	recess(root,Rect2(526,80,395,159))
 	image(root,Rect2(618,84,210,151),host.good(selection))
 	text(root,Rect2(526,245,395,54),inv.get("label",selection),22,GOLD,true)
 	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
-	if host.speech.visible:
+	if host.in_dialogue():
 		return
-	if m.has_method("is_blueprint_part") and m.is_blueprint_part(selection):
+	if host.is_blueprint_part(selection):
 		button(root,Rect2(532,520,384,47),"Открыть Чертёж",host.document.bind("plan"),"primary")
 		return
 	if not combining.is_empty():
 		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
 		button(root,Rect2(532,530,384,47),"Отмена",combine.bind(""),"quiet")
 		return
-	if items.size()>1 and not m.data.pairs.is_empty(): button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
-	button(root,Rect2(532,520,384,47),"Взять в руку",host.arm_item.bind(selection),"primary")
+	if items.size()>1 and contents.combine: button(root,Rect2(532,440,384,46),"Соединить с предметом…",combine.bind(selection))
+	button(root,Rect2(532,520,384,47),_tr("Взять в руку","Take in hand"),host.arm_item.bind(selection),"primary")
 
 var combining := ""
 
@@ -370,14 +372,14 @@ func menu(finale:=false) -> void:
 		recess(c,Rect2(30,78,560,151))
 		text(c,Rect2(46,78,528,151),"Дорога в Таши-Ло ещё впереди. Письма и наблюдения остались в Журнале. По карте можно вернуться на знакомые диски.",20,LIGHT)
 		button(c,Rect2(36,248,548,50),"Открыть карту",host.document.bind("map"))
-		button(c,Rect2(36,310,548,50),"Сохранить и выйти в главное меню",host.return_to_menu)
+		button(c,Rect2(36,310,548,50),_tr("Сохранить и выйти в главное меню","Save and return to main menu"),host.return_to_menu)
 		button(c,Rect2(36,372,548,50),"Остаться",host.close_page,"primary")
 		return
 	var action: String = host.trial.menu_action() if is_instance_valid(host.trial) else ""
 	var extra := 62 if not action.is_empty() else 0
-	var pause := new_page("Эллипс    /    Глава I",520,296+extra)
-	button(pause,Rect2(32,84,456,50),"Продолжить",host.close_page,"primary").name = "Resume"
-	button(pause,Rect2(32,146,456,50),"Настройки",host.settings_menu).name = "Settings"
+	var pause := new_page(host.menu_title(),520,296+extra)
+	button(pause,Rect2(32,84,456,50),_tr("Продолжить","Resume"),host.close_page,"primary").name = "Resume"
+	button(pause,Rect2(32,146,456,50),_tr("Настройки","Settings"),host.settings_menu).name = "Settings"
 	if extra:
 		button(pause,Rect2(32,208,456,50),action,host.trial_action).name = "TrialAction"
-	button(pause,Rect2(32,208+extra,456,50),"Сохранить и выйти в главное меню",host.return_to_menu)
+	button(pause,Rect2(32,208+extra,456,50),_tr("Сохранить и выйти в главное меню","Save and return to main menu"),host.return_to_menu)

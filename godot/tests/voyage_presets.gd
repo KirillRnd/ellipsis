@@ -156,7 +156,7 @@ func _departure() -> void:
 		await process_frame
 		if not deck._input_suspended: break
 	if not _check(volleys == [1] and not current_scene.get("done").has("test"), "учитель стреляет первым"): return
-	var bow := deck.item_by_id(&"bow").center_position()
+	var bow := deck.to_local(deck.item_by_id(&"bow").center_position())
 	if not _check(deck.place_selected_resonator(bow + Vector2.UP * 64), "первый Ф у носа"): return
 	await create_timer(ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN + .1).timeout
 	if not _check(deck.place_selected_resonator(bow + Vector2.DOWN * 64), "второй Ф у носа"): return

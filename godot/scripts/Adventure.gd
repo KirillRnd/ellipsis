@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 func set_volley_down(down: bool) -> void:
 	if not routed_input or not _playable:
 		return
-	if down and (_input_suspended or _routed_down):
+	if down and (not _tools_available or _input_suspended or _routed_down):
 		return
 	_routed_down = down
 	_volley_requires_release = false
@@ -289,13 +289,15 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 	return placed
 
 
-func apply_item_interaction(item_id: StringName, mode: StringName = &"inspect") -> Dictionary:
+func apply_item_interaction(item_id: StringName, mode: StringName = &"inspect", contact: Vector2 = Vector2.INF) -> Dictionary:
 	var item := item_by_id(item_id)
 	if item == null:
 		return {}
 	var result := item.apply_prying_tool() if mode == &"pry" else item.interact()
 	if mode == &"pry":
-		_resonance_field.deploy_prying_tool(item.center_position())
+		if not contact.is_finite():
+			contact = _resonance_field.to_local(item.center_position())
+		_resonance_field.deploy_prying_tool(contact)
 		if _audio != null:
 			if result.get("changed", false): _audio.play_global(&"crossbar.install.quick")
 			else: _audio.play_material("blocked")
@@ -513,18 +515,18 @@ func _top_item_at(point: Vector2) -> AdventureItem:
 
 
 func _update_hover() -> void:
+	if routed_input: return # The mounted stage selects the subject under the pointer.
 	var top := _top_item_at(_pointer_position) if _field_rect.has_point(_pointer_position) else null
 	for item in _items:
 		item.set_hovered(item == top)
-	if not routed_input:
-		var cursor := field_cursor()
-		if cursor != null:
-			var passage := top != null and top.definition.kind == &"door" and top.state == &"open"
-			var bearing := INF
-			if top != null and top.definition.effects.has("bearing"):
-				passage = true
-				bearing = deg_to_rad(top.definition.effects.bearing)
-			cursor.set_field_focus(top != null, &"T" if passage else &"", top != null and top.definition.kind != &"npc", bearing)
+	var cursor := field_cursor()
+	if cursor != null:
+		var passage := top != null and top.definition.kind == &"door" and top.state == &"open"
+		var bearing := INF
+		if top != null and top.definition.effects.has("bearing"):
+			passage = true
+			bearing = deg_to_rad(top.definition.effects.bearing)
+		cursor.set_field_focus(top != null, &"T" if passage else &"", top != null and top.definition.kind != &"npc", bearing)
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui == null:
 		return
@@ -554,7 +556,7 @@ func _on_resonance_contact(item: AdventureItem, resonance_id: StringName, group:
 		"edge_index": edge_index,
 		"item_id": item.definition.item_id,
 		"target_id": item.definition.item_id,
-		"position": item.center_position(),
+		"position": _resonance_field.to_local(item.center_position()),
 	})
 	var impact_multiplier := 1.0
 	for command in commands:
@@ -641,7 +643,7 @@ func _apply_item_result(item: AdventureItem, result: Dictionary) -> void:
 			"item_id": item.definition.item_id,
 			"target_id": item.definition.item_id,
 			"item_state": item.state,
-			"position": item.center_position(),
+			"position": _resonance_field.to_local(item.center_position()),
 		})
 
 

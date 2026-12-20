@@ -1,12 +1,7 @@
-extends Control
+extends "res://scripts/adventure/AdventureStage.gd"
 
 const State := preload("res://scripts/chapter/ChapterState.gd")
-const Canvas := preload("res://scripts/chapter/ChapterCanvas.gd")
-const Interface := preload("res://scripts/chapter/ChapterInterface.gd")
-const WaveBoard := preload("res://scripts/chapter/ChapterWaves.gd")
-const Trial := preload("res://scripts/chapter/ChapterTrial.gd")
 const Speech := preload("res://scripts/chapter/ChapterSpeech.gd")
-const Sound := preload("res://scripts/chapter/ChapterSound.gd")
 const Book := preload("res://scripts/chapter/ChapterJournal.gd")
 const History := preload("res://scripts/content/ChapterOneJournal.gd")
 const SNAPSHOT := &"chapter1.adventure"
@@ -18,46 +13,19 @@ const STORIES := {
 const PATHS := {"gold":"golden","grey":"gray","other":"other"}
 const MILESTONES := ["shore","vh","camp","town","hub","line","after","exit"]
 var model: State
-var art: Dictionary
 var icons := {
 	"pry":preload("res://assets/items/kovyryalka_driven.png"),
 	"fire":preload("res://assets/ui/input_prompts/mouse_left.png")
 }
 var qa_room := ""
 var qa_interactive := false
-var trial: Trial
 var speech: Speech
-var snd: Sound
 var surface := preload("res://scripts/ui/HudSurface.gd").new()
-var art_space := Node2D.new()
-var canvas: Canvas
-var waves: WaveBoard
-var adventure: Adventure = preload("res://scenes/Adventure.tscn").instantiate()
-var scene_ui: SceneUiRuntime
 var trial_pending := false
 var deferred_hits := []
-var _paused_field := false
-var ui := Interface.new()
-var pages := Control.new()
-var note := ""
-const NOTE_FADE := 0.38
-var _note_left := 0.0
-var _reading_note := false
-var _navigation_hover := ""
-var _inspect_key := false
-var _inspect_button := false
-var mode := ""
-var overlay := ""
 var focus_id := ""
-var armed := ""
-var progress: ProgressState
-var settings: SettingsMenu
 var last_speech := {}
-var active_id := ""
 var arrival_pending := false
-var pointer := Vector2(-1,-1)
-var last_action_pointer := Vector2(-1,-1)
-var save_problem := ""
 
 func _ready() -> void:
 	progress = get_node("/root/Progress")
@@ -92,29 +60,13 @@ func _prepare_model(catalog: Dictionary) -> void:
 		model.inherit_blueprint(settings.blueprint_vertex_ids())
 
 func _mount() -> void:
-	settings.add_chapter_items(sprite("chest"), good("Журнал"))
-	settings.chapter_inspect.connect(_magnifier)
-	settings.chapter_navigation_requested.connect(document)
 	icons["С"] = good("Первый Синий Резонатор")
 	surface.size = SceneUiContract.VIEW_RECT.size
 	add_child(surface)
-	add_child(snd)
-	canvas.bind(self)
-	add_child(art_space)
-	art_space.add_child(canvas)
-	canvas.add_child(adventure)
-	adventure.get_node("PlayableHud/AbilityHud").use_chapter_captions()
-	waves.bind(adventure)
+	_mount_field(preload("res://scenes/Adventure.tscn").instantiate(), sprite("chest"), good("Журнал"))
 	waves.receiver_touched.connect(snd.contact)
 	waves.receiver_touched.connect(canvas.impact)
 	adventure.resonance_field().volley_fired.connect(_emitted)
-	ui.setup(self)
-	add_child(ui)
-	pages.size = Vector2(1280,720)
-	pages.z_index = 10
-	pages.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(pages)
-	ui.layer = pages
 	add_child(speech)
 	# Godot dispatches input in reverse tree order. The cursor must see the
 	# pointer before speech consumes an answer or a turn of the page.
@@ -137,14 +89,12 @@ func sprite(key: String) -> Texture2D:
 	return selected
 
 func _exit_tree() -> void:
+	super._exit_tree()
 	if is_instance_valid(scene_ui):
 		scene_ui.show()
 	if is_instance_valid(snd):
 		snd.stop_all()
 	if is_instance_valid(settings):
-		settings.set_chapter_navigation(false)
-		settings.chapter_inspect.disconnect(_magnifier)
-		settings.chapter_navigation_requested.disconnect(document)
 		settings.document_closed.disconnect(_document_closed)
 		settings.chapter_travel_requested.disconnect(travel)
 		settings.chapter_gear_changed.disconnect(_gear_changed)
@@ -164,13 +114,10 @@ func show_room(message: String, talk:=true) -> void:
 	deferred_hits.clear()
 	# All hand-placed layers, exits, wave receivers and saved instruments use
 	# the original plate coordinates. Project the whole group exactly once.
-	var old_pointer := art_space.to_global(pointer)
 	canvas.show_room(room)
-	art_space.transform = SceneUiContract.fit_art(canvas.frame_rect, SceneUiContract.STAGE_RECT)
+	_fit_field()
 	surface.window = SceneUiContract.STAGE_RECT
 	surface.queue_redraw()
-	pointer = art_space.to_local(old_pointer)
-	adventure.position = -canvas.position
 	waves.restore(room, model.s, canvas.frame_rect)
 	_room_hud()
 	snd.enter(active_id,room.disc,room.kind)
@@ -191,24 +138,12 @@ func _update_modal() -> void:
 	var in_trial := is_instance_valid(trial)
 	var modal := (overlay!="" and overlay!="point") or in_trial
 	var paused_field := modal or overlay=="point" or speech.visible or settings.is_open() or canvas.trip>=0 or trial_pending
-	if paused_field != _paused_field:
-		if paused_field:
-			adventure.set_volley_down(false)
-			_reset_inspection()
-			canvas.look_at = ""
-			canvas.contact = ""
-		canvas.queue_redraw()
-	_paused_field = paused_field
+	_pause_field(paused_field)
 	adventure.resonance_field().set_process(not paused_field)
 	adventure.visible = not paused_field
 	speech.set_panel_open(modal or settings.is_open())
 	var show_hud := not modal and canvas.trip < 0 and (not trial_pending or speech.visible)
-	adventure.get_node("PlayableHud").visible = show_hud
-	ui.visible = show_hud
-	# Only documents and tools depend on the Adventure field. Menu remains
-	# available in combat, on the ferry, during speech and in closeups.
-	settings.set_chapter_navigation(overlay in ["","point"], model.has("Журнал"), not paused_field, show_hud)
-	scene_ui.visible = show_hud or overlay in ["plan", "map"]
+	_show_controls(show_hud, model.has("Журнал"))
 
 func sync() -> void:
 	if active_id==model.s.room:
@@ -258,23 +193,6 @@ func _speech_end() -> void:
 	else:
 		sync()
 
-func tell(value: String) -> void:
-	last_action_pointer = pointer
-	note = value
-	_note_left = clampf(1.3 + value.length() / 15.0, 3.0, 9.0) + NOTE_FADE if not value.is_empty() else 0.0
-	_reading_note = not value.is_empty()
-	ui.message(note)
-
-func _tick_note(delta: float) -> void:
-	if _note_left<=0.0: return
-	_note_left = maxf(0.0, _note_left-delta)
-	if _reading_note and _note_left<NOTE_FADE:
-		scene_ui.set_context_opacity(smoothstep(0.0,NOTE_FADE,_note_left))
-	if _note_left<=0.0:
-		note = ""
-		if _reading_note: ui.message("")
-		_reading_note = false
-
 func _gear_changed() -> void:
 	if settings.owns_documents(model):
 		snd.cue("place")
@@ -289,46 +207,28 @@ func close_page() -> void:
 	if settings.owns_documents(model):
 		settings.close_document()
 		return
-	if overlay=="menu":
-		art_space.process_mode = Node.PROCESS_MODE_INHERIT
-		if is_instance_valid(trial): trial.set_menu_open(false)
-	overlay = ""
-	for child in pages.get_children():
-		pages.remove_child(child)
-		child.queue_free()
-	_reset_inspection()
-	canvas.look_at = ""
-	canvas.queue_redraw()
-	ui.message(note)
-	_reading_note = not note.is_empty()
-	_navigation_hover = ""
-	_update_modal()
-	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	super.close_page()
+
+func in_dialogue() -> bool:
+	return speech.visible
+
+func hud_active() -> bool:
+	return super.hud_active() and active_id == model.s.room
+
+func inventory() -> Dictionary:
+	var items: Array = model.s.bag.duplicate()
+	items.erase("Журнал")
+	return {"items":items, "entries":model.data.inventory, "combine":not model.data.pairs.is_empty()}
+
+func is_blueprint_part(id: String) -> bool:
+	return model.has_method("is_blueprint_part") and model.is_blueprint_part(id)
 
 func document(key: String) -> void:
-	if key!="menu" and (is_instance_valid(trial) or canvas.trip>=0): return
 	if key=="book" and not model.has("Журнал"): return
-	if overlay==key:
-		close_page()
-		return
-	close_page()
-	overlay = key
-	if key=="menu":
-		art_space.process_mode = Node.PROCESS_MODE_DISABLED
-		if is_instance_valid(trial):
-			trial.set_menu_open(true)
-			# The trial is mounted after the pages and intercepts mouse input.
-			move_child(pages,-1)
-	adventure.deselect_prying_tool()
-	_update_modal()
-	mode = ""
-	armed = ""
-	snd.cue("book" if key in ["map","book","plan"] else "button")
-	ui.selection = ""
-	ui.combining = ""
-	ui.page = 0
+	super.document(key)
+
+func _open_document(key: String) -> void:
 	match key:
-		"bag": ui.bag()
 		"book":
 			var book := Book.new()
 			pages.add_child(book)
@@ -338,31 +238,10 @@ func document(key: String) -> void:
 		"map","plan":
 			var id := &"map" if key=="map" else &"blueprint"
 			settings.open_chapter_document(id, model, speech.visible)
-		"menu","ending": ui.menu(key=="ending")
 
 func ending() -> void:
 	save_game()
 	document("ending")
-
-func settings_menu() -> void:
-	pages.hide()
-	settings.open_settings()
-	await settings.settings_closed
-	pages.show()
-
-func trial_action() -> void:
-	if not is_instance_valid(trial) or overlay!="menu": return
-	close_page()
-	trial.take_menu_action()
-
-func return_to_menu() -> void:
-	save_game()
-	if save_problem!="":
-		close_page()
-		tell(save_problem)
-		return
-	snd.stop_all()
-	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 
 func mix(i: int) -> void:
 	close_page()
@@ -370,28 +249,9 @@ func mix(i: int) -> void:
 	snd.cue(Sound.ITEMS.get(model.data.pairs[i].a, "use") if model.error.is_empty() else "blocked")
 	sync()
 
-func arm_item(item: String) -> void:
-	close_page()
-	armed = item
-	mode = "use"
-	tell(item)
-	ui.redraw_hud()
-
 func _emitted(fronts: Array[Dictionary]) -> void:
 	waves.emitted(fronts,model)
 	canvas.queue_redraw()
-
-func tool(key: String) -> void:
-	if speech.visible or is_instance_valid(trial) or canvas.trip>=0: return
-	close_page()
-	armed = ""
-	if key=="fire":
-		adventure.set_volley_down(true)
-		adventure.set_volley_down(false)
-	elif key=="pry":
-		mode = "pry" if adventure.toggle_prying_tool() else ""
-		tell("")
-	ui.redraw_hud()
 
 func reset_devices() -> void:
 	waves.clear()
@@ -401,17 +261,8 @@ func reset_devices() -> void:
 	tell("")
 	sync()
 
-func place(p: Vector2) -> void:
-	if adventure.is_prying_tool_selected(): return
-	var problem: Variant = waves.place(p,model.s)
-	if problem == null: return
-	if problem!="":
-		tell(problem)
-		return
-	mode = ""
-	armed = ""
-	tell("")
-	sync()
+func _device_state() -> Dictionary:
+	return model.s
 
 func discuss(id: String) -> void:
 	close_page()
@@ -470,9 +321,6 @@ func act(id: String, verb: String, item: String="") -> void:
 
 func is_detail() -> bool:
 	return model.room().kind == "zoom" or active_id == "secret"
-
-func waiting_for_reaction() -> bool:
-	return false
 
 func detail_return() -> String:
 	if not is_detail(): return ""
@@ -549,23 +397,8 @@ func _settle(won: bool) -> void:
 	var msg := model.complete_trial(active_id,seconds) if won else model.withdraw_trial(active_id)
 	show_room(msg,won or model.room().kind=="arena")
 
-func _update_cursor(cursor: PhaseCursor, hover := "") -> void:
-	if cursor == null: return
-	if settings.over_blueprint_queue():
-		cursor.set_field_focus(true, &"", true)
-		return
-	var leave := ui.get_node_or_null("LeaveDetail") as Button
-	if leave != null and leave.is_visible_in_tree() and leave.get_global_rect().has_point(cursor.get_world_position()):
-		cursor.set_field_focus(true, &"back")
-		return
-	if hover == "ferry.05" and model.s.results.has("ferry"):
-		hover = "shore"
-	if hover in canvas.exits and (mode != "use" or canvas.cursor_hints):
-		for route in canvas.rm.routes:
-			if route.to == hover and route.side != "Z":
-				cursor.set_field_focus(true, StringName(route.side), false, PhaseCursor.route_bearing(route))
-				return
-	cursor.set_field_focus(not hover.is_empty(), &"", canvas.cursor_hints and not canvas.is_person(hover))
+func _cursor_target(id: String) -> String:
+	return "shore" if id=="ferry.05" and model.s.results.has("ferry") else id
 
 func _process(delta: float) -> void:
 	_update_modal()
@@ -590,29 +423,7 @@ func _process(delta: float) -> void:
 		canvas.queue_redraw()
 		if active and waves.rays.is_empty() and waves.contacts==0:
 			_volley_missed()
-	if cursor != null:
-		pointer = art_space.to_local(cursor.get_world_position())
-	var over_return := is_detail() and SceneUiContract.DETAIL_BACK.has_point(art_space.to_global(pointer))
-	var hover := "" if over_return else canvas.target_at(pointer)
-	_update_cursor(cursor, hover)
-	var contact := canvas.contact_name(pointer, hover)
-	var show_note := pointer.distance_to(last_action_pointer)<6
-	# Hiding a clicked object's outline also needs a redraw when the
-	# pointer leaves it for empty water instead of another object.
-	var left_action := not show_note and last_action_pointer!=Vector2(-1,-1)
-	if left_action: last_action_pointer = Vector2(-1,-1)
-	var nav := settings.navigation_caption()
-	if left_action or hover!=canvas.look_at or contact!=canvas.contact or nav!=_navigation_hover:
-		_navigation_hover = nav
-		canvas.look_at=hover
-		canvas.contact=contact
-		canvas.queue_redraw()
-		var desc := ui.hover_label(hover, contact)
-		if hover!="" and hover not in canvas.exits:
-			if mode=="pry": desc="Ковырялка    ·    "+desc
-			if mode=="use": desc=armed+"    ·    "+desc
-		_reading_note = nav.is_empty() and (hover.is_empty() or show_note)
-		ui.message(nav if not nav.is_empty() else (note if _reading_note else desc))
+	_track_pointer(cursor)
 
 func _volley_missed() -> void:
 	tell("")
@@ -620,119 +431,29 @@ func _volley_missed() -> void:
 func _contact(hit: Dictionary) -> void:
 	act(hit.id,hit.verb)
 
-func _magnifier(held: bool) -> void:
-	_inspect_button = held and not _paused_field
-	_refresh_inspection()
-
-func _reset_inspection() -> void:
-	_inspect_button = false
-	_inspect_key = false
-	_refresh_inspection()
-
-func _refresh_inspection() -> void:
-	canvas.hint = _inspect_button or _inspect_key
-	canvas.queue_redraw()
-
-func _notification(what: int) -> void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
-		_reset_inspection()
-
-func _input(e: InputEvent) -> void:
-	if is_node_ready() and (e.is_action_released("resonator_volley") or (e is InputEventKey and not e.pressed and e.keycode==KEY_SPACE)):
-		adventure.set_volley_down(false)
-	if not is_node_ready() or settings.is_open():
-		return
-	var escape: bool = e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE
-	if is_instance_valid(trial) or canvas.trip>=0:
-		if escape or e.is_action_pressed(&"toggle_pause_menu"):
-			document("menu")
-			get_viewport().set_input_as_handled()
-		return
-	var doc := GlobalNavigationHud.document_for(e)
-	if not doc.is_empty() and (overlay!="book" or doc=="book"):
-		document(doc)
-		get_viewport().set_input_as_handled()
-		return
-	if e.is_action_pressed(&"toggle_pause_menu") and not escape:
-		document("menu")
-		get_viewport().set_input_as_handled()
-		return
-	if speech.visible and overlay == "": return
-	if not _paused_field and (e.is_action_pressed(&"show_hotspots",false,true) or e.is_action_released(&"show_hotspots")):
-		_inspect_key = e.is_pressed()
-		_refresh_inspection()
-		get_viewport().set_input_as_handled()
-		return
-	if e is InputEventMouse:
-		pointer = art_space.to_local(e.position)
-		if is_detail() and SceneUiContract.DETAIL_BACK.has_point(e.position):
-			return # Let the visible button own the press, including when a tool is armed.
-		if overlay=="" and e is InputEventMouseButton and e.pressed and Rect2(canvas.position,canvas.size).has_point(pointer):
-			_field_click(e,pointer)
-		return
-	if e is InputEventKey and not e.echo:
-		if not e.pressed:
-			return
-		elif e.keycode==KEY_ESCAPE:
-			if overlay!="": close_page()
-			elif mode!="":
-				adventure.deselect_prying_tool()
-				mode=""
-				armed=""
-				tell("")
-				ui.redraw_hud()
-			elif is_detail(): leave_detail()
-			else: document("menu")
-		elif overlay!="": return
-		elif e.is_action_pressed("crossbar"): tool("pry")
-		elif e.is_action_pressed("place_resonator"): place(pointer)
-		elif e.is_action_pressed("resonator_volley") or e.keycode==KEY_SPACE: adventure.set_volley_down(true)
-		else: return
-		get_viewport().set_input_as_handled()
-
-func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
-	var id := canvas.target_at(p)
-	if e.is_action_pressed("place_resonator"):
-		place(p)
-	elif e.is_action_pressed("crossbar"):
-		tool("pry")
-	elif e.button_index==MOUSE_BUTTON_LEFT and id in canvas.exits:
+func _activate(id: String, p: Vector2) -> void:
+	if id=="ferry.05" and model.s.results.has("ferry"):
 		adventure.deselect_prying_tool()
 		mode = ""
-		armed = ""
-		move(id)
-	elif e.button_index==MOUSE_BUTTON_LEFT and id!="":
-		if id=="ferry.05" and model.s.results.has("ferry"):
-			adventure.deselect_prying_tool()
-			mode = ""
-			move("shore")
-		elif mode in ["use","pry"]:
-			act(id,mode,armed)
+		move("shore")
+	elif mode in ["use","pry"]:
+		act(id,mode,armed)
+	else:
+		var x := model._point(id)
+		var person := canvas.contact_name(p, id)
+		if not person.is_empty() and id != "port.03":
+			# Address the person under the cursor. Never fall through to
+			# the adjacent prop's menu when their dialogue is exhausted.
+			if speech.address(id, person): sync()
+			else: tell(person + " больше ничего не говорит.")
+		elif x.group=="2.3" and x.has("do") and id!="stores.05":
+			act(id,"do")
+		elif id=="stores.05" and not speech.proposals(id).is_empty():
+			discuss(id)
+		elif not ui.has_action(x):
+			act(id,"look")
 		else:
-			var x := model._point(id)
-			var person := canvas.contact_name(p, id)
-			if not person.is_empty() and id != "port.03":
-				# Address the person under the cursor. Never fall through to
-				# the adjacent prop's menu when their dialogue is exhausted.
-				if speech.address(id, person): sync()
-				else: tell(person + " больше ничего не говорит.")
-			elif x.group=="2.3" and x.has("do") and id!="stores.05":
-				act(id,"do")
-			elif id=="stores.05" and not speech.proposals(id).is_empty():
-				discuss(id)
-			elif not ui.has_action(x):
-				act(id,"look")
-			else:
-				overlay="point"
-				focus_id=id
-				ui.point_menu(x)
-				_update_modal()
-	elif mode!="" and e.button_index==MOUSE_BUTTON_LEFT:
-		mode=""
-		armed=""
-		adventure.deselect_prying_tool()
-		tell("")
-		ui.redraw_hud()
-	elif e.is_action_pressed("resonator_volley"):
-		adventure.set_volley_down(true)
-	get_viewport().set_input_as_handled()
+			overlay="point"
+			focus_id=id
+			ui.point_menu(x)
+			_update_modal()

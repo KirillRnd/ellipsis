@@ -45,29 +45,38 @@ func device_key(room_id: String) -> String:
 	return room_id
 
 func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
-	cancel()
-	partial.clear()
-	feedback.clear()
 	prepared = s.tri.duplicate()
 	prepared_ids = Equipment.resolved_ids(prepared, s.get("vertex_ids", []), s.get("bag", []))
 	instruments.clear()
 	for id in prepared_ids:
 		instruments.append(Equipment.instance(id))
-	adventure.configure_playable_scene({"id": room.id, "ui_id": str(room.disc), "title": room.name, "external_background": true, "field_rect": frame}, instruments)
+	mount({"id":room.id, "ui_id":str(room.disc), "title":room.name, "field_rect":frame},s)
+	update_gear(s)
+
+# The kit can be incomplete during the voyage. Keep actual player instruments
+# in FIFO order, never the companion at the helm or a wave still in flight.
+func mount(config: Dictionary, s: Dictionary) -> void:
+	cancel()
+	partial.clear()
+	feedback.clear()
+	var field := config.duplicate()
+	field.erase("background")
+	field.external_background = true
+	adventure.configure_playable_scene(field, instruments)
 	board = adventure.resonance_field().placement_rect
-	var prev: Dictionary = s.get("devices", {}).get(device_key(room.id), {})
+	var prev: Dictionary = s.get("devices", {}).get(device_key(config.id), {})
 	ghost = prev.get("ghost", {}).duplicate()
-	cursor = int(prev.get("cursor",0)) % 3
+	var count := instruments.size()
+	cursor = int(prev.get("cursor",0)) % maxi(1, count)
 	# v9 snapshots were ordered by vertex, not always by placement time.
 	var saved: Array = prev.get("balls", [])
-	for offset in 3:
-		var idx := (cursor + offset) % 3
+	for offset in count:
+		var idx := (cursor + offset) % count
 		for b in saved:
 			if int(b.i) == idx:
 				adventure.resonance_field().place(instruments[idx], b.p)
 	adventure.select_resonator_slot(cursor)
 	_read_field()
-	update_gear(s)
 
 func _read_field() -> void:
 	balls.clear()
@@ -79,7 +88,7 @@ func _read_field() -> void:
 
 func update_gear(s: Dictionary) -> void:
 	if ghost.is_empty(): return
-	var edge: int = s.amp.find("Вставка из галереи")
+	var edge: int = s.get("amp",[]).find("Вставка из галереи")
 	if edge < 0 or ghost.i not in [edge,(edge+1)%3]:
 		ghost = {}
 		remember(s)
@@ -97,7 +106,7 @@ func place(p: Vector2, s: Dictionary) -> Variant:
 	if not board.has_point(p):
 		return "Слишком близко к краю."
 	var old := {}
-	var edge: int = s.amp.find("Вставка из галереи")
+	var edge: int = s.get("amp",[]).find("Вставка из галереи")
 	for b in balls:
 		if b.i == cursor and edge >= 0 and cursor in [edge, (edge+1)%3]: old = b
 	if not adventure.place_selected_resonator(p):

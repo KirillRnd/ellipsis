@@ -1,6 +1,8 @@
 extends "res://tests/prologue_voyage_battles.gd"
 ## Normal route from a fresh profile, then early assembly and the two crowbar cuts.
 ## Battles use the same live input driver as the retry / combat regression suite.
+const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
+const ChapterInterface := preload("res://scripts/chapter/ChapterInterface.gd")
 var menu: SettingsMenu
 
 func _run() -> void:
@@ -25,7 +27,7 @@ func _slot_resume() -> void:
 	progress.save_directory = OS.get_cache_dir().path_join("ellipsis-voyage-%d-%d"%[OS.get_process_id(),Time.get_ticks_usec()])
 	if not _check(DirAccess.make_dir_recursive_absolute(progress.save_directory)==OK,"private saves"): return
 	progress.persistence_enabled = true
-	for visit in 3:
+	for visit in 4:
 		change_scene_to_file("res://scenes/MainMenu.tscn")
 		for i in 8: await process_frame
 		current_scene._select_slot(1)
@@ -47,17 +49,68 @@ func _slot_resume() -> void:
 			2:
 				_check(game.at=="camp" and game._equipped_resonators().size()==1,"saved camp and blueprint")
 				_check(game.done.has("handle") and game.done.has("left"),"packed tools survive")
+				await _field_controls()
+				await _click(game.stage.art_space.to_global(Vector2(540,540)),MOUSE_BUTTON_RIGHT)
+				_check(game.adventure.resonance_field().placed_count()==1,"one handmade instrument")
+				await _hit("boom")
+				_check(game.adventure.resonance_field().placed_count()==0,"separate close-up field")
+				await _back(true)
+				_check(game.adventure.resonance_field().placed_count()==1,"camp layout survives close-up")
+			3:
+				var queue: Array = game.adventure.resonance_field().queue_entries()
+				if _check(game.at=="camp" and queue.size()==1,"camp layout survives loading"):
+					_check(queue[0].position.distance_to(Vector2(540,540))<1,"restored in painting coordinates")
+					_check(queue[0].instance.effect_radius()==Rules.TRAINING_VIOLET_RADIUS,"no full instrument borrowed from the chapter")
 		_check(progress.commit_scene()==OK,"slot saved")
 		progress.deactivate_slot(false)
 		await _close()
 	progress.persistence_enabled = false
 
+func _field_controls() -> void:
+	var field = game.stage
+	var nav = menu._navigation_hud
+	_check(field.canvas.get_global_rect().size==SceneUiContract.STAGE_RECT.size,"common fixed frame")
+	await _key(KEY_J)
+	await _key(KEY_M)
+	_check(not menu._document_open and field.overlay=="","no unavailable documents on hotkeys")
+	await _click(nav.blueprint_button.get_global_rect().get_center())
+	_check(menu._document_open and field.overlay=="plan","FIFO opens the existing blueprint")
+	await _key(KEY_B)
+	_check(field.overlay=="" and not menu.is_open(),"B closes the document")
+	var key := InputEventKey.new()
+	key.keycode = KEY_TAB
+	key.physical_keycode = KEY_TAB
+	key.pressed = true
+	root.push_input(key,true)
+	await process_frame
+	_check(field.canvas.hint,"Tab reveals field")
+	field.canvas._find_hint_points()
+	for id in ["glass","astarim","pin","ship","home","range","boom"]:
+		if _check(field.canvas.hint_points.has(id),"marker for "+id):
+			var local: Vector2 = field.canvas.hint_points[id]
+			_check(field.canvas.target_at(local)==id,"clickable marker for "+id)
+	key.pressed = false
+	root.push_input(key,true)
+	await process_frame
+	_check(not field.canvas.hint,"Tab release")
+	await _click(nav.menu_button.get_global_rect().get_center())
+	_check(field.overlay=="menu" and field._paused_field,"pause from active field")
+	_check(not nav.blueprint_button.visible,"no legacy scroll on top of pause")
+	await _key(KEY_ESCAPE)
+	_check(field.overlay=="" and not field._paused_field,"resume by Escape")
+
 func _fresh() -> void:
 	progress.reset_for_new_game(false)
 	await _start_scene()
 	_check(game.talk.active() and game.at=="home","arrival")
+	var intro: Dictionary = game.talk.snapshot()
+	await _click(menu._navigation_hud.bag_button.get_global_rect().get_center())
+	_check(game.stage.overlay=="bag" and not game.talk._overlay.visible,"inspect bag without advancing dialogue")
+	await _key(KEY_ESCAPE)
+	_check(game.talk._overlay.visible and game.talk.snapshot()==intro,"resume the same line")
 	await _read()
 	_check(game.done.has("intro") and not progress.is_blueprint_unlocked(),"no early documents")
+	_check(game.stage.ui is ChapterInterface, "shared chapter HUD")
 	_check(menu._navigation_hud.bag_button.is_visible_in_tree(),"bag")
 	_check(not menu._navigation_hud.journal_button.is_visible_in_tree(),"no journal")
 	await _hit("table")
@@ -76,15 +129,74 @@ func _hit(id:String) -> void:
 	var obj: AdventureItem = game.adventure.item_by_id(id)
 	battle = game.at+"/"+id
 	if not _check(is_instance_valid(obj),battle): return
-	var p := obj.center_position()
-	if id=="table": p = obj.current_rect().position+obj.current_rect().size*Vector2(.55,.82)
-	if id=="boom": p = obj.current_rect().position+obj.current_rect().size*Vector2(.27,.42)
-	if not _check(game.adventure._top_item_at(p)==obj, "accessible hotspot"): return
-	await _click(p)
+	var stage = game.stage
+	var rect := obj.current_rect()
+	# A transparent centre or an overlapping object is not clickable. Check
+	# the actual hit mask at the same rounded screen pixel we will press.
+	var points := PackedVector2Array([obj.center_position()])
+	for y in 9:
+		for x in 9:
+			points.append(stage.art_space.to_global(rect.position + rect.size * Vector2(x+.5,y+.5)/9.0))
+	for point in points:
+		var p: Vector2 = point.round()
+		if not SceneUiContract.STAGE_RECT.has_point(p): continue
+		if game.at in Places.DETAILS and SceneUiContract.DETAIL_BACK.has_point(p): continue
+		if stage.canvas.target_at(stage.art_space.to_local(p))!=id: continue
+		await _click(p)
+		return
+	_check(false, "no exposed part of hotspot")
 
-func _back() -> void:
-	_check(game.tools.back.is_visible_in_tree(),"visible close-up exit")
-	await _click(game.tools.back.get_global_rect().get_center())
+func _key(code: Key) -> void:
+	for down in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		root.push_input(event,true)
+	await process_frame
+	await process_frame
+
+func _back(escape:=false) -> void:
+	var parent: String = Places.DETAILS.get(game.at,"")
+	var back := game.stage.ui.get_node_or_null("LeaveDetail") as Button
+	if not _check(back!=null and back.is_visible_in_tree() and not back.disabled,"visible close-up exit"): return
+	_check(back.get_global_rect()==SceneUiContract.DETAIL_BACK and back.text=="Отойти","chapter return button")
+	if escape: await _key(KEY_ESCAPE)
+	else: await _click(back.get_global_rect().get_center())
+	_check(game.at==parent and game.stage.overlay=="","return to "+parent)
+
+func _bag_button(caption: String) -> bool:
+	for node in game.stage.pages.find_children("*","Button",true,false):
+		var button := node as Button
+		if not button.is_visible_in_tree() or button.disabled: continue
+		# Item captions are Labels under the button; the action has its own text.
+		var label := button.text
+		for child in button.get_children():
+			if child is Label: label = child.text
+		if label==caption:
+			await _click(button.get_global_rect().get_center())
+			return true
+	return _check(false,"missing bag button "+caption)
+
+func _arm(id: String) -> void:
+	battle = game.at+"/bag/"+id
+	var icon: Button = menu._navigation_hud.bag_button
+	if not _check(icon.is_visible_in_tree() and not icon.disabled,"bag available"): return
+	await _click(icon.get_global_rect().get_center())
+	if not _check(game.stage.overlay=="bag","bag opens from navigation"): return
+	_check(not menu._navigation_hud.blueprint_button.visible,"no duplicate blueprint above the bag")
+	if not await _bag_button(Places.PARTS[id][0]): return
+	if not _check(game.stage.ui.selection==id,"card selects "+id): return
+	if not await _bag_button("Взять в руку"): return
+	_check(game.stage.overlay=="" and game.stage.mode=="use" and game.stage.armed==id,"held "+id)
+
+func _pry() -> void:
+	for binding in InputMap.action_get_events(&"crossbar"):
+		if not binding is InputEventKey: continue
+		await _key(binding.physical_keycode if binding.physical_keycode!=KEY_NONE else binding.keycode)
+		_check(game.stage.mode=="pry" and game.stage.armed=="","crossbar selected through input")
+		return
+	_check(false,"missing crossbar key")
 
 func _fit() -> void:
 	await process_frame
@@ -119,7 +231,9 @@ func _fire(id:String, count:int, extra:=false) -> void:
 		await _click(game.adventure.item_by_id("helm").center_position()+Vector2(-62,61),MOUSE_BUTTON_RIGHT)
 		await create_timer(Rules.RESONATOR_PLACE_COOLDOWN).timeout
 	_check(game.adventure.resonance_field().placed_count()>=count+int(extra),"placement before firing")
-	await _click(Vector2(784,564))
+	var shot := Vector2(784,564)
+	if not _check(game.stage.canvas.target_at(game.stage.art_space.to_local(shot))=="","clear volley point"): return
+	await _click(shot)
 	await create_timer(2.2).timeout
 
 func _arena(n:int) -> void:
@@ -164,12 +278,23 @@ func _voyage() -> void:
 	await _hit("camp")
 	await _hit("ship")
 	await _hit("winch")
+	await _arm("part")
+	await _key(KEY_ESCAPE)
+	_check(game.at=="winch" and game.stage.mode=="" and game.stage.armed=="","Escape puts the part away before leaving")
+	await _hit("socket")
+	_check(not game.done.has("mount"),"carrying the receiver is not enough")
+	await _arm("pin")
+	await _hit("socket")
+	_check(not game.done.has("mount") and not game.done.has("fix"),"wedge cannot fill the socket")
+	await _arm("part")
 	await _hit("socket")
 	await _fire("case",2)
 	_check(game.done.has("mount") and not game.done.has("sail"),"rattle")
+	await _arm("pin")
 	await _hit("slot")
 	await _fire("case",2)
 	_check(game.done.has("fix") and not game.done.has("sail"),"brake")
+	await _arm("handle")
 	await _hit("brake")
 	await _fire("case",2)
 	if not _check(game.done.has("sail") and game.at=="ship","hoisted"): return
@@ -229,7 +354,7 @@ func _early() -> void:
 	await _back()
 	await _hit("camp")
 	await _hit("pin")
-	game.adventure.select_prying_tool()
+	await _pry()
 	await _hit("glass")
 	if not _check(game.done.has("break"),"pry screen"): return
 	await _arena(1)
@@ -241,9 +366,18 @@ func _early() -> void:
 	await _back()
 	await _hit("ship")
 	await _hit("winch")
-	game.adventure.select_prying_tool()
+	await _pry()
+	var socket: Rect2 = game.adventure.item_by_id("socket").current_rect()
+	var click: Vector2 = game.stage.art_space.to_global(socket.position+socket.size*0.25).round()
+	await _click(click)
+	var tools: Array = game.adventure.resonance_field()._runtime.prying_tools
+	if _check(tools.size()==1 and not game.done.has("mount"),"prying cannot replace a receiver"):
+		_check(tools[0].contact.is_equal_approx(game.stage.art_space.to_local(click)),"tool touches the clicked spot")
+	await _pry()
 	await _hit("brake")
+	await _arm("part")
 	await _hit("socket")
+	await _arm("pin")
 	await _hit("case")
 	await _fire("case",2)
 	if not _check(game.done.has("rip") and game.done.has("fix") and not game.done.has("sail"),"idle drum"): return
@@ -252,7 +386,7 @@ func _early() -> void:
 	progress.restore(saved,false)
 	await _start_scene()
 	_check(game.at=="winch" and game.done.has("fix"),"early assembly survives reload")
-	await _back()
+	await _back(true)
 	await _hit("camp")
 	await _arena(2)
 	await _hit("ship")

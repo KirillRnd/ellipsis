@@ -4,7 +4,8 @@ extends "res://scripts/adventure/PrologueVoyageBattles.gd"
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const Conversation := preload("res://scripts/adventure/PrologueVoyageDialogue.gd")
 const Flight := preload("res://scripts/adventure/PrologueFlight.gd")
-const Tools := preload("res://scripts/adventure/PrologueVoyageTools.gd")
+const Effects := preload("res://scripts/adventure/PrologueVoyageEffects.gd")
+const Stage := preload("res://scripts/adventure/VoyageStage.gd")
 const SNAP := &"prologue.voyage"
 const F_IDS := [&"voyage-f1", &"voyage-f2", &"voyage-f3"]
 const TAKES := ["first","second","third"]
@@ -15,7 +16,8 @@ var at := "home"
 var done := {}
 var talk := Conversation.new()
 var places := Places.new()
-var tools := Tools.new()
+var effects := Effects.new()
+var stage := Stage.new()
 var _flight: Flight
 var _segment := 0
 var _resume: Dictionary = {}
@@ -40,10 +42,16 @@ func _ready() -> void:
 	field.wave_contact.connect(_wave)
 	field.resonance_contact.connect(_arc)
 	field.volley_fired.connect(_fired)
-	add_child(tools)
-	tools.setup(self)
+	effects.host = self
 	super._ready()
-	adventure._ability_hud.use_chapter_captions()
+
+func _frame_gameplay() -> void:
+	super._frame_gameplay()
+	# The inherited scene keeps its original arena and physical Adventure
+	# field. Mount that field on the same painted stage as the chapter.
+	add_child(stage)
+	stage.setup(self)
+	move_child($PhaseCursor, -1)
 
 func _build_resonator_sets() -> void:
 	super._build_resonator_sets()
@@ -71,6 +79,7 @@ func _restore_progress() -> void:
 	var saved := _progress().snapshot(SNAP)
 	at = saved.get("at","home")
 	done = saved.get("done",{}).duplicate()
+	stage.board.devices = saved.get("devices",{}).duplicate(true)
 	_resume = saved.get("dialogue",{})
 	_pending = saved.get("fitting","")
 	_segment = saved.get("segment",0)
@@ -90,7 +99,7 @@ func _restore_progress() -> void:
 
 func _save_progress() -> void:
 	var p := _progress()
-	p.set_snapshot(SNAP,{"at":at, "done":done, "fitting":_pending, "segment":_segment,
+	p.set_snapshot(SNAP,{"at":at, "done":done, "devices":stage.board.devices, "fitting":_pending, "segment":_segment,
 		"dialogue":talk.snapshot(), "death":_legacy_death_position, "player":_legacy_player_position})
 	p.set_snapshot(&"blueprint.resonators", _resonator_snapshot(_available_blueprint_resonators()))
 	p.set_progress_value(&"prologue.room", current_room)
@@ -99,9 +108,9 @@ func _save_progress() -> void:
 		p.set_session_location(&"prologue", StringName(at), StringName(at))
 		p.set_completion_units(mini(13,MILESTONES.filter(func(id):return done.has(id)).size()))
 
-func _checkpoint() -> void:
+func _checkpoint() -> Error:
 	_save_progress()
-	_progress().commit_scene()
+	return _progress().commit_scene()
 
 func _show_room(_index: int, _save: bool = true) -> void:
 	if _restore_once:
@@ -119,7 +128,7 @@ func _go(next: String) -> void:
 	_demonstrating = false
 	_fading = 0.0
 	_after = ""
-	tools.reset()
+	stage.deactivate()
 	player.controls_enabled = false
 	_arena_active = false
 	_arena_exit_open = false
@@ -166,14 +175,9 @@ func _go(next: String) -> void:
 func _show_place() -> void:
 	current_room = ROOM_EPILOGUE if at == "solo" else ROOM_ASTARIM
 	var config := places.make(at,done,_language()=="en")
-	for obj in config.items: obj.rect = _arena_canvas.transform * Rect2(obj.rect)
 	config.ui_id = "Море обломков" if _language()=="ru" else "Sea of Debris"
-	config.field_rect = _adventure_window.get_rect()
 	config.tools_available = at not in ["home","table"]
-	adventure.configure_playable_scene(config,_equipped_resonators())
-	adventure.set_input_suspended(false)
-	adventure._set_playable_hud_visible(config.tools_available or done.has("first"))
-	tools.mount(at)
+	stage.enter(config,_equipped_resonators())
 	if _audio:
 		var cue := &"prologue.sea_of_debris.salt_whitened_memory"
 		if at in ["home","table"]:
@@ -202,6 +206,7 @@ func _quiet_house(cue:StringName) -> void:
 	if at=="home" and _audio.current_music_cue_id()!=cue: _audio.play_material("wood")
 
 func _process(delta: float) -> void:
+	if stage.overlay=="menu": return
 	if talk.active():
 		var snap := talk.snapshot()
 		if snap != _last_line:
@@ -215,7 +220,6 @@ func _process(delta: float) -> void:
 				adventure.resonance_field().fire_volley(false,0,true)
 				_delay("together",0.8)
 			elif _after=="together":
-				if tools.bag.visible: tools.close_bag()
 				_demonstrating = false
 				adventure.set_input_suspended(false)
 				_say("Учитель у руля. Мне остались два стекла на носу.","Teacher’s at the helm. That leaves me the two glasses at the bow.")
@@ -227,20 +231,22 @@ func _delay(next:String, seconds:float) -> void:
 	_after = next
 	_fading = seconds
 	adventure.set_input_suspended(true)
-	tools.back.hide()
+	stage._update_modal()
 
 func _say(ru:String, en:String) -> void:
-	_ui.show_feedback(en if _language()=="en" else ru, 4.8)
+	var line := en if _language()=="en" else ru
+	if stage.hud_active(): stage.tell(line)
+	else: _ui.show_feedback(line, 4.8)
 
 func _speak(kind:String, context:Dictionary={}) -> void:
-	tools.close_bag()
+	if stage.overlay!="": stage.close_page()
 	player.controls_enabled = false
 	adventure.set_input_suspended(true)
 	var teacher := adventure.item_by_id(&"astarim")
 	if is_instance_valid(teacher): teacher.hide()
-	tools.inspect(false)
 	if kind=="oath": _play_room_music(ROOM_LEGACY_BLUEPRINT)
 	talk.begin(kind,context)
+	stage._update_modal()
 	_checkpoint()
 
 func _said(result:String) -> void:
@@ -339,6 +345,7 @@ func _fit(which:String) -> void:
 	_menu.open_blueprint()
 
 func _on_interface_document_closed(document_id:StringName) -> void:
+	if stage.overlay in ["map","plan"]: stage.close_page()
 	if document_id != &"blueprint": return
 	var fitting := _pending
 	_pending = ""
@@ -346,15 +353,16 @@ func _on_interface_document_closed(document_id:StringName) -> void:
 		done.replace = true
 		_menu.unlock_map()
 		_speak("map")
-	elif at in Places.NAMES:
-		adventure.set_equipped_resonators(_equipped_resonators())
+	elif at in Places.NAMES and stage.waves.instruments != _equipped_resonators():
+		var companion := adventure.resonance_field()._ally
+		var active_helm := is_instance_valid(companion)
+		var anchor := companion.position if active_helm else Vector2.ZERO
+		_show_place()
+		if active_helm: adventure.resonance_field().place_ally(permanent_resonators[0],anchor)
 	_checkpoint()
 
 func _on_blueprint_layout_changed(_ids:Array[StringName]) -> void:
-	if _arena_active:
-		_selected_slot = 0
-	elif at in Places.NAMES:
-		adventure.set_equipped_resonators(_equipped_resonators())
+	if _arena_active: _selected_slot = 0
 	_checkpoint()
 
 func _on_debug_scene_navigation_requested(_direction:int) -> void:
@@ -394,12 +402,12 @@ func _on_adventure_item_event(event_id:StringName, item_id:StringName, _payload:
 				elif not done.has("a1"): _say("Крюк пуст. Парус пока в лагере.","Empty hook. The sail is still at camp.")
 				else: _say("По одной защёлки не поддаются. А если пустить дугу через обе?","The catches won’t budge separately. An arc across both, then?")
 			elif done.has("fix"): _say("Теперь можно дать залп.","Ready to fire.")
-			else: _install("pin")
+			else: _inspect_mount("pin")
 		"socket":
 			if at=="boom": _say("Приёмник у меня.","I have the receiver.")
-			else: _install("part")
-		"slot": _install("pin")
-		"brake": _install("handle")
+			else: _inspect_mount("part")
+		"slot": _inspect_mount("pin")
+		"brake": _inspect_mount("handle")
 		"brake_out": _say("Барабан свободен.","The drum turns freely.")
 		"rope":
 			if at=="solo" and not done.has("loose"): _commit_action("loose")
@@ -438,16 +446,29 @@ func _range() -> void:
 		else: _say("А где второй?","Where’s the second one?")
 	else: _go("a%d"%n)
 
-func _install(id:String) -> void:
-	if not done.has(id) or (tools.selected!="" and tools.selected!=id):
-		tools.selected = ""
+func _inspect_mount(id:String) -> void:
+	match id:
+		"part": _say("Два контакта. А самого приёмника нет.","Two contacts. No receiver.")
+		"handle": _say("Чем бы повернуть этот квадрат?","What can I turn this square with?")
+		"pin": _say("Шатается. Забить бы что-нибудь в паз.","It wobbles. Something should go in the slot.")
+
+func use_part(id: String, target: String) -> void:
+	if at=="winch" and id in Places.carried(done):
 		match id:
-			"part": _say("Два контакта. А самого приёмника нет.","Two contacts. No receiver.")
-			"handle": _say("Чем бы повернуть этот квадрат?","What can I turn this square with?")
-			"pin": _say("Шатается. Забить бы что-нибудь в паз.","It wobbles. Something should go in the slot.")
-		return
-	if id=="pin" and not done.has("mount"): return
-	_commit_action({"part":"mount","handle":"turn","pin":"fix"}[id])
+			"part":
+				if target=="socket":
+					_commit_action("mount")
+					return
+			"pin":
+				if target in ["slot","case"] and done.has("mount"):
+					_commit_action("fix")
+					return
+			"handle":
+				if target=="brake":
+					_commit_action("turn")
+					return
+	if _audio: _audio.play_material("blocked")
+	_say("Не подходит.","Doesn't fit.")
 
 func _commit_action(key:String) -> void:
 	done[key] = true
@@ -461,7 +482,7 @@ func _commit_action(key:String) -> void:
 
 func _demonstrate() -> void:
 	_demonstrating = true
-	var helm := adventure.item_by_id(&"helm").center_position()
+	var helm := adventure.to_local(adventure.item_by_id(&"helm").center_position())
 	adventure.resonance_field().place_ally(permanent_resonators[0],helm+Vector2(-48,74))
 	_delay("demo",0.55)
 
@@ -478,22 +499,22 @@ func _wave(item:AdventureItem, wave:Dictionary) -> void:
 	var v := int(wave.volley_index)
 	if id=="glass":
 		if _fading>0: return
-		tools.flash(item)
+		effects.flash(item)
 		if _audio: _audio.play_material("receiver")
 		done.glass = true
 		_checkpoint()
 		_delay("camp",0.56)
 		return
 	if id=="case":
-		tools.flash(item, -1 if wave.origin.x < item.center_position().x else 1)
+		effects.flash(item, -1 if wave.origin.x < adventure.to_local(item.center_position()).x else 1)
 		if _audio: _audio.play_material("partial")
 		if at=="boom" and not done.has("cargo") and _volley.get(v,{}).get("count",0)==1:
 			_say("Одно стекло вспыхнуло и тут же погасло. А если сразу оба?","One glass lit up, then went dark. What if I hit both at once?")
 		return
 	if id=="helm":
-		tools.flash(item)
+		effects.flash(item)
 		if _audio: _audio.play_material("receiver")
-	if id=="bow": tools.flash(item, -1 if wave.origin.x < item.center_position().x else 1)
+	if id=="bow": effects.flash(item, -1 if wave.origin.x < adventure.to_local(item.center_position()).x else 1)
 	if not _volley.has(v) or id!="helm": return
 	if at=="ship" and int(wave.source_id)!=-1: return
 	_volley[v].helm.append(int(wave.source_id))
@@ -505,7 +526,7 @@ func _arc(item:AdventureItem, resonance_id:StringName, group:Dictionary) -> void
 	if id not in ["case","bow"]: return
 	var v := int(group.first.volley_index)
 	if v!=int(group.second.volley_index): return
-	tools.flash(item,0)
+	effects.flash(item,0)
 	if id=="bow":
 		if not _volley.has(v): return
 		_volley[v].bow = [int(group.first.source_id),int(group.second.source_id)]
@@ -514,18 +535,18 @@ func _arc(item:AdventureItem, resonance_id:StringName, group:Dictionary) -> void
 		if not done.has("a1"):
 			_say("Нечего поднимать. Полог ещё на помосте.","Nothing on the hook yet.")
 			return
-		tools.send_load()
+		effects.send_load()
 		_react("cargo","boom")
 	elif at=="winch" and not done.has("sail"):
 		if not done.has("fix"):
-			tools.shake(item,Vector2(0,-16))
+			effects.shake(item,Vector2(0,-16))
 			_say("Чуть не выскочил! Приёмник надо закрепить.","Nearly jumped out! I need to secure it.")
 		elif not (done.has("turn") or done.has("rip")):
-			tools.shake(item,Vector2(6,0))
+			effects.shake(item,Vector2(6,0))
 			_say("Дёрнулся и встал. Тормоз держит.","It jerked to a stop. The brake’s on.")
 		elif not done.has("a2"):
-			tools.turn_winch()
-			tools.shake(item,Vector2(0,8))
+			effects.turn_winch()
+			effects.shake(item,Vector2(0,8))
 			_say("Крутится вхолостую. Фал ещё не подцепили.","It spins free. The halyard isn’t hooked on yet.")
 		else: _react("sail","ship")
 
@@ -549,9 +570,9 @@ func _react(key:String, to:String) -> void:
 	done[key] = true
 	if _audio: _audio.play_material("pair")
 	if key in ["test","solo"]:
-		tools.fill_sail()
+		effects.fill_sail()
 	elif key=="sail":
-		tools.turn_winch()
+		effects.turn_winch()
 	_delay(to,1.0)
 	if key=="solo":
 		at = "flight"
