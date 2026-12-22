@@ -6,6 +6,7 @@ var h
 var checks := 0
 var failures := 0
 var dialog_lines := 0
+var monologues: Array[String] = []
 var visited := {}
 var covered := {}
 var music: MusicDirector
@@ -96,7 +97,20 @@ func speak(topic:="") -> void:
 	for i in 140:
 		if not t.visible: break
 		if t._options.is_empty():
-			if not t._overlay.is_typing(): dialog_lines+=1
+			if not t._overlay.is_typing():
+				dialog_lines+=1
+				var mark: String = t._current.mark
+				if mark.begins_with("alone/"):
+					var panel = t._overlay
+					check(panel._left.is_visible_in_tree() and not panel._right.visible and t.participants.is_empty(), "один портрет " + mark)
+					check(t._speaker=="Бесцветный" and panel._voice_event==&"dialogue.voice.colorless", "голос " + mark)
+					if mark.begins_with("alone/L2/"):
+						check(h.active_id=="beacon" and h.step("L2/P3") and not t.routes.heard("0.2/P1"), "второй корабль до разговора с Рахном")
+						check(panel._left.position.x >= panel._surface.size.x * .5, "портрет не закрывает второй корабль")
+					if t._index==0:
+						if not check(mark not in monologues,"повтор монолога " + mark): return
+						monologues.append(mark)
+						await capture(mark.replace("/", "-"))
 			await key(KEY_ENTER)
 		else:
 			var choice := -1
@@ -897,6 +911,7 @@ func _run() -> void:
 		if not subset.is_empty() and route not in subset: continue
 		print("Journey ",route)
 		visited.clear()
+		monologues.clear()
 		if route=="cargo":
 			await start("o")
 			await treasure("o")
@@ -913,6 +928,9 @@ func _run() -> void:
 			await sea(route)
 			await light()
 		print("Journey ",route," ",h.active_id," ",h.model.s.results," ",h.model.s.amp)
+		var path: String = "o" if route=="cargo" else route
+		var expected := ["alone/L1/"+path, "alone/L2/"+path] if route!="late" else ["alone/L2/s", "alone/L1/s"]
+		if not stopped: check(monologues==expected,"монологи за прохождение " + str(monologues))
 		if route=="late":
 			check(h.step("P2/B1") and h.world.score("s")==2 and h.world.score("o")==1,"late and mixed")
 		elif not stopped: check(h.step("P2/B1") and h.world.score("o" if route=="cargo" else route)==3,"finish "+route)

@@ -32,7 +32,7 @@ func start_room(_id: String) -> bool:
 	var saved: Dictionary = flow.s.get("speech", {})
 	flow.s.erase("speech")
 	if saved.get("violet_screen") == world.screen:
-		var parts := routes.resume(saved.get("parts", []))
+		var parts := routes.resume_scene(saved)
 		if _begin(parts, saved): return true
 	return _begin(routes.opening(world.screen))
 
@@ -60,6 +60,11 @@ func _current_message() -> void:
 
 func _present() -> void:
 	if score != null: score.dialogue(_current.get("mark", ""))
+	# Вслед за сделкой слово остаётся у Бесцветного. Убираем купца
+	# из портретов, даже если игрок сохранился на его последней фразе.
+	if str(_current.get("mark", "")).begins_with("alone/"):
+		_partner = ""
+		participants.clear()
 	# После вставки третьего лица вопросы остаются адресованы тому,
 	# на кого нажал игрок. Присутствующих не дублируем на заднем плане.
 	if _current.has("ask"):
@@ -74,6 +79,10 @@ func _present() -> void:
 		if alias != "" and alias not in participants:
 			participants.append(alias)
 	super._present()
+	# Корабль уходит вдоль левого края кадра. На время монолога
+	# занимаем свободное место справа. Сам шлем асимметричен.
+	if str(_current.get("mark", "")).begins_with("alone/L2/"):
+		_overlay._left.position = _overlay._right.position
 
 
 func _voice(who: String) -> StringName:
@@ -116,7 +125,6 @@ func _finish(event := {}) -> void:
 	var walk: bool = mark == "S1.1/O3" and world.has_fact("step:S1.1/O3")
 	super._finish(event)
 	# Resolve by story mark so resuming a saved conversation works too.
-	match mark:
-		"L1/09": afterthought.emit("Любопытно, как скоро эта бумажка обойдёт всю улицу.")
-		"L1/P11": afterthought.emit("Весь тюк развернулся! Так и есть, справа кромка выцвела. Беру левый.")
+	if mark == "L1/P11":
+		afterthought.emit("Весь тюк развернулся! Так и есть, справа кромка выцвела. Беру левый.")
 	if walk and world.screen == "ferry": leave_to.emit("shore")

@@ -167,7 +167,7 @@ func _topics() -> void:
 		if overlay.is_typing(): _key(KEY_SPACE)
 		_key(KEY_ENTER)
 	_check(not talk.active() and replies == ["talk", "talk"], "выход возвращает управление")
-	for pair in [["loss", 4], ["legacy", 3], ["map", 3]]:
+	for pair in [["loss", 2], ["legacy", 2], ["map", 3]]:
 		talk.begin(pair[0])
 		_check(overlay._messages.size() == pair[1] and not overlay._right.visible, "монолог " + pair[0])
 		talk.skip()

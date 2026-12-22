@@ -188,7 +188,8 @@ func _use(point: Vector2, id: String, item := "", release := Vector2.ZERO) -> vo
 	if not _check(found == id, "в точке %s ожидается %s, обнаружено %s" % [point,id,found]): return
 	page.pointer = point
 	var mode := "pry" if item == "Ковырялка" else ("use" if item != "" else "")
-	page.scales.click(page, found, mode, item)
+	if mode=="use": page.scales.use_item(page, found, item)
+	else: page.scales.click(page, found, mode)
 	if release != Vector2.ZERO:
 		page.scales.drag(page, point.lerp(release,.5), false)
 		page.scales.drag(page, release, true)

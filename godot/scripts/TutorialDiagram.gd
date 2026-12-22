@@ -65,6 +65,8 @@ func _draw() -> void:
 			_draw_lever()
 		"voyage_inspect":
 			_draw_voyage_inspect()
+		"voyage_bag":
+			_draw_voyage_bag()
 		"voyage_resonator":
 			_draw_voyage_resonator()
 		"voyage_receiver":
@@ -122,12 +124,32 @@ func _draw_voyage_inspect() -> void:
 	_draw_arrow(Vector2(593, 165), Vector2(667, 165), SKIN.GOLD)
 
 
+func _draw_voyage_bag() -> void:
+	var hud: GlobalNavigationHud = get_node("/root/Settings")._navigation_hud
+	var face := SKIN.Type.face()
+	_draw_prompt(hud.bag_button.icon, Rect2(6, 74, 164, 120))
+	draw_string(face, Vector2(0, 226), "BAG" if english else "СУМКА", HORIZONTAL_ALIGNMENT_CENTER, 176, 21, SKIN.GOLD)
+	_draw_arrow(Vector2(182, 136), Vector2(232, 136), SKIN.GOLD)
+	_draw_prompt(VoyagePlaces.Bonnet, Rect2(258, 69, 184, 124))
+	draw_string(face, Vector2(234, 226), VoyagePlaces.PARTS.bundle_sail[int(english)], HORIZONTAL_ALIGNMENT_CENTER, 232, 22, SKIN.GOLD)
+	SKIN.Plate.paint(self, Rect2(245, 241, 210, 45))
+	draw_string(SKIN.Type.face(700), Vector2(245, 271), "Take in hand" if english else "Взять в руку", HORIZONTAL_ALIGNMENT_CENTER, 210, 20, SKIN.PAPER)
+	_draw_arrow(Vector2(465, 136), Vector2(515, 136), SKIN.GOLD)
+	# Same brass hook, including the end of the crane arm, as on the field.
+	var uv := VoyagePlaces.Camp.get_size() / SceneUiContract.VIEW_RECT.size
+	draw_texture_rect_region(VoyagePlaces.Camp, Rect2(533, 25, 148, 166), Rect2(Vector2(846, 9) * uv, Vector2(155, 174) * uv))
+	draw_string(face, Vector2(511, 226), "Crane hook" if english else "Крюк крана", HORIZONTAL_ALIGNMENT_CENTER, 188, 21, SKIN.GOLD)
+
+
 func _draw_voyage_controls() -> void:
 	# A fixed UI click stays on the left button. Combat actions follow bindings.
 	match diagram_kind:
 		"voyage_inspect":
 			_command(148, &"show_hotspots", null, "Подсветить", "Highlight")
 			_command(547, &"", MOUSE_LEFT, "Осмотреть", "Inspect")
+		"voyage_bag":
+			_command(148, &"open_bag", null, "Открыть Сумку", "Open bag")
+			_command(547, &"", MOUSE_LEFT, "Применить", "Use item")
 		"voyage_movement":
 			_command(160, &"dash", KEY_SPACE, "Рывок", "Dash")
 			_movement_keys(Vector2(402, 392), 40)

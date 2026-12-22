@@ -225,7 +225,7 @@ func _refresh_arena_language(language: String) -> void:
 	if _arena_exit_open and _battle_number == 3:
 		_set_arena_status("Found something!" if lang else "Нашёл!")
 	elif _arena_exit_open:
-		_retreat_button.text = "To camp" if lang else "В лагерь"
+		_retreat_button.text = "To training ground" if lang else "На площадку"
 		_set_arena_status("Trial complete." if lang else "Испытание пройдено.")
 	else:
 		_retreat_button.text = "Retreat" if lang else "Отступить"
@@ -375,7 +375,7 @@ func _on_astarim_defeated(boss) -> void:
 func _show_pickup_hud() -> void:
 	# The combat simulation has stopped, but the player still walks the deck.
 	var ui := get_node("/root/SceneUI") as SceneUiRuntime
-	ui.configure(SceneUiContract.SceneType.ARENA, "А–04", "На палубе" if _language()=="ru" else "On deck")
+	ui.configure(SceneUiContract.SceneType.ARENA, "А–04", "Корабль" if _language()=="ru" else "Ship")
 	ui.clear_boss_health()
 	ui.set_player_health(player.hit_points, 30)
 	_arena_hud_layer.show()

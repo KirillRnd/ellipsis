@@ -1,7 +1,8 @@
 extends RefCounted
 ## Physical responses of the sail, winch and glass. The field owns all UI.
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
-const TRANSFER_SECONDS := 1.65
+const Crane := preload("res://scripts/adventure/VoyageCrane.gd")
+const TRANSFER_SECONDS := Crane.DURATION
 const HAND_SECONDS := 1.85
 var host
 
@@ -44,17 +45,37 @@ func shake(item:AdventureItem, offset:Vector2) -> void:
 func send_load() -> void:
 	var item: AdventureItem = host.adventure.item_by_id(&"load")
 	if not is_instance_valid(item): return
-	var pivot := Vector2(item.current_rect().size.x*0.5, 0)
-	var origin := item.position + pivot
 	# After the hit, carry the sling in front of devices placed on the deck.
 	item.z_index = host.adventure.resonance_field().z_index + 1
-	var swing := func(f: float) -> void:
-		var turn := smoothstep(0.0, .56, f) - smoothstep(.64, 1.0, f)
-		var offset: Vector2 = host.stage.plate.swing_crane(turn)
-		item.rotation = -.12*sin(turn*TAU)
-		item.position = origin + offset - pivot.rotated(item.rotation)
-		item.modulate.a = 1.0 - smoothstep(.54, .64, f)
-	item.create_tween().tween_method(swing,0.0,1.0,TRANSFER_SECONDS)
+	item.set_interaction_enabled(false)
+	host.stage.plate.delivery = Crane.new()
+
+func advance_load(crane: Crane, time: float) -> void:
+	var item: AdventureItem = host.adventure.item_by_id(&"load")
+	var bundle: AdventureItem = host.adventure.item_by_id(&"distant_bonnet")
+	if not is_instance_valid(item) or not is_instance_valid(bundle): return
+	if host._audio:
+		for cue in [[.3,"weight"], [1.97,"wood"], [2.12,"pin"], [3.1,"latch"]]:
+			if crane.seconds < cue[0] and time >= cue[0]:
+				host._audio.play_material(cue[1])
+	crane.pose(time)
+	var release := smoothstep(Crane.RELEASE - .06, Crane.RELEASE + .12, time)
+	if release < 1:
+		var pivot := Vector2(item.current_rect().size.x * .5, 0)
+		var origin := item.current_rect().position + pivot
+		var offset := (crane.eye - Crane.EYE) * SceneUiContract.VIEW_RECT.size / Places.Camp.get_size()
+		item.rotation = crane.sway * .65
+		item.scale = Vector2.ONE * crane.zoom
+		item.position = origin + offset - (pivot * item.scale).rotated(item.rotation)
+	item.modulate.a = 1.0 - smoothstep(.4, 1.0, release)
+	if release > 0:
+		# The net goes slack on contact. Its resting pose and contact shadow
+		# persist on this deck until the teacher fits the bonnet to the sail.
+		bundle.visible = true
+		bundle.modulate.a = smoothstep(0.0, .6, release)
+		var settle := .08 * sin(PI * smoothstep(Crane.RELEASE, Crane.RELEASE + .19, time))
+		bundle.scale = Vector2(1 + .4 * settle, 1 - settle)
+		bundle.position = Crane.LANDED.position + Crane.LANDED.size * Vector2(-.2 * settle, settle)
 
 func fill_sail() -> void:
 	# Both launches pull the very same canvas taut. Leave the mast, the

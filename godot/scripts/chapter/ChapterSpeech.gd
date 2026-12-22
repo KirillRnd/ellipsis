@@ -37,8 +37,7 @@ var _adventure: Adventure
 var _overlay: InterludeOverlay
 var _audio: AudioRuntime
 var _settings: Node
-var _duck: AudioEffectAmplify
-var _fade: Tween
+var _music := preload("res://scripts/audio/DialogueMusic.gd").new()
 var _cast: Dictionary
 var _portraits := {}
 var participants: Array[String] = []
@@ -53,6 +52,7 @@ var _panel_open := false
 
 
 func _ready() -> void:
+	add_child(_music)
 	hide()
 	name = "ChapterSpeech"
 	size = Vector2(1280, 720)
@@ -316,31 +316,10 @@ func _stop_voice() -> void:
 
 
 func _duck_music(active: bool) -> void:
-	var bus := AudioServer.get_bus_index(&"Music")
-	if bus < 0: return
-	if _duck == null:
-		if not active: return
-		_duck = AudioEffectAmplify.new()
-		AudioServer.add_bus_effect(bus, _duck)
-	if is_instance_valid(_fade): _fade.kill()
-	_fade = create_tween()
-	_fade.tween_property(_duck, "volume_db", -5.0 if active else 0.0, .13 if active else .42)
-	if not active: _fade.tween_callback(_release_duck)
-
-
-func _release_duck() -> void:
-	if _duck == null: return
-	var bus := AudioServer.get_bus_index(&"Music")
-	if bus >= 0:
-		for i in range(AudioServer.get_bus_effect_count(bus)):
-			if AudioServer.get_bus_effect(bus, i) == _duck:
-				AudioServer.remove_bus_effect(bus, i)
-				break
-	_duck = null
+	_music.lower(active)
 
 
 func _exit_tree() -> void:
-	_release_duck()
 	if visible:
 		_stop_voice()
 		if is_instance_valid(_overlay): _overlay.set_process_input(true)
@@ -349,6 +328,7 @@ func _exit_tree() -> void:
 func set_panel_open(open: bool) -> void:
 	if not visible or open == _panel_open: return
 	_panel_open = open
+	if open: _stop_voice()
 	_overlay.visible = not open
 	_overlay.set_process(not open)
 

@@ -23,9 +23,9 @@ const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const Violet := ResonatorVisualCatalog.VIOLET_HOMEMADE_TEXTURE
 const Handle := preload(A1+"handle.png")
 const Spot := preload("res://scripts/adventure/PrologueVoyageItem.gd")
-const NAMES := {"home":["Дом Астарима","Astyrim’s house"], "camp":["Тренировочный лагерь","Training camp"],
-	"ship":["На палубе","On deck"], "table":["Стол Астарима","Astyrim’s table"],
-	"solo":["У штурвала","At the helm"]}
+const NAMES := {"home":["Хижина Астарима","Astyrim’s hut"], "camp":["Тренировочная площадка","Training ground"],
+	"ship":["Корабль","Ship"], "table":["Стол Астарима","Astyrim’s table"],
+	"solo":["Корабль","Ship"]}
 const DETAILS := {"table":"home"}
 const PARTS := {"handle":["Рукоять","Crank"],"pin":["Клин","Wedge"],"part":["Сдвоенный приёмник","Twin receiver"],
 	"bundle_sail":["Бинет в сетке","Bundled bonnet"]}
@@ -117,11 +117,11 @@ func _outline(points: Array) -> void:
 	item.effects.outline = contour
 
 func _home() -> void:
-	_add("table", "Стол учителя", "Teacher’s table", Rect2(0,416,881,304), null, 1, 196)
+	_add("table", "Стол Астарима", "Astyrim’s table", Rect2(0,416,881,304), null, 1, 196)
 	_items.back().effects.pin = Vector2(394,631)
 	_outline([0,459, 390,422, 647,417, 881,427, 582,686, 569,720, 0,720])
 	_add("masks","Шлемы","Helmets",Rect2(562,56,190,112))
-	_add("camp","В лагерь","To camp",Rect2(955,175,261,288),null,1,1)
+	_add("camp","На площадку","To the training ground",Rect2(955,175,261,288),null,1,1)
 	_items.back().effects.pin = Vector2(1089,373)
 	_outline([955,436, 1002,329, 959,292, 969,225, 1170,209, 1170,175, 1216,175, 1216,463, 967,457])
 	if not _d.has("a3"):
@@ -143,13 +143,13 @@ func _home() -> void:
 		_add("table_handle","Рукоять","Crank",Rect2(700,409,112,104),Handle,4,173)
 
 func _camp() -> void:
-	_add("home","К дому","To the house",Rect2(25,99,200,179),null,1,-49)
+	_add("home","В хижину","To the hut",Rect2(25,99,200,179),null,1,-49)
 	_items.back().effects.pin = Vector2(142,196)
 	_outline([28,102, 123,107, 210,215, 218,251, 172,274, 99,180, 26,164])
-	_add("ship","По сходням на корабль","Across to the ship",Rect2(956,257,324,245),null,1,51)
+	_add("ship","На корабль","To the ship",Rect2(956,257,324,245),null,1,51)
 	_items.back().effects.pin = Vector2(1068,326)
 	_outline([959,370, 1148,260, 1279,254, 1279,494, 1185,454, 1119,373, 1047,405])
-	_add("crane","Грузовая стрела","Cargo crane",Rect2(912,23,210,248))
+	_add("crane","Кран","Crane",Rect2(912,23,210,248))
 	_outline([911,18, 1114,79, 1102,150, 1121,211, 1121,267, 1002,267, 979,162, 1039,146, 1006,100, 914,51])
 	_add("nets","Сети между арками","Nets between arches",Rect2(228,87,241,171))
 	if not _d.has("pin"):
@@ -182,7 +182,10 @@ func _camp() -> void:
 		_add("load","Бинет на крюке","Bonnet on the hook",Rect2(859,122,134,119),
 				crop(preload(B2+"load.png"),Rect2(0,23,174,155)),2)
 	else:
-		_add("crane_hook","Грузовой крюк","Cargo hook",Rect2(900,70,53,75),null,3)
+		_add("crane_hook","Крюк крана","Crane hook",Rect2(900,70,53,75),null,3)
+	if (_d.has("hung") or _d.has("cargo")) and not _d.has("a2"):
+		_add("distant_bonnet","","",preload("res://scripts/adventure/VoyageCrane.gd").LANDED,Bonnet,1,INF,false)
+		_items.back().visible = _d.has("cargo")
 	# One firing line, three configurations. The back rail is well behind
 	# the sail, the bundled cargo and the player's near circle.
 	var ready := trial_ready(_d)
@@ -194,12 +197,12 @@ func _camp() -> void:
 	elif _d.has("a1"):
 		var free := _d.has("a2")
 		var fixed := crop(ResonatorVisualCatalog.VIOLET_PLATFORM_TEXTURE, ResonatorVisualCatalog.FASTENED_PLATFORM_REGION)
-		_add("third" if free else "fixed_violet","Третий Фиолетовый" if free else "Фиолетовый на помосте",
+		_add("third" if free else "fixed_violet","Третий Фиолетовый" if free else "Фиолетовый у перил",
 			"Third Violet" if free else "Platform Violet",Rect2(718,220,53,51),fixed,5)
 		if not free:
 			for side in [-1,1]:
 				_add("sentinel_l" if side < 0 else "sentinel_r",
-					"Приёмник на помосте","Training receiver",
+					"Приёмник у перил","Training receiver",
 					Rect2(731 + side*70,253,44,48),prop("lamp"),4)
 	if not _d.has("a1"):
 		var targets := [preload(B2+"target0.png"),preload(B2+"target1.png")]
@@ -211,7 +214,7 @@ func _camp() -> void:
 	# The projected centre is the entrance for all three trials. While the
 	# sail or crane needs a volley, only the near rim can be inspected.
 	if ready and not _d.has("a3"):
-		_add("range","В круг · "+label,"Enter the ring · "+english,Rect2(350,350,560,224),null,1,3)
+		_add("range","Учебный круг · "+label,"Training ring · "+english,Rect2(350,350,560,224),null,1,3)
 		_outline([350,458, 382,407, 474,366, 614,350, 764,366, 873,408, 910,464,
 				878,517, 782,558, 638,574, 496,558, 388,517])
 		return
@@ -227,7 +230,7 @@ func _deck(solo: bool) -> void:
 		_add("distant_case","","",Rect2(1156,152,42,23),CraneEmpty if _d.has("part") else CraneLenses,1,INF,false)
 		if _d.has("hung") and not _d.has("cargo"):
 			_add("distant_load","","",Rect2(1072,95,108,96),crop(preload(B2+"load.png"),Rect2(0,23,174,155)),1,INF,false)
-		_add("camp","В лагерь","To camp",Rect2(818,67,462,388),null,1,32)
+		_add("camp","На площадку","To the training ground",Rect2(818,67,462,388),null,1,32)
 		_items.back().effects.pin = Vector2(1032,357)
 		_outline([810,136, 860,67, 1094,62, 1118,11, 1246,39, 1279,158, 1279,245, 1175,262, 1044,451, 925,442, 1048,247, 935,263, 825,223])
 		if _d.has("cargo") and not _d.has("a2"):

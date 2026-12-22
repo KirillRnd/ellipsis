@@ -41,6 +41,13 @@ func _run() -> void:
 	h = current_scene
 	await wait(5)
 	await use_item("Гирька Ладьи")
+	# The parcel on the right raises the left pan above its level position.
+	await click(113,410,"o051")
+	check(h.armed=="Гирька Ладьи" and h.mode=="use" and not h.world.recall("o049").get("weight",false),
+		"blocked before unloading and fitting the scale, the weight stays in hand")
+	await click(983,562,"o049")
+	check(h.armed=="Гирька Ладьи" and not h.world.recall("o049").get("unloaded",false),
+		"an item miss never triggers the target's default action")
 	await _aim(SceneUiContract.DETAIL_BACK.get_center(), "Гирька Ладьи")
 	for corner in [Vector2(1,1), Vector2(1279,1), Vector2(1,719), Vector2(1279,719)]:
 		await _aim(corner, "Гирька Ладьи")
@@ -54,6 +61,8 @@ func _run() -> void:
 	await click(983,562,"o049")
 	await drag(Vector2(917,179),Vector2(718,142))
 	await use_item("Мерная полоска")
+	await click(113,489,"o051")
+	check(h.armed=="Мерная полоска" and h.mode=="use", "wrong pan keeps the strip in hand")
 	await _aim(h.art_space.to_global(Vector2(810,228)), "Мерная полоска", true)
 	await click(810,228)
 	_empty()

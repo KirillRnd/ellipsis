@@ -114,6 +114,11 @@ func _shore(brake: String) -> void:
 	progress.set_story_flag(&"voyage.crash")
 	progress.set_snapshot(&"prologue.voyage",{"done":{brake:true}})
 	await _load("crash")
+	_check(current_scene.speech.visible and current_scene.speech._partner.is_empty(), "монолог после крушения")
+	for i in 8:
+		if not current_scene.speech.visible: break
+		await _click(Vector2(619, 552))
+	_check(not current_scene.speech.visible, "осмотреться после монолога")
 	_check(progress.session_location().scene_id==&"crash", "автосохранение на Ф–00")
 	_check(not current_scene.world.has_fact("visited:bank"), "сначала мелководье")
 	var targets := {"wreck":Vector2(452,333), "tideline":Vector2(310,252)}
@@ -127,6 +132,7 @@ func _shore(brake: String) -> void:
 	await _frames(32)
 	_check(current_scene.waves.contacts==0,"обломки не срабатывают от Ф")
 	await _load("crash")
+	_check(not current_scene.speech.visible, "монолог не повторяется после загрузки")
 	_check(current_scene.view.target_at(Vector2(432,345))=="wreck", "единый корпус при старом сохранении "+brake)
 	await _click(Vector2(1118,282))
 	_check(current_scene.active_id=="bank" and current_scene.step("S1.1/P1"), "до набережной")

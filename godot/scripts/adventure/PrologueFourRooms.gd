@@ -816,11 +816,11 @@ func _on_adventure_item_event(event_id: StringName, item_id: StringName, payload
 	_save_progress()
 
 
-func _acquire_astarim_legacy(open_blueprint_afterward: bool) -> void:
+func _acquire_astarim_legacy(open_blueprint_afterward: bool, play_theme := true) -> void:
 	if not violet_legacy_acquired:
 		_receive_violet_legacy()
 	legacy_acquired = true
-	if _audio != null:
+	if play_theme and _audio != null:
 		_audio.play_music(&"prologue.mood.celestial_archipelago", 1.0)
 	adventure.set_equipped_resonators(_equipped_resonators())
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu
@@ -1264,6 +1264,10 @@ func _on_astarim_defeat_started(_boss) -> void:
 	_set_arena_status("Astyrim is defeated. His waves are fading." if _language() == "en" else "Астарим побеждён. Его волны затихают.")
 	resonance_field.hold_result_presentation()
 	player.controls_enabled = false
+	_play_defeat_music()
+
+
+func _play_defeat_music() -> void:
 	if _audio != null:
 		_audio.play_music(&"prologue.mood.last_tide", 1.2)
 

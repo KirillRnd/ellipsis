@@ -284,8 +284,8 @@ func act(id: String, verb: String, item: String="") -> void:
 	close_page()
 	if verb=="pry":
 		adventure.resonance_field().deploy_prying_tool(pointer)
-	mode = "pry" if adventure.is_prying_tool_selected() else ""
-	armed = ""
+	if mode!="use":
+		mode = "pry" if adventure.is_prying_tool_selected() else ""
 	var old: Array = model.s.results.values()
 	var point := model._point(id)
 	var msg := model.act(id,verb,item)
@@ -431,12 +431,16 @@ func _volley_missed() -> void:
 func _contact(hit: Dictionary) -> void:
 	act(hit.id,hit.verb)
 
+func _use_item(id: String, item: String) -> bool:
+	act(id,"use",item)
+	return model.error.is_empty()
+
 func _activate(id: String, p: Vector2) -> void:
 	if id=="ferry.05" and model.s.results.has("ferry"):
 		adventure.deselect_prying_tool()
 		mode = ""
 		move("shore")
-	elif mode in ["use","pry"]:
+	elif mode=="pry":
 		act(id,mode,armed)
 	else:
 		var x := model._point(id)

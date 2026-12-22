@@ -49,6 +49,9 @@ func _run() -> void:
 	check(audio.current_music_cue_id().is_empty() and director._active_player == null, "absent track restores silence")
 	audio.stop_music(0.0)
 	audio.stop_all_sfx()
-	await frames(12)
+	# The mixer needs real time to release the streams even with --fixed-fps.
+	for i in 16:
+		OS.delay_msec(10)
+		await process_frame
 	print("DOCUMENT MUSIC CURSOR checks=",checks," failures=",failures.size())
 	quit(0 if failures.is_empty() else 1)

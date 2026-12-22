@@ -23,53 +23,53 @@ const ADVICE := {
 	],
 	"sail": [
 		["Так куда мне стрелять?", "Where am I aiming, again?"],
-		["В лагере на левой стойке перед мишенями есть фиолетовое стекло. Поставь прибор рядом и дай залп.",
-			"At camp, look for the violet glass on the left post in front of the targets. Place your instrument nearby and fire."],
+		["На площадке перед мишенями стоит приёмник. Видишь фиолетовое стекло слева? Поставь прибор рядом и дай залп.",
+			"On the training ground, look for the violet glass on the left post in front of the targets. Place your instrument nearby and fire."],
 	],
 	"forgot": [
 		["А чем мне стрелять?", "What am I going to shoot with?"],
-		["Сходи домой за своим Фиолетовым. Он на столе, рядом со свитком. Разверни Чертёж и поставь его в любую вершину.",
-			"Go home and fetch your Violet. It’s on the table beside the scroll. Unroll the Blueprint and put it on any vertex."],
+		["Сходи в хижину за своим Фиолетовым. Он на столе, рядом со свитком. Разверни Чертёж и поставь его в любую вершину.",
+			"Go back to the hut and fetch your Violet. It’s on the table beside the scroll. Unroll the Blueprint and put it on any vertex."],
 	],
 	"trial": [
-		["Что ты хотел, чтобы я сделал на помосте?", "What am I supposed to do on the platform?"],
-		["Встань в круг и сбей обе мишени. Если до второй волна не дойдёт, переставь Фиолетовый.",
-			"Step into the circle and knock down both targets. If the wave falls short of the second, move your Violet closer."],
+		["Что ты хотел, чтобы я сделал в круге?", "What am I supposed to do in the ring?"],
+		["Встань в учебный круг и сбей обе мишени. Если до второй волна не дойдёт, переставь Фиолетовый.",
+			"Step into the training ring and knock down both targets. If the wave falls short of the second, move your Violet closer."],
 	],
 	"second": [
 		["И второй Фиолетовый тоже мой?", "Is that second Violet mine too?"],
-		["Забирай. Вон он, у сетей под аркой. Без второго тебе с грузовой стрелой не управиться.",
+		["Забирай. Вон он, у сетей под аркой. Без второго тебе с краном не управиться.",
 			"Take it. It’s there, by the nets under the arch. You’ll need two to work the crane."],
 	],
 	"collect": [
 		["Учитель, куда ты дел бинет?", "Teacher, what did you do with the bonnet?"],
-		["Я свернул его и оставил у сетей в лагере. Забери свёрток и подвесь на крюк грузовой стрелы.",
-			"I rolled it up and left it by the nets at camp. Pick up the bundle and hang it on the crane hook."],
+		["Бинет в сетке, на площадке. Забери его и повесь на крюк крана.",
+			"The bonnet is in a net on the training ground. Pick it up and hang it on the crane hook."],
 	],
 	"hang": [
-		["Мне так и тащить парус по сходням?", "Am I supposed to lug this sail up the gangplank?"],
-		["А я для чего стрелу строил? Вернись в лагерь, достань свёрток из Сумки и зацепи сетку за крюк.",
-			"What did I build the crane for? Go back to camp, take the bundle out of your Bag and slip the net over the hook."],
+		["Мне так и тащить бинет по сходням?", "Am I supposed to lug the bonnet up the gangplank?"],
+		["А я для чего кран строил? На площадке достань бинет из Сумки и повесь на крюк крана.",
+			"What did I build the crane for? Go back to the training ground, take the bonnet out of your Bag and slip the net over the hook."],
 	],
 	"crane": [
-		["Парус на крюке. Как мне повернуть стрелу?", "The sail’s on the hook. How do I swing the crane round?"],
-		["У основания стрелы два стекла. Поставь по Фиолетовому с обеих сторон и дай залп. Дуга должна пройти через оба стекла.",
-			"There are two lenses at the foot of the crane. Place a Violet on either side and fire. The arc needs to cross both lenses."],
+		["Бинет на крюке. Как мне повернуть кран?", "The bonnet’s on the hook. How do I swing the crane round?"],
+		["У крана сдвоенный приёмник. Поставь по Фиолетовому с обеих сторон и дай залп. Дуга должна пройти через оба стекла.",
+			"The crane has a twin receiver. Place a Violet on either side and fire. The arc needs to cross both lenses."],
 	],
 	"cargo": [
-		["Парус доставлен. Что дальше, учитель?", "Sail delivered. What’s next, teacher?"],
-		["Сними приёмник со стрелы для лебёдки. А пока я пришнуровываю бинет, выйди в круг и обесточь тот Фиолетовый.",
-			"Take the crane receiver for the winch. While I lace on the bonnet, step into the ring and cut the power to that Violet."],
+		["Бинет доставлен. Что дальше, учитель?", "Bonnet delivered. What’s next, teacher?"],
+		["Сними с крана сдвоенный приёмник для лебёдки. Потом выйди в учебный круг и погаси оба приёмника у перил.",
+			"Take the twin receiver off the crane for the winch. Then step into the ring and shut down both receivers by the rail."],
 	],
 	"trial2": [
 		["Тебе помочь с парусом?", "Want a hand with the sail?"],
-		["Справлюсь. Выйди в круг и погаси оба приёмника у перил. Тогда Фиолетовый можно будет снять.",
-			"I’ll manage. Step into the ring and shut down both receivers by the rail. Then you can take the Violet."],
+		["Справлюсь. Выйди в круг и погаси оба приёмника у перил. Тогда Фиолетовый перестанет бить током.",
+			"I’ll manage. Step into the ring and shut down both receivers by the rail. Then the Violet won’t give you a shock."],
 	],
 	"pickup": [
 		["А где приёмник от лебёдки?", "Where’s the receiver for the winch?"],
-		["Ты им только что парус перебрасывал. Сними со стрелы в лагере и принеси сюда, к мачте.",
-			"You used it to swing the sail across. Take it off the crane at camp and bring it here to the mast."],
+		["Ты им только что бинет перебрасывал. Сними сдвоенный приёмник с крана на площадке и принеси на корабль.",
+			"You used it to swing the bonnet across. Take the twin receiver off the crane on the training ground and bring it to the ship."],
 	],
 	"mount": [
 		["Приёмник я принёс. Куда его?", "I’ve brought the receiver. Where does it go?"],
@@ -78,8 +78,8 @@ const ADVICE := {
 	],
 	"find_pin": [
 		["А если я отпущу рукоять?", "What if I let go of the crank?"],
-		["Парус съедет вниз. Возьми железный клин у сундука в лагере и подбей им стопор у зубчатого колеса.",
-			"The sail will slip back down. Fetch the iron wedge by the chest in camp and wedge the pawl against the toothed wheel."],
+		["Парус съедет вниз. Возьми железный клин у сундука на площадке и подбей им стопор у зубчатого колеса.",
+			"The sail will slip back down. Fetch the iron wedge by the chest on the training ground and wedge the pawl against the toothed wheel."],
 	],
 	"fix": [
 		["Барабан не удержать. Подержишь?", "It keeps unwinding. Can you hold it?"],
@@ -93,8 +93,8 @@ const ADVICE := {
 	],
 	"find_handle": [
 		["А чем ты обычно крутишь этот барабан?", "How do you usually turn the drum?"],
-		["Той самой рукоятью, которую ты оставил дома на столе. Принеси её и вставь в ось слева.",
-			"With the very crank you left on the table at home. Fetch it and fit it to the axle on the left."],
+		["Той самой рукоятью, которую ты оставил в хижине на столе. Принеси её и вставь в ось слева.",
+			"With the very crank you left on the table in the hut. Fetch it and fit it to the axle on the left."],
 	],
 	"turn": [
 		["А рукоять куда?", "Where does the crank go?"],
@@ -103,7 +103,7 @@ const ADVICE := {
 	],
 	"hoist": [
 		["Всё, поднимаем?", "Ready to hoist?"],
-		["Поднимаем. Я придержу фал, а ты сведи дугу на двух стёклах лебёдки. Так же, как на стреле.",
+		["Поднимаем. Я придержу фал, а ты сведи дугу на двух стёклах лебёдки. Так же, как на кране.",
 			"Ready. I’ll hold the halyard. Strike an arc across the two lenses on the winch, just as you did on the crane."],
 	],
 	"third": [
@@ -171,6 +171,7 @@ const TOPICS := [
 var _overlay: InterludeOverlay
 var _settings: SettingsMenu
 var _audio: AudioRuntime
+var _music := preload("res://scripts/audio/DialogueMusic.gd").new()
 var _sheet: TextureRect
 var _stone: TextureRect
 var _find: TextureRect
@@ -192,6 +193,7 @@ func _ready() -> void:
 	_audio = get_node_or_null("/root/Audio") as AudioRuntime
 	if _settings != null:
 		_settings.language_changed.connect(_on_language_changed)
+	add_child(_music)
 	_overlay = INTERLUDE.instantiate()
 	add_child(_overlay)
 	_overlay.set_process_input(false)
@@ -226,6 +228,7 @@ func active() -> bool:
 
 func begin(kind: String, context: Dictionary = {}) -> void:
 	if active(): return
+	_music.lower(true)
 	_kind = kind
 	_depart = context.get("depart", false)
 	_advice = context.get("advice", "")
@@ -265,8 +268,8 @@ func _intro() -> Array:
 			"Ты же сказал, что такого ещё не видел! А в какую вершину Чертежа его ставить?",
 			"You said you’d never seen anything like it! Which vertex of the Blueprint does it go on?"),
 		PrologueFourRoomCatalog._line(
-			"В любую. Потом иди по мосткам в лагерь и спусти бинет перед мишенями. А я пока дорисую башню.",
-			"Any of them. Then cross the bridge to camp and lower the bonnet in front of the targets. I’ll finish drawing this tower."),
+			"В любую. Потом иди по мосткам на площадку и спусти бинет перед мишенями. А я пока дорисую башню.",
+			"Any of them. Then cross the bridge to the training ground and lower the bonnet in front of the targets. I’ll finish drawing this tower."),
 		PrologueFourRoomCatalog._colorless_line(
 			"Ты про тот латаный парус? Ты же сам велел мне к нему с резонатором и близко не подходить. Я до ночи зашивал эту дыру!",
 			"That patched sail? You told me never to go near it with a Resonator again. I was up half the night patching that hole!"),
@@ -290,8 +293,8 @@ func _at_the_sail() -> Array:
 			"Учитель, посмотри! Даже нитку не задел.",
 			"Look, teacher! Didn’t so much as singe a thread."))
 	lines.append(PrologueFourRoomCatalog._line(
-		"Давай сюда край. Пока я сворачиваю парус, выйди в круг и сбей обе мишени.",
-		"Pass me that end. Step into the circle and knock down both targets while I roll up the sail."))
+		"Давай сюда край. Пока я сворачиваю бинет, выйди в учебный круг и сбей обе мишени.",
+		"Pass me that end. Step into the training ring and knock down both targets while I roll up the bonnet."))
 	lines.append(PrologueFourRoomCatalog._colorless_line(
 		"А по-моему, отсюда и одним Фиолетовым до обеих достану.",
 		"I bet I can reach both with just one Violet from here."))
@@ -312,16 +315,16 @@ func _crane() -> Array:
 	match _advice:
 		"crane":
 			order = PrologueFourRoomCatalog._line(
-				"Вижу, ты уже подвесил бинет. Теперь проведи дугу через оба стекла у основания стрелы. Я приму груз на палубе.",
+				"Вижу, ты уже подвесил бинет. Теперь проведи дугу через оба стекла сдвоенного приёмника на кране. Я приму бинет на корабле.",
 				"I see you’ve hung up the bonnet. Now strike an arc across both lenses at the foot of the crane. I’ll catch the load on deck.")
 		"hang":
 			order = PrologueFourRoomCatalog._line(
-				"Раз уж свёрток у тебя, зацепи сетку за крюк грузовой стрелы. Перебрось мне бинет, я приму на палубе.",
-				"Since you’ve got the bundle, slip the net over the crane hook. Swing the bonnet across to me. I’ll catch it on deck.")
+				"Раз уж бинет у тебя, повесь его на крюк крана. Я приму на корабле.",
+				"Since you’ve got the bonnet, slip the net over the crane hook. Swing the bonnet across to me. I’ll catch it on the ship.")
 		_:
 			order = PrologueFourRoomCatalog._line(
-				"Я свернул бинет и оставил у сетей. Забери свёрток, подвесь на крюк грузовой стрелы и перебрось мне. Я приму на палубе.",
-				"I rolled up the bonnet and left it by the nets. Pick up the bundle, hang it on the crane hook and swing it across to me. I’ll catch it on deck.")
+				"Я сложил бинет в сетку. Забери его на площадке и повесь на крюк крана. Я приму на корабле.",
+				"I packed the bonnet in a net. Pick it up on the training ground and hang it on the crane hook. I’ll catch it on the ship.")
 	return [
 		PrologueFourRoomCatalog._line(
 			"Вот и второй. Я, признаться, не ожидал, что из одного куска коралла и разбитого кристалла ты сумеешь сделать столько мусора.",
@@ -338,18 +341,18 @@ func _crane() -> Array:
 
 func _delivery() -> Array:
 	return [
-		PrologueFourRoomCatalog._line("Принял! Сними приёмник со стрелы. Он понадобится на лебёдке.",
-			"Got it! Take the receiver off the crane. We’ll need it on the winch."),
+		PrologueFourRoomCatalog._line("Принял! Сними с крана сдвоенный приёмник. Он понадобится на лебёдке.",
+			"Got it! Take the twin receiver off the crane. We’ll need it on the winch."),
 		PrologueFourRoomCatalog._colorless_line("А третий Фиолетовый? Я ведь только два сделал.", "What about the third Violet? I only made two."),
-		PrologueFourRoomCatalog._line("Снимешь с помоста, у дальних перил. Пока я занят, выйди в круг и погаси оба приёмника по бокам. А то тряхнёт.",
-			"Take the one by the far rail. While I’m busy, step into the ring and shut down the receivers on either side. Unless you fancy a shock."),
+		PrologueFourRoomCatalog._line("Вон он, у дальних перил. Сначала выйди в учебный круг и погаси оба приёмника по бокам. А то тряхнёт.",
+			"See the one by the far rail? First, step into the ring and shut down the receivers on either side. Unless you fancy a shock."),
 	]
 
 
 func _scavenge() -> Array:
 	return [
-		PrologueFourRoomCatalog._line("С Дисков опять сыплется. Пока я схожу за вещами, сбегай на помост. Посмотри, не попадётся ли чего полезного.",
-			"More debris coming off the Discs. While I fetch our things, go and see if anything useful lands on the platform."),
+		PrologueFourRoomCatalog._line("С Дисков опять сыплется. Пока я схожу за вещами, сбегай на площадку. Посмотри, не упадёт ли в учебный круг чего полезного.",
+			"More debris coming off the Discs. While I fetch our things, go to the training ring and see if anything useful falls there."),
 		PrologueFourRoomCatalog._colorless_line("А в прошлый раз ты меня за это ругал.",
 			"You told me off for that last time."),
 		PrologueFourRoomCatalog._line("В прошлый раз ты за ним прыгнул.",
@@ -456,8 +459,24 @@ func _present(index := 0) -> void:
 		"found": config.messages = _found()
 		"talk": config.messages = _talk(language)
 		"oath": config.messages = _oath()
-		"loss": config = PrologueFourRoomCatalog.legacy_dialogue(&"loss")
-		"legacy": config = PrologueFourRoomCatalog.legacy_dialogue(&"received")
+		"loss":
+			config = PrologueFourRoomCatalog._colorless_dialogue([
+				PrologueFourRoomCatalog._colorless_line(
+					"Я всё ждал, когда ты перестанешь давать мне задания. Дождался.",
+					"I kept waiting for you to stop giving me assignments. Well, you have."),
+				PrologueFourRoomCatalog._colorless_line(
+					"А резонаторы ты мне всё-таки оставил. Все три.",
+					"So you did leave me your Resonators after all. All three of them."),
+			])
+		"legacy":
+			config = PrologueFourRoomCatalog._colorless_dialogue([
+				PrologueFourRoomCatalog._colorless_line(
+					"Столько раз просил их попробовать. Надо было точнее объяснить, чего я хочу.",
+					"All those times I asked to try them. I should have been more specific."),
+				PrologueFourRoomCatalog._colorless_line(
+					"Ну что, учитель. Швартов я и сам отдам. А у штурвала теперь придётся за двоих.",
+					"Well, teacher. I can cast off on my own. I suppose I’ll be doing both our jobs at the helm now."),
+			])
 		"map": config = PrologueFourRoomCatalog.first_map_dialogue()
 		_:
 			push_error("Unknown prologue dialogue: " + _kind)
@@ -465,7 +484,9 @@ func _present(index := 0) -> void:
 			return
 	config.portrait_crop_fraction = .64
 	config.in_field = true
-	config.start_index = index
+	# Older saves can point past the end of the shortened soliloquies.
+	config.start_index = clampi(index, 0, config.messages.size() - 1)
+	if _kind in ["loss","legacy","map"]: config.portrait_voices = ["colorless", ""]
 	_overlay.show_interlude(config, language)
 	_refresh_sheet()
 
@@ -571,6 +592,7 @@ func _on_block_finished() -> void:
 
 func _finish(result: String) -> void:
 	_kind = ""
+	_music.lower(false)
 	_answers = []
 	_stop_voice()
 	_overlay.finish()
@@ -593,6 +615,7 @@ func _highlight(i: int) -> void:
 
 func set_panel_open(open: bool) -> void:
 	if not active() or _overlay.visible == (not open): return
+	if open: _stop_voice()
 	_overlay.visible = not open
 	_overlay.set_process(not open)
 

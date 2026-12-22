@@ -15,6 +15,9 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 			return _lesson("resonator", "ПЕРВЫЙ РЕЗОНАТОР", "Попробуйте на столе. Чтобы выстрелить, укажите на свободное место.",
 				"YOUR FIRST RESONATOR", "Try it on the table. Aim at an empty spot to fire.")
 		"camp":
+			if done.has("bundle_sail") and not done.has("hung") and not done.has("turn") and not done.has("fix") and not done.has("mount"):
+				return _lesson("bag", "СУМКА", "Выберите бинет в Сумке и возьмите его в руку. Нажмите на крюк крана.",
+					"BAG", "Select the bonnet in your bag and take it in hand. Click the crane hook.")
 			if done.has("a3"):
 				if not done.has("third"):
 					return _lesson("pry", "КОВЫРЯЛКА", "У дальних перил подденьте Фиолетовый, привинченный к помосту.",
@@ -24,12 +27,12 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 						"THREE VIOLETS", "The next placement moves the first instrument. Your Blueprint shows the order.")
 				return {}
 			if done.has("hung") and done.has("second") and not done.has("cargo"):
-				return _lesson("arc", "РЕЗОНАНС Ф/Ф", "Поставьте два Фиолетовых так, чтобы дуга между волнами прошла через оба стекла.",
+				return _lesson("arc", "РЕЗОНАНС Ф/Ф", "Поставьте два Фиолетовых так, чтобы дуга прошла через оба стекла сдвоенного приёмника.",
 					"VIOLET RESONANCE", "Position two Violets so the arc between their waves passes through both lenses.")
 			if done.has("glass") or done.has("break") or done.has("a1"): return {}
 			if not done.has("first"): return {}
-			return _lesson("receiver", "ФИОЛЕТОВЫЕ ПРИЁМНИКИ", "Направьте волну на стекло левой стойки. Когда оно загорится, парус опустится.",
-				"VIOLET RECEIVERS", "Reach the glass on the left post with a wave. When it lights up, the sail drops.")
+			return _lesson("receiver", "ФИОЛЕТОВЫЕ ПРИЁМНИКИ", "Направьте волну на стекло левой стойки. Когда оно загорится, бинет опустится.",
+				"VIOLET RECEIVERS", "Reach the glass on the left post with a wave. When it lights up, the bonnet drops.")
 		"a1":
 			return _lesson("targets", "ДВЕ МИШЕНИ", "Сбейте обе мишени волнами. Если волна не достаёт, подойдите и переставьте прибор.",
 				"TWO TARGETS", "Hit both targets with waves. Move closer and reposition the Violet if a wave falls short.")

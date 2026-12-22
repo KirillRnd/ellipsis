@@ -312,7 +312,30 @@ func _store(host, id: String, state: Dictionary, text: String, sound := "use") -
 	host.sync()
 
 
-func click(host, id: String, mode: String, item: String) -> void:
+func use_item(host, id: String, item: String) -> bool:
+	reset()
+	if host.world.has_fact("result:L1"):
+		host.tell("Они уже сторговались.")
+		return false
+	var state: Dictionary = host.world.recall("o049")
+	if item == "Мерная полоска" and id in [SLIDER, RULER, "o050"]:
+		if not host.world.has_fact("item:Мерная полоска"): return false
+		state.rule = true
+		_store(host,"o049",state,"Как раз по ширине! И вдоль паза двигается.", "pin")
+		return true
+	if item == "Гирька Ладьи" and id == "o051":
+		if not host.world.has_fact("item:Гирька Ладьи"): return false
+		if not state.get("rule",false) or not state.get("unloaded",false):
+			host.tell("Я так ноль не найду. Нужна шкала, и обе чаши должны быть пустыми.")
+			return false
+		state.weight = true
+		_store(host,"o049",state,"В гирьке одна мера. Посмотрим, на сколько делений придётся сдвинуть бегунок.", "weight")
+		return true
+	host.tell("Сюда не подойдёт.")
+	return false
+
+
+func click(host, id: String, mode: String) -> void:
 	reset()
 	if host.world.has_fact("result:L1"):
 		host.tell("Они уже сторговались.")
@@ -324,22 +347,6 @@ func click(host, id: String, mode: String, item: String) -> void:
 	var state: Dictionary = host.world.recall("o049")
 	if mode == "pry":
 		host.tell("Ага, погну коромысло. Тогда уж точно ничего не взвешу.")
-		return
-	if mode == "use" and item == "Мерная полоска" and id in [SLIDER, RULER, "o050"]:
-		if not host.world.has_fact("item:Мерная полоска"): return
-		state.rule = true
-		_store(host,"o049",state,"Как раз по ширине! И вдоль паза двигается.", "pin")
-		return
-	if mode == "use" and item == "Гирька Ладьи" and id == "o051":
-		if not host.world.has_fact("item:Гирька Ладьи"): return
-		if not state.get("rule",false) or not state.get("unloaded",false):
-			host.tell("Я так ноль не найду. Нужна шкала, и обе чаши должны быть пустыми.")
-			return
-		state.weight = true
-		_store(host,"o049",state,"В гирьке одна мера. Посмотрим, на сколько делений придётся сдвинуть бегунок.", "weight")
-		return
-	if mode == "use":
-		host.tell("Сюда не подойдёт.")
 		return
 	match id:
 		"o049":

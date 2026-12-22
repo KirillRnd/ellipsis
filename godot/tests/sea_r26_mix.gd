@@ -134,12 +134,16 @@ func _quay(route: int) -> void:
 			await process_frame
 			_check(not wash.stream_paused, "сняли паузу")
 		if route == 1: _check(wash == null, "звук Серого пути не дублирует песню")
-		_check((route == 1) == (h.voice._duck != null), "приглушение только при песне")
+		_check((route == 1) == (h.voice._music.effect != null), "приглушение только при песне")
 		h.trial.finish()
 		await create_timer(.88).timeout
 		_check(audio.current_music_cue_id() == &"violet.beacon" and h.active_id == "beacon", "высадка на маяке")
-		_check(music._motif_id == &"violet.reunion" and not is_instance_valid(wash), "вторая встреча, море отпущено")
-		_check(h.voice.visible and h.voice._duck != null and is_equal_approx(h.voice._duck.volume_db, -5.0),
+		_check(h.voice._current.mark.begins_with("alone/L2/") and music._motif_id == &"" and not is_instance_valid(wash),
+			"после высадки сначала слышим только Бесцветного, шум моря отпущен")
+		_line(h.voice,"Бесцветный",&"colorless")
+		_check(h.voice._current.mark == "0.2/P1" and music._motif_id == &"violet.reunion",
+			"тема Рахна вступает при встрече после монолога")
+		_check(h.voice.visible and h.voice._music.effect != null and is_equal_approx(h.voice._music.effect.volume_db, -5.0),
 			"один разговор на новом диске")
 	await _close()
 

@@ -7,8 +7,8 @@ var _people := {}
 var _owners := {}
 var _markers := Node2D.new()
 var _sky := preload("res://scripts/adventure/PrologueSky.gd").new()
-var _jib := Transform2D.IDENTITY
-var _hook_offset := Vector2.ZERO
+const Crane := preload("res://scripts/adventure/VoyageCrane.gd")
+var delivery: Crane
 
 func bind(controller) -> void:
 	_bind_canvas(controller)
@@ -25,8 +25,7 @@ func configure(config: Dictionary, field: Adventure) -> void:
 	position = frame_rect.position
 	size = frame_rect.size
 	base = config.background
-	_jib = Transform2D.IDENTITY
-	_hook_offset = Vector2.ZERO
+	delivery = null
 	_sky.look_from(config.id)
 	rm = {"id":config.id, "name":config.title, "routes":[], "items":config.items}
 	look_at = ""
@@ -67,6 +66,10 @@ func _track_items() -> void:
 
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or rm.is_empty(): return
+	# Use the transition clock so the hook, load and audio all pause with the menu.
+	if delivery and host.overlay != "menu":
+		host.voyage.effects.advance_load(delivery, Crane.DURATION - host.voyage._fading)
+		queue_redraw()
 	_track_items()
 	for item in _items:
 		if is_instance_valid(item) and item.definition.kind == &"npc":
@@ -84,47 +87,11 @@ func is_person(id: String) -> bool:
 	return _people.has(id)
 
 func _draw() -> void:
-	if _jib != Transform2D.IDENTITY: _paint_crane()
+	if delivery:
+		delivery.paint(self, base, rect.size)
+		paint_edges(frame_rect, edges)
 	elif base != null: paint_plate(base)
 	_markers.queue_redraw()
-
-# B2's jib and tackle are silhouettes against transparent sky. Keep the rope
-# vertical while the jib sweeps around the bearing. The sling shares its tip.
-func swing_crane(turn: float) -> Vector2:
-	var pivot := Vector2(1402, 118)
-	var reach := cos(turn * PI)
-	_jib = Transform2D(Vector2(reach, .07 * sin(turn * PI)), Vector2.DOWN, Vector2.ZERO)
-	_jib.origin = pivot - _jib.basis_xform(pivot)
-	var anchor := Vector2(1209, 76)
-	_hook_offset = _jib * anchor - anchor
-	_hook_offset.y += 99.0 * smoothstep(.72, 1.0, turn)
-	queue_redraw()
-	return _hook_offset * (rect.size / base.get_size())
-
-func _paint_crane() -> void:
-	# Source rectangles are in the original 1671 x 941 painting.
-	var local := Transform2D.IDENTITY.scaled(rect.size / base.get_size())
-	if absf(_jib.x.x) > .01:
-		draw_set_transform_matrix(local * _jib)
-		# Follow the stepped outline of the bearing. The stay above it
-		# belongs to the jib, down to its attachment on the top pulley.
-		for beam in [Rect2(1164,0,201,76), Rect2(1227,76,138,135),
-				Rect2(1365,76,43,21), Rect2(1365,97,19,45)]:
-			draw_texture_rect_region(base, beam, beam)
-	draw_set_transform_matrix(local)
-	for fixed in [Rect2(0,0,1164,211), Rect2(1408,0,263,97), Rect2(1384,97,287,45),
-			Rect2(1365,142,306,69), Rect2(0,211,1671,730)]:
-		draw_texture_rect_region(base, fixed, fixed)
-	var rope := Rect2(1189,76,38,32)
-	var hook := Rect2(1189,108,38,71)
-	var line := rope
-	line.position += _jib * Vector2(1209,76) - Vector2(1209,76)
-	line.size.y = hook.position.y + _hook_offset.y - line.position.y
-	hook.position += _hook_offset
-	draw_texture_rect_region(base, line, rope)
-	draw_texture_rect_region(base, hook, Rect2(1189,108,38,71))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
-	paint_edges(frame_rect, edges)
 
 func _show_bearing(to: String) -> bool:
 	return hint_points.has(to) and _owners.get(look_at,look_at) != to

@@ -318,7 +318,7 @@ func _fire(id:String, count:int, extra:=false) -> void:
 	await _click(shot)
 	await create_timer(2.2).timeout
 	if game.at=="camp" and game._fading>0:
-		await _until(func(): return game._fading<=0, 2.0)
+		await _until(func(): return game._fading<=0, 4.0)
 
 func _arena(n:int) -> void:
 	if n==2:
@@ -484,23 +484,37 @@ func _voyage() -> void:
 	_check(not game.done.has("cargo"), "arc cannot transport a sail on the ground")
 	await _hit("bundle_sail")
 	_check("bundle_sail" in game.stage.inventory().items, "picked up the real sail")
+	_check(menu._navigation_hud.bag_button.has_node("BagPickup") and not game._tutorial_overlay.is_active(),
+			"the first pickup travels to the bag before the card appears")
+	await _until(func(): return game._tutorial_overlay.is_active(), 1.5)
+	await _confirm_lesson("bag")
 	_absent(["bundle_sail","load"])
 	var packed := progress.serialize()
 	await _close()
 	progress.restore(packed,false)
 	await _start_scene()
 	_check("bundle_sail" in game.stage.inventory().items,"sail survives reload")
+	_check(not game._tutorial_overlay.is_active(), "bag lesson does not repeat on reload")
 	await _hit("ship")
 	await _advice("hang")
 	await _hit("camp")
 	await _arm("bundle_sail")
+	var boards := Vector2(640,478)
+	_check(game.stage.canvas.target_at(boards)=="", "clear boards by the crane")
+	await _click(game.stage.art_space.to_global(boards))
+	_check(game.stage.armed=="bundle_sail" and game.stage.mode=="use", "miss on the boards keeps the net in hand")
+	await _hit("ship")
+	_check(game.at=="camp" and game.stage.armed=="bundle_sail", "held item does not take a nearby exit")
 	await _hit("case")
-	_check("bundle_sail" in game.stage.inventory().items,"only the cargo hook takes the sling")
-	await _arm("bundle_sail")
+	_check("bundle_sail" in game.stage.inventory().items and game.stage.armed=="bundle_sail"
+			and game.stage.mode=="use", "miss on the receiver keeps the net in hand")
 	await _hit("crane_hook")
+	_check(game.stage.armed=="" and game.stage.mode=="", "hook frees the hand for the next volley")
 	await _confirm_lesson("arc")
 	_check(game.at=="camp" and game.done.has("hung") and "bundle_sail" not in game.stage.inventory().items, "bundle leaves inventory at the hook")
 	_points({"load":Vector2(928,187)})
+	var landed: AdventureItem = game.adventure.item_by_id("distant_bonnet")
+	_check(is_instance_valid(landed) and not landed.visible, "single bundle before lifting")
 	await _hit("ship")
 	await _advice("crane")
 	await _hit("camp")
@@ -510,6 +524,8 @@ func _voyage() -> void:
 	_check(game.talk.snapshot().get("kind")=="delivery","teacher calls back from the deck")
 	await _read()
 	_absent(["load","bundle_sail"])
+	landed = game.adventure.item_by_id("distant_bonnet")
+	_check(is_instance_valid(landed) and landed.visible and not landed.interaction_enabled, "bundle on deck, out of reach from the training ground")
 	_check(game.adventure.resonance_field().placed_count()==0,"cargo transfer frees both instruments")
 	await _hit("ship")
 	await _advice("cargo")
@@ -621,6 +637,8 @@ func _voyage() -> void:
 	battle="duel"
 	await _duel()
 	if failures: return
+	_check(game.talk.snapshot().get("kind") == "loss", "loss before pickup")
+	_check(game._audio.current_music_cue_id() == &"voyage.loss", "quiet passage after the duel")
 	await _read()
 	for i in 150:
 		if game.done.has("bundle"): break
@@ -631,11 +649,12 @@ func _voyage() -> void:
 		await process_frame
 	for action in ["move_up","move_down","move_left","move_right"]: Input.action_release(action)
 	if not _check(game.done.has("bundle"),"walking to inheritance"): return
-	await _read()
+	_check(game._audio.current_music_cue_id() == &"voyage.loss", "inheritance continues the lament")
 	await _fit()
+	_check(game.talk.snapshot().get("kind") == "legacy" and game.at == "solo", "alone at the helm after fitting")
+	_check(game._audio.current_music_cue_id() == &"voyage.setting_sail", "departure rhythm")
 	await _read()
-	if not _check(menu._document_open and menu._first_map_required,"map after legacy"): return
-	await _click(menu._document_host.map.disc_center(&"violet",menu._document_rendered_rect()))
+	_check(not menu._document_open and not menu.is_map_unlocked(), "no course before filling the sail")
 	_check(game.at=="solo" and not game.adventure.item_by_id("astarim"),"alone")
 	_absent(["camp","third","heavy"])
 	_points({"rope":Vector2(990,281),"wheel":Vector2(1106,380)})
@@ -645,7 +664,12 @@ func _voyage() -> void:
 	await _fire("bow",2)
 	_check(game.at=="solo" and game.done.has("loose"),"bow alone cannot sail")
 	await _fire("bow",2,true)
-	if not _check(game.at=="flight" and is_instance_valid(game._flight),"solo volley"): return
+	if not _check(game.at=="solo" and game.done.has("solo") and game.talk.snapshot().get("kind") == "map", "sail filled before the course"): return
+	await _read()
+	if not _check(menu._document_open and menu._first_map_required, "map immediately before flight"): return
+	await _click(menu._document_host.map.disc_center(&"violet",menu._document_rendered_rect()))
+	if not _check(game.at=="flight" and is_instance_valid(game._flight),"selected Violet launches the ship"): return
+	_check(game._audio.current_music_cue_id() == &"prologue.mood.celestial_archipelago", "flight theme")
 	game.perform_scene_transition = true
 	current_scene = game
 	await _until(func():return progress.story_flag(&"prologue.completed"),35)
@@ -658,6 +682,11 @@ func _voyage() -> void:
 
 func _landing() -> void:
 	# Continue in the actual chapter instance created by the flight.
+	if not _check(game.speech.visible and game.speech._partner.is_empty(), "alone on the shore"): return
+	for i in 8:
+		if not game.speech.visible: break
+		await _key(KEY_ENTER)
+	_check(not game.speech.visible,"control after arrival")
 	var touches := {"wreck":Vector2(539,374),"tideline":Vector2(310,252)}
 	for spot in touches:
 		var point: Vector2 = touches[spot]
@@ -674,6 +703,7 @@ func _landing() -> void:
 			route_found = true
 			break
 		if not _check(route_found and game.world.screen == id, "walk to " + id): return
+	_check(not game.speech.visible, "return to shore without repeating the monologue")
 	_check(game.canvas.target_at(Vector2(881,485)) == "ferry.01", "Rahn is reachable after landing")
 	_check(not game.model.has("Журнал"), "no journal before the crossing")
 
@@ -713,6 +743,8 @@ func _early() -> void:
 	await _hit("camp")
 	_check(not game._tutorial_overlay.is_active(),"the wave lesson waits for an instrument")
 	await _hit("pin")
+	_check(menu._navigation_hud.bag_button.has_node("BagPickup") and not game._tutorial_overlay.is_active(),
+			"early wedge points to the bag without asking to use it yet")
 	await _no_tool()
 	await _hit("glass")
 	if not _check(not game.done.has("break") and is_instance_valid(game.adventure.item_by_id("glass")), "no early shortcut"): return
@@ -732,6 +764,8 @@ func _early() -> void:
 	await _advice("trial")
 	await _arena(1)
 	await _hit("bundle_sail")
+	_check(not menu._navigation_hud.bag_button.has_node("BagPickup"), "the second pickup does not fly again")
+	await _confirm_lesson("bag")
 	await _arm("bundle_sail")
 	await _hit("crane_hook")
 	_check(not game._tutorial_overlay.is_active() and game.done.has("hung"),"can hang before taking the second Violet")
@@ -754,7 +788,8 @@ func _early() -> void:
 	await _wind(false)
 	await _arm("pin")
 	await _hit("socket")
-	_check(not game.done.has("mount") and not game.done.has("fix"),"wedge cannot fill the socket")
+	_check(not game.done.has("mount") and not game.done.has("fix") and game.stage.armed=="pin",
+			"the wedge stays in hand after trying the receiver socket")
 	await _arm("part")
 	await _hit("winch")
 	await _arm("pin")

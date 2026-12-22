@@ -123,10 +123,6 @@ func show_room(message: String, talk:=true) -> void:
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
 	state.refresh_world()
 	actions.reset()
-	if world.screen=="crash" and _first_thought("sea_air"):
-		message = "Так вот как пахнет море."
-	if world.screen=="d01/entry" and step("L1/07") and _first_thought("cranes"):
-		message = "Уже вечер. И это они всеми портовыми кранами один только нос разгрузили!?"
 	if world.screen=="d01/hold":
 		if step("L1/K03"): message = "Хорошо, что я освободил этот строп. Обратно через зубы мне уже не хочется."
 		elif not step("L1/P2"): message = "Вон там слева, за серебром, дневной свет. До отмели рукой подать."
@@ -286,6 +282,12 @@ func _input(e: InputEvent) -> void:
 			else: actions.drag(pointer,up)
 	super._input(e)
 
+func _use_item(id: String, item: String) -> bool:
+	var before := active_id
+	var applied := actions.use_item(Places.object_key(id),id,item)
+	if applied and active_id==before: sync()
+	return applied
+
 func _activate(id: String, p: Vector2) -> void:
 	if mode=="pry": adventure.resonance_field().deploy_prying_tool(p)
 	var person := canvas.contact_name(p,id)
@@ -301,7 +303,7 @@ func _activate(id: String, p: Vector2) -> void:
 		move("shore")
 		return
 	var before := active_id
-	actions.click(key,id,mode,armed)
+	actions.click(key,id,mode)
 	if active_id!=before: return
 	armed = ""
 	mode = ""

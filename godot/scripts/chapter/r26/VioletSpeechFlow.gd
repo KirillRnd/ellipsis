@@ -58,7 +58,8 @@ func _once(key: String) -> void:
 func mark(key: String) -> void:
 	# Факт выдачи, согласия или знакомства фиксируем после последней реплики,
 	# в том числе при Esc. Просмотр списка вопросов ничего не меняет.
-	if key in ["S1.1/J1", "S1.1/P3", "table", "L2/P1", "0.2/P1", "letter"] or key in REPLIES or key.begins_with("cart/") or key.begins_with("return/"):
+	if (key in ["S1.1/J1", "S1.1/P3", "table", "L2/P1", "0.2/P1", "letter"] or key in REPLIES
+			or key.begins_with("cart/") or key.begins_with("return/") or key.begins_with("alone/")):
 		_once(key)
 	if key == "loaders":
 		world.mark("flag:heard_reply")
@@ -146,7 +147,6 @@ func _rows(key: String) -> Array:
 			var offer: Dictionary = dialogs["story03-ferry"].choices[5]
 			return offer.lines + offer.after
 		"L1/P4": return dialogs["port-first"].lines + script_lines[key]
-		"0.2/P1": return script_lines["arrival/" + _result("L2")] + script_lines[key]
 		"L2/G1":
 			if _first_line() and _reply_line():
 				return script_lines[key] + script_lines.lead
@@ -164,6 +164,24 @@ func _say(key: String) -> Array:
 	return _part(key, _rows(key))
 
 
+func resume_scene(saved: Dictionary) -> Array:
+	var parts: Array = saved.get("parts", [])
+	# Старые сохранения во время сделки ещё не содержали следующую сцену.
+	if parts.size() == 1:
+		var key: String = parts[0].get("mark", "")
+		if key in ["L1/08", "L1/09"]: return reaction(key)
+		# В старой беседе с Рахном первые 2–3 реплики были о втором судне.
+		if key == "0.2/P1":
+			var path := _result("L2")
+			if not heard("alone/L2/" + path):
+				var intro := 3 if path == "o" else 2
+				var index := int(saved.get("index", 0))
+				saved.index = maxi(0, index - intro)
+				if index < intro: return opening("beacon")
+				_once("alone/L2/" + path)
+	return resume(parts)
+
+
 func resume(parts: Array) -> Array:
 	var result := []
 	for token in parts:
@@ -176,6 +194,12 @@ func resume(parts: Array) -> Array:
 
 func opening(room: String) -> Array:
 	match room:
+		"crash":
+			# В старых сохранениях эту сцену отмечала нижняя строка.
+			if not s.get("thoughts", {}).has("sea_air"): return _say("alone/crash")
+		"d01/entry":
+			if _done("L1/07") and not s.get("thoughts", {}).has("cranes"):
+				return _say("alone/L1/g")
 		"ferry":
 			if _done("S1.1/G1"): return _say("S1.1/G1")
 		"shore":
@@ -190,13 +214,19 @@ func opening(room: String) -> Array:
 			if _done("L2/P1") and _result("L2") == "": return _say("L2/P1")
 		"z18": return reaction("0.2/K2")
 		"beacon":
-			if _done("0.2/P1") and not _done("0.2/R1"): return _say("0.2/P1")
+			# У пристани уже возможен исход, но увидеть второй корабль
+			# можно только по завершении перехода, перед встречей с Рахном.
+			if _done("0.2/P1") and not _done("0.2/R1") and not heard("0.2/P1"):
+				var arrival := _say("alone/L2/" + _result("L2")) if _done("L2/P3") else []
+				return arrival + _say("0.2/P1")
 	return []
 
 
 func reaction(ref: String) -> Array:
 	if ref not in REPLIES or not _done(ref): return []
 	if ref in BYPASS_ONLY and not world.has_fact("bypass:" + ref): return []
+	if ref in ["L1/08", "L1/09"]:
+		return _say(ref) + _say("alone/L1/" + _result("L1"))
 	return _say(ref)
 
 

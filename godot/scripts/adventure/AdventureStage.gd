@@ -48,6 +48,7 @@ var adventure: Adventure
 @abstract func _device_state() -> Dictionary
 @abstract func sync() -> void
 @abstract func _activate(id: String, p: Vector2) -> void
+@abstract func _use_item(id: String, item: String) -> bool
 @abstract func inventory() -> Dictionary
 @abstract func good(id: String) -> Texture2D
 @abstract func _open_document(key: String) -> void
@@ -360,7 +361,14 @@ func _input(e: InputEvent) -> void:
 
 func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 	var id := canvas.target_at(p)
-	if e.is_action_pressed("place_resonator"):
+	if e.button_index==MOUSE_BUTTON_LEFT and mode=="use":
+		# A miss is still an attempt with the held item. Don't follow an
+		# exit, fire a volley or start the target's default action instead.
+		if not id.is_empty() and id not in canvas.exits and _use_item(id,armed):
+			mode = ""
+			armed = ""
+			ui.redraw_hud()
+	elif e.is_action_pressed("place_resonator"):
 		place(p)
 	elif e.is_action_pressed("crossbar"):
 		tool("pry")

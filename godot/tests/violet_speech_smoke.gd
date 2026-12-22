@@ -33,7 +33,7 @@ func _run() -> void:
 	var inventory: Array[ResonatorInstance] = []
 	adventure.configure_playable_scene({"id": "chapter", "external_background": true}, inventory)
 	_create()
-	for test in ["_speakers", "_workshop", "_ledger", "_song", "_return_trip"]:
+	for test in ["_speakers", "_workshop", "_ledger", "_song", "_return_trip", "_landing"]:
 		if call(test) != true:
 			_check(false, "прервано " + test)
 			break
@@ -223,7 +223,18 @@ func _workshop() -> bool:
 
 func _ledger() -> bool:
 	if not _go(">port o025 o029 >lev o030 L1/P1 o030 >stores o034 >z13 L1/K11 >stores >lev L1/P6"): return false
-	if not _go(">stores >breakwater o045 L1/P7 >stores >lev >z14 L1/P8 L1/P9 >lev >stores L1/09 >port"): return false
+	if not _go(">stores >breakwater o045 L1/P7 >stores >lev >z14 L1/P8 L1/P9 >lev >stores"): return false
+	if not world.resolve("L1/09") or not talk.after_event("L1/09"): return false
+	_resume()
+	for i in 12:
+		if not talk.visible or talk._current.get("mark") != "L1/09": break
+		_key(KEY_ENTER)
+	if not _check(talk._current.get("mark") == "alone/L1/o", "после сделки остаётся Бесцветный"): return false
+	_resume()
+	_check(talk._partner.is_empty() and not talk._overlay._right.visible, "после загрузки купца нет в монологе")
+	_key(KEY_ESCAPE)
+	_check(talk.routes.heard("alone/L1/o") and not talk.after_event("L1/09"), "пропуск не повторяет сделку или монолог")
+	if not _go(">port"): return false
 	return _check(world.has_fact("result:L1:o") and talk.routes.heard("cart/o"), "тележка с оплаченной долей")
 
 
@@ -248,10 +259,36 @@ func _song() -> bool:
 
 
 func _return_trip() -> bool:
-	if not _go(">d02/entry >vout >beacon o084 0.2/K1 >z18 ~0.2/K2 >beacon 0.2/B1 0.2/R1"): return false
+	if not _go(">d02/entry >vout"): return false
+	if not world.go("beacon"): return false
+	model.s.room = world.screen
+	if not talk.start_room(world.screen): return false
+	_resume()
+	_check(talk._current.get("mark") == "alone/L2/g" and talk._partner.is_empty(), "второй корабль после загрузки")
+	_key(KEY_ENTER)
+	_key(KEY_ENTER)
+	_check(talk._current.get("mark") == "0.2/P1" and talk._partner == "Рахн", "после монолога встречаем Рахна")
+	_resume()
+	_finish()
+	_check(not talk.start_room(world.screen), "у маяка нет повторной встречи")
+	if not _go("o084 0.2/K1 >z18 ~0.2/K2 >beacon 0.2/B1 0.2/R1"): return false
 	_check(talk.routes.heard("0.2/K2"), "реакция на пролом")
 	_check(world.travel("vh") and not talk.start_room("vh") and not talk.start("o010"), "Варн ушёл")
 	_check(talk.start("o011"), "снова у Крона")
 	_check(_select("S2.1/K2") and talk._partner == "Крон", "без вставки Варна")
 	_key(KEY_ESCAPE)
 	return true
+
+
+func _landing() -> bool:
+	if not world.load_data(Story.DATA, true): return false
+	_new()
+	model.s.room = world.screen
+	if not talk.start_room(world.screen): return false
+	_key(KEY_ENTER)
+	_key(KEY_ENTER)
+	_resume()
+	_check(talk._index == 1 and talk._partner.is_empty() and talk._overlay._voice_event == &"dialogue.voice.colorless", "у корабля продолжается вторая реплика")
+	_finish()
+	if not _go(">bank >crash"): return false
+	return _check(talk.routes.heard("alone/crash") and not talk.start_room(world.screen), "возврат на берег без повтора")

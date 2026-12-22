@@ -8,34 +8,34 @@ const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const STEPS := [
 	"intro", "first", "left", "glass", "briefed", "a1", "second", "bundle_sail", "hung", "cargo", "part", "a2",
 	"handle", "pin", "turn", "mount", "fix", "taut", "sail", "crossbar", "a3", "third", "test",
-	"oath", "won", "loss", "bundle", "replace", "course", "loose", "solo",
+	"oath", "won", "loss", "bundle", "replace", "loose", "solo", "course",
 ]
 # Код, название RU/EN, вид, место и последнее уже совершённое действие.
 const ENTRIES := {
-	"home": ["П–01", "Дом Астарима", "Astyrim's house", "place", "home", ""],
-	"table": ["КП–01", "Стол у окна", "Table by the window", "zoom", "table", "intro"],
-	"camp": ["П–02", "Тренировочный лагерь", "Training camp", "place", "camp", "left"],
+	"home": ["П–01", "Хижина Астарима", "Astyrim's hut", "place", "home", ""],
+	"table": ["КП–01", "Стол Астарима", "Astyrim’s table", "zoom", "table", "intro"],
+	"camp": ["П–02", "Тренировочная площадка", "Training ground", "place", "camp", "left"],
 	"a1": ["А–01", "Две мишени", "Two targets", "arena", "a1", "briefed"],
-	"boom": ["П–02", "Лагерь · погрузка бинета", "Camp · loading the bonnet", "place", "camp", "second"],
-	"ship": ["П–03", "Корабль Астарима", "Astyrim's ship", "place", "ship", "cargo"],
+	"boom": ["П–02", "Площадка · погрузка бинета", "Training ground · loading the bonnet", "place", "camp", "second"],
+	"ship": ["П–03", "Корабль", "Ship", "place", "ship", "cargo"],
 	"a2": ["А–02", "Два приёмника", "Two receivers", "arena", "a2", "cargo"],
-	"winch": ["П–03", "Палуба · сборка лебёдки", "Deck · fitting the winch", "place", "ship", "pin"],
+	"winch": ["П–03", "Корабль · сборка лебёдки", "Ship · fitting the winch", "place", "ship", "pin"],
 	"a3": ["А–03", "Обломки с Дисков", "Debris from the Discs", "arena", "a3", "sail"],
-	"third": ["П–02", "Помост · третий Фиолетовый", "Platform · the third Violet", "place", "camp", "a3"],
+	"third": ["П–02", "Площадка · третий Фиолетовый", "Training ground · the third Violet", "place", "camp", "a3"],
 	"pair": ["4.1", "Пробный пуск вдвоём", "Trial launch together", "place", "ship", "third"],
 	"oath": ["П–03", "Последний разговор", "The last conversation", "story", "ship", "test"],
 	"duel": ["А–04", "Поединок с Астаримом", "Duel with Astyrim", "battle", "duel", "oath"],
 	"legacy": ["А–04", "Наследство Астарима", "Astyrim's legacy", "story", "duel", "won"],
-	"map": ["К", "Выбор курса", "Setting a course", "doc", "duel", "replace"],
-	"solo": ["4.2", "Отплытие в одиночку", "Setting sail alone", "place", "solo", "course"],
-	"flight": ["5.2", "Перелёт", "Flight", "game", "flight", "solo"],
+	"solo": ["4.2", "Отплытие в одиночку", "Setting sail alone", "place", "solo", "replace"],
+	"map": ["К", "Выбор курса", "Setting a course", "doc", "solo", "solo"],
+	"flight": ["5.2", "Перелёт", "Flight", "game", "flight", "course"],
 }
 const AFTER := {
 	"home": ["home", "a3"], "table": ["table", "handle"], "camp": ["camp", "a3"],
 	"a1": ["camp", "a1"], "boom": ["camp", "cargo"], "ship": ["ship", "a2"],
 	"a2": ["camp", "a2"], "third": ["camp", "third"], "winch": ["ship", "sail"], "a3": ["camp", "a3"],
 	"pair": ["ship", "test"], "oath": ["duel", "oath"], "duel": ["duel", "won"],
-	"legacy": ["duel", "replace"], "map": ["solo", "course"], "solo": ["flight", "solo"],
+	"legacy": ["solo", "replace"], "solo": ["solo", "solo"], "map": ["flight", "course"],
 }
 
 
@@ -68,8 +68,8 @@ static func screen(at: String, done: Dictionary) -> String:
 	if at == "ship" and done.has("a3"):
 		return "oath" if done.has("test") else "pair"
 	if at == "ship" and done.has("a2") and not done.has("sail"): return "winch"
-	if at == "duel" and done.has("won"):
-		return "map" if done.has("replace") else "legacy"
+	if at == "duel" and done.has("won"): return "legacy"
+	if at == "solo" and done.has("solo") and not done.has("course"): return "map"
 	return at
 
 
@@ -94,6 +94,7 @@ static func snapshot(id: String, mode := "entry") -> Dictionary:
 	var done := {}
 	for i in range(STEPS.find(last) + 1):
 		done[STEPS[i]] = true
+	if done.has("solo"): done.map_prompted = true
 	var result := {"at": at, "done": done}
 	if mode in ["action", "interactive"]:
 		var card := PrologueTutorialCatalog.for_voyage(at,done)

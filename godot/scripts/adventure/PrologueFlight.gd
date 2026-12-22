@@ -10,8 +10,8 @@ const PrologueSky := preload("res://scripts/adventure/PrologueSky.gd")
 const WORDMARKS := preload("res://assets/prologue/flight/wordmarks.png")
 const BAY := preload("res://assets/prologue/flight/bay.png")
 const SKY := preload("res://assets/prologue/flight/sky.png")
-const PILOT := preload("res://assets/actors/colorless/colorless_idle_sheet.png")
-const SHIP := Rect2(96, 1, 326, 526)
+const SHIP := preload("res://assets/prologue/flight/helmsman.png")
+const HULL_SIZE := Vector2(326, 526)
 const SAIL := Rect2(524, 72, 479, 393)
 const STREET := Rect2(1048, 3, 453, 520)
 const CAMP := Rect2(1, 528, 511, 484)
@@ -58,6 +58,7 @@ func _init() -> void:
 	frame.add_child(_horizon)
 	frame.add_child(_back)
 	_back.draw.connect(_paint_sky)
+	_front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	frame.add_child(_front)
 	_front.draw.connect(_paint_flight)
 	var fabric := _material(CLOTH_SHADER)
@@ -203,9 +204,7 @@ func _paint_flight() -> void:
 	if water>0:
 		Surf.paint(_front,Surf.SPRAY,Surf.WAKE,stern+Vector2(0,68),
 				Vector2(267,258),Color("efffff",water*.87),heel)
-	Surf.paint(_front,SKY,SHIP,at,SHIP.size*size_by,Color.WHITE,heel)
-	Surf.paint(_front,PILOT,Rect2(0,0,256,256),at+Vector2(0,92*size_by).rotated(heel),
-			Vector2(93,109)*size_by,Color.WHITE,heel)
+	Surf.paint(_front, SHIP, Rect2(Vector2.ZERO, SHIP.get_size()), at, HULL_SIZE * size_by, Color.WHITE, heel)
 	if water>0:
 		var impact := 1.0+1.23*exp(-absf(elapsed-WATER)*2.1)
 		Surf.paint(_front,Surf.SPRAY,Surf.SPLASH,stern,Vector2(253,61)*impact,

@@ -79,13 +79,23 @@ func _secure() -> void:
 	host.complete("0.2/K1","Цепь на тумбе. Ближний отсек теперь у самых досок.")
 	host.snd.cue("latch")
 
-func click(key: String, id: String, mode: String, item: String) -> void:
+func use_item(key: String, id: String, item: String) -> bool:
+	if host.world.screen=="z02": return host.view.scales.use_item(host,id,item)
+	if item=="Расписка" and key in ["o034","o040"] and host.complete("L1/09",""):
+		host.snd.cue("paper")
+		return true
+	host.view.impact(id,"blocked")
+	host.snd.cue("blocked")
+	host.tell("Сюда не подойдёт.")
+	return false
+
+func click(key: String, id: String, mode: String) -> void:
 	var w = host.world
 	var room: String = w.screen
 	var c = host.view
 	c.impact(id,"do")
 	if room in ["z02","z15"]:
-		c.scales.click(host,id,mode,item)
+		c.scales.click(host,id,mode)
 		return
 	if mode=="pry":
 		pulling = false
@@ -97,13 +107,6 @@ func click(key: String, id: String, mode: String, item: String) -> void:
 			if not host.complete("0.2/K2","Вода бьёт через пробоину. Маяк лёг на настил.",true): host.tell("Без цепи его сразу унесёт.")
 		else:
 			c.impact(id,"blocked")
-			host.tell("")
-		return
-	if mode=="use":
-		if item=="Расписка" and key in ["o034","o040"] and host.complete("L1/09",""):
-			host.snd.cue("paper")
-		else:
-			host.snd.cue("blocked")
 			host.tell("")
 		return
 	if id in ["votive","offering"]:
@@ -253,6 +256,8 @@ func wave(id: String, kind: String) -> void:
 		_:
 			if id.begins_with("o058."):
 				if w.mark(Places.MARKS[int(id.get_slice(".",1))]):
+					if host.step("L1/P2"):
+						host.view.opening_at = host.view.clock
 					host.tell("В переборке пролом! И бирку на стропе теперь видно." if host.step("L1/P2") else "Клеймо не гаснет.")
 					host.sync()
 

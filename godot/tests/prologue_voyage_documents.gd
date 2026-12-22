@@ -14,22 +14,71 @@ func _run() -> void:
 	await _third_fitting()
 	await _close()
 	if not failures:
-		var legacy := Presets.snapshot("voyage:map")
-		legacy.done.erase("replace")
+		var legacy := Presets.snapshot("voyage:legacy")
+		legacy.done.loss = true
+		legacy.done.bundle = true
 		Presets.prepare(progress, legacy)
 		await _start_scene()
+		await _check_lament_loop()
 		await _fit()
 		await _read()
 		_check(game.done.has("replace"), "all three inherited Violets replace the training set")
+		_check(game.at == "solo" and not menu._document_open and not menu.is_map_unlocked(), "sail before course")
+		await _hit("rope")
+		await _fire("bow",2,true)
+		var saved := progress.snapshot(Presets.KEY)
+		_check(saved.at == "solo" and saved.done.has("solo") and not saved.done.has("course"), "save the filled sail")
+		await _close()
+		Presets.prepare(progress,saved)
+		await _start_scene()
+		_check(game.talk.snapshot().get("kind") == "map", "resume without another shot")
+		await _read()
+		var chart := progress.snapshot(Presets.KEY)
+		await _close()
+		Presets.prepare(progress,chart)
+		await _start_scene()
+		_check(game._audio.current_music_cue_id() == &"voyage.setting_sail", "the Map still belongs to the deck")
 		await _preserve(&"map")
 		_check(menu._document_sheet.texture == Presets.Places.Notes.sheet(), "the original studies survive the handover")
 		_check(menu._first_map_required and menu._map_target_required, "selection remains mandatory")
 		await _click(menu._document_host.map.disc_center(&"violet", menu._document_rendered_rect()))
-		_check(game.at == "solo" and not paused, "choosing Violet resumes play")
+		_check(game.at == "flight" and not paused, "choosing Violet launches immediately")
 		await _close()
+	if not failures: await _previous_departures()
 	await _finish_audio()
 	print("prologue_voyage_documents: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+func _check_lament_loop() -> void:
+	var director: MusicDirector = game._audio.get_node("MusicDirector")
+	if not _check(paused and menu._open_document_id == &"blueprint" and director.get_current_cue_id() == &"voyage.loss",
+			"the Blueprint keeps the lament"): return
+	var first := director._active_player
+	first.seek(45.2)
+	for frame in 15:
+		if director._active_player != first: break
+		OS.delay_msec(10)
+		await process_frame
+	var position := director._active_player.get_playback_position()
+	_check(director._active_player != first and position >= 7 and position < 10, "loop in the quiet section while fitting")
+
+func _previous_departures() -> void:
+	# Two variants written when players used the Map before the mooring.
+	var old := Presets.snapshot("voyage:solo")
+	old.at = "duel"
+	old.dialogue = {"kind":"map", "index":2}
+	Presets.prepare(progress,old)
+	await _start_scene()
+	_check(game.at == "solo" and not game.talk.active() and not menu._document_open, "early map postponed on old saves")
+	await _close()
+	old = Presets.snapshot("voyage:solo")
+	old.done.course = true
+	Presets.prepare(progress,old)
+	await _start_scene()
+	await _hit("rope")
+	await _fire("bow",2,true)
+	_check(game.at == "flight" and not menu._document_open, "keep a course chosen in an old save")
+	await _close()
 
 func _preserve(id: StringName) -> void:
 	for key in [KEY_N, KEY_P, KEY_ESCAPE]:

@@ -65,6 +65,24 @@ func add_chapter_items(bag: Texture2D, journal: Texture2D) -> void:
 	journal_button.hide()
 
 
+func show_bag_pickup(texture: Texture2D, origin: Vector2) -> Tween:
+	if not bag_button.is_visible_in_tree() or texture == null: return null
+	var art := bag_button.get_node("ScrollArtwork") as TextureRect
+	var icon := Sprite2D.new()
+	icon.name = "BagPickup"
+	icon.texture = texture
+	bag_button.add_child(icon)
+	icon.global_position = origin
+	icon.scale = Vector2.ONE * (82.0 / maxf(texture.get_width(), texture.get_height()))
+	var tween := bag_button.create_tween()
+	tween.tween_property(icon, "position", art.get_rect().get_center(), 0.4).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(icon, "scale", icon.scale * 0.32, 0.4)
+	tween.tween_callback(icon.queue_free)
+	tween.tween_property(art, "self_modulate", Color(1.9,1.7,1.4), 0.06)
+	tween.tween_property(art, "self_modulate", Color.WHITE, 0.18)
+	return tween
+
+
 func set_language(language: String) -> void:
 	_language = language
 	var russian := language == "ru"

@@ -4,14 +4,16 @@ extends "res://scripts/adventure/AdventureStage.gd"
 const Plate := preload("res://scripts/adventure/VoyageCanvas.gd")
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const INSPECT := {
-	"bundle_sail": ["Сетка уже завязана. Осталось накинуть петлю на грузовой крюк в лагере.", "The net’s all tied up. Just slip the loop over the crane hook at camp."],
-	"handle": ["Квадрат на конце. Такой же был у нас на вороте.", "A square shank. Just like the one on our winch."],
+	"bundle_sail": ["Сетка уже завязана. Осталось накинуть петлю на крюк крана на площадке.", "The net’s all tied up. Just slip the loop over the crane hook on the training ground."],
+	"handle": ["Квадрат на конце. На лебёдке у нас как раз такое гнездо.", "A square shank. Just like the one on our winch."],
 	"pin": ["Клин с одной стороны гладкий, с другой весь в зарубках.", "The wedge is smooth on one side and scored on the other."],
-	"part": ["А я-то думал, он намертво прибит к стреле. Снизу два контакта.", "I thought it was nailed to the crane. Two contacts underneath."],
+	"part": ["А я-то думал, он намертво прибит к крану. Снизу два контакта.", "I thought it was nailed to the crane. Two contacts underneath."],
 }
 var voyage
 var board := {"room":"", "devices":{}}
 var plate: Plate
+var bag_pickup: Tween
+var bag_lesson_pending := false
 
 func setup(game) -> void:
 	voyage = game
@@ -80,7 +82,15 @@ func in_dialogue() -> bool:
 	return voyage.talk.active()
 
 func waiting_for_reaction() -> bool:
-	return voyage._fading > 0.0
+	return voyage._fading > 0.0 or bag_lesson_pending
+
+func first_bag_pickup(id: String) -> void:
+	if id not in Places.PARTS: return
+	for part in Places.PARTS:
+		if voyage.done.has(part): return
+	var source := adventure.item_by_id(&"case" if id=="part" else StringName(id))
+	if is_instance_valid(source):
+		bag_pickup = settings._navigation_hud.show_bag_pickup(good(id), source.center_position())
 
 func inventory() -> Dictionary:
 	var entries := {}
@@ -123,6 +133,9 @@ func _update_modal() -> void:
 	_show_controls(not modal, false, adventure._tools_available)
 
 func _process(delta: float) -> void:
+	if bag_lesson_pending and not bag_pickup.is_running() and not settings.is_open() and overlay=="":
+		bag_lesson_pending = false
+		voyage._offer_lesson()
 	_update_modal()
 	var cursor := adventure.field_cursor()
 	if _paused_field:
@@ -152,15 +165,14 @@ func tool(key: String) -> void:
 	if not adventure._tools_available: return
 	super.tool(key)
 
+func _use_item(id: String, item: String) -> bool:
+	return voyage.use_part(item,id)
+
 func _activate(id: String, p: Vector2) -> void:
 	var using_tool := mode=="pry"
-	var item := armed
 	mode = ""
-	armed = ""
 	adventure.deselect_prying_tool()
 	if using_tool:
 		adventure.apply_item_interaction(id,&"pry",p)
-	elif item!="":
-		voyage.use_part(item,id)
 	else:
 		adventure.apply_item_interaction(id)

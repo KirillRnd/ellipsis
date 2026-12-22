@@ -43,24 +43,28 @@ ACTIONS = {
     'pin':'Забрать клин В–03 у сундука',
     'glass':'Волна Ф · отпустить защёлку бинета',
     'a1':'Сбить две круглые мишени. На общем плане они уже убраны. Астарим оставил бинет в сетке у арки',
-    'bundle_sail':'Нажать на свёрток у сетей и забрать бинет в Сумку',
-    'hung':'Взять бинет в руку и нажать свёртком на крюк стрелы в лагере',
+    'bundle_sail':'Забрать у арки бинет в сетке',
+    'bag':'Первая находка летит к значку Сумки',
+    'bag_lesson':'Урок Сумки · открыть, выбрать бинет в сетке, взять в руку, указать на крюк крана',
+    'hung':'Взять бинет в руку и нажать на крюк крана на площадке',
     'second':'Взять у сетей свой второй Ф из коралла и расколотого кристалла',
     'two':'Чертёж · установить второй Ф',
-    'part':'Снять В–02 с разгруженной стрелы',
+    'part':'Снять с крана сдвоенный приёмник В–02',
     'a2':'Впервые встретить вражеские волны. Погасить два приёмника, удерживающих Р–03 под напряжением. Астарим подвязал бинет к парусу',
     'turn':'Вставить рукоять в квадрат слева на оси барабана',
     'mount':'Установить В–02 в оправу перед барабаном на палубе',
     'fix':'Поставить клин В–03 у барабана, чтобы он не раскручивался обратно',
     'wind':'Провернуть рукоять, выбрав слабину фала',
-    'third':'На том же помосте у дальних перил между сетями и стрелой выломать Р–03 Ковырялкой',
+    'third':'На площадке у дальних перил между сетями и краном выломать Р–03 Ковырялкой',
     'three':'Чертёж · заполнить последнюю вершину',
     'crossbar':'Увернуться от летящих обломков и подхватить Ковырялку на бегу. Подбор сразу завершает А–03',
     'oath':'«Ну что, учитель, отправляемся?» Сходни сняты. Карта и клятва',
-    'won':'Победить Астарима. Четыре реплики Бесцветного',
+    'won':'Победить Астарима. После боя Бесцветный замечает три Ф учителя',
     'bundle':'Подойти к связке и забрать три Ф учителя',
     'replace':'Чертёж · заменить учебные приборы настоящими',
-    'course':'Карта · выбрать Фиолетовый диск',
+    'alone':'Один на корабле · Бесцветный решает сам отдать швартов',
+    'course':'Карта Астарима · выбрать Фиолетовый диск и сразу вылететь',
+    'landing':'Монолог у корабля на мели · спросить в городе о Таши-Ло',
     'loose':'Отдать швартов',
     'fly':'5.2 · провести корабль между обломками. У берега рвётся парус',
     'stack':'Осмотреть тюки и зарисовки городов',
@@ -71,10 +75,10 @@ ACTIONS = {
     'tideline':'Осмотреть кромку воды',
     'thread':'Осмотреть фиолетовые нити',
     'back':'Вернуться к кораблю с набережной',
-    'check':'После пробы зайти в опустевший дом',
+    'check':'После пробы зайти в опустевшую хижину',
     'rahn':'Встретить Рахна. Остановиться до решения S1.1',
     'bow':'4.1 · поставить два Ф у носовой пары',
-    'retreat':'Отступить на общий план того же помоста',
+    'retreat':'Отступить на общий план площадки',
     'again':'Поражение в поединке. Начать бой заново',
 }
 FLAGS = {
@@ -91,11 +95,19 @@ FLAGS = {
     'retreat':'Отступить с А–03 до подбора и вернуться',
     'quiz':'Хотя бы одна тема опроса',
     'nets':'Увидеть сети на двойной арке',
-    'after':'Вернуться в дом после пробы 4.1',
+    'after':'Вернуться в хижину после пробы 4.1',
     'detour':'Вернуться к кораблю на мели',
 }
 BATTLES = ('a1','a2','a3')
 DETAILS = ('table',)
+# Item, scene and accepted click targets. The winch accepts any of its three parts.
+USES = {
+    'hung': ('bundle_sail', 'camp', ('crane_hook',)),
+    'turn': ('handle', 'ship', ('axle', 'winch')),
+    'mount': ('part', 'ship', ('socket', 'winch')),
+    'fix': ('pin', 'ship', ('pawl', 'winch')),
+}
+BAG_ITEMS = {item for item, _, _ in USES.values()}
 PARENTS = dict(table='home', a1='camp', a2='camp', a3='camp')
 # States of the same physical deck, not extra locations.
 def physical(node):
@@ -160,8 +172,8 @@ class World:
         """All legal edges. In the trial state the gangway remains open."""
         p,d = s
         for dest in self.edges[p]:
-            if p=='duel' and 'course' not in d: continue
-            if p=='solo' and 'solo' not in d: continue
+            if p=='duel' and 'replace' not in d: continue
+            if p=='solo' and 'course' not in d: continue
             if p=='flight' and 'fly' not in d: continue
             if p in BATTLES and p not in d: continue  # retreat is an explicit action
             if p=='pair':
@@ -188,14 +200,12 @@ class World:
             if 'a1' in d and 'second' not in d: yield 'second'
             if {'a3','crossbar'} <= d and 'third' not in d: yield 'third'
             if 'a1' in d and 'bundle_sail' not in d: yield 'bundle_sail'
-            if 'bundle_sail' in d and 'hung' not in d: yield 'hung'
+            yield from self.item_actions(s)
             if 'cargo' in d:
                 if 'part' not in d: yield 'part'
             elif {'hung','two'} <= d: yield 'cargo'
         elif p=='ship':
-            if 'handle' in d and 'turn' not in d: yield 'turn'
-            if 'part' in d and 'mount' not in d: yield 'mount'
-            if 'pin' in d and 'fix' not in d: yield 'fix'
+            yield from self.item_actions(s)
             if {'turn','fix'} <= d and 'wind' not in d: yield 'wind'
             if {'wind','a2','mount'} <= d and 'sail' not in d:
                 yield 'sail'
@@ -208,17 +218,37 @@ class World:
             elif 'oath' not in d: yield 'oath'
         elif p=='duel':
             if 'won' not in d: yield 'again'
-            for k in ('won','bundle','replace','course'):
+            for k in ('won','bundle','replace'):
                 if k not in d:
                     yield k
                     break
         elif p=='solo':
             if 'loose' not in d: yield 'loose'
             elif 'solo' not in d: yield 'solo'
+            elif 'course' not in d: yield 'course'
         elif p=='flight' and 'fly' not in d:
             yield 'fly'
 
+    @staticmethod
+    def item_actions(s):
+        for action, (item, room, _) in USES.items():
+            if room == s.at and item in s.done and action not in s.done:
+                yield action
+
+    def apply_item(self, s, held, target):
+        """A miss changes neither hand nor world, even over an exit."""
+        for action in self.item_actions(s):
+            item, _, targets = USES[action]
+            if item == held and target in targets:
+                return State(s.at, s.done | {action}), None
+        return s, held
+
     def act(self, s, key):
+        if key in USES:
+            item, _, targets = USES[key]
+            result, held = self.apply_item(s, item, targets[0])
+            assert held is None
+            return result
         if key=='retreat': return State('camp',s.done)
         # A3 has no finish point. Grabbing the find is the entire objective
         # and returns directly to Adventure, before the teacher speaks.
@@ -290,7 +320,7 @@ def exhaustive(world):
     for state,view in zip(camps,world.atlas_data([['camp',sorted(s.done)] for s in camps]),strict=True):
         d = state.done
         assert ('Бинет в Сумке' in view['net']) == ('bundle_sail' in d and 'hung' not in d)
-        assert ('на крюке стрелы' in view['net']) == ('hung' in d and 'cargo' not in d)
+        assert ('на крюке крана' in view['net']) == ('hung' in d and 'cargo' not in d)
         assert ('cargo' in world.choices(state)) == ({'two','hung'} <= d and 'cargo' not in d)
         assert ('third' in world.choices(state)) == ('a3' in d and 'third' not in d)
         if 'a3' in d:
@@ -319,7 +349,7 @@ def exhaustive(world):
         assert bool(view['advice']) == ('test' not in d)
     common = frozenset.intersection(*(s.done for s in wins))
     assert set('first one glass a1 second two bundle_sail hung cargo part pin mount fix handle turn wind a2 sail '
-               'crossbar a3 third three test oath won bundle replace course loose solo fly'.split()) == common
+               'crossbar a3 third three test oath won bundle replace loose solo course fly'.split()) == common
     minima = {'Ф':min(dist[s] for s in wins)}
     return dict(states=len(dist), dead=len(dist)-len(viable), min=min(minima.values()), drives=len(layouts),
                 minima=dict(sorted(minima.items())), endings=len(wins))
@@ -336,7 +366,7 @@ def reference(world, style):
     drive = dict(normal='mount turn fix wind sail', early='turn mount rattle fix wind empty sail',
                  lever='turn fix wind mount sail')[style].split()
     assert [op for op in events if op in drive] == drive, (style,events)
-    story = 'glass hit a1 bundle_sail hung cargo a2 sail search crossbar found space third three teacher test'.split()
+    story = 'glass hit a1 bundle_sail hung cargo a2 sail search crossbar found space third three teacher test oath won bundle replace loose solo course fly'.split()
     assert [op for op in events if op in story] == story, (style,events)
     assert events.index('search') == events.index('sail') + 1
     assert events.index('found') == events.index('crossbar') + 1
@@ -367,6 +397,8 @@ def reference(world, style):
                     path.append('camp')
         assert s.done <= set(row['keys'])
         if s.at=='ship': assert row['view']['feedback']==world.feedback(s)
+        assert row['view']['departed'] == ('course' in s.done)
+        if 'course' in row['ops']: assert dest=='chart' and s.at=='solo'
     assert s.at=='ferry'
     return len(rows),len(path),inserts
 
@@ -395,12 +427,19 @@ def check(world):
     ready = walk(c,'second two bundle_sail')
     assert 'cargo' not in world.choices(ready)
     assert walk(ready,'>ship >camp') == ready
+    held = 'bundle_sail'
+    for target in ('', 'case', 'ship', 'astarim'):
+        same, held = world.apply_item(ready, held, target)
+        assert same == ready and held == 'bundle_sail'
+    assert world.apply_item(ready, held, 'crane_hook') == (walk(ready,'hung'), None)
     loaded = walk(c,'bundle_sail hung')
     assert 'cargo' not in world.choices(loaded)
     c = walk(ready,'hung')
     assert c == walk(loaded,'second two')
     assert 'part' not in world.choices(c)
     c = walk(c,'cargo part >ship')
+    assert world.apply_item(c, 'pin', 'socket') == (c, 'pin')
+    assert world.apply_item(c, 'pin', 'pawl') == (walk(c,'fix'), None)
     assert walk(c,'mount fix turn') == walk(c,'turn mount fix')
     assert world.feedback(walk(c,'mount fix')) == 'slack'
     assert walk(c,'turn fix wind mount') == walk(c,'mount turn fix wind')
@@ -428,26 +467,30 @@ def check(world):
     assert set(world.exits(c))=={'duel'}
     c = walk(c,'>duel')
     assert walk(c,'again')==c and not list(world.exits(c))
-    c = walk(c,'won bundle replace course >solo')
-    assert not list(world.exits(c))
-    c = walk(c,'loose')
-    assert not list(world.exits(c))
-    c = walk(c,'solo >flight fly >crash >bank')
+    c = walk(c,'won bundle replace')
+    assert list(world.exits(c)) == ['solo'] and not list(world.choices(c))
+    c = walk(c,'>solo')
+    for key in ('loose', 'solo', 'course'):
+        assert not list(world.exits(c)) and list(world.choices(c)) == [key]
+        c = walk(c,key)
+    assert list(world.exits(c)) == ['flight'] and not list(world.choices(c))
+    c = walk(c,'>flight fly >crash >bank')
     assert walk(c,'>crash >bank')==c
     assert walk(c,'>ferry').at=='ferry'
     assert not list(world.next(walk(c,'>ferry')))
     tests = [
-        'У бинета нужен Р–01 в Чертёже. Вернуться домой за прибором можно.',
+        'У бинета нужен Р–01 в Чертёже. Вернуться в хижину за прибором можно.',
+        'После промаха бинет остаётся в руке, на крюке освобождает руку. Клин не подходит в гнездо сдвоенного приёмника.',
         'Рукоять и клин можно установить в любом порядке. Без клина барабан откатывается. Вручную выбрать слабину можно и без В–02.',
         'Забрать В–02 до переноса груза нельзя. Подъём паруса требует натянутого фала, приёмника и помощи Астарима в А–02.',
         'Две простые мишени убирают после А–01. Первые вражеские волны и разрывы во фронтах относятся к А–02.',
         'На палубе после подъёма паруса Астарим просит поискать что-нибудь полезное среди обломков. На А–03 входят с двумя Ф.',
-        'До подбора можно отступить и вернуться. Подбор Ковырялки немедленно завершает А–03, разговор о находке начинается в лагере.',
-        'Р–03 выламывают в лагере после А–03. Без третьего Ф в Чертёже нельзя начать совместную пробу.',
+        'До подбора можно отступить и вернуться. Подбор Ковырялки немедленно завершает А–03, разговор о находке начинается на площадке.',
+        'Р–03 выламывают на площадке после А–03. Без третьего Ф в Чертёже нельзя начать совместную пробу.',
         'После А–01 бинет можно повесить до или после получения Р–02. Ф/Ф на общем плане переносит груз только с крюка.',
         'Проверены отступления со всех трёх занятий, повтор поединка и возвращение с набережной к кораблю.',
-        'После 4.1 можно дойти до домашнего стола и вернуться без повторного пуска. Сходни убирает только последняя реплика.',
-        'Для 4.2 нужны подбор связки, замена тройки, выбор курса, снятие швартова и полный залп.',
+        'После 4.1 можно дойти до стола в хижине и вернуться без повторного пуска. Сходни убирает только последняя реплика.',
+        'После замены тройки нужны швартов и полный залп 4.2. Карта открывается только после залпа. Выбор курса ведёт прямо в перелёт.',
     ]
     for key,name in [('normal','Типичный'),('early','Сбор заранее'),('lever','Ранняя натяжка')]:
         n,v,via = reference(world,key)
@@ -469,12 +512,12 @@ class Style(NamedTuple):
 
 STYLES = [
     Style('Путник','В первую очередь занимается текущей задачей. За деталями чаще возвращается.',.18,.20,.40,.10,.18),
-    Style('Свидетель','Рассматривает дом и палубу, часто просит об опросе и возвращается после пробы.',.30,.88,.92,.04,.45),
+    Style('Свидетель','Рассматривает хижину и корабль, часто просит об опросе и возвращается после пробы.',.30,.88,.92,.04,.45),
     Style('Механик','Собирает детали заранее. Проверяет работу лебёдки до подвески паруса.',.98,.28,.55,.02,.30),
     Style('Исследователь','Старается сначала увидеть соседние экраны. Заглядывает обратно к кораблю на мели.',.64,.79,.65,.20,.92),
     Style('Сразу на борт','Сначала идёт по мосткам и сходням до мачты. Потом ищет знакомые детали.',.22,.25,.08,.15,.42,True),
-    Style('Осторожный','При первом пролёте отступает в лагерь. Снова выходит на помост и подбирает находку.',.22,.18,.10,1.,.20),
-    Style('Боец','Идёт на настил, как только открыт следующий бой. Корабль оставляет на потом.',.50,.18,.12,.25,.12,training=True),
+    Style('Осторожный','При первом пролёте отступает на площадку. Снова входит в круг и подбирает находку.',.22,.18,.10,1.,.20),
+    Style('Боец','Идёт в круг, как только открыт следующий бой. Корабль оставляет на потом.',.50,.18,.12,.25,.12,training=True),
 ]
 
 
@@ -526,6 +569,8 @@ class Agent:
         assert dest in self.w.exits(s),(s,dest)
         self.state = State(dest,s.done)
         self.record_entry(s.at, self.state)
+        if dest=='solo': self.note('alone')
+        if dest=='crash' and 'landing' not in self.seen_actions: self.note('landing')
         self.wait+=1
 
     def record_entry(self, previous, current):
@@ -559,6 +604,8 @@ class Agent:
         self.note(key, useful=key!='retreat')
         self.state = self.w.act(s,key)
         self.record_entry(s.at,self.state)
+        if key in BAG_ITEMS and s.done.isdisjoint(BAG_ITEMS): self.note('bag')
+        if key=='bundle_sail' and s.done.isdisjoint(USES): self.note('bag_lesson')
         if key=='sail':
             self.note('search')
         if key=='crossbar':
@@ -744,7 +791,7 @@ def attach_views(world, report):
     Deduplicate the resulting snapshots across routes and repeated visits.
     """
     changes = set('first one handle pin glass a1 second two bundle_sail hung cargo part a2 turn mount '
-                  'fix wind sail crossbar third three test oath won bundle replace course loose solo fly'.split())
+                  'fix wind sail crossbar third three test oath won bundle replace loose solo course fly'.split())
     queries = {}
     for profile in report['profiles']:
         for run in profile['runs']:
@@ -796,15 +843,20 @@ def simulate(w, seeds):
                 assert all(actions.count(k)==1 for k in (
                     'first','one','a1','second','two','bundle_sail','hung','cargo','part','pin','mount','handle','turn',
                     'glass','fix','wind','a2','sail','search','crossbar','found','third','three','test','oath','won',
-                    'bundle','replace','course','loose','solo','fly','rahn'))
+                    'bundle','replace','alone','loose','solo','course','fly','landing','rahn','bag'))
                 assert max(actions.index('turn'),actions.index('fix')) < actions.index('wind') < actions.index('sail')
                 assert actions.index('mount') < actions.index('sail')
+                assert actions.index('bag') == 1 + min(actions.index(k) for k in BAG_ITEMS)
+                needs_lesson = actions.index('bundle_sail') < min(actions.index(k) for k in USES)
+                assert actions.count('bag_lesson') == int(needs_lesson)
+                if needs_lesson:
+                    assert actions.index('bundle_sail') < actions.index('bag_lesson') < actions.index('hung')
                 if 'retreat' in actions: assert actions.index('retreat') < actions.index('crossbar')
                 assert actions.index('search') == actions.index('sail')+1
                 assert actions.index('found') == actions.index('crossbar')+1
                 assert all(actions.count(k)==1 for k in ('hit','space','teacher','bow','flyover'))
                 required=('glass hit a1 bundle_sail hung cargo a2 sail search crossbar found space third three '
-                          'teacher bow test oath won solo flyover fly').split()
+                          'teacher bow test oath won bundle replace alone loose solo course flyover fly landing').split()
                 assert [k for k in actions if k in required] == required
             runs.append(result)
         data['profiles'].append(dict(name=st.name,desc=st.desc,runs=runs,params=list(st[2:])))
@@ -812,15 +864,15 @@ def simulate(w, seeds):
     data['tests'].extend([
         f"Проверены все состояния палубы ({data['drives']}). Для подъёма паруса нужны и ручная натяжка, и Ф/Ф на В–02, и помощь учителя.",
         'Во всех завершённых прогонах совпадают пять последовательных фаз. Проба начинается с одиночной волны Астарима. Возвращение на корабль её не повторяет.',
-        'Вылет показывает опустевшую стоянку. Состояние дома и снятых деталей не сбрасывается при переходах.',
+        'Вылет показывает опустевшую стоянку. Состояние хижины и снятых деталей не сбрасывается при переходах.',
     ])
     data['notes']=[
         'Граф даёт переходы, имена, предметы и три контрольных журнала. Условия из описаний перенесены в правила Python. Ранее написанные журналы не подсказывают агенту путь.',
         'Профиль меняет склонность к раннему подбору, осмотрам, вопросам на экзамене и новым выходам. Агент видит местные возможности, запоминает их и ходит по открытым связям. При 30 переходах без продвижения прогон останавливается.',
-        'Один вход учитывается при смене экрана. Дом в начале и причал с Рахном в конце включены. Листы, реплики и смена состояния палубы отдельного входа не дают. Каждый бой и каждый крупный план учитываются отдельно.',
+        'Один вход учитывается при смене экрана. Хижина в начале и причал с Рахном в конце включены. Листы, реплики и смена состояния палубы отдельного входа не дают. Каждый бой и каждый крупный план учитываются отдельно.',
         'Возврат по делу содержит новое действие, наблюдение или разговор. Выход из крупного плана и пересечение хаба без действий считаются транзитом. Пустая повторная проверка или неудачная проба без дальнейшего результата отмечены отдельно.',
         'Перебор учитывает положение и действия, от которых зависит доступ. Осмотры, опрос, пустые пробы и осведомлённость агента в число состояний не входят. Минимум рассчитан по всем разрешённым переходам, включая возвраты.',
-        'Ковырялка попадает к Бесцветному на А–03. Подбор сразу возвращает его в лагерь. Просьба учителя на палубе и разговор о находке в лагере срабатывают сами. Модель учитывает отступление до подбора, но не рассчитывает траектории обломков.',
+        'Ковырялка попадает к Бесцветному на А–03. Подбор сразу возвращает его на площадку. Просьба учителя на палубе и разговор о находке на площадке срабатывают сами. Модель учитывает отступление до подбора, но не рассчитывает траектории обломков.',
         'Каждый бой в основных сериях завершается победой за один вход. Агент умеет решать доступные задачи. Ранние пробы привода и повтор носовой пары заданы как проверки реакции механизма. Доли относятся к этой выборке. Оценить поведение реальных игроков, точность, время и видимость предметов можно только в игре.',
     ]
     return data
