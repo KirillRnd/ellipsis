@@ -60,9 +60,6 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 	if not world.resolve(ref,bypass): return false
 	if ref=="0.2/R1":
 		score.accent(&"violet.first_blue")
-		var bp := world.blueprint()
-		bp.vertices[2] = "player-blue-first"
-		world.set_blueprint(bp.vertices,bp.edges,bp.center)
 	if ref in ["S1.1/G1","S1.1/S1"]:
 		canvas.arrival = 0.0
 	if ref=="L1/G1":

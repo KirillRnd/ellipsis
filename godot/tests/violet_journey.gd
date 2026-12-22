@@ -759,10 +759,27 @@ func light(late:=false) -> void:
 	await back()
 	await click(580,301)
 	await capture("take-blue")
+	var original: Dictionary = h.world.blueprint()
+	var before: Array = h.waves.prepared_ids.duplicate()
 	await click(584,322)
 	check(music._motif_id == &"violet.first_blue", "голос при извлечении Синего")
 	await speak()
-	if not check(h.model.s.tri==["Ф","Ф","С"],"first blue"): return
+	if not check(h.world.has_fact("item:Первый Синий"), "Синий извлечён из фонаря"): return
+	if not check(h.world.blueprint()==original, "подбор не меняет Чертёж"): return
+	if not check(h.waves.prepared_ids==before, "подбор не меняет очередь на поле"): return
+	await key(KEY_B)
+	var spare: Array = h.settings._blueprint_card_entries
+	if not check(spare.size()==1 and spare[0].entry.instance_id==&"player-blue-first", "Синий лежит рядом с Чертежом"): return
+	if late:
+		await key(KEY_ESCAPE)
+		if not check(h.world.blueprint()==original, "можно пока оставить Синий в запасе"): return
+		await key(KEY_B)
+		spare = h.settings._blueprint_card_entries
+	await drag(spare[0].rect.get_center(),Vector2(564,442),true)
+	await key(KEY_ESCAPE)
+	if not check(h.model.s.tri==["Ф","Ф","С"] and h.world.has_fact("equipped:player-blue-first"),
+			"Синий на выбранной игроком вершине"): return
+	if not check(h.waves.prepared_ids[2]==&"player-blue-first", "Синий в очереди на поле"): return
 	if late: await place(325,155)
 	else: await place(723,302)
 	await place(343,366)
