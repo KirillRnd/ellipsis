@@ -2,12 +2,13 @@ extends PrologueFourRooms
 
 signal voyage_retreat
 signal voyage_duel_won
+signal voyage_crossbar_found
 
 const BATTLE_ROOMS := [ROOM_ARENA_CYAN, ROOM_ARENA_ZG, ROOM_ARENA_TRIO, ROOM_ASTARIM_BOSS]
 const BATTLE_TITLES := [
 	["Две мишени", "Two targets"],
 	["Два приёмника", "Two receivers"],
-	["Три мишени", "Three targets"],
+	["Обломки с Дисков", "Debris from the Discs"],
 	["Астарим", "Astyrim"],
 ]
 const BATTLE_HINTS := [
@@ -15,23 +16,24 @@ const BATTLE_HINTS := [
 		"Knock down both targets. Hold fire for repeated volleys."],
 	["Погаси оба приёмника. Они держат под напряжением третий Фиолетовый.",
 		"Disable both receivers. They’re keeping the third Violet charged."],
-	["Когда все три Фиолетовых на поле, следующая установка переместит первый.",
-		"Once all three Violets are on the field, the next placement moves the first."],
+	["Посмотрим, что на этот раз принесло с Дисков.",
+		"Let’s see what’s come drifting down from the Discs this time."],
 	["Его Фиолетовые бьют дальше моих.","His Violets reach farther than mine."],
 ]
 const TRAINING_SPOTS := [
 	[Vector2(492, 316), Vector2(788, 316)],
 	[Vector2(822, 292), Vector2(458, 330)],
-	[Vector2(640, 240), Vector2(326, 275), Vector2(932, 362)],
 ]
 const PLACE_DELAY := ResonatorGameplayRules.RESONATOR_PLACE_COOLDOWN
 const Discharge := preload("res://scripts/resonance/ResonanceDischarge.gd")
+const Debris := preload("res://scripts/adventure/VoyageDebris.gd")
 
 var _battle_number := 0
 var _battle_profile: Dictionary = {}
 var _retreat_button: Button
 var _battle_place_delay := 0.0
 var _third_mount: Node2D
+var _drift: Debris
 var _return_in := 0.0
 
 
@@ -68,11 +70,19 @@ func voyage_begin_battle(number: int) -> void:
 				{"id":&"straw_left", "anchor":&"target", "hit_points":3},
 				{"id":&"straw_right", "hit_points":3},
 			]
-		var spots: Array = TRAINING_SPOTS[number - 1]
-		_battle_profile.target.position = spots.front()
-		for i in spots.size():
-			_battle_profile.enemy_sources[i].position = spots[i]
-		if number > 1:
+		if number == 3:
+			_battle_profile.target = {}
+			_battle_profile.enemy_sources = []
+			_battle_profile.player_spawn = Debris.START
+			_battle_profile.safe_start_rect = Rect2(180, 465, 90, 100)
+			_battle_profile.objective_text = BATTLE_HINTS[2][0]
+			_battle_profile.objective_text_en = BATTLE_HINTS[2][1]
+		else:
+			var spots: Array = TRAINING_SPOTS[number - 1]
+			_battle_profile.target.position = spots.front()
+			for i in spots.size():
+				_battle_profile.enemy_sources[i].position = spots[i]
+		if number == 2:
 			# The old south spawn was outside all the fronts. Here the player
 			# has about five beats before the first wave reaches the start.
 			_battle_profile.player_spawn = Vector2(640, 410)
@@ -90,19 +100,43 @@ func _start_arena(room_index: int) -> void:
 	_battle_place_delay = 0.0
 	_return_in = 0.0
 	resonance_field.physical_pairs = true
+	_battle_profile.crossbar = _battle_number == 4 or (_battle_number == 3 and _voyage_has_crossbar())
 	super._start_arena(room_index)
+	_arena_ability_hud._crossbar_slot.visible = player.crossbar_enabled
+	_arena_ability_hud.set_crossbar_help(player.crossbar_enabled)
 	# A completed lesson in a pre-voyage save belongs to the old curriculum.
 	if _arena_exit_open:
 		_arena_exit_open = false
 		_exit_gate.set_open(false)
 		_create_training_target(_battle_profile.target)
 		_spawn_purple_opposition(_battle_profile.enemy_sources)
-	if _battle_number < 4:
+	if _battle_number == 3:
+		_drift = Debris.new()
+		_drift.collected = player.crossbar_enabled
+		arena.add_child(_drift)
+		arena.move_child(_drift, 0)
+	elif _battle_number < 4:
 		_mount_trial_targets()
 	player.controls_enabled = true
 	if is_instance_valid(_astarim_boss):
 		_astarim_boss.combat_running = true
 	_refresh_arena_language(_language())
+
+
+func _voyage_has_crossbar() -> bool:
+	return false
+
+
+func _create_training_target(config: Dictionary) -> void:
+	if _battle_number != 3:
+		super._create_training_target(config)
+
+
+func _spawn_purple_opposition(source_configs: Array) -> void:
+	if _battle_number == 3:
+		resonance_field.set_targets([])
+	else:
+		super._spawn_purple_opposition(source_configs)
 
 
 func _mount_trial_targets() -> void:
@@ -187,8 +221,10 @@ func _refresh_arena_language(language: String) -> void:
 		_on_boss_hp_changed(_astarim_boss.hit_points, _astarim_boss.max_hit_points)
 	else:
 		ui.clear_boss_health()
-	_retreat_button.visible = _battle_number < 4
-	if _arena_exit_open:
+	_retreat_button.visible = _battle_number < 4 and not (_battle_number == 3 and _arena_exit_open)
+	if _arena_exit_open and _battle_number == 3:
+		_set_arena_status("Found something!" if lang else "Нашёл!")
+	elif _arena_exit_open:
 		_retreat_button.text = "To camp" if lang else "В лагерь"
 		_set_arena_status("Trial complete." if lang else "Испытание пройдено.")
 	else:
@@ -242,7 +278,21 @@ func _advance_volley_input(volley_down: bool) -> void:
 func _advance_purple_opposition(delta: float) -> void:
 	# Two inert practice boards. The player's real waves still damage them,
 	# but there is no opposing metronome or enemy emission until trial two.
-	if _battle_number != 1 and not _arena_exit_open:
+	if _battle_number == 3:
+		var before := _drift.landed()
+		_arena_metronome.advance(delta)
+		if _drift.advance(_arena_metronome.beat(), player, not _drift.collected) and _audio:
+			_audio.play_material("stone")
+		if not before and _drift.landed() and _audio:
+			_audio.play_2d(&"crossbar.install.charged", Debris.TOOL)
+		if _drift.within_reach(player.global_position) and not player.is_defeated():
+			_drift.collect()
+			player.crossbar_enabled = true
+			_arena_ability_hud._crossbar_slot.show()
+			_arena_ability_hud.set_crossbar_help(true)
+			if _audio: _audio.play_material("latch")
+			voyage_crossbar_found.emit()
+	elif _battle_number == 2 and not _arena_exit_open:
 		super._advance_purple_opposition(delta)
 
 
@@ -256,9 +306,8 @@ func _fire_purple_source(index: int, state: Dictionary) -> void:
 	var series := floori(shot / 3.0)
 	var side := -1.0 if (series + index) % 2 else 1.0
 	var bearing := target.global_position.direction_to(Vector2(640, 436)).angle() + side * 0.5
-	var half_gap := 21.0 if _battle_number == 2 else 15.0
 	target.front_angle = bearing
-	target.resonator_instance.color_data["gap_half_angle"] = deg_to_rad(half_gap)
+	target.resonator_instance.color_data["gap_half_angle"] = deg_to_rad(21.0)
 	state["shot"] = shot + 1
 	super._fire_purple_source(index, state)
 
@@ -271,11 +320,16 @@ func _on_voyage_source_down(_target: PrologueTrainingTarget) -> void:
 
 
 func _evaluate_arena_completion() -> void:
-	if _arena_exit_open or _battle_number == 4 or _enemy_source_states.is_empty() or not _all_enemy_sources_down():
+	if _arena_exit_open or _battle_number == 4 or player.is_defeated():
+		return
+	if _battle_number == 3:
+		# Also handles a save made after pickup but before leaving A–03.
+		if not _drift.collected: return
+	elif _enemy_source_states.is_empty() or not _all_enemy_sources_down():
 		return
 	_arena_exit_open = true
 	if is_instance_valid(_third_mount): _third_mount.queue_redraw()
-	_return_in = 1.15
+	_return_in = 0.65 if _battle_number == 3 else 1.15
 	resonance_field.clear_field()
 	player.crossbar_enabled = false
 	_clear_driven_crossbar()
@@ -315,12 +369,25 @@ func _on_astarim_defeated(boss) -> void:
 	_clear_arena_entities(true)
 	_spawn_legacy_pickup()
 	resonance_field.clear_field()
-	_arena_hud_layer.hide()
-	(get_node("/root/SceneUI") as SceneUiRuntime).clear_boss_health()
 	voyage_duel_won.emit()
 
 
+func _show_pickup_hud() -> void:
+	# The combat simulation has stopped, but the player still walks the deck.
+	var ui := get_node("/root/SceneUI") as SceneUiRuntime
+	ui.configure(SceneUiContract.SceneType.ARENA, "А–04", "На палубе" if _language()=="ru" else "On deck")
+	ui.clear_boss_health()
+	ui.set_player_health(player.hit_points, 30)
+	_arena_hud_layer.show()
+	_arena_ability_hud.set_crossbar_help(false)
+	_update_arena_hud()
+	_arena_ability_hud.set_state(0.0, false, 0.0, false, 0.0, false, 0)
+
+
 func _clear_arena_entities(preserve_legacy_pickup: bool = false) -> void:
+	if is_instance_valid(_drift):
+		_drift.queue_free()
+		_drift = null
 	if is_instance_valid(_third_mount):
 		_third_mount.queue_free()
 		_third_mount = null

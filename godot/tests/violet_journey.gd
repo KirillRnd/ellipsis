@@ -321,8 +321,12 @@ func start(route: String) -> void:
 	check(h.step("P2/F1") and not h.step("P2/K1"),"one edge only")
 	await back()
 	await door("z11")
+	check(h.canvas.target_at(Vector2(816,213)) == "o021", "на том же поле листа видна вторая гавань")
+	await capture("old_arch")
 	await click(490,148,"o020")
 	await speak()
+	check("0.1/M1" in h.world.map_notes() and "0.2/M1" not in h.world.map_notes(), "обведена только гавань")
+	await capture("harbour_ink")
 	await back()
 	check(not h.Places.map_on_table(h.world),"после сверки лист убран")
 	check(h.step("0.1/M1") and h.canvas.target_at(Vector2(951,532))=="z11" and h.canvas.target_at(Vector2(848,578))=="","после сверки снова доступен только свиток")
@@ -792,10 +796,13 @@ func light(late:=false) -> void:
 	if not check(h.step("0.2/P2"),"signal"): return
 	await capture("answer")
 	await door("z19")
+	check(h.canvas.target_at(Vector2(706,505))=="o094.2","третья башня видна на правом краю ряда")
 	await click(203,478,"o094.0")
 	check(not h.step("0.2/M1"),"wrong tower")
 	await click(458,504,"o094.1")
 	check(h.step("0.2/M1"),"identified tower")
+	check("0.2/M1" in h.world.map_notes(), "отметка башни на личной Карте")
+	await capture("signal_ink")
 	await back()
 	check(h.voice.start("o084") and music._motif_id == &"violet.rahn", "просьба Рахна после опознания башни")
 	await speak()
@@ -803,6 +810,8 @@ func light(late:=false) -> void:
 	await key(KEY_M)
 	if stopped: return
 	var chart = h.settings._chapter_map
+	check(h.settings._document_sheet.texture == chart.Notes.sheet(), "в личной Карте сохранились рисунки с обоих крупных планов")
+	await capture("chart_ink")
 	await tap(chart._center("violet"))
 	await speak()
 	if not _room("vh"): return

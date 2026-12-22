@@ -220,6 +220,7 @@ func place(p: Vector2) -> void:
 	sync()
 
 func tool(key: String) -> void:
+	if key=="pry" and not adventure._crossbar_available: return
 	if in_dialogue() or is_instance_valid(trial) or canvas.trip>=0: return
 	close_page()
 	armed = ""

@@ -7,8 +7,9 @@ const Presets := preload("res://scripts/developer/VoyagePresets.gd")
 const Voyage := preload("res://scenes/PrologueVoyage.tscn")
 const T := GameplayMetronome.T
 const Rules := preload("res://scripts/resonance/ResonatorGameplayRules.gd")
-const TRIAL_LESSONS := ["targets", "crossbar", "trio"]
-const TRIAL_COUNTS := [2, 2, 3]
+const Debris := preload("res://scripts/adventure/VoyageDebris.gd")
+const TRIAL_LESSONS := ["targets", "crossbar", "movement"]
+const TRIAL_COUNTS := [2, 2, 0]
 
 var game
 var progress: ProgressState
@@ -34,13 +35,17 @@ func _run() -> void:
 	for i in range(1, 4):
 		battle = "a%d" % i
 		if await _open(i):
+			if i == 3: await _miss_tool()
 			await _retreat()
 		await _close()
 		if await _open(i):
 			await _trial(i)
 		await _close()
+	await _restore_tool()
+	await _close()
 	battle = "duel"
 	if await _open(4):
+		await _check_fifo()
 		await _duel()
 	await _close()
 	await _finish_audio()
@@ -70,7 +75,9 @@ func _open(number: int) -> bool:
 	else:
 		_check(not game._tutorial_overlay.is_active(), "no interruption during the duel")
 	_check(game._retreat_button.visible == (number < 4), "retreat only on the training platform")
-	_check(game._equipped_resonators().size() == mini(3, number), "blueprint has the correct count")
+	_check(game._equipped_resonators().size() == [1, 2, 2, 3][number - 1], "blueprint has the correct count")
+	_check(game.player.crossbar_enabled == (number == 4)
+			and game._arena_ability_hud._crossbar_slot.visible == (number == 4), "the tool is unavailable before landing")
 	for device in game._equipped_resonators():
 		_check(device.effect_radius() == Rules.TRAINING_VIOLET_RADIUS, "player uses handmade Violets")
 	return _check(game.player.controls_enabled, "player can act immediately")
@@ -97,6 +104,7 @@ func _check_trial_art(number: int) -> void:
 		else:
 			_check(face.texture == Presets.Places.Bullseye, "round bullseye")
 	_check(visible_targets.is_empty(), "no additional target behind a source")
+	_check(is_instance_valid(game._drift) == (number == 3), "only the third trial has passing debris")
 	_check(is_instance_valid(game._third_mount) == (number == 2), "third Violet only on the second platform")
 	if is_instance_valid(game._third_mount):
 		var item := game._third_mount.get_child(0) as Sprite2D
@@ -129,7 +137,7 @@ func _start_scene() -> void:
 
 
 func _close() -> void:
-	for action in ["move_up", "move_down", "resonator_volley"]:
+	for action in ["move_up", "move_down", "move_left", "move_right", "dash", "resonator_volley"]:
 		Input.action_release(action)
 	game.queue_free()
 	await process_frame
@@ -159,11 +167,86 @@ func _retry() -> void:
 	_check(game.resonance_field.placed_count() == 0, "retry clears placements")
 
 
+func _check_fifo() -> void:
+	# All three devices are finally available in the duel.
+	for at in [Vector2(350, 280), Vector2(640, 310), Vector2(890, 360)]:
+		await _place(at)
+	var entries: Array = game.resonance_field.queue_entries()
+	await _place(Vector2(350, 280 + Rules.SNAP_STEP))
+	var after: Array = game.resonance_field.queue_entries()
+	_check(after.size() == 3 and entries.size() == 3 and after[0].source_id == entries[1].source_id
+			and after[2].instance == entries[0].instance, "fourth placement moves the oldest device")
+
+
+func _miss_tool() -> void:
+	# Cross above the bar. Reaching the far side is not the objective.
+	Input.action_press("move_up")
+	await _until(func(): return game.player.global_position.y <= Debris.TOOL.y - 100, 3.0)
+	Input.action_release("move_up")
+	Input.action_press("move_right")
+	Input.action_press("dash")
+	await _until(func(): return game.player.global_position.x >= 995, 6.0)
+	Input.action_release("move_right")
+	Input.action_release("dash")
+	_check(game.player.global_position.x >= 995 and not game._arena_exit_open and game._drift.landed(),
+			"passing the pickup leaves it on the deck")
+	_check(not game.done.has("crossbar"), "no remote pickup")
+	await _until(func(): return not game.player.is_invulnerable(), 3.0 * T)
+	await _retry()
+	_check(not game._drift.collected and not game.player.crossbar_enabled and not game._drift.landed(),
+			"death before pickup restarts the flight without granting the tool")
+	await _until(func(): return game._drift.landed(), 5.0 * T)
+	_check(game._drift.landed() and not game._arena_exit_open, "the tool returns on retry")
+
+
+func _restore_tool() -> void:
+	# A checkpoint from the old lesson or a save between the pickup and
+	# victory signals contains the tool and no A3 completion flag.
+	var saved := Presets.snapshot("voyage:a3", "interactive")
+	saved.done.crossbar = true
+	Presets.prepare(progress, saved)
+	await _start_scene()
+	if game._arena_active:
+		_check(game._drift.collected and not game._drift.landed(), "no second arrival on reload")
+		await _until(func(): return not game._arena_active, 2.0 * T)
+	_check(game.at == "camp" and game.done.has_all(["crossbar", "a3"]) and not game.done.has("third"),
+			"an earlier pickup automatically completes the lesson after reload")
+
+
+func _cross_deck() -> void:
+	await create_timer(5.6 * T).timeout
+	_check(game.player.global_position.distance_to(Debris.START) < 1 and game.player.hit_points == 30,
+			"the start is safe through a full pass")
+	_check(not game._arena_exit_open and game._enemy_volley_index == 0, "no timed victory or hostile waves")
+	# Wait in the path of a low fragment to distinguish a hazard from moving scenery.
+	Input.action_press("move_right")
+	await _until(func(): return game.player.global_position.x >= 390, 2.0)
+	Input.action_release("move_right")
+	await _until(func(): return game.player.hit_points < 30, 6.0 * T)
+	_check(game.player.hit_points == 30 - Debris.IMPACT, "first crossing deals a single hit")
+	_check(not game._arena_exit_open, "taking a hit cannot end the lesson")
+	_check(game._drift.landed() and not game.player.crossbar_enabled, "the tool is lying on the deck")
+	Input.action_press("move_right")
+	await _until(func(): return game.player.global_position.x >= Debris.TOOL.x, 3.0)
+	Input.action_release("move_right")
+	Input.action_press("move_up")
+	await _until(func(): return game.done.has("crossbar"), 2.0)
+	Input.action_release("move_up")
+	_check(game._arena_exit_open and game._arena_ability_hud._crossbar_slot.visible
+			and not game._retreat_button.visible, "pickup ends the lesson with a short visible handoff")
+	_check(progress.snapshot(Presets.KEY).done.has("crossbar"), "pickup persists before leaving")
+	_check(game._arena_placements == 0, "no devices needed")
+
+
 func _trial(number: int) -> void:
 	await _retry()
 	_check_trial_art(number)
 	var expected: int = TRIAL_COUNTS[number - 1]
 	if not _check(game._enemy_source_states.size() == expected, "correct number of sources"):
+		return
+	if number == 3:
+		await _cross_deck()
+		await _return_to_camp(number)
 		return
 	if number == 1:
 		await create_timer(9.0 * T).timeout
@@ -190,12 +273,6 @@ func _trial(number: int) -> void:
 	else:
 		for at in positions:
 			await _place(at)
-	if number == 3:
-		var entries: Array = game.resonance_field.queue_entries()
-		await _place(positions.front() + Vector2.DOWN * Rules.SNAP_STEP)
-		var after: Array = game.resonance_field.queue_entries()
-		_check(after.size() == 3 and entries.size() == 3 and after[0].source_id == entries[1].source_id
-				and after[2].instance == entries[0].instance, "fourth placement moves the oldest device")
 	var hits := {}
 	for state in game._enemy_source_states:
 		var target := state.node as PrologueTrainingTarget
@@ -216,6 +293,10 @@ func _trial(number: int) -> void:
 	_check(hits.size() == expected, "each source loses HP and triggers impact feedback")
 	if number == 2:
 		_check(game._third_mount.is_visible_in_tree() and not game.done.has("third"), "leave the instrument for Adventure")
+	await _return_to_camp(number)
+
+
+func _return_to_camp(number: int) -> void:
 	_check(progress.story_flag(StringName("voyage.cleared.%d" % number)), "victory saved before leaving")
 	var before_return := progress.serialize()
 	if number == 2:
@@ -227,6 +308,9 @@ func _trial(number: int) -> void:
 	var saved := progress.snapshot(Presets.KEY)
 	_check(saved.at == "camp" and saved.done.has(battle), "exit records victory and returns to camp")
 	_check(not game._retreat_button.is_visible_in_tree(), "camp has no combat controls")
+	if number == 3:
+		_check(game.talk.active() and game.talk.snapshot().get("kind") == "found",
+				"Astyrim recognises the find back in camp")
 	if number == 1:
 		await _close()
 		progress.restore(before_return, false)
@@ -262,6 +346,8 @@ func _duel() -> void:
 	Input.action_release("resonator_volley")
 	await _until(func(): return duel_won, 6.0 * T)
 	_check(duel_won and not game._arena_active, "duel ends with the victory signal")
+	_check(game._arena_hud_layer.visible and game._ui.current_scene_type == SceneUiContract.SceneType.ARENA,
+			"the deck remains in arena view until the player reaches the bundle")
 	_check(is_instance_valid(game._legacy_pickup) and game._legacy_pickup.global_position == game._legacy_death_position,
 			"one inheritance bundle remains where Astyrim fell")
 	_check(game._legacy_player_position == game.player.global_position, "player stays at the place of victory")

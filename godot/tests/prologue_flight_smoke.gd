@@ -116,12 +116,8 @@ func _shore(brake: String) -> void:
 	await _load("crash")
 	_check(progress.session_location().scene_id==&"crash", "автосохранение на Ф–00")
 	_check(not current_scene.world.has_fact("visited:bank"), "сначала мелководье")
-	var targets := {
-		"launch_glass":Vector2(710,315), "sail":Vector2(235,552),
-		"wreck_receiver":Vector2(436,376), "wreck":Vector2(452,333), "bundles":Vector2(1112,555),
-	}
-	if brake=="turn": targets.crank = Vector2(260,370)
-	else: targets.broken_stop = Vector2(312,344)
+	var targets := {"wreck":Vector2(452,333), "tideline":Vector2(310,252)}
+	_check(current_scene.view.target_at(Vector2(1112,555))=="", "свободная дорога от корабля")
 	for id in targets:
 		_check(current_scene.view.target_at(targets[id])==id, "осмотр "+id)
 		await _click(targets[id])
@@ -129,9 +125,9 @@ func _shore(brake: String) -> void:
 	await _click(Vector2(691,411), MOUSE_BUTTON_RIGHT)
 	await _click(Vector2(832,540))
 	await _frames(32)
-	_check(current_scene.waves.contacts>0 and current_scene.note.contains("Мигнуло"),"отблеск от Ф")
+	_check(current_scene.waves.contacts==0,"обломки не срабатывают от Ф")
 	await _load("crash")
-	_check(current_scene.view.broken_stop==(brake=="rip"), "после загрузки "+brake)
+	_check(current_scene.view.target_at(Vector2(432,345))=="wreck", "единый корпус при старом сохранении "+brake)
 	await _click(Vector2(1118,282))
 	_check(current_scene.active_id=="bank" and current_scene.step("S1.1/P1"), "до набережной")
 	await _load("bank")

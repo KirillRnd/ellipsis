@@ -7,7 +7,7 @@ signal landed
 
 const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const PrologueSky := preload("res://scripts/adventure/PrologueSky.gd")
-const Type := preload("res://scripts/ui/UiTypography.gd")
+const WORDMARKS := preload("res://assets/prologue/flight/wordmarks.png")
 const BAY := preload("res://assets/prologue/flight/bay.png")
 const SKY := preload("res://assets/prologue/flight/sky.png")
 const PILOT := preload("res://assets/actors/colorless/colorless_idle_sheet.png")
@@ -42,7 +42,6 @@ var ship_x := 640.0
 var _speed := 0.0
 var _back := Node2D.new()
 var _horizon := PrologueSky.new()
-var _title := Type.title(11)
 var _front := Node2D.new()
 var _sail := Sprite2D.new()
 var _loose := Sprite2D.new()
@@ -213,9 +212,9 @@ func _paint_flight() -> void:
 				Color("ffffff",water*(.83+.15*sin(elapsed*15))))
 	var alpha := smoothstep(9.3, 10.8, elapsed) * (1.0 - smoothstep(16.2, 18.4, elapsed))
 	if alpha > 0:
-		var nameplate := "ELLIPSE" if TranslationServer.get_locale().begins_with("en") else "ЭЛЛИПС"
-		var origin := Vector2(0, 123)
-		_front.draw_string_outline(_title, origin, nameplate, HORIZONTAL_ALIGNMENT_CENTER,
-				1280, 64, 5, Color(Color("171222"), alpha * .84))
-		_front.draw_string(_title, origin, nameplate, HORIZONTAL_ALIGNMENT_CENTER,
-				1280, 64, Color(Color("fff2cd"), alpha))
+		# The two hand-lettered versions share the same orbit and a transparent margin.
+		var english := TranslationServer.get_locale().begins_with("en")
+		var source := Rect2(0,512 if english else 0,1536,512)
+		var width := 1120.0 + 34.0 * smoothstep(9.3,18.4,elapsed)
+		var target := Rect2(640.0-width*.5, 14.0, width, width/3.0)
+		_front.draw_texture_rect_region(WORDMARKS, target, source, Color(Color.WHITE, alpha))

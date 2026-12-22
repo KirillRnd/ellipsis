@@ -6,8 +6,11 @@ signal finished(result: String)
 signal topic_finished(index: int)
 
 const INTERLUDE := preload("res://scenes/InterludeOverlay.tscn")
-const STONE := preload("res://assets/arena/mechanisms/stone.png")
-const ASK := ["А давай ты меня ещё раз спросишь?", "How about you quiz me again?"]
+const Notes := preload("res://scripts/documents/AstarimNotes.gd")
+const CHART_SIZE := Vector2(436, 250)
+const STUDY_SIZE := Vector2(436, 282)
+const STONE_START := Vector2(339, 133)
+const ASK := ["Я готов отвечать.", "I’m ready for the questions."]
 const LEAVE := ["Ладно, я за дело.", "All right, back to work."]
 const DEPART := ["Ну что, учитель, отправляемся?", "Well, teacher, shall we set sail?"]
 # Вопрос ученика и ответ учителя. Оба остаются в свободном разговоре.
@@ -55,13 +58,13 @@ const ADVICE := {
 	],
 	"cargo": [
 		["Парус доставлен. Что дальше, учитель?", "Sail delivered. What’s next, teacher?"],
-		["Сними приёмник со стрелы, он подойдёт к лебёдке. А пока я привязываю бинет, погаси оба приёмника на помосте и выломай оттуда Фиолетовый.",
-			"Take the receiver off the crane. It’ll fit the winch. While I lace on the bonnet, shut down both receivers on the platform and pry the Violet loose."],
+		["Сними приёмник со стрелы для лебёдки. А пока я пришнуровываю бинет, выйди в круг и обесточь тот Фиолетовый.",
+			"Take the crane receiver for the winch. While I lace on the bonnet, step into the ring and cut the power to that Violet."],
 	],
 	"trial2": [
 		["Тебе помочь с парусом?", "Want a hand with the sail?"],
-		["Справлюсь. А ты ступай на помост. Сначала погаси оба приёмника, потом поддень Фиолетовый Ковырялкой.",
-			"I’ll manage. Back to the platform with you. Shut down both receivers first, then pry the Violet loose with your Crossbar."],
+		["Справлюсь. Выйди в круг и погаси оба приёмника у перил. Тогда Фиолетовый можно будет снять.",
+			"I’ll manage. Step into the ring and shut down both receivers by the rail. Then you can take the Violet."],
 	],
 	"pickup": [
 		["А где приёмник от лебёдки?", "Where’s the receiver for the winch?"],
@@ -74,14 +77,19 @@ const ADVICE := {
 			"See the empty frame in front of the winch drum? Slide it in there."],
 	],
 	"find_pin": [
-		["А чем закрепить приёмник?", "How do I secure the receiver?"],
-		["Я оставил железный клин у сундука в лагере. Подбей им приёмник.",
-			"I left an iron wedge by the chest at camp. Use that to hold the receiver in place."],
+		["А если я отпущу рукоять?", "What if I let go of the crank?"],
+		["Парус съедет вниз. Возьми железный клин у сундука в лагере и подбей им стопор у зубчатого колеса.",
+			"The sail will slip back down. Fetch the iron wedge by the chest in camp and wedge the pawl against the toothed wheel."],
 	],
 	"fix": [
-		["А он точно не вылетит?", "Are you sure it won’t fly out?"],
-		["Вылетит, конечно. Железный клин тебе для чего? Подбей им приёмник.",
-			"Of course it’ll fly out. What do you think the iron wedge is for? Wedge the receiver in."],
+		["Барабан не удержать. Подержишь?", "It keeps unwinding. Can you hold it?"],
+		["До самого Фиолетового диска? Подбей клином стопор. Видишь, как он отходит от зубцов?",
+			"All the way to the Violet Disc? Wedge the pawl in place. See how it lifts off the teeth?"],
+	],
+	"wind": [
+		["А что с фалом?", "What about the halyard?"],
+		["Провис. Покрути рукоять, пока не натянется. Я придержу парус.",
+			"It’s slack. Turn the crank until the rope is taut. I’ll hold the sail."],
 	],
 	"find_handle": [
 		["А чем ты обычно крутишь этот барабан?", "How do you usually turn the drum?"],
@@ -104,9 +112,9 @@ const ADVICE := {
 			"I never thought I’d have to persuade you to break something. Take your Crossbar and pry the Violet off the platform."],
 	],
 	"trial3": [
-		["Теперь-то я всё сдал?", "Have I passed everything now?"],
-		["Я выставил на помосте три боевые мишени. Эти стреляют в ответ. Пока ты с ними разбираешься, я схожу за нашими вещами.",
-			"I set up three live targets on the platform. These shoot back. I’ll fetch our things while you deal with them."],
+		["А что мне искать?", "What am I looking for?"],
+		["Что-нибудь, чем ты сумеешь снять свой третий Фиолетовый. Только за край помоста не лезь.",
+			"Something to get your third Violet loose. And stay on the platform."],
 	],
 	"pair": [
 		["Учитель, а какие стёкла мои?", "Teacher, which lenses are mine?"],
@@ -121,47 +129,42 @@ const TOPICS := [
 	[
 		["Давай с самого начала. Про Поток.", "Let's start at the beginning. The Stream."],
 		["Что такое Поток?", "What is the Stream?"],
-		["Поток — разумное существо, источник Спектра. Он даёт миру свет и цвет и приводит во вращение диски Эллипса.",
-			"The Stream is a sentient being, the source of the Spectrum. It gives the world light and color and sets the discs of the Ellipse spinning."],
-		["А каково на него смотреть?", "And what's it like to look at it?"],
-		["Понятия не имею. Я же отсюда ни разу не выбирался. Ты мне обещал показать.",
-			"No idea. I've never been away from here. You promised you'd show me."],
+		["Поток есть разумное существо, источник Спектра. Поток освещает Эллипс и приводит во вращение расположенные на нём диски.",
+			"The Stream is a sentient being and the source of the Spectrum. It illuminates the Ellipse and sets its discs in motion."],
+		["Где он находится?", "Where is it located?"],
+		["В первом фокусе Эллипса.", "At the first focus of the Ellipse."],
 	],
 	[
 		["Спроси меня про Эллипс.", "Ask me about the Ellipse."],
 		["Что такое Эллипс?", "What is the Ellipse?"],
-		["Огромный прут из Мёртвого металла, изогнутый в форме эллипса. В одном его фокусе находится Поток, в другом — Море обломков.",
-			"A huge rod of Dead Metal bent into an ellipse. The Stream is at one focus, the Sea of Debris at the other."],
-		["А что ты в прошлый раз поместил во второй фокус?", "And what did you put at the second focus last time?"],
-		["Наш дом. Ты у меня тогда ещё полдня выяснял, далеко ли он от середины.",
-			"Our house. You spent half the day asking me how far it was from the middle."],
+		["Эллипс представляет собой замкнутый прут из Мёртвого металла, имеющий форму эллипса. В первом его фокусе располагается Поток, во втором — Море обломков.",
+			"The Ellipse is a closed rod of Dead Metal bent into an ellipse. The Stream occupies the first focus and the Sea of Debris the second."],
+		["В котором из них мы сейчас находимся?", "Which one are we in?"],
+		["Во втором.", "The second."],
 	],
 	[
 		["Теперь про диски. Я даже все по порядку помню.", "The discs next. I even remember them all in order."],
-		["Сколько дисков в Эллипсе и где на них живут люди?", "How many discs are there in the Ellipse, and where on them do people live?"],
-		["Шестнадцать. Диски нанизаны на прут. Люди живут на наружной боковой поверхности каждого диска. Пока участок этой поверхности обращён к Потоку, там день. Потом наступает ночь.",
-			"Sixteen. The discs are strung on the rod. People live on the outer rim of each disc. While a stretch of the rim faces the Stream, it's day there. Then night falls."],
-		["Я про ночь не спрашивал.", "I didn't ask you about night."],
-		["А ты всегда следующим спрашиваешь про ночь.", "You always ask about night next."],
+		["Сколько дисков в Эллипсе?", "How many discs are there in the Ellipse?"],
+		["В Эллипсе шестнадцать дисков. Все диски нанизаны на прут Эллипса и вращаются вокруг него. Обитаемой является наружная боковая поверхность дисков.",
+			"There are sixteen discs in the Ellipse. All the discs are threaded onto the rod of the Ellipse and rotate about it. The outer rim of each disc is inhabited."],
+		["Я спросил только сколько.", "I only asked how many."],
+		["Шестнадцать.", "Sixteen."],
 	],
 	[
 		["А про ваших спросишь?", "Will you ask me about your people?"],
 		["Кто такие Шлемоголовые?", "Who are the Helmetheads?"],
-		["Странствующие воины. Служат проводниками, нанимаются на войну, берутся за опасные поручения. У них общие обычаи, а за кого сражаться, каждый решает сам.",
-			"Wandering warriors. They work as guides, hire out as soldiers and take on dangerous jobs. They share the same customs, but each decides whom to fight for."],
-		["Допустим, ты встречаешь троих за одним столом. Как узнаешь, кто у них старший?",
-			"Suppose you meet three of them at the same table. How will you find out who's in charge?"],
-		["Я им так и скажу, что ты велел узнать. А сам отойду подальше.",
-			"I'll tell them you told me to find out. Then I'll stand well back."],
+		["Шлемоголовые представляют собой сообщество странствующих воинов, связанных общими обычаями. Каждый Шлемоголовый самостоятельно определяет цель своего странствия и выбирает, кому служить.",
+			"The Helmetheads are a fellowship of wandering warriors bound by common customs. Each Helmethead determines the purpose of their travels and chooses whom to serve."],
+		["А ты?", "And you?"],
+		["А я пока никому.", "No one yet."],
 	],
 	[
 		["Давай про резонаторы. Только я сначала отвечу, потом покажу.", "Let's do Resonators. I'll answer first, then show you."],
 		["Что такое Резонатор?", "What is a Resonator?"],
-		["Прибор, выпускающий волну цветного света. В точках пересечения волн одинаковых или соседних цветов возникает резонанс.",
-			"An instrument that emits a wave of colored light. Resonance occurs where waves of the same or adjacent colors intersect."],
-		["А если дуга пройдёт мимо?", "And if the arc misses?"],
-		["Переставлю резонатор. Учитель, я это уже с закрытыми глазами могу.",
-			"I'll move the Resonator. Teacher, I can do this with my eyes shut by now."],
+		["Резонатор — прибор, предназначенный для создания волн цветного света. При определённых условиях пересечение волн приводит к возникновению резонанса.",
+			"A Resonator is an instrument designed to generate waves of coloured light. Under certain conditions, intersecting waves produce resonance."],
+		["Каких именно?", "What conditions?"],
+		["А это уже следующий вопрос.", "That’s the next question."],
 	],
 ]
 
@@ -170,6 +173,8 @@ var _settings: SettingsMenu
 var _audio: AudioRuntime
 var _sheet: TextureRect
 var _stone: TextureRect
+var _find: TextureRect
+var _fitting: Tween
 var _kind := ""
 var _page := ""
 var _depart := false
@@ -178,6 +183,7 @@ var _broken := false
 var _topic := 0
 var _selected := 0
 var _answers := []
+var _answered := false
 
 
 func _ready() -> void:
@@ -190,12 +196,12 @@ func _ready() -> void:
 	add_child(_overlay)
 	_overlay.set_process_input(false)
 	_overlay.finished.connect(_on_block_finished)
-	_sheet = _prop(_overlay, PrologueFourRoomCatalog.OPEN_MAP, Vector2(358, 205))
-	_stone = _prop(_sheet, STONE, Vector2(58, 54))
-	_stone.position = Vector2(212, 70)
-	_sheet.draw.connect(_draw_city)
-	_stone.draw.connect(_draw_mark.bind(_stone, Vector2(30, 26), 2.2))
+	_sheet = _prop(_overlay, null, CHART_SIZE)
+	_stone = _prop(_sheet, Notes.stone(), Vector2(72, 67))
+	_sheet.draw.connect(_draw_study)
 	_sheet.hide()
+	_find = _prop(_overlay, preload("res://assets/items/steel_crossbar_interlude.png"), Vector2(292, 324))
+	_find.hide()
 
 
 func _prop(parent: Node, texture: Texture2D, bounds: Vector2) -> TextureRect:
@@ -210,31 +216,9 @@ func _prop(parent: Node, texture: Texture2D, bounds: Vector2) -> TextureRect:
 	return prop
 
 
-# На оригинальном листе есть только диски. В свободном поле между фокусами
-# Астарим дорисовал город. Ромб на башне повторяется на обломке с окна.
-func _draw_city() -> void:
-	var ink := Color("472818cc")
-	for roof in [
-		[Vector2(133, 120), Vector2(136, 106), Vector2(142, 99), Vector2(148, 105), Vector2(156, 104), Vector2(157, 119)],
-		[Vector2(181, 117), Vector2(182, 101), Vector2(190, 96), Vector2(198, 102), Vector2(201, 119)],
-		[Vector2(130, 120), Vector2(151, 121), Vector2(171, 119), Vector2(207, 120)],
-		[Vector2(155, 119), Vector2(158, 85), Vector2(178, 85), Vector2(181, 119)],
-		[Vector2(152, 85), Vector2(161, 80), Vector2(168, 67), Vector2(174, 79), Vector2(184, 85), Vector2(152, 85)],
-	]:
-		_sheet.draw_polyline(PackedVector2Array(roof), ink, 1.2, true)
-	for x in [139, 145, 151, 186, 192, 197]:
-		_sheet.draw_line(Vector2(x, 108), Vector2(x, 113), ink, 1.6, true)
-	_sheet.draw_arc(Vector2(168, 119), 8, PI, TAU, 12, ink, 1.3, true)
-	_draw_mark(_sheet, Vector2(168, 97), 1)
-
-
-func _draw_mark(item: CanvasItem, center: Vector2, scale: float) -> void:
-	var mark := PackedVector2Array()
-	for delta in [Vector2(-7, -5), Vector2(0, 5), Vector2(7, -5), Vector2(0, -9), Vector2(-7, -5)]:
-		mark.append(center + delta * scale)
-	item.draw_polyline(mark, Color("442315bf"), 1.3 * scale, true)
-	item.draw_circle(center - Vector2.DOWN * 3 * scale, 1.6 * scale, Color("442315cc"), true, -1, true)
-
+func _draw_study() -> void:
+	if _sheet.texture == null:
+		Notes.detail(_sheet, Notes.CITY_MARGIN, Rect2(Vector2.ZERO, _sheet.size))
 
 func active() -> bool:
 	return not _kind.is_empty()
@@ -247,6 +231,7 @@ func begin(kind: String, context: Dictionary = {}) -> void:
 	_advice = context.get("advice", "")
 	_broken = context.get("broken", false)
 	_page = context.get("page", "main")
+	_answered = context.get("answered",false)
 	_topic = clampi(int(context.get("topic", 0)), 0, TOPICS.size() - 1)
 	_selected = int(context.get("selected", 0))
 	_present(int(context.get("index", 0)))
@@ -256,7 +241,7 @@ func snapshot() -> Dictionary:
 	if not active(): return {}
 	return {"kind": _kind, "depart": _depart, "page": _page, "topic": _topic,
 		"advice": _advice, "broken": _broken,
-		"selected": _selected, "index": _overlay._message_index}
+		"selected": _selected, "answered": _answered, "index": _overlay._message_index}
 
 
 func _intro() -> Array:
@@ -344,13 +329,48 @@ func _crane() -> Array:
 		PrologueFourRoomCatalog._colorless_line(
 			"А ты посмотри, как он работает! Я бы и третий сделал, только у меня кристаллы кончились.",
 			"Just watch it work! I’d have made a third one, but I ran out of crystals."),
-		PrologueFourRoomCatalog._line(
-			"Когда переправишь мне парус, выломай третий из помоста у дальних перил. Только сперва погаси оба приёмника по бокам, а то опять до самого дома полетишь.",
-			"Once you’ve sent me the sail, pry the third one off the platform by the far railing. Shut down both receivers first, unless you fancy another flight all the way home."),
 		order,
 		PrologueFourRoomCatalog._colorless_line(
 			"А ты успеешь добежать до корабля, учитель?",
 			"Think you can reach the ship in time, teacher?"),
+	]
+
+
+func _delivery() -> Array:
+	return [
+		PrologueFourRoomCatalog._line("Принял! Сними приёмник со стрелы. Он понадобится на лебёдке.",
+			"Got it! Take the receiver off the crane. We’ll need it on the winch."),
+		PrologueFourRoomCatalog._colorless_line("А третий Фиолетовый? Я ведь только два сделал.", "What about the third Violet? I only made two."),
+		PrologueFourRoomCatalog._line("Снимешь с помоста, у дальних перил. Пока я занят, выйди в круг и погаси оба приёмника по бокам. А то тряхнёт.",
+			"Take the one by the far rail. While I’m busy, step into the ring and shut down the receivers on either side. Unless you fancy a shock."),
+	]
+
+
+func _scavenge() -> Array:
+	return [
+		PrologueFourRoomCatalog._line("С Дисков опять сыплется. Пока я схожу за вещами, сбегай на помост. Посмотри, не попадётся ли чего полезного.",
+			"More debris coming off the Discs. While I fetch our things, go and see if anything useful lands on the platform."),
+		PrologueFourRoomCatalog._colorless_line("А в прошлый раз ты меня за это ругал.",
+			"You told me off for that last time."),
+		PrologueFourRoomCatalog._line("В прошлый раз ты за ним прыгнул.",
+			"Last time you jumped off after it."),
+	]
+
+
+func _found() -> Array:
+	return [
+		PrologueFourRoomCatalog._line("Ну, нашёл что-нибудь?", "Well? Find anything?"),
+		PrologueFourRoomCatalog._colorless_line("Вот. Пробила две доски. Видишь, какая у неё прорезь посередине?",
+			"Look. Went through two planks. See that slot in the middle?"),
+		PrologueFourRoomCatalog._line("Дай-ка сюда…", "Let me see…"),
+		PrologueFourRoomCatalog._line("Ох, судьба моя… Столько лет. И надо же было ей свалиться мне под ноги именно сегодня.",
+			"Fate, you old tormentor… All these years. And of all days for it to fall at my feet, you had to pick today."),
+		PrologueFourRoomCatalog._colorless_line("Вообще-то под ноги мне. Отдай, пожалуйста, мою Ковырялку.",
+			"My feet, actually. May I have my Crossbar back, please?"),
+		PrologueFourRoomCatalog._line("Твою… Ковырялку?! Это ж надо было придумать такое дурацкое название.",
+			"Your… Crossbar?! How on earth did you come up with such a ridiculous name?"),
+		PrologueFourRoomCatalog._colorless_line("А ты сейчас посмотри, как я ею вон тот Фиолетовый выковыряю.",
+			"Just watch what happens when I wedge it across those boards and pry out that Violet."),
 	]
 
 
@@ -378,7 +398,7 @@ func _oath() -> Array:
 	lines.append_array(errand.slice(4))
 	for i in range(1, lines.size()):
 		lines[i].chart = true
-		lines[i].stone = i >= 2
+		lines[i].stone = i >= 2 and i <= 4
 	lines.append_array(PrologueFourRoomCatalog.story09_dialogue("prologue.astarim.battle.entry").messages)
 	return lines
 
@@ -390,7 +410,12 @@ func _talk(language: String) -> Array:
 			var q: Array = ADVICE[_advice][0]
 			return [PrologueFourRoomCatalog._colorless_line(q[0], q[1]), _reminder()]
 		"request":
-			return [PrologueFourRoomCatalog._colorless_line(ASK[0], ASK[1])]
+			return [PrologueFourRoomCatalog._colorless_line(ASK[0], ASK[1]),
+				PrologueFourRoomCatalog._line("Вот как? Что ж, с чего начнём?", "Are you now? Where shall we begin?")]
+		"grade":
+			return [PrologueFourRoomCatalog._colorless_line("Ну как?", "How did I do?"),
+				PrologueFourRoomCatalog._line("Всё правильно.", "All correct."),
+				PrologueFourRoomCatalog._colorless_line("Превосходно. Тогда я за дело.", "Excellent. Back to work, then.")]
 		"question":
 			var lines := []
 			for i in TOPICS[_topic].size():
@@ -401,7 +426,7 @@ func _talk(language: String) -> Array:
 	if _page == "topics":
 		for rows in TOPICS:
 			_answers.append(rows[0][lang])
-		_answers.append(LEAVE[lang])
+		_answers.append((["Ну как?","How did I do?"] if _answered else LEAVE)[lang])
 	else:
 		if _advice != "": _answers.append(ADVICE[_advice][0][lang])
 		_answers.append(ASK[lang])
@@ -426,6 +451,9 @@ func _present(index := 0) -> void:
 		"intro": config.messages = _intro()
 		"exam": config.messages = _at_the_sail()
 		"crane": config.messages = _crane()
+		"delivery": config.messages = _delivery()
+		"scavenge": config.messages = _scavenge()
+		"found": config.messages = _found()
 		"talk": config.messages = _talk(language)
 		"oath": config.messages = _oath()
 		"loss": config = PrologueFourRoomCatalog.legacy_dialogue(&"loss")
@@ -443,13 +471,44 @@ func _present(index := 0) -> void:
 
 
 func _refresh_sheet() -> void:
-	var line: Dictionary = _overlay._messages[_overlay._message_index]
+	var index := _overlay._message_index
+	var line: Dictionary = _overlay._messages[index]
+	_find.visible = _kind == "found" and index > 0
+	if _find.visible:
+		var frame := _overlay._surface.get_global_rect()
+		_find.position = Vector2(frame.get_center().x - _find.size.x * 0.5,
+			_overlay._panel.global_position.y - _find.size.y - 14).round()
+	if _kind == "oath":
+		# Keep both helmets clear of the unfolded sheet for this whole exchange.
+		_overlay._left.position.x = -48
+		_overlay._right.position.x = _overlay._surface.size.x - _overlay._right.size.x + 48
+	if _fitting != null and _fitting.is_valid(): _fitting.kill()
 	_sheet.visible = line.get("chart", false)
 	if not _sheet.visible: return
+	_sheet.texture = null if index <= 4 else Notes.sheet()
+	_sheet.size = STUDY_SIZE if index <= 4 else CHART_SIZE
+	_sheet.queue_redraw()
+	var align := index == 3 and _stone.visible and _stone.position == STONE_START
 	_stone.visible = line.get("stone", false)
 	var field := _overlay._surface.get_global_rect()
 	_sheet.position = (Vector2(field.get_center().x, _overlay._panel.global_position.y - 12)
 		- Vector2(_sheet.size.x * .5, _sheet.size.y)).round()
+	if not _stone.visible: return
+	if index == 2:
+		_stone.position = STONE_START
+		_stone.rotation = .16
+		return
+	# Set the stone beside the tower, keeping both inscriptions in view.
+	var tower := Notes.project(Notes.CITY, Notes.CITY_MARGIN, Rect2(Vector2.ZERO, _sheet.size))
+	var sign := tower.position + tower.size * Vector2(Notes.TOWER_SIGN) / Notes.STUDY[Notes.CITY].size
+	var fit := sign + Vector2(145, 0) - _stone.size * .5
+	if align:
+		_fitting = _stone.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_fitting.tween_property(_stone, "position", fit, .55)
+		_fitting.tween_property(_stone, "rotation", 0.0, .55)
+	else:
+		_stone.position = fit
+		_stone.rotation = 0.0
 
 
 func _on_language_changed(_language: String) -> void:
@@ -470,7 +529,10 @@ func select_answer(i: int) -> void:
 	if i < 0 or i >= _answers.size(): return
 	if _page == "topics":
 		if i == TOPICS.size():
-			_finish("talk")
+			if _answered:
+				_page = "grade"
+				_present()
+			else: _finish("talk")
 			return
 		_topic = i
 		_page = "question"
@@ -499,6 +561,7 @@ func _on_block_finished() -> void:
 		return
 	if _kind == "talk" and _page in ["request", "question"]:
 		var answered := _page == "question"
+		if answered: _answered = true
 		_page = "topics"
 		_present()
 		if answered: topic_finished.emit(_topic)

@@ -18,8 +18,10 @@ func _run() -> void:
 func _first_fields() -> void:
 	var table := Vector2(740, 412)
 	var house := Vector2(734, 524)
+	_points({"stones": Vector2(159, 296), "chart": Vector2(255, 393)})
 	await _shoot("table", table)
 	await _back()
+	_points({"stones": Vector2(106, 444), "chart": Vector2(291, 516)})
 	await _shoot("home", house)
 	await _hit("table")
 	_verify_device(table)
@@ -28,6 +30,12 @@ func _first_fields() -> void:
 	await _hit("camp")
 	await _confirm_lesson("receiver")
 	await _read()
+	_check(not game.adventure._crossbar_available and not game.adventure._ability_hud._crossbar_slot.visible, "no early Crossbar")
+	for binding in InputMap.action_get_events(&"crossbar"):
+		if binding is InputEventKey:
+			await _key(binding.physical_keycode if binding.physical_keycode != KEY_NONE else binding.keycode)
+			break
+	_check(game.stage.mode != "pry" and not game.done.has("break"), "no Crossbar shortcut before A3")
 	_check(game.adventure.resonance_field().placed_count() == 0, "camp starts with an empty field")
 	await _fire("glass", 1)
 	_check(game.done.has("glass"), "the same instrument can now release the screen")

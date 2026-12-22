@@ -10,12 +10,16 @@ const Solo := preload(B3 + "solo.png")
 const Bullseye := preload(B2+"bullseye.png")
 const Bonnet := preload(B2 + "bonnet.png")
 const Twin := preload("res://assets/prologue/standing/twin_receiver.png")
+const WINCH := "res://assets/prologue/standing/winch/"
+const CraneLenses := preload(WINCH+"crane_lenses.png")
+const CraneEmpty := preload(WINCH+"crane_empty.png")
+const DeckLenses := preload(WINCH+"deck_lenses.png")
 const Wedge := preload(B2+"pin.png")
 const Sail := preload(B3 + "sail.png")
 const Table := preload(A1 + "table.png")
 const Props := preload("res://assets/prologue/voyage/props.png")
 const Plan := preload(A1+"plan.png")
-const Map := preload(A1+"chart.png")
+const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const Violet := ResonatorVisualCatalog.VIOLET_HOMEMADE_TEXTURE
 const Handle := preload(A1+"handle.png")
 const Spot := preload("res://scripts/adventure/PrologueVoyageItem.gd")
@@ -56,7 +60,7 @@ static func released(d: Dictionary) -> bool:
 	return d.has("glass") or d.has("break") or d.has("a1")
 
 static func trial_ready(d: Dictionary) -> bool:
-	if d.has("a2"): return d.has("sail") and d.has("third")
+	if d.has("a2"): return d.has("sail")
 	if d.has("a1"): return d.has("cargo")
 	return released(d) and d.has("first")
 
@@ -71,10 +75,11 @@ func make(at: String, done: Dictionary, en: bool) -> Dictionary:
 			_home()
 		"table":
 			plate = Table
-			_add("stones","Камни с оттисками","Stone impressions",Rect2(380,95,184,190))
 			_add("coal","Угольные оттиски","Charcoal rubbings",Rect2(78,168,304,112))
 			if not released(done):
-				_add("chart","Карта Астарима","Astyrim’s map",Rect2(37,303,458,190),Map)
+				_add("stones","Камень с подоконника","Windowsill stone",Rect2(114,275,89,82),Notes.stone(),3)
+				_add("chart","Карта Астарима","Astyrim’s map",Rect2(37,303,458,190),Notes.sheet(true))
+				_outline([49,350, 343,311, 484,414, 148,479])
 			if not done.has("first"):
 				_add("plan","Чертёж","Blueprint",Rect2(474,303,209,133),Plan)
 				_add("first","Самодельный Фиолетовый","Homemade Violet",Rect2(665,241,170,201),Violet,3)
@@ -93,14 +98,14 @@ func _add(id:String, ru:String, en:String, rect:Rect2, texture:Texture2D=null, z
 	# Several surfaces can lead to one action. Show only its main marker.
 	match id:
 		"table_plan","table_first","table_handle": effects.hint_owner = "table"
-		"target0","target1","target2","sentinel_l","sentinel_r": effects.hint_owner = "range"
-		"crane": effects.hint_owner = "case"
+		"crane":
+			if not _d.has("part"): effects.hint_owner = "case"
 		"winch": effects.hint_owner = "case" if _d.has("mount") else "socket"
 		"plan": effects.hint_owner = "first"
 	_items.append({"id":id,"label":en if _en else ru,"rect":rect,"z":z, "effects":effects,
 		"runtime_script":Spot, "enabled":live, "persistent":false, "texture":texture,
 		"kind":"npc" if id=="astarim" else "object",
-		"pry_action":"break" if id=="glass" else ("extract" if id=="third" else "")})
+		"pry_action":"extract" if id=="third" and _d.has("a3") else ""})
 
 # Polygons follow the projection in the painting. The same contour supplies
 # pointer tests and Tab, while the enclosing rect remains in field units.
@@ -112,17 +117,20 @@ func _outline(points: Array) -> void:
 	item.effects.outline = contour
 
 func _home() -> void:
-	_add("table", "Стол учителя", "Teacher’s table", Rect2(0,416,881,304), null, 1, 184)
+	_add("table", "Стол учителя", "Teacher’s table", Rect2(0,416,881,304), null, 1, 196)
+	_items.back().effects.pin = Vector2(394,631)
 	_outline([0,459, 390,422, 647,417, 881,427, 582,686, 569,720, 0,720])
 	_add("masks","Шлемы","Helmets",Rect2(562,56,190,112))
-	_add("camp","В лагерь","To camp",Rect2(955,175,261,288),null,1,4)
-	_items.back().effects.pin = Vector2(1088,360)
+	_add("camp","В лагерь","To camp",Rect2(955,175,261,288),null,1,1)
+	_items.back().effects.pin = Vector2(1089,373)
 	_outline([955,436, 1002,329, 959,292, 969,225, 1170,209, 1170,175, 1216,175, 1216,463, 967,457])
 	if not _d.has("a3"):
 		_add("packs","Два свёртка","Two packs",Rect2(788,300,202,182),preload(A1+"packs.png"),3)
 	if not released(_d):
 		_add("distant_sail","","",Rect2(1052,240,49,42),preload(B2+"cloth.png"),0,INF,false)
-		_add("chart","Карта Астарима","Astyrim’s map",Rect2(80,438,424,168),Map,2)
+		_add("chart","Карта Астарима","Astyrim’s map",Rect2(80,438,424,168),Notes.sheet(true),2)
+		_outline([92,480, 356,445, 489,535, 183,590])
+		_add("stones","Камень с подоконника","Windowsill stone",Rect2(85,434,58,54),Notes.stone(),3)
 		_add("astarim","Астарим","Astyrim",Rect2(112,114,488,374),preload(A1+"astarim.png"),7)
 	elif _d.has("hung") and not _d.has("cargo"):
 		_add("distant_load","","",Rect2(1061,242,28,29),preload(B2+"load.png"),0,INF,false)
@@ -135,10 +143,11 @@ func _home() -> void:
 		_add("table_handle","Рукоять","Crank",Rect2(700,409,112,104),Handle,4,173)
 
 func _camp() -> void:
-	_add("home","К дому","To the house",Rect2(25,99,200,179),null,1,-38)
+	_add("home","К дому","To the house",Rect2(25,99,200,179),null,1,-49)
+	_items.back().effects.pin = Vector2(142,196)
 	_outline([28,102, 123,107, 210,215, 218,251, 172,274, 99,180, 26,164])
-	_add("ship","По сходням на корабль","Across to the ship",Rect2(956,257,324,245),null,1,55)
-	_items.back().effects.pin = Vector2(1070,320)
+	_add("ship","По сходням на корабль","Across to the ship",Rect2(956,257,324,245),null,1,51)
+	_items.back().effects.pin = Vector2(1068,326)
 	_outline([959,370, 1148,260, 1279,254, 1279,494, 1185,454, 1119,373, 1047,405])
 	_add("crane","Грузовая стрела","Cargo crane",Rect2(912,23,210,248))
 	_outline([911,18, 1114,79, 1102,150, 1121,211, 1121,267, 1002,267, 979,162, 1039,146, 1006,100, 914,51])
@@ -159,8 +168,11 @@ func _camp() -> void:
 	elif not _d.has("second"):
 		_add("second","Второй Фиолетовый","Second Violet",Rect2(373,225,85,115),ResonatorVisualCatalog.VIOLET_CORAL_TEXTURE,4)
 	if not _d.has("part"):
-		_add("case","Сдвоенный приёмник","Twin receiver",Rect2(1065,208,48,21),Twin,4)
-		_outline([1052,197,1123,197,1123,241,1052,241])
+		_add("case","Сдвоенный приёмник","Twin receiver",Rect2(1040,204,84,46),CraneLenses,4)
+		_outline([1041,206,1124,204,1124,247,1041,251])
+	else:
+		_add("empty_crane","Гнездо приёмника","Receiver socket",Rect2(1040,204,84,46),CraneEmpty,4)
+		_items.back().effects.hint_owner = "crane"
 	if _d.has("sail"):
 		_add("raised","","",Rect2(1104,0,176,140),preload(B2+"sail.png"),1,INF,false)
 	if _d.has("a1") and not _d.has("bundle_sail"):
@@ -175,8 +187,8 @@ func _camp() -> void:
 	# the sail, the bundled cargo and the player's near circle.
 	var ready := trial_ready(_d)
 	var trial := 3 if _d.has("a2") else (2 if _d.has("a1") else 1)
-	var label: String = ["Первое испытание","Второе испытание","Третье испытание"][trial-1]
-	var english: String = ["First trial","Second trial","Third trial"][trial-1]
+	var label: String = ["Первое испытание","Второе испытание","Обломки с Дисков"][trial-1]
+	var english: String = ["First trial","Second trial","Debris from the Discs"][trial-1]
 	if _d.has("third"):
 		_add("splinters","","",Rect2(713,265,63,8),preload(B2+"tear.png"),1,INF,false)
 	elif _d.has("a1"):
@@ -187,31 +199,36 @@ func _camp() -> void:
 		if not free:
 			for side in [-1,1]:
 				_add("sentinel_l" if side < 0 else "sentinel_r",
-					label if ready else "Приёмник на помосте",english if ready else "Training receiver",
-					Rect2(731 + side*70,253,44,48),prop("lamp"),4,5 if ready else INF)
-	if not _d.has("a1") or (trial == 3 and ready and not _d.has("a3")):
-		var targets := [preload(B2+"target0.png"),preload(B2+"target1.png"),preload(B2+"target2.png")]
+					"Приёмник на помосте","Training receiver",
+					Rect2(731 + side*70,253,44,48),prop("lamp"),4)
+	if not _d.has("a1"):
+		var targets := [preload(B2+"target0.png"),preload(B2+"target1.png")]
 		var stands := [Rect2(816,182,57,114),Rect2(882,179,56,108)]
-		if trial == 3:
-			stands = [Rect2(494,173,57,114),Rect2(661,178,53,102),Rect2(844,192,60,100)]
+		if released(_d):
+			stands = [Rect2(430,218,58,116),Rect2(860,216,57,114)]
 		for i in stands.size():
-			_add("target%d"%i,label if ready else "Мишени",english if ready else "Targets",
-				stands[i],targets[i],5-i,5 if ready else INF)
+			_add("target%d"%i,"Мишень","Target",stands[i],targets[i],5-i)
+	# The projected centre is the entrance for all three trials. While the
+	# sail or crane needs a volley, only the near rim can be inspected.
+	if ready and not _d.has("a3"):
+		_add("range","В круг · "+label,"Enter the ring · "+english,Rect2(350,350,560,224),null,1,3)
+		_outline([350,458, 382,407, 474,366, 614,350, 764,366, 873,408, 910,464,
+				878,517, 782,558, 638,574, 496,558, 388,517])
+		return
+	var rim := Rect2(330,554,597,146)
 	if not _d.has("a3"):
-		_add("range","На помост · "+label if ready else "Помост","Training floor · "+english if ready else "Training floor",
-			Rect2(301,347,627,237),null,1,9 if ready else INF)
+		_add("range","Учебный круг","Training ring",rim)
 	else:
-		_add("floor","Помост","Empty platform",Rect2(301,347,627,237))
-	_outline([305,447, 427,390, 603,354, 786,336, 915,346, 912,398, 851,470, 663,554, 480,566, 355,534])
+		_add("floor","Помост","Empty platform",rim)
+	_outline([330,565, 445,583, 656,597, 796,583, 927,554, 924,605, 810,666, 644,700, 479,675, 346,619])
 
 func _deck(solo: bool) -> void:
 	if not solo:
-		if not _d.has("part"):
-			_add("distant_case","","",Rect2(1157,159,36,16),Twin,1,INF,false)
+		_add("distant_case","","",Rect2(1156,152,42,23),CraneEmpty if _d.has("part") else CraneLenses,1,INF,false)
 		if _d.has("hung") and not _d.has("cargo"):
 			_add("distant_load","","",Rect2(1072,95,108,96),crop(preload(B2+"load.png"),Rect2(0,23,174,155)),1,INF,false)
-		_add("camp","В лагерь","To camp",Rect2(818,67,462,388),null,1,28)
-		_items.back().effects.pin = Vector2(1040,326)
+		_add("camp","В лагерь","To camp",Rect2(818,67,462,388),null,1,32)
+		_items.back().effects.pin = Vector2(1032,357)
 		_outline([810,136, 860,67, 1094,62, 1118,11, 1246,39, 1279,158, 1279,245, 1175,262, 1044,451, 925,442, 1048,247, 935,263, 825,223])
 		if _d.has("cargo") and not _d.has("a2"):
 			_add("load","Бинет в сетке","Bundled bonnet",Rect2(143,337,192,128),Bonnet,2)
@@ -249,16 +266,21 @@ func _deck(solo: bool) -> void:
 		_add("rope","Пустой рым","Mooring ring",Rect2(886,328,51,42),null,2)
 	_add("winch","Мачтовая лебёдка","Mast winch",Rect2(306,306,330,170),null,2)
 	_outline([335,369, 368,338, 405,314, 555,302, 601,325, 631,452, 459,479, 338,461, 354,406, 335,397])
-	# The two visible fittings share the drum's large use target. Only the
-	# cartridge itself reacts to waves. The smaller rectangles follow the art.
+	_items.back().effects.rig = {"fixed":_d.has("fix"),"taut":_d.has("taut"),
+			"raised":_d.has("sail"),"hooked":_d.has("a2")}
+	# All parts share a single camera and the same mounting points in both
+	# deck states. The socket and catch are distinct from the wave target.
+	if not solo and not _d.has("sail"):
+		var title := "Стопор с клином" if _d.has("fix") else "Стопор барабана"
+		_add("pawl",title,"Wedged pawl" if _d.has("fix") else "Drum pawl",Rect2(394,414,62,69),null,4)
+		_outline([398,426,407,414,452,431,455,481,421,475,399,455])
 	if _d.has("turn"):
-		_add("crank","Рукоять на оси","Fitted crank",Rect2(275,364,91,63),preload(B3+"crank.png"),4,INF,not solo)
+		_add("crank","Рукоять на оси","Fitted crank",Rect2(269,366,91,63),preload(B3+"crank.png"),4,INF,not solo)
+		_outline([267,403,302,402,305,369,359,364,359,396,334,398,331,425,269,432])
 	elif not solo:
 		_add("axle","Квадрат на оси","Square drive",Rect2(327,345,62,70),null,4)
 	if _d.has("mount"):
-		_add("case","Сдвоенный приёмник","Twin receiver",Rect2(479,391,69,31),null if solo else Twin,4,INF,not solo)
-		_outline([456,370,561,370,561,436,456,436])
-		if _d.has("fix") and not solo:
-			_add("pinned","","",Rect2(538,382,22,15),Wedge,5,INF,false)
+		_add("case","Сдвоенный приёмник","Twin receiver",Rect2(464,387,100,54),DeckLenses,4,INF,not solo)
+		_outline([455,383,567,381,568,442,457,445])
 	elif not solo:
-		_add("socket","Гнездо приёмника","Receiver socket",Rect2(456,374,105,62),null,4)
+		_add("socket","Гнездо приёмника","Receiver socket",Rect2(455,382,112,62),null,4)

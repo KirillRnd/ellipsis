@@ -2,6 +2,7 @@ extends RefCounted
 ## Physical responses of the sail, winch and glass. The field owns all UI.
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const TRANSFER_SECONDS := 1.65
+const HAND_SECONDS := 1.85
 var host
 
 func flash(item: AdventureItem, side:=0) -> void:
@@ -10,10 +11,12 @@ func flash(item: AdventureItem, side:=0) -> void:
 	var radius := minf(size.x,size.y)*0.41
 	if str(item.definition.item_id) in ["case","bow"]:
 		var is_case := item.definition.item_id==&"case"
+		var span := .19
+		if is_case: span = .16 if host.at=="camp" else .205
 		for dir in [-1,1]:
 			if side!=0 and dir!=side: continue
-			var lamp := center + Vector2(dir*size.x*(.23 if is_case else .19),0)
-			_light(item,lamp,size.x*(0.135 if is_case else 0.16))
+			var lamp := center + Vector2(dir*size.x*span,0)
+			_light(item,lamp,size.x*(0.15 if is_case else 0.16))
 	else: _light(item,center,radius)
 
 func _light(item:AdventureItem, point:Vector2, radius:float) -> void:
@@ -67,12 +70,34 @@ func fill_sail() -> void:
 	if host._audio: host._audio.play_material("cloth")
 
 func turn_winch() -> void:
-	# The crank rotates about the square shank, including on the idle stroke.
-	var crank:AdventureItem = host.adventure.item_by_id(&"crank")
-	if not is_instance_valid(crank) or crank.definition.texture == null: return
-	var pivot := Vector2(.85,.20)*crank.current_rect().size
-	var origin := crank.current_rect().position
-	var roll := func(rad:float) -> void:
-		crank.rotation = rad
-		crank.position = origin+pivot-pivot.rotated(rad)
-	crank.create_tween().tween_method(roll,0.0,TAU,.84)
+	# Powered stroke. The tail of the halyard is already on the drum.
+	var rig: AdventureItem = host.adventure.item_by_id(&"winch")
+	if not is_instance_valid(rig): return
+	rig.create_tween().tween_method(_stroke.bind(true),0.0,1.0,.84).set_trans(Tween.TRANS_SINE)
+
+func wind_by_hand(fixed: bool) -> void:
+	var rig: AdventureItem = host.adventure.item_by_id(&"winch")
+	if not is_instance_valid(rig): return
+	var motion := rig.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if host._audio: host._audio.play_material("weight")
+	motion.tween_method(_stroke.bind(false),0.0,1.0,1.42 if fixed else 1.02)
+	if fixed:
+		if host._audio: motion.tween_callback(host._audio.play_material.bind("latch"))
+	else:
+		motion.tween_interval(.18)
+		motion.tween_method(_stroke.bind(false),1.0,0.0,.52)
+		if host._audio: motion.tween_callback(host._audio.play_material.bind("blocked"))
+
+func _stroke(progress: float, powered: bool) -> void:
+	var rig: AdventureItem = host.adventure.item_by_id(&"winch")
+	var crank: AdventureItem = host.adventure.item_by_id(&"crank")
+	if not is_instance_valid(rig) or not is_instance_valid(crank): return
+	var angle := TAU*progress
+	rig.definition.effects.rig.angle = angle
+	rig.definition.effects.rig.take = 1.0 if powered else progress
+	if progress == 0.0 or progress == 1.0:
+		crank.definition.effects.erase("angle")
+	else:
+		crank.definition.effects.angle = angle
+	rig.queue_redraw()
+	crank.queue_redraw()

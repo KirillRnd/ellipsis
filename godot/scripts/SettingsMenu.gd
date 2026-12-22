@@ -566,7 +566,7 @@ func open_map() -> void:
 	if _chapter_model != null or _progress().is_map_unlocked():
 		_open_document(
 			"КАРТА АСТАРИМА" if current_language == "ru" else "ASTYRIM'S MAP",
-			DocumentSurface.MAP,
+			preload("res://scripts/documents/AstarimNotes.gd").sheet(),
 			false,
 			&"map"
 		)

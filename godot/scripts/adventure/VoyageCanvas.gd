@@ -91,7 +91,7 @@ func _draw() -> void:
 # B2's jib and tackle are silhouettes against transparent sky. Keep the rope
 # vertical while the jib sweeps around the bearing. The sling shares its tip.
 func swing_crane(turn: float) -> Vector2:
-	var pivot := Vector2(1396, 108)
+	var pivot := Vector2(1402, 118)
 	var reach := cos(turn * PI)
 	_jib = Transform2D(Vector2(reach, .07 * sin(turn * PI)), Vector2.DOWN, Vector2.ZERO)
 	_jib.origin = pivot - _jib.basis_xform(pivot)
@@ -102,18 +102,18 @@ func swing_crane(turn: float) -> Vector2:
 	return _hook_offset * (rect.size / base.get_size())
 
 func _paint_crane() -> void:
-	# Source rectangles are in the original 1672 x 941 painting.
+	# Source rectangles are in the original 1671 x 941 painting.
 	var local := Transform2D.IDENTITY.scaled(rect.size / base.get_size())
 	if absf(_jib.x.x) > .01:
 		draw_set_transform_matrix(local * _jib)
 		# Follow the stepped outline of the bearing. The stay above it
 		# belongs to the jib, down to its attachment on the top pulley.
 		for beam in [Rect2(1164,0,201,76), Rect2(1227,76,138,135),
-				Rect2(1365,76,48,22), Rect2(1365,98,25,34)]:
+				Rect2(1365,76,43,21), Rect2(1365,97,19,45)]:
 			draw_texture_rect_region(base, beam, beam)
 	draw_set_transform_matrix(local)
-	for fixed in [Rect2(0,0,1164,211), Rect2(1413,0,259,98), Rect2(1390,98,282,34),
-			Rect2(1365,132,307,79), Rect2(0,211,1672,730)]:
+	for fixed in [Rect2(0,0,1164,211), Rect2(1408,0,263,97), Rect2(1384,97,287,45),
+			Rect2(1365,142,306,69), Rect2(0,211,1671,730)]:
 		draw_texture_rect_region(base, fixed, fixed)
 	var rope := Rect2(1189,76,38,32)
 	var hook := Rect2(1189,108,38,71)

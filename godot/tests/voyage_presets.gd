@@ -76,23 +76,34 @@ func _presets() -> void:
 				_check(state.is_empty(), "после перелёта начинается глава")
 				continue
 			if not _check(not state.is_empty(), row.id + " " + mode): continue
+			_check(state.done.has("crossbar") == state.done.has("a3"), "Ковырялка с конца третьего испытания " + row.id)
+			_check(not state.done.has("third") or state.done.has("crossbar"), "для помоста нужна Ковырялка " + row.id)
 			if row.id == "voyage:third":
-				_check(state.at == "camp" and state.done.has("a2") and not state.done.has("sail"), "помост сразу после второго испытания")
+				_check(state.at == "camp" and state.done.has_all(["sail","a3","crossbar"]), "помост после уклонения от обломков")
 				_check(state.done.has("third") == (mode == "after"), "третий прибор снимается игроком")
-				_check(not Presets.Places.trial_ready(state.done), "до подъёма паруса нельзя начать третье испытание")
+				var camp := Presets.Places.new().make("camp", state.done, false)
+				_check(not camp.items.any(func(item): return item.id == "range"), "после третьего испытания круг опустел")
+				_check(camp.items.any(func(item): return item.id == "third" and item.pry_action == "extract") == (mode != "after"), "Ковырялкой можно снять оставшийся прибор")
 			if row.id == "voyage:winch":
 				_check(row.kind == "place" and state.at == "ship", "палуба при сборке и после подъёма")
 				_check(state.done.has_all(["a2","part","handle","pin"]), "уже пройдено второе испытание, все детали в наличии")
 				_check(state.done.has("sail") == (mode == "after"), "подъём паруса только по завершении")
-				_check(not state.done.has("third") and not Presets.Places.trial_ready(state.done), "двух приборов хватает на парус, но не на третье испытание")
+				_check(not state.done.has("third") and Presets.Places.trial_ready(state.done) == (mode == "after"), "поднятый парус открывает проход через обломки")
+				_check(state.done.has("taut") == (mode == "after"), "до подъёма паруса нужно покрутить рукоять")
 				_check(Presets.Places.carried(state.done).size() == (3 if mode == "entry" else 0), "детали в Сумке или уже на лебёдке")
 			if row.id == "voyage:a3":
-				_check(state.done.has_all(["sail","third"]) and Presets.Places.trial_ready(state.done), "к третьему испытанию нужны парус и три прибора")
+				_check(state.done.has_all(["sail","first","second"]) and not state.done.has("third"), "третье испытание с двумя Фиолетовыми")
+				_check(state.done.has("crossbar") == (mode == "after"), "в круге предстоит подобрать Ковырялку")
+			if row.id == "voyage:pair":
+				_check(state.done.has_all(["sail","a3","crossbar","third"]), "на совместный залп с полным Чертежом")
 			if mode != "after":
 				_check("voyage:" + Presets.screen(state.at, state.done) == row.id, "место " + row.id)
 			Presets.prepare(progress, state)
 			_check(progress.snapshot(Presets.KEY) == state, "снимок " + row.id)
 			var lesson := PrologueTutorialCatalog.for_voyage(state.at, state.done)
+			if row.id in ["voyage:a3", "voyage:third"]:
+				var key := "movement" if state.at == "a3" else ("trio" if state.done.has("third") else "pry")
+				_check(lesson.get("id","") == "prologue.voyage." + key, "порядок обучения " + key)
 			if not lesson.is_empty():
 				_check(progress.is_tutorial_completed(StringName(lesson.id)) == (mode == "interactive"),
 						"обучение при входе и свободное управление в режиме действия " + row.id)
@@ -119,8 +130,10 @@ func _topics() -> void:
 	_key(KEY_3)
 	_check(talk.active() and replies.is_empty(), "цифра вне списка не принимает решение")
 	_key(KEY_1)
-	_key(KEY_SPACE)
-	_key(KEY_ENTER)
+	_check(talk.snapshot().page == "request" and overlay._full_dialogue_text == Dialogue.ASK[0], "ученик сам просит его проэкзаменовать")
+	for line in 2:
+		if overlay.is_typing(): _key(KEY_SPACE)
+		_key(KEY_ENTER)
 	if not _check(overlay._answer_count == 6, "пять тем и выход"):
 		talk.free()
 		return
@@ -149,6 +162,10 @@ func _topics() -> void:
 	_check(completed == [0, 1, 2, 3, 4], "все темы доступны, прерванный ответ не засчитан дважды")
 	_key(KEY_DOWN)
 	_key(KEY_ENTER)
+	_check(talk.snapshot().page == "grade" and overlay._messages.size() == 3, "Астарим поддерживает заблуждение об экзамене")
+	for line in 3:
+		if overlay.is_typing(): _key(KEY_SPACE)
+		_key(KEY_ENTER)
 	_check(not talk.active() and replies == ["talk", "talk"], "выход возвращает управление")
 	for pair in [["loss", 4], ["legacy", 3], ["map", 3]]:
 		talk.begin(pair[0])

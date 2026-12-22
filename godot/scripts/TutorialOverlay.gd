@@ -139,6 +139,7 @@ func _refresh_text() -> void:
 			key = key.replace("LMB", "ЛКМ").replace("RMB", "ПКМ").replace("MMB", "СКМ").replace("SPACE", "Пробел")
 		body = body.replace(token, key)
 	_body.text = body
+	_diagram.english = _language == "en"
 	var trio := _tutorial_id == "prologue.arena.trio"
 	var movement := bool(_config.get("movement_lesson", false))
 	if movement:
@@ -151,6 +152,13 @@ func _refresh_text() -> void:
 	_body.position.y = 350 if trio else (392 if movement else 418)
 	var body_height := 188 if trio else (152 if movement else 112)
 	var font_size := 17 if trio else (19 if movement else 21)
+	if _tutorial_id.begins_with("prologue.voyage."):
+		_body.position.y = 403
+		body_height = 65
+		font_size = 23
+		_body.add_theme_font_override("font", MenuSkin.Type.face())
+	else:
+		_body.remove_theme_font_override("font")
 	# Long key combinations can wrap. Include the spacing between rendered lines.
 	var spacing := _body.get_theme_constant("line_spacing")
 	_body.add_theme_font_size_override("font_size", font_size)

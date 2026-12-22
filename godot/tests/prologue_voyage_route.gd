@@ -1,5 +1,5 @@
 extends "res://tests/prologue_voyage_battles.gd"
-## Normal route from a fresh profile, then the crowbar shortcut and early assembly.
+## Normal route from a fresh profile, then a visit without equipment and early assembly.
 ## Battles use the same live input driver as the retry / combat regression suite.
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const ChapterInterface := preload("res://scripts/chapter/ChapterInterface.gd")
@@ -61,11 +61,13 @@ func _old_winch_saves() -> void:
 		if assembled:
 			_check(game.done.has_all(["mount","fix","turn"]) and game.stage.inventory().items.is_empty(),
 					"assembled winch still works without a trip home")
+			await _wind(true)
 			await _fire("case",2)
 			_check(game.at=="ship" and game.done.has("sail"),"hoisted from old save")
+			await _search_task()
 		else:
 			_check(game.stage.inventory().items.size()==3,"all three loose parts restored")
-			_points({"socket":Vector2(507,407),"axle":Vector2(348,380)})
+			_points({"socket":Vector2(514,410),"axle":Vector2(349,379)})
 		await _close()
 
 func _slot_resume() -> void:
@@ -171,13 +173,15 @@ func _arrival() -> void:
 	# Check the painting as well as the object ids. The generic driver can
 	# find the last exposed pixel of a prop even if the real landing is blocked.
 	_points({"astarim":Vector2(358,214),"camp":Vector2(1095,362),
-		"chart":Vector2(291,516),"table_plan":Vector2(514,496),
+		"stones":Vector2(114,461),"chart":Vector2(291,516),"table_plan":Vector2(514,496),
 		"table_first":Vector2(640,455),"table_handle":Vector2(758,455)})
 
 func _fresh() -> void:
 	await _arrival()
 	await _advice("desk")
+	await _oral()
 	await _hit("table")
+	_points({"stones":Vector2(159,316),"chart":Vector2(270,390)})
 	await _hit("first")
 	await _fit()
 	_check(game._equipped_resonators().size()==1,"fitted the first Violet")
@@ -276,6 +280,7 @@ func _fit() -> void:
 	await process_frame
 	if not _check(menu._document_open and menu._open_document_id==&"blueprint","open blueprint"): return
 	var first: bool = game._pending=="first"
+	var third: bool = game._pending=="third"
 	for index in 3:
 		if menu._blueprint_card_entries.is_empty(): break
 		var pos := menu._blueprint_vertex_ids.find(&"")
@@ -294,6 +299,7 @@ func _fit() -> void:
 	await process_frame
 	await process_frame
 	if first: await _confirm_lesson("resonator")
+	if third: await _confirm_lesson("trio")
 
 func _fire(id:String, count:int, extra:=false) -> void:
 	battle = game.at+"/volley "+id
@@ -307,7 +313,7 @@ func _fire(id:String, count:int, extra:=false) -> void:
 		await _click(game.adventure.item_by_id("helm").center_position()+Vector2(-62,61),MOUSE_BUTTON_RIGHT)
 		await create_timer(Rules.RESONATOR_PLACE_COOLDOWN).timeout
 	_check(game.adventure.resonance_field().placed_count()>=count+int(extra),"placement before firing")
-	var shot := Vector2(784,564)
+	var shot: Vector2 = game.stage.art_space.to_global(Vector2(640,478)) if game.at=="camp" else Vector2(784,564)
 	if not _check(game.stage.canvas.target_at(game.stage.art_space.to_local(shot))=="","clear volley point"): return
 	await _click(shot)
 	await create_timer(2.2).timeout
@@ -318,11 +324,31 @@ func _arena(n:int) -> void:
 	if n==2:
 		_absent(["third"])
 		_check(is_instance_valid(game.adventure.item_by_id("fixed_violet")),"live mounting before second trial")
-	await _hit("range")
+	# Click the painted circle, independent of the hotspot definition.
+	_points({"range":Vector2(630,462), "":Vector2(630,634)})
+	_check(game.stage.canvas.exits.has("range"), "trial %d has a ring entrance"%n)
+	var point: Vector2 = [Vector2(520,434),Vector2(730,480),Vector2(630,462)][n-1]
+	await _click(game.stage.art_space.to_global(point).round())
 	if not _check(game._arena_active,"trial %d"%n): return
 	battle="a%d"%n
 	await _confirm_lesson(TRIAL_LESSONS[n-1])
 	await _trial(n)
+	if n==3 and failures==0:
+		_check(game.done.has("crossbar") and not game.done.has("third"),"tool came from the debris")
+		if not _check(game.talk.snapshot().get("kind")=="found" and not game._tutorial_overlay.is_active(),
+				"pickup leads straight to the conversation before the tool lesson"): return
+		await _key(KEY_ENTER)
+		await _key(KEY_ENTER)
+		_check(game.talk._find.is_visible_in_tree(),"teacher sees the actual bar")
+		var line:Dictionary = game.talk.snapshot()
+		var saved := progress.serialize()
+		await _close()
+		progress.restore(saved,false)
+		await _start_scene()
+		_check(line==game.talk.snapshot() and game.talk._find.is_visible_in_tree(), "resume at the find, not back on the platform")
+		await _read()
+		_check(not game.done.has("find_pending") and not game.talk.active(), "one comment on the nickname")
+		await _confirm_lesson("pry")
 	if n==2 and failures==0:
 		_absent(["fixed_violet"])
 		_points({"third":Vector2(744,245)})
@@ -359,6 +385,42 @@ func _advice(key:String) -> void:
 	await _key(KEY_3)
 	_check(not game.talk.active(),"leave teacher")
 
+func _oral() -> void:
+	await _hit("astarim")
+	await _key(KEY_2)
+	for topic in 6:
+		for line in 12:
+			if game.talk.snapshot().get("page")=="topics": break
+			await _key(KEY_ENTER)
+		if not _check(game.talk._answers.size()==6, "five oral exam topics and a way out"): return
+		if topic > 0: _check(game.done.has("topic%d"%(topic-1)), "student answered the question")
+		game.talk.select_answer(topic)
+		await process_frame
+	_check(game.talk.snapshot().get("page")=="grade", "Astarim lets the misunderstanding stand")
+	await _read()
+	_check(not game.done.has("oath") and not game.done.has("a1"),"answers never replace the real trials")
+
+
+func _search_task() -> void:
+	if not _check(game.talk.snapshot().get("kind")=="scavenge", "teacher sends the player to search the debris"): return
+	await _read()
+	_check(not game.done.has("search_pending") and not game.done.has("crossbar"), "no reward until the pickup")
+
+
+func _wind(held:bool) -> void:
+	await _hit("crank")
+	_check(game._fading>0 and not game.done.has("taut"),"the crank turns in real time")
+	await create_timer(2.2).timeout
+	_check(game.done.has("taut")==held,"the pawl must hold the drum")
+
+
+func _no_tool() -> void:
+	await _key(KEY_E)
+	game.stage.tool("pry")
+	_check(not game.adventure._ability_hud._crossbar_slot.visible and game.stage.mode!="pry"
+			and not game.adventure.is_prying_tool_selected(),"no inventory tool or key before the fall")
+
+
 func _voyage() -> void:
 	await _fresh()
 	if failures: return
@@ -370,7 +432,7 @@ func _voyage() -> void:
 	_absent(["astarim"])
 	_points({"home":Vector2(115,155),
 		"pin":Vector2(171,408),"glass":Vector2(610,235),"cloth":Vector2(706,206),
-		"case":Vector2(1085,217),"crane_hook":Vector2(926,118),"ship":Vector2(1072,315),"range":Vector2(588,490)})
+		"case":Vector2(1083,228),"crane_hook":Vector2(926,118),"ship":Vector2(1072,315),"range":Vector2(630,634)})
 	_check(not game.stage.canvas.exits.has("range"),"no trial exit behind raised sail")
 	await _hit("home")
 	_points({"astarim":Vector2(358,214),"chart":Vector2(291,516)})
@@ -393,8 +455,10 @@ func _voyage() -> void:
 	await _read()
 	_points({"astarim":Vector2(253,226)})
 	_absent(["target2","sentinel_l","sentinel_r","fixed_violet"])
-	_points({"target0":Vector2(844,215),"target1":Vector2(910,215)})
-	_check(game.stage.canvas.exits.has("range") and not game.stage.canvas.exits.has("down"),"only the floor and targets start training")
+	_points({"target0":Vector2(459,276),"target1":Vector2(889,273)})
+	_check(game.stage.canvas.exits.has("range") and not game.stage.canvas.exits.has("down"),"single training entrance")
+	await _hit("target0")
+	_check(game.at=="camp","inspecting a target never starts a battle")
 	await _hit("down")
 	_check(game.at=="camp" and not game._arena_active,"sail inspection stays in Adventure")
 	await _advice("trial")
@@ -443,6 +507,8 @@ func _voyage() -> void:
 	_check(game.adventure.resonance_field().z_index>game.adventure.item_by_id("case").z_index,"wave passes in front of the receiver")
 	await _fire("case",2)
 	if not _check(game.done.has("cargo") and game.at=="camp","FF transfers sail on the camp field"): return
+	_check(game.talk.snapshot().get("kind")=="delivery","teacher calls back from the deck")
+	await _read()
 	_absent(["load","bundle_sail"])
 	_check(game.adventure.resonance_field().placed_count()==0,"cargo transfer frees both instruments")
 	await _hit("ship")
@@ -450,7 +516,7 @@ func _voyage() -> void:
 	_check(is_instance_valid(game.adventure.item_by_id("load")),"the bundle reached the ship")
 	_points({"bow":Vector2(148,305),"helm":Vector2(1151,426),
 		"camp":Vector2(1032,357),"winch":Vector2(470,372),"astarim":Vector2(793,287),
-		"socket":Vector2(507,407),"axle":Vector2(348,380)})
+		"socket":Vector2(514,410),"axle":Vector2(349,379)})
 	await _hit("winch")
 	_check(game.at=="ship" and not game.stage.is_detail() and not game.stage.canvas.exits.has("winch"),
 			"inspecting the drum keeps the player on deck")
@@ -458,7 +524,7 @@ func _voyage() -> void:
 	await _hit("socket")
 	_check(not game.done.has("mount"),"empty housing")
 	await _hit("camp")
-	await _pry()
+	await _no_tool()
 	await _hit("fixed_violet")
 	_check(not game.done.has("third") and game._pending=="","charged mount stays bolted until both receivers are down")
 	await _arena(2)
@@ -480,7 +546,7 @@ func _voyage() -> void:
 	_check(not game.done.has("mount"),"carrying the receiver is not enough")
 	await _arm("part")
 	await _hit("socket")
-	_points({"case":Vector2(507,407)})
+	_points({"case":Vector2(514,410)})
 	_absent(["socket","slot"])
 	_check(game.at=="ship" and "part" not in game.stage.inventory().items,"receiver fitted on deck")
 	_check(game.adventure.resonance_field().z_index>game.adventure.item_by_id("case").z_index,"ship waves above receiver")
@@ -493,7 +559,7 @@ func _voyage() -> void:
 	await _hit("ship")
 	await _advice("fix")
 	await _arm("pin")
-	await _hit("case")
+	await _hit("pawl")
 	await _fire("case",2)
 	_check(game.done.has("fix") and not game.done.has("sail"),"drum still needs the crank")
 	await _advice("find_handle")
@@ -510,24 +576,31 @@ func _voyage() -> void:
 	await _arm("handle")
 	await _hit("axle")
 	_check(game.done.has("turn") and is_instance_valid(game.adventure.item_by_id("crank")),"crank fitted on the axle")
+	await _advice("wind")
+	await _fire("case",2)
+	_check(not game.done.has("sail"),"the fitted handle must be turned")
+	await _wind(true)
 	await _advice("hoist")
 	_check(game._equipped_resonators().size()==2 and not game.done.has("third"),"two handmade Violets for the winch")
 	await _fire("case",2)
 	if not _check(game.done.has("sail") and game.at=="ship","hoisted"): return
 	_check(game.adventure.resonance_field().placed_count()==0,"winch placements leave a free field for the joint test")
-	await _advice("third")
+	await _search_task()
+	await _advice("trial3")
 	_absent(["heavy","furled","load","third"])
 	await _hit("camp")
-	await _hit("range")
-	if not _check(game.at=="camp" and not game._arena_active, "sail alone cannot start trial three"): return
-	await _extract_third()
-	if failures: return
-	await _hit("ship")
-	await _advice("trial3")
-	await _hit("camp")
+	await _no_tool()
+	await _hit("third")
+	_check(not game.done.has("third"),"the bolts still hold")
 	await _arena(3)
 	if failures: return
-	_check(game.done.has("empty") and not game.adventure.item_by_id("range"),"empty camp")
+	await _hit("ship")
+	await _advice("third")
+	_check(not is_instance_valid(game.adventure.resonance_field()._ally),"no test without third")
+	await _hit("camp")
+	await _extract_third()
+	if failures: return
+	_check(not game.adventure.item_by_id("range"),"empty camp")
 	_check(game.adventure.resonance_field().placed_count()==0,"no abandoned devices on the cleared platform")
 	_absent(["astarim","target0","target1","target2","glass","second","third","fixed_violet","load","pin"])
 	await _hit("ship")
@@ -585,8 +658,7 @@ func _voyage() -> void:
 
 func _landing() -> void:
 	# Continue in the actual chapter instance created by the flight.
-	var touches := {"wreck":Vector2(539,374),"sail":Vector2(208,561),"bundles":Vector2(1126,567),
-		"crank":Vector2(260,370),"wreck_receiver":Vector2(436,376),"launch_glass":Vector2(710,315)}
+	var touches := {"wreck":Vector2(539,374),"tideline":Vector2(310,252)}
 	for spot in touches:
 		var point: Vector2 = touches[spot]
 		if not _check(game.canvas.target_at(point) == spot, "landing inspection " + spot): return
@@ -625,9 +697,10 @@ func _lesson_controls() -> void:
 	InputMap.action_erase_events(action)
 	InputMap.action_add_event(action,event)
 	menu.bindings_changed.emit()
-	_check(card._body.text.contains("F8"),"live binding in the open lesson")
+	_check(not card._body.text.contains("F8") and menu.get_action_short_text(action)=="F8"
+			and card._diagram.INPUT_PROMPTS.texture_for_action(action)==null,"binding goes into the keycap")
 	card.set_language("en")
-	_check(card._title.text=="VIOLET RECEIVERS" and card._body.text.contains("F8"),"translated lesson")
+	_check(card._title.text=="VIOLET RECEIVERS" and card._diagram.english and not card._body.text.contains("F8"),"translated lesson")
 	card.set_language("ru")
 	InputMap.action_erase_events(action)
 	for binding in bindings: InputMap.action_add_event(action,binding)
@@ -638,28 +711,24 @@ func _lesson_controls() -> void:
 func _early() -> void:
 	await _arrival()
 	await _hit("camp")
-	_check(game._tutorial_overlay._body.text.contains("Чертеже"),"early arrival gets directions to the table")
-	await _confirm_lesson("receiver")
+	_check(not game._tutorial_overlay.is_active(),"the wave lesson waits for an instrument")
 	await _hit("pin")
-	await _pry()
+	await _no_tool()
 	await _hit("glass")
-	if not _check(game.done.has("break"),"pry screen"): return
-	_check(game.adventure.item_by_id("down").definition.texture.resource_path.ends_with("down_broken.png"),
-			"forced screen has a broken glass")
-	var question: Dictionary = game.talk.snapshot()
-	_check(question.get("advice")=="forgot" and question.get("broken",false),"teacher notices missing equipment and broken glass")
-	await _read()
-	await _advice("forgot")
+	if not _check(not game.done.has("break") and is_instance_valid(game.adventure.item_by_id("glass")), "no early shortcut"): return
 	await _hit("range")
 	_check(game.at=="camp" and not game._arena_active,"no exam without a Violet")
 	await _hit("home")
-	_absent(["astarim","chart","distant_sail"])
+	await _advice("desk")
 	await _hit("table")
 	await _hit("handle")
 	await _hit("first")
 	await _fit()
 	await _back(true)
 	await _hit("camp")
+	await _confirm_lesson("receiver")
+	await _fire("glass",1)
+	await _read()
 	await _advice("trial")
 	await _arena(1)
 	await _hit("bundle_sail")
@@ -674,19 +743,15 @@ func _early() -> void:
 	await _read()
 	await _confirm_lesson("arc")
 	await _fire("case",2)
+	await _read()
 	await _hit("case")
 	await _hit("ship")
 	await _advice("trial2")
-	await _pry()
-	var socket: Rect2 = game.adventure.item_by_id("socket").current_rect()
-	var click: Vector2 = game.stage.art_space.to_global(socket.position+socket.size*0.25).round()
-	await _click(click)
-	var tools: Array = game.adventure.resonance_field()._runtime.prying_tools
-	if _check(tools.size()==1 and not game.done.has("mount"),"prying cannot replace a receiver"):
-		_check(tools[0].contact.is_equal_approx(game.stage.art_space.to_local(click)),"tool touches the clicked spot")
+	await _no_tool()
 	await _arm("handle")
 	await _hit("winch")
 	_check(game.done.has("turn") and not game.done.has("mount"),"crank can go on first")
+	await _wind(false)
 	await _arm("pin")
 	await _hit("socket")
 	_check(not game.done.has("mount") and not game.done.has("fix"),"wedge cannot fill the socket")
@@ -694,26 +759,27 @@ func _early() -> void:
 	await _hit("winch")
 	await _arm("pin")
 	await _hit("winch")
+	await _wind(true)
 	await _fire("case",2)
 	if not _check(game.done.has("turn") and game.done.has("fix") and not game.done.has("sail"),"idle drum"): return
 	var saved := progress.serialize()
 	await _close()
 	progress.restore(saved,false)
 	await _start_scene()
-	_check(game.at=="ship" and game.done.has_all(["fix","turn"]) and not game.done.has("a2"),"early assembly survives reload")
+	_check(game.at=="ship" and game.done.has_all(["fix","turn","taut"]) and not game.done.has("a2"),"early assembly survives reload")
 	_check(game.stage.inventory().items.is_empty() and is_instance_valid(game.adventure.item_by_id("crank")),
 			"assembled parts stay on deck")
 	await _hit("camp")
 	await _arena(2)
 	if failures: return
-	await _extract_third()
-	if failures: return
 	await _hit("range")
-	if not _check(game.at=="camp" and not game._arena_active, "three devices alone cannot start trial three"): return
+	if not _check(game.at=="camp" and not game._arena_active, "must hoist before the debris lesson"): return
 	await _hit("ship")
 	_check(not game.done.has("sail"),"must fire again")
 	await _fire("case",2)
-	_check(game.at=="ship" and game.done.has_all(["sail","third"]),"early route")
+	_check(game.at=="ship" and game.done.has("sail") and not game.done.has("third"),"early route")
+	await _search_task()
 	await _hit("camp")
-	_absent(["third","fixed_violet"])
-	_check(game.stage.canvas.exits.has("range"),"third trial opens with both preparations")
+	_check(game.stage.canvas.exits.has("range"),"third trial opens with two instruments")
+	await _arena(3)
+	if not failures: await _extract_third()

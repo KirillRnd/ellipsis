@@ -31,21 +31,38 @@ const SAFE_GAP_CLEAR_WIDTH := 32.0
 const SAFE_GAP_CORE_WIDTH := 13.333333
 const SAFE_GAP_JAMB_DEPTH := 28.0
 
+const Debris := preload("res://scripts/adventure/VoyageDebris.gd")
+
+var english := false
 var diagram_kind := ""
+var _clock := 0.0
 var uses_runtime_geometry := false
 var uses_resonator_visual_catalog := false
 
 
 func set_diagram_kind(kind: String) -> void:
 	diagram_kind = kind
+	_clock = 0.0
+	set_process(kind == "voyage_movement")
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if kind.begins_with("voyage_") else TEXTURE_FILTER_PARENT_NODE
 	uses_runtime_geometry = false
 	uses_resonator_visual_catalog = false
 	queue_redraw()
 
 
+func _process(delta: float) -> void:
+	if diagram_kind == "voyage_movement" and is_visible_in_tree():
+		_clock = fmod(_clock + delta, 3.6)
+		queue_redraw()
+
+
 func _draw() -> void:
+	if diagram_kind.begins_with("voyage_"): _draw_voyage_controls()
 	match diagram_kind:
+		"voyage_movement":
+			_draw_debris_run()
+		"voyage_pry":
+			_draw_lever()
 		"voyage_inspect":
 			_draw_voyage_inspect()
 		"voyage_resonator":
@@ -102,7 +119,70 @@ func _draw_voyage_inspect() -> void:
 		if not prop.effects.has("hint_owner"):
 			Focus.draw_hint_point(self, rect.get_center(), 1.1)
 	_draw_prompt(GlobalNavigationHud.MAGNIFIER, Rect2(14, 122, 86, 86))
-	_draw_prompt(MOUSE_LEFT, Rect2(600, 122, 86, 86))
+	_draw_arrow(Vector2(593, 165), Vector2(667, 165), SKIN.GOLD)
+
+
+func _draw_voyage_controls() -> void:
+	# A fixed UI click stays on the left button. Combat actions follow bindings.
+	match diagram_kind:
+		"voyage_inspect":
+			_command(148, &"show_hotspots", null, "Подсветить", "Highlight")
+			_command(547, &"", MOUSE_LEFT, "Осмотреть", "Inspect")
+		"voyage_movement":
+			_command(160, &"dash", KEY_SPACE, "Рывок", "Dash")
+			_movement_keys(Vector2(402, 392), 40)
+			_caption(538, "Движение", "Move")
+		"voyage_pry":
+			_command(148, &"crossbar", KEY_E, "Взять в руку", "Equip")
+			_command(547, &"", MOUSE_LEFT, "Поддеть", "Pry")
+		_:
+			_command(148, &"place_resonator", MOUSE_RIGHT,
+				"Переставить" if diagram_kind == "voyage_trio" else "Поставить",
+				"Reposition" if diagram_kind == "voyage_trio" else "Place")
+			_command(547, &"resonator_volley", MOUSE_LEFT, "Залп", "Volley")
+
+
+func _command(x: int, action: StringName, icon: Texture2D, ru: String, en: String) -> void:
+	var box := Rect2(x - 118, 402, 64, 64)
+	if action.is_empty(): _draw_prompt(icon, box)
+	else: _draw_action_prompt(action, icon, box)
+	_caption(x - 38, ru, en)
+
+
+func _caption(x: int, ru: String, en: String) -> void:
+	draw_string(SKIN.Type.face(), Vector2(x, 443), en if english else ru, HORIZONTAL_ALIGNMENT_LEFT, 240, 26, SKIN.GOLD)
+
+
+func _movement_keys(at: Vector2, width: int) -> void:
+	for i in 4:
+		var step := Vector2(1,0) if i == 0 else Vector2(i-1,1)
+		_draw_action_prompt([&"move_up",&"move_left",&"move_down",&"move_right"][i],
+			[KEY_W,KEY_A,KEY_S,KEY_D][i], Rect2(at + step * width, Vector2.ONE * (width-2)))
+
+
+func _draw_debris_run() -> void:
+	var t := minf(1.0, _clock / 3.1)
+	var path := Vector2(96, 234).lerp(Vector2(537, 114), t)
+	path.y -= 73 * sin(PI * t)
+	for i in 3:
+		# Each rock clears the player's illustrated path before they cross.
+		var f := fposmod(t * 1.65 + float([0.58, 0.94, 0.49][i]), 1.0)
+		var rock := Vector2(229 + i*111 - 54*f, 26 + f*278)
+		var uv: Rect2 = [Debris.ROCK, Debris.CHIP, Debris.STONE][i]
+		var extent := uv.size * (59.0 / uv.size.x)
+		var alpha := smoothstep(0,0.12,f) * (1.0 - smoothstep(0.88,1.0,f))
+		draw_texture_rect_region(Debris.SKY, Rect2(rock - extent * 0.5, extent), uv, Color(Color.WHITE, alpha))
+	if t > 0.60 and t < 0.95:
+		_draw_crossbar_sprite(Vector2(537, lerpf(20,114,smoothstep(0.6,0.82,t))), 67)
+	_draw_player(path)
+
+
+func _draw_lever() -> void:
+	var texture := ResonatorVisualCatalog.VIOLET_PLATFORM_TEXTURE
+	draw_texture_rect_region(texture, Rect2(117,90,132,128), ResonatorVisualCatalog.FASTENED_PLATFORM_REGION)
+	_draw_crossbar_sprite(Vector2(250,193), 144)
+	_draw_arrow(Vector2(308, 165), Vector2(398, 165), SKIN.GOLD)
+	_draw_resonator_sprite(Vector2(495,165), 0, ResonatorVisualCatalog.TRAINING_VARIANTS[2])
 
 
 # A still of an actual volley. Set the observation time by the desired radius,
@@ -122,8 +202,6 @@ func _draw_voyage_wave(origins: Array[Vector2], radius: float, opposed := false)
 func _draw_voyage_resonator() -> void:
 	var placed := Vector2(173, 203)
 	var firing := Vector2(517, 203)
-	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(137, 16, 72, 72))
-	_draw_action_prompt(&"resonator_volley", MOUSE_LEFT, Rect2(481, 16, 72, 72))
 	_draw_resonator_sprite(placed, 0, &"homemade")
 	_draw_arrow(Vector2(248, 203), Vector2(365, 203), SKIN.GOLD)
 	_draw_voyage_wave([firing], 103.0)
@@ -144,10 +222,7 @@ func _draw_voyage_receiver() -> void:
 
 func _draw_voyage_targets() -> void:
 	var source := Vector2(448, 172)
-	_draw_action_prompt(&"move_up", KEY_W, Rect2(78, 102, 52, 52))
-	_draw_action_prompt(&"move_left", KEY_A, Rect2(23, 157, 52, 52))
-	_draw_action_prompt(&"move_down", KEY_S, Rect2(78, 157, 52, 52))
-	_draw_action_prompt(&"move_right", KEY_D, Rect2(133, 157, 52, 52))
+	_movement_keys(Vector2(23,102),55)
 	_draw_voyage_wave([source], 136.0)
 	_draw_resonator_sprite(source, 0, &"homemade")
 	for side in [-1, 1]:
@@ -157,26 +232,11 @@ func _draw_voyage_targets() -> void:
 
 
 func _draw_voyage_crossbar() -> void:
-	# The charged tool is still there when the next front catches up.
-	var arena := Rect2(Vector2.ZERO, size)
-	var age := 112.0 / ResonanceCatalog.CIRCLE_FRONT_SPEED
-	for i in 2:
-		var held := i == 1
-		var key := Vector2(175 + i * 350, 47)
-		var source := Vector2(key.x - 26, 201)
-		var contact := source + Vector2(112, 0)
-		var enemy := _runtime_source(1, 0, source)
-		enemy.owner = &"enemy"
-		var runtime := ResonanceRuntime.new(false)
-		runtime.fire_volley([enemy], false, age)
-		if held:
-			runtime.fire_volley([enemy], false, age - GameplayMetronome.T)
-			draw_arc(key, 39, -PI * 0.5, PI * 1.35, 40, SKIN.GOLD, 3.0, true)
-		runtime.deploy_prying_tool(contact, held, arena)
-		_draw_runtime_snapshot(runtime, arena)
-		_draw_action_prompt(&"crossbar", KEY_E, Rect2(key - Vector2(30, 30), Vector2(60, 60)))
-		_draw_prompt(VoyagePlaces.prop("lamp"), Rect2(source - Vector2(34, 37), Vector2(68, 74)))
-		_draw_crossbar_sprite(contact, 72.0)
+	var source := Vector2(236, 165)
+	var lamp := Vector2(464, 165)
+	_draw_voyage_wave([source, lamp], 151.0, true)
+	_draw_resonator_sprite(source, 0, &"homemade")
+	_draw_prompt(VoyagePlaces.prop("lamp"), Rect2(lamp - Vector2(34, 37), Vector2(68, 74)))
 
 
 func _draw_voyage_arc() -> void:
@@ -198,7 +258,7 @@ func _draw_voyage_trio() -> void:
 		draw_string(get_theme_default_font(), p + Vector2(-32, 90), str(i + 1),
 			HORIZONTAL_ALIGNMENT_CENTER, 64, 26, SKIN.GOLD if i == 0 else SKIN.PAPER)
 	_draw_arrow(Vector2(192, 151), Vector2(502, 69), SKIN.GOLD)
-	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(522, 24, 72, 72))
+	_draw_resonator_sprite(Vector2(554, 72), 0, &"homemade")
 
 
 func _draw_cyan_front() -> void:
@@ -380,6 +440,7 @@ func _draw_crossbar_sprite(center: Vector2, height: float) -> void:
 
 
 func _draw_prompt(texture: Texture2D, rect: Rect2) -> void:
+	if texture == null: return
 	var source_size := texture.get_size()
 	if source_size.x <= 0.0 or source_size.y <= 0.0:
 		return
@@ -398,8 +459,18 @@ func _draw_action_prompt(action: StringName, fallback: Texture2D, rect: Rect2) -
 		_draw_prompt(fallback, rect)
 		return
 	var text: String = settings.get_action_short_text(action)
-	draw_rect(rect, Color(0.025, 0.03, 0.04, 0.96), true)
-	draw_rect(rect, Color(0.88, 0.91, 0.96, 0.94), false, 2.0)
+	var card := diagram_kind.begins_with("voyage_")
+	if card:
+		var cap := StyleBoxFlat.new()
+		cap.bg_color = Color.WHITE
+		cap.set_corner_radius_all(roundi(rect.size.y * 0.13))
+		cap.shadow_color = Color(0,0,0,0.65)
+		cap.shadow_size = 3
+		cap.shadow_offset = Vector2(0,2)
+		draw_style_box(cap, rect.grow(-3))
+	else:
+		draw_rect(rect, Color(0.025, 0.03, 0.04, 0.96), true)
+		draw_rect(rect, Color(0.88, 0.91, 0.96, 0.94), false, 2.0)
 	var font_size := 18 if text.length() <= 4 else 10
 	var longest := 0.0
 	for part in text.split("+"):
@@ -409,7 +480,7 @@ func _draw_action_prompt(action: StringName, fallback: Texture2D, rect: Rect2) -
 	var lines := INPUT_PROMPTS.prompt_lines(text, rect.size.x - 4.0, font_size)
 	var line_height := font_size + 2.0
 	for i in range(lines.size()):
-		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 2.0, rect.get_center().y - lines.size() * line_height * 0.5 + (i + 1) * line_height - 2.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 4.0, font_size, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(rect.position.x + 2.0, rect.get_center().y - lines.size() * line_height * 0.5 + (i + 1) * line_height - 2.0), lines[i], HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 4.0, font_size, Color.BLACK if card else Color.WHITE)
 
 
 func _circle_intersections(

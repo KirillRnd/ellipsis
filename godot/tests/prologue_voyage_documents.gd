@@ -7,6 +7,8 @@ func _run() -> void:
 	menu = root.get_node("Settings")
 	Presets.prepare(progress, Presets.snapshot("voyage:third"))
 	await _start_scene()
+	await _confirm_lesson("pry")
+	_check(game.adventure._crossbar_available and game._equipped_resonators().size() == 2, "return with Crossbar and two Violets")
 	await _pry()
 	await _hit("third")
 	await _third_fitting()
@@ -20,6 +22,7 @@ func _run() -> void:
 		await _read()
 		_check(game.done.has("replace"), "all three inherited Violets replace the training set")
 		await _preserve(&"map")
+		_check(menu._document_sheet.texture == Presets.Places.Notes.sheet(), "the original studies survive the handover")
 		_check(menu._first_map_required and menu._map_target_required, "selection remains mandatory")
 		await _click(menu._document_host.map.disc_center(&"violet", menu._document_rendered_rect()))
 		_check(game.at == "solo" and not paused, "choosing Violet resumes play")
@@ -47,6 +50,7 @@ func _third_fitting() -> void:
 	await _drop(pins[0], pins[1], 3)
 	_check(menu.blueprint_vertex_ids() == [before[1], before[0], &""], "swapping remains possible")
 	await _fit()
+	_check(progress.is_tutorial_completed(&"prologue.voyage.trio"), "queue explained only after fitting the third Violet")
 	_check(not paused and game._equipped_resonators().size() == 3, "free slot completes the lesson")
 
 func _drop(start: Vector2, finish: Vector2, choices: int) -> void:

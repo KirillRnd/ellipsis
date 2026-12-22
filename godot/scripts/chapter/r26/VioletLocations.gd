@@ -11,8 +11,8 @@ const PLATES := {
 	"port":"markets/street", "lev":"markets/shell", "stores":"markets/quay",
 	"breakwater":"breakwater","z03":"cargo",
 	"d01/entry":"shoal", "d01/hold":"hold", "d01/gap":"membrane", "d02/entry":"stern",
-	"beacon":"beacon","z18":"surf/ballast","z11":"marginalia","z13":"ledger","z14":"ledger",
-	"z15":"silk","z16":"horizon","z17":"horizon","z19":"marginalia"
+	"beacon":"beacon","z18":"surf/ballast","z13":"ledger","z14":"ledger",
+	"z15":"silk","z16":"horizon","z17":"horizon"
 }
 const KEYS := {
 	"bank.01":"o000","ferry.01":"o001","ferry.02":"o004","ferry.03":"o005","ferry.05":"o003",
@@ -22,9 +22,7 @@ const KEYS := {
 	"song.01":"o067","song.07":"o068","song.02":"o075","song.05":"o073","song.06":"o072"
 }
 const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок со стрелкой","o050.rule":"Мерная полоска",
-	"wreck":"Корабль на мели", "sail":"Парус на кораллах", "bundles":"Два дорожных тюка",
-	"crank":"Рукоять в гнезде", "broken_stop":"Сломанный стопор", "launch_glass":"Носовые стёкла",
-	"wreck_receiver":"Сдвоенный приёмник",
+	"wreck":"Разбитый корабль", "tideline":"Открытое море",
 	"votive":"Две гравюры", "offering":"Кораблик в нише", "figurine":"Обетная ладья",
 	"o026":"Тележка Разносчика","o027":"Грузчик","o028":"Пряжа на краю чана",
 	"o035":"Амфора Ладьи","o036":"Мешок зерна",
@@ -42,12 +40,12 @@ const LABELS := {"ferry.04":"Трос","o049.slider":"Бегунок со стр
 	"o060":"Строп с биркой","o065.loop":"Петля стропа","o054.water":"Таз с водой","o054.ends":"Концы нити",
 	"o058.0":"Клеймо Ладьи","o058.1":"Клеймо Раковины","o058.2":"Стёртое клеймо","o058.3":"Стёртое клеймо",
 	"o053.good":"Тёмный тюк","o053.bad":"Светлая кромка","o085.post":"Причальная тумба",
-	"o020":"Двойная арка","o021":"Поля Карты"}
+	"o020":"Двойная арка","o021":"Гавань с парусником"}
 # After the hit box, side and caption: optional clockwise degrees from up
 # and a point for the Tab arrow. The point can follow a bend in the road
 # without moving the clickable area or rotating the close-up cursor.
 const ROUTES := {
-	"crash":{"bank":[942,120,282,285,"TR","По дороге под арку",29,[1118,282]]},
+	"crash":{"bank":[963,142,250,250,"TR","Под арку",23,[1118,264]]},
 	"bank":{"crash":[278,617,441,101,"B","Назад вдоль берега",180,[487,660]]},
 	"shore":{"vh":[741,140,278,249,"TR","К мастерской под парусом",50,[811,316]]},
 	"vh":{"shore":[45,254,214,177,"TL","По ступеням к парому",-65,[155,379]],
@@ -72,7 +70,6 @@ const ROUTES := {
 	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"]},
 }
 const TARGETS := {
-	"crash":{"launch_glass":[710,315,"f"]},
 	"ferry":{"ferry.02":[667,588,"ff"]},
 	"vh":{"o014":[604,542,"f"],"o013":[791,152,"f"]},
 	"z01":{"o018":[640,310,"ff"],"o018.glass":[249,291,"f"]},
@@ -110,11 +107,13 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		room.erase("placement")
 		if id == "crash":
 			art.backgrounds[id] = "res://assets/prologue/flight/crash.png"
+		elif id in ["z11","z19"]:
+			art.backgrounds[id] = preload("res://scripts/documents/AstarimNotes.gd").PAPER.resource_path
 		elif PLATES.has(id):
 			art.backgrounds[id] = ROOT+PLATES[id]+".png"
 		elif room.kind == "arena":
 			art.backgrounds[id] = art.backgrounds.sea if id.begins_with("d02/") else ROOT+"leviathan.png"
-		if (PLATES.has(id) and not LEGACY_FRAME.has(id)) or room.kind=="arena" or id=="crash":
+		if (PLATES.has(id) and not LEGACY_FRAME.has(id)) or room.kind=="arena" or id in ["crash","z11","z19"]:
 			# The two knots are 432 field units apart. Keep the entire painting
 			# in the same fixed window and leave room for their shared source.
 			room.art = [0,0,800,450] if id=="d01/gap" else [0,0,1280,720]

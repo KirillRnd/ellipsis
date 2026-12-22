@@ -28,6 +28,7 @@ var _scene_id: StringName = &""
 var _equipped_resonators: Array[ResonatorInstance] = []
 var _selected_slot := 0
 var _prying_mode := false
+var _crossbar_available := true
 var _playable := false
 var _pointer_position := Vector2(640.0, 360.0)
 var _directional_aim_active := false
@@ -145,6 +146,7 @@ func configure_playable_scene(
 	_scene_id = StringName(config.get("id", "adventure"))
 	_field_rect = config.get("field_rect", SceneUiContract.VIEW_RECT)
 	_tools_available = config.get("tools_available", true)
+	_crossbar_available = config.get("crossbar_available", true)
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.configure(
@@ -290,6 +292,7 @@ func place_selected_resonator(position: Vector2, front_angle: float = 0.0) -> bo
 
 
 func apply_item_interaction(item_id: StringName, mode: StringName = &"inspect", contact: Vector2 = Vector2.INF) -> Dictionary:
+	if mode == &"pry" and not _crossbar_available: return {}
 	var item := item_by_id(item_id)
 	if item == null:
 		return {}
@@ -431,7 +434,7 @@ func _handle_playable_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not _field_rect.has_point(event.position):
 		return
 	if event.is_action_pressed("crossbar"):
-		if not _tools_available: return
+		if not _tools_available or not _crossbar_available: return
 		if toggle_prying_tool():
 			_set_status("Prying Tool selected." if TranslationServer.get_locale().begins_with("en") else "Ковырялка выбрана.")
 		else:
@@ -695,6 +698,7 @@ func field_cursor() -> PhaseCursor:
 
 
 func _set_prying_mode(active: bool) -> void:
+	if active and not _crossbar_available: return
 	_prying_mode = active
 	if active:
 		_directional_aim_active = false
@@ -749,9 +753,10 @@ func _refresh_selection_hud() -> void:
 	if is_instance_valid(settings):
 		language = settings.current_language
 	_ability_hud.set_language(language)
+	_ability_hud._crossbar_slot.visible = _crossbar_available
 	_ability_hud.set_state(
 		1.0,
-		true,
+		_crossbar_available,
 		1.0,
 		not queue_entries.is_empty(),
 		1.0,

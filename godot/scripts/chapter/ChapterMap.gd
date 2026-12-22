@@ -7,6 +7,7 @@ signal travel(disc: String)
 signal hint_changed(value: String)
 
 const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
+const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const DISCS := {"blue": &"blue", "indigo": &"blue_violet", "violet": &"violet"}
 const NAMES := {"blue": "Синий", "indigo": "Сине-фиолетовый", "violet": "Фиолетовый"}
 const STOPS := {
@@ -162,14 +163,18 @@ func message() -> String:
 
 func _draw() -> void:
 	if model == null: return
-	var at := sheet_rect.position + Vector2(36, 82)
+	var at := sheet_rect.position + Vector2(36, sheet_rect.size.y * .32 + 22)
 	var room: String = model.room().name
 	if not model.s.get("r26",false): room = LABELS.get(model.s.room, room)
-	draw_multiline_string(_ink_font, at, room, HORIZONTAL_ALIGNMENT_LEFT, 209, 20, 3, RUST)
+	draw_multiline_string(_ink_font, at, room, HORIZONTAL_ALIGNMENT_LEFT, 146, 18, 3, RUST)
 	if model.s.get("r26",false):
-		for key in model.world.map_notes():
-			at.y += 68
-			draw_multiline_string(_ink_font,at,model.world.data.map_notes[key].title,HORIZONTAL_ALIGNMENT_LEFT,168,16,3,INK)
+		var notes: Array = model.world.map_notes()
+		Notes.marks(self, Rect2(Vector2.ZERO, Notes.PAPER.get_size()), sheet_rect,
+			"0.1/M1" in notes, "0.2/M1" in notes)
+		for key in notes:
+			if key in ["0.1/M1", "0.2/M1"]: continue
+			at.y += 54
+			draw_multiline_string(_ink_font, at, model.world.data.map_notes[key].title, HORIZONTAL_ALIGNMENT_LEFT, 146, 16, 3, INK)
 	for id in DISCS:
 		if id != current and id not in _tabs: continue
 		var box := _caption(id)

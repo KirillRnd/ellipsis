@@ -93,13 +93,17 @@ static func _post(c) -> void:
 		Sea.glow(c,joint,Vector2(91,91),Color("c08eff",.4+.12*sin(c.clock*3)))
 	if not light: return
 	Sea.glow(c,glas,Vector2(115,116),Color(AZURE,.83))
-	var to := Vector2(1108,43) if sent else Vector2(967+33*sin(c.clock*1.3),165)
+	var to := Vector2(1106,31) if sent else Vector2(967+33*sin(c.clock*1.3),165)
 	var distance := joint.distance_to(to)
 	Sea.glow(c,(joint+to)*.5,Vector2(distance*1.64,28),Color("aeebff",.52),joint.angle_to_point(to))
-	Sea.glow(c,to,Vector2(62,67),Color("c9faff",.85))
 	if sent:
+		# Two neighbouring openings immediately below the roof. Leave a dark
+		# gap so that the distant answer reads like the sketch on the map.
+		Sea.glow(c,to,Vector2(56,40),Color(DAWN,.31))
 		for k in 2:
-			Sea.glow(c,Vector2(1109,37+k*21),Vector2(38,35),Color(DAWN,.8+.18*sin(c.clock*4)))
+			Sea.glow(c,Vector2(1103+6*k,31-k),Vector2(12,24),Color(DAWN,.83+.17*sin(c.clock*4)))
+	else:
+		Sea.glow(c,to,Vector2(62,67),Color("c9faff",.85))
 
 static func _chain(c, start: Vector2, end: Vector2) -> void:
 	var distance := start.distance_to(end)

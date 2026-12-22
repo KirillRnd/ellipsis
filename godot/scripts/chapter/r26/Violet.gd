@@ -31,9 +31,6 @@ func _prepare_model(catalog: Dictionary) -> void:
 	var saved := progress.snapshot(CURRENT)
 	if not world.load_data(world.DATA, progress.story_flag(&"voyage.crash")):
 		push_error("Не удалось прочитать r26")
-	if world.data.get("start") == "crash":
-		var done: Dictionary = progress.snapshot(&"prologue.voyage").get("done", {})
-		view.broken_stop = done.has("rip") and not done.has("turn")
 	if saved.has("world") and not world.restore_state(saved.world):
 		_load_failed = true
 		push_error("Повреждено сохранение r26. Перезапись отключена.")
@@ -126,6 +123,8 @@ func show_room(message: String, talk:=true) -> void:
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
 	state.refresh_world()
 	actions.reset()
+	if world.screen=="crash" and _first_thought("sea_air"):
+		message = "Так вот как пахнет море."
 	if world.screen=="d01/entry" and step("L1/07") and _first_thought("cranes"):
 		message = "Уже вечер. И это они всеми портовыми кранами один только нос разгрузили!?"
 	if world.screen=="d01/hold":

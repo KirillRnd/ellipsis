@@ -7,7 +7,7 @@ const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
 const Workshop := preload("res://scripts/chapter/r26/VioletWorkshop.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const Type := preload("res://scripts/ui/UiTypography.gd")
-const MAP := preload("res://assets/prologue/items/astarim_map_sheet_alpha.png")
+const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const INK := Color("573126")
 const AMBER := Color("ffe6a1")
 const BLUE := Color("6bc9ff")
@@ -22,7 +22,6 @@ var opening_at := -5.0
 var _present := []
 var _spots := {}
 var engravings := false
-var broken_stop := false
 
 func _init() -> void:
 	focus.cursor_hints = true
@@ -91,9 +90,12 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 func own_staging() -> bool:
-	return rm.id in ["crash","port","lev","stores","breakwater","shore","vh","song","d02/entry"]
+	return rm.id in ["crash","port","lev","stores","breakwater","shore","vh","song","d02/entry","z11","z19"]
 
 func paint_plate(image: Texture2D) -> void:
+	if rm.id in ["z11","z19"]:
+		Notes.detail(self,Notes.PORT_MARGIN,rect)
+		return
 	if rm.id=="z02": return # The pans and their stand share one transform in VioletScales.
 	if rm.id=="song":
 		draw_texture_rect(image,frame_rect,false)
@@ -202,39 +204,13 @@ func paint_crossing() -> void:
 	draw_texture_rect(FERRY_RAIL,Rect2(frame_rect.position.x-12,top,width,width*FERRY_RAIL.get_height()/FERRY_RAIL.get_width()),false)
 
 func _table_map() -> void:
-	# Subdivide in depth so the image follows the perspective of the boards.
-	var paper := PackedVector2Array(PAPER)
-	draw_colored_polygon(Transform2D(0.0,Vector2(1,3))*paper,Color("22131866"))
-	draw_colored_polygon(Transform2D(0.0,Vector2(0,1))*paper,Color("895238"))
-	for i in 12:
-		var a := i/12.0
-		var b := (i+1)/12.0
-		var strip := PackedVector2Array([paper[0].lerp(paper[3],a),paper[1].lerp(paper[2],a),
-			paper[1].lerp(paper[2],b),paper[0].lerp(paper[3],b)])
-		var uv := PackedVector2Array([Vector2(0,a),Vector2(1,a),Vector2(1,b),Vector2(0,b)])
-		draw_colored_polygon(strip,Color("efd6c9"),uv,MAP)
+	Notes.on_desk(self,PackedVector2Array(PAPER),Notes.sheet(),Color("efd6c9"))
 
 func _wreck() -> void:
-	# The winch stays on deck. Its brake retains the state from the camp.
-	if broken_stop:
-		var props := texture("res://assets/prologue/voyage/props.png")
-		Surf.paint(self,props,Rect2(532,112,128,127),Vector2(290,338),
-				Vector2(45,40),Color("f8dfd4"),-.42)
-		_round("broken_stop",Vector2(290,338),36)
-	else:
-		draw_texture_rect(preload("res://assets/prologue/standing/b3/crank.png"),Rect2(212,325,91,63),false)
-		_contour("crank",[205,356,256,351,256,326,282,315,307,323,307,352,279,357,279,384,215,390])
-	_box("wreck_receiver",385,343,114,83)
-	_contour("sail",[0,360,78,386,319,562,447,628,348,674,157,682,0,610])
-	_contour("bundles",[943,560,982,505,1084,477,1161,495,1243,494,1280,529,
-			1268,596,1186,646,1094,642,1052,610,973,609,941,590])
-	_contour("launch_glass",[641,304,697,282,725,282,742,301,741,325,728,343,663,352,643,339])
-	_contour("wreck",[0,265,207,220,536,247,692,293,744,338,620,451,
-			493,503,285,554,187,485,0,393])
-	var pulse := float(host.waves.feedback.get("launch_glass",0.0))
-	if pulse>0.0:
-		Surf.glow(self,Vector2(710,315),Vector2(99,99),Color("c291ff",pulse*.52))
-		Surf.glow(self,Vector2(710,315),Vector2(41,41),Color("fffaff",pulse*.69))
+	# The boat is a single wreck. The only other point of interest is the sea.
+	_contour("wreck",[0,407,112,348,54,208,103,220,366,321,668,276,934,203,
+		738,318,628,491,396,578,449,627,226,669,0,660])
+	_contour("tideline",[150,229,207,222,491,221,590,251,429,277,317,304,230,285])
 
 func paint_points() -> void:
 	if not own_staging(): super.paint_points()
@@ -345,20 +321,17 @@ func _membrane() -> void:
 		draw_line(p,p-tug,Color("e1ffedb9"),2.8,true)
 
 func _map_sheet() -> void:
+	Notes.marks(self, Notes.PORT_MARGIN, rect, host.step("0.1/M1") and not visible_speech(), host.step("0.2/M1"))
 	if rm.id=="z11":
-		_box("o020",154,44,556,224)
-		_box("o021",786,55,167,272)
-	if host.step("0.1/M1"):
-		_words("Через город",Vector2(695,336),31)
-		draw_dashed_line(Vector2(677,301),Vector2(572,217),INK,2,9)
-	if rm.id=="z19":
+		_study_spot("o020", Notes.ARCH)
+		_study_spot("o021", Notes.QUAY)
+	else:
 		for i in 3:
-			_box("o094."+str(i),119+252*i,370,198,287)
-		if host.step("0.2/M1"):
-			draw_set_transform(Vector2(451,511)-position,.06,Vector2(.64,1))
-			for j in 2:
-				draw_arc(Vector2(-3,4*j),156+j*3,-.87-j*.25,5.2+j*.39,64,Color("9d381eca"),3.2,true)
-			draw_set_transform(-position)
+			_study_spot("o094."+str(i), Notes.TOWERS[i])
+
+func _study_spot(id: String, area: Rect2) -> void:
+	var hit := Notes.project(area, Notes.PORT_MARGIN, rect).grow(10)
+	_box(id,hit.position.x,hit.position.y,hit.size.x,hit.size.y)
 
 func _breakwater() -> void:
 	if engravings:

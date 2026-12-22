@@ -36,6 +36,7 @@ func _ready() -> void:
 	talk.finished.connect(_said)
 	talk.topic_finished.connect(func(i:int): done["topic%d"%i] = true)
 	voyage_duel_won.connect(_duel_won)
+	voyage_crossbar_found.connect(_on_voyage_crossbar_found)
 	voyage_retreat.connect(_go.bind("camp"))
 	var field := adventure.resonance_field()
 	field.physical_pairs = true
@@ -44,6 +45,14 @@ func _ready() -> void:
 	field.volley_fired.connect(_fired)
 	effects.host = self
 	super._ready()
+
+func _voyage_has_crossbar() -> bool:
+	return done.has("crossbar")
+
+func _on_voyage_crossbar_found() -> void:
+	done.crossbar = true
+	done.find_pending = true
+	_checkpoint()
 
 func _frame_gameplay() -> void:
 	super._frame_gameplay()
@@ -84,6 +93,8 @@ func _restore_progress() -> void:
 	stage.board.devices.erase("voyage_boom")
 	stage.board.devices.erase("voyage_winch")
 	if at=="winch": at = "ship"
+	# Pre-windlass saves with a raised sail have already taken up the slack.
+	if done.has("sail"): done.taut = true
 	if done.has("rip"):
 		# Retire the brake without sending an old save back for a crank.
 		done.erase("rip")
@@ -103,6 +114,9 @@ func _restore_progress() -> void:
 		if at == BATTLES[i] and _progress().story_flag(StringName("voyage.cleared.%d"%(i+1))):
 			done[at] = true
 			at = "camp"
+	# Saves made before the debris lesson may already have the tool and the third instrument.
+	if done.has("third") or done.has("a3"): done.crossbar = true
+	if at=="a3" and done.has("crossbar") and not done.has("third"): done.find_pending = true
 	violet_legacy_acquired = done.has("bundle")
 	legacy_acquired = done.has("course")
 	if done.has("first"): _progress().unlock_blueprint()
@@ -173,20 +187,32 @@ func _go(next: String) -> void:
 		elif _pending != "": _fit.call_deferred(_pending)
 		elif at=="camp" and Places.released(done) and not done.has("a1") and not done.has("briefed"):
 			_speak("exam", {"broken":done.has("break"),"advice":_lesson()})
-		elif at=="camp" and done.has("a3") and not done.has("empty"):
-			done.empty = true
-			_say("Надо же, какой он большой без всего этого.","Goodness. It’s huge without all that stuff.")
+		elif at=="camp" and done.has("delivery_pending"):
+			_speak("delivery")
+		elif at=="ship" and done.has("search_pending"):
+			_speak("scavenge")
+		elif at=="camp" and done.has("a3") and done.has("find_pending"):
+			_speak("found")
+		elif at=="camp" and done.has("a3") and not done.has("third"):
+			_say("Где там мой Фиолетовый? Ага, у перил.","Where’s my Violet? Ah, by the rail.")
+		elif at=="camp" and done.has("sail") and not done.has("a3"):
+			_say("Вон сколько всего летит! Из круга получше видно.","Look at all that! I’ll get a better view from the ring.")
 		elif at=="camp" and from=="a1" and done.has("a1"):
 			_say("Уже свернул! И второй мой нашёл. А я всё думал, куда он закатился.","All rolled up already! And he found my other Violet. I was wondering where it had rolled off to.")
 		elif at=="camp" and from=="a2" and done.has("a2"):
-			_say("Оба погасли. Вон он, у дальних перил. Где моя Ковырялка?","Both are out. There it is, by the far railing. Where’s my Crossbar?")
+			if not done.has("part"): _say("Оба погасли. Заберу приёмник со стрелы и на корабль.","Both are out. I’ll take the receiver off the crane and head aboard.")
+			else: _say("Оба погасли. Пора на корабль, к лебёдке.","Both are out. Back to the winch aboard the ship.")
+		elif at=="ship" and done.has("a3") and not done.has("third"):
+			_say("Чуть не забыл! Фиолетовый у перил так и остался на помосте.","Nearly forgot! I left the Violet by the far rail on the platform.")
 		elif at=="ship" and done.has("a3") and not done.has("test"): _demonstrate()
+		elif at=="ship" and done.has("sail") and not done.has("a3"):
+			_say("Схожу на помост, пока всё мимо не пролетело.","I’d better get to the platform before it all flies past.")
 		elif at=="ship" and done.has("test") and from=="ship":
 			_say("Ещё немного, и мы бы утащили за собой весь лагерь! Ну что, учитель, отплываем?",
 				"A little more and we’d have taken the whole camp with us! Ready to set off, teacher?")
 		elif at=="solo" and from=="duel":
-			_say("На носу два. У штурвала один. Теперь все три мои.",
-				"Two at the bow. One at the helm. All three are mine now.")
+			_say("Сперва отдам швартов. А потом… два на носу, один у штурвала. Сам.",
+				"First I’ll cast off. Then… two at the bow and one at the helm. On my own.")
 		elif at=="camp" and not Places.released(done) and not done.has("camp_hint"):
 			done.camp_hint = true
 			if done.has("first"):
@@ -215,9 +241,8 @@ func _show_place() -> void:
 	current_room = ROOM_EPILOGUE if at == "solo" else ROOM_ASTARIM
 	var config := places.make(at,done,_language()=="en")
 	config.ui_id = "Море обломков" if _language()=="ru" else "Sea of Debris"
-	# The first fitting unlocks the field on the spot. Outside the house
-	# an early visitor can already use the crowbar without a resonator.
-	config.tools_available = done.has("first") or at not in ["home","table"]
+	config.tools_available = done.has("first")
+	config.crossbar_available = _voyage_has_crossbar()
 	stage.enter(config,_equipped_resonators())
 	if _audio:
 		var cue := &"prologue.sea_of_debris.salt_whitened_memory"
@@ -257,13 +282,18 @@ func _process(delta: float) -> void:
 	if _fading > 0:
 		_fading -= delta
 		if _fading <= 0:
-			if _after=="demo":
+			if _after=="winch":
+				_after = ""
+				_finish_crank()
+			elif _after=="demo":
 				adventure.resonance_field().fire_volley(false,0,true)
 				_delay("together",0.8)
 			elif _after=="together":
+				done.helm_demo = true
+				_checkpoint()
 				_demonstrating = false
 				adventure.set_input_suspended(false)
-				_say("Учитель у руля. Мне остались два стекла на носу.","Teacher’s at the helm. That leaves me the two glasses at the bow.")
+				_say("Его Фиолетовый у штурвала. Поставлю два у носа и выстрелим вместе.","His Violet’s at the helm. I’ll place two at the bow and we’ll fire together.")
 			else: _go(_after)
 		return
 	if _arena_active or _legacy_phase == &"pickup_pending": super._process(delta)
@@ -292,13 +322,16 @@ func _speak(kind:String, context:Dictionary={}) -> void:
 
 func _said(result:String) -> void:
 	match result:
-		"intro","talk","exam","crane":
+		"intro","talk","exam","crane","delivery","scavenge","found":
+			if result=="found": done.erase("find_pending")
+			if result=="scavenge": done.erase("search_pending")
+			if result=="delivery": done.erase("delivery_pending")
 			done.intro = true
 			if result=="exam": done.briefed = true
 			adventure.set_input_suspended(false)
 			var actor := adventure.item_by_id(&"astarim")
 			if is_instance_valid(actor): actor.show()
-			if at=="ship" and done.has("a3") and not done.has("test") and not is_instance_valid(adventure.resonance_field()._ally):
+			if at=="ship" and done.has("a3") and done.has("third") and not done.has("test") and not is_instance_valid(adventure.resonance_field()._ally):
 				_demonstrate()
 		"depart":
 			done.oath = true
@@ -309,26 +342,28 @@ func _said(result:String) -> void:
 			_enable_pickup()
 		"legacy": _fit.call_deferred("bundle")
 		"map": _open_first_map.call_deferred()
-	if result in ["intro","crane"]: _offer_lesson()
+	if result in ["intro","crane","found"]: _offer_lesson()
 	_checkpoint()
 
 func _duel_won() -> void:
 	done.won = true
 	_progress().set_story_flag(&"prologue.astarim_dead")
-	_ui.configure(SceneUiContract.SceneType.ADVENTURE,"П–03","На палубе" if _language()=="ru" else "On deck")
+	_show_pickup_hud()
 	_legacy_phase = &"loss"
 	_play_room_music(ROOM_LEGACY_BLUEPRINT)
 	_speak("loss")
 
 func _aftermath() -> void:
-	_ui.configure(SceneUiContract.SceneType.ADVENTURE,"П–03","На палубе" if _language()=="ru" else "On deck")
 	_play_room_music(ROOM_LEGACY_BLUEPRINT)
 	_legacy_phase = &"pickup_pending"
 	_show_legacy_pickup_arena()
 	player.controls_enabled = false
 	if done.has("bundle"):
+		_ui.configure(SceneUiContract.SceneType.ADVENTURE,"П–03","На палубе" if _language()=="ru" else "On deck")
 		_legacy_phase = &"received"
 		if is_instance_valid(_legacy_pickup): _legacy_pickup.hide()
+	else:
+		_show_pickup_hud()
 	if not _resume.is_empty(): _speak(_resume.kind,_resume)
 	elif done.has("replace"): _open_first_map.call_deferred()
 	elif done.has("bundle"): _fit.call_deferred("bundle")
@@ -341,7 +376,6 @@ func _enable_pickup() -> void:
 	player.controls_enabled = true
 	player.crossbar_enabled = false
 	_spawn_legacy_pickup()
-	_say("Его Фиолетовые…","His Violets…")
 
 func _update_legacy_pickup() -> void:
 	if not player.controls_enabled or _legacy_pickup_collected or _menu._document_open: return
@@ -353,6 +387,8 @@ func _update_legacy_pickup() -> void:
 	if close and not _legacy_pickup_armed and player.global_position.distance_to(_legacy_player_position) < 1.0: return
 	_legacy_pickup_collected = true
 	_legacy_pickup.hide()
+	_arena_hud_layer.hide()
+	_ui.configure(SceneUiContract.SceneType.ADVENTURE,"П–03","На палубе" if _language()=="ru" else "On deck")
 	_receive_violet_legacy()
 	done.bundle = true
 	_legacy_phase = &"received"
@@ -410,8 +446,8 @@ func _on_interface_document_closed(document_id:StringName) -> void:
 	if fitting=="third":
 		# The cursor moved during the blueprint drag while the deck was paused.
 		stage.pointer = stage.art_space.to_local(adventure.field_cursor().get_world_position())
-		_say("Вот и третий. И немножко помоста.","That’s three. And a little bit of the platform.")
-	if fitting=="first": _offer_lesson()
+		_say("Вот и третий. И немножко помоста. Теперь на корабль!","That’s three. And a little bit of the platform. Back aboard!")
+	if fitting in ["first","third"]: _offer_lesson()
 	_checkpoint()
 
 func _on_blueprint_layout_changed(_ids:Array[StringName]) -> void:
@@ -438,9 +474,10 @@ func _lesson() -> String:
 		if not done.has("fix"): return "fix" if done.has("pin") else "find_pin"
 		if not done.has("turn"):
 			return "turn" if done.has("handle") else "find_handle"
+		if not done.has("taut"): return "wind"
 		return "hoist"
-	if not done.has("third"): return "third"
 	if not done.has("a3"): return "trial3"
+	if not done.has("third"): return "third"
 	if not done.has("test"): return "pair"
 	return ""
 
@@ -448,15 +485,12 @@ func _on_adventure_item_event(event_id:StringName, item_id:StringName, _payload:
 	if talk.active() or _fading>0 or not adventure.visible: return
 	var id := str(item_id)
 	if event_id == &"tool":
-		if id=="third" and at=="camp" and done.has("a2"):
+		if not _voyage_has_crossbar(): return
+		if id=="third" and at=="camp" and done.has("a3"):
 			adventure.deselect_prying_tool()
 			_take("third")
 		elif id=="fixed_violet":
 			_say("Он ещё под напряжением. Сперва погашу оба приёмника.","It’s still live. I’ll have to shut down both receivers first.")
-		elif id=="glass":
-			adventure.deselect_prying_tool()
-			_pry_bypass_count += 1
-			_commit_action("break")
 		else: _say("Тут ломать нечего.","Nothing to pry loose.")
 		return
 	match id:
@@ -465,18 +499,28 @@ func _on_adventure_item_event(event_id:StringName, item_id:StringName, _payload:
 		"home","camp","ship":
 			if at=="home": done.left = true
 			_go(id)
-		"crane","crane_hook": _inspect_crane()
-		"winch","crank": _inspect_winch()
+		"crane","crane_hook","empty_crane": _inspect_crane()
+		"winch": _inspect_winch()
+		"crank": _wind_by_hand()
+		"pawl":
+			if done.has("fix"):
+				_say("Теперь зубья цепляются за стопор. Назад не пойдёт.","The pawl catches the teeth now. It won’t slip back.")
+			else: _inspect_mount("pin")
 		"axle": _inspect_mount("handle")
 		"first","second","handle","pin": _take(id)
 		"fixed_violet":
 			_say("В детстве я пытался его отвинтить. До сих пор помню, как меня тряхнуло.","I tried unscrewing it when I was little. I still remember the shock.")
 		"third":
+			if not done.has("a3"):
+				_say("Теперь током не бьёт. А винты всё равно не поддаются.","It doesn’t shock me anymore. Those bolts still won’t budge.")
+				return
 			_say("Намертво привинчен к доске. Попробую поддеть Ковырялкой.","Bolted tight to the board. I’ll try prying it up with my Crossbar.")
 		"plan":
 			if not done.has("first"): _take("first")
 			else: _menu.open_blueprint()
-		"target0","target1","target2","sentinel_l","sentinel_r","range": _range()
+		"range": _range()
+		"target0","target1": _say("Отсюда я в неё пальцем попаду. А вот из круга…","I could poke it from here. From the ring, though…")
+		"sentinel_l","sentinel_r": _say("Оба питают Фиолетовый. Из круга достану и до того, и до другого.","Both power the Violet. I can reach them from the ring.")
 		"down": _say("Пока учитель сворачивает бинет, я успею сбить обе мишени.","Time to knock down both targets while he rolls up the bonnet.")
 		"bundle_sail":
 			_commit_action("bundle_sail")
@@ -485,12 +529,14 @@ func _on_adventure_item_event(event_id:StringName, item_id:StringName, _payload:
 			if at=="camp":
 				if done.has("cargo"):
 					_take("part")
-					_say("Так он съёмный!","Oh, it comes off!")
+					_say("И точно, подойдёт к лебёдке. "+("Пора на корабль." if done.has("a2") else "А пока в круг!"),"It fits the winch. "+("Time to go aboard." if done.has("a2") else "Into the ring first!"))
 				else: _inspect_crane()
 			else: _inspect_winch()
 		"socket": _inspect_mount("part")
 		"rope":
-			if at=="solo" and not done.has("loose"): _commit_action("loose")
+			if at=="solo" and not done.has("loose"):
+				_commit_action("loose")
+				_say("Два на носу, один у штурвала. Один залп.","Two at the bow, one at the helm. A single volley.")
 			elif done.has("loose"): _say("Всё. Ничего больше не держит.","There. Nothing holding me back.")
 			else: _say("Если сейчас отвяжу, кто из нас поплывёт за кораблём?","If I cast off now, which of us is swimming after the ship?")
 		"helm","wheel":
@@ -507,7 +553,7 @@ func _on_adventure_item_event(event_id:StringName, item_id:StringName, _payload:
 			else: _say("Два стекла. Как на стреле.","Two glasses. Just like the crane.")
 		"load":
 			if at=="camp": _inspect_crane()
-			else: _say("Долетел! Теперь дело за учителем.","It made it! The rest is up to him.")
+			else: _say("Долетел! Пока учитель пришнуровывает бинет, погашу оба приёмника в круге.","It made it! While Teacher laces it on, I’ll shut down both receivers in the ring.")
 		"heavy": _say("Крюк до сих пор болтается у мачты.","The hook is still swaying by the mast.")
 		"furled": _say("Бинет подвязан. Теперь бы поднять парус.","The bonnet’s laced on. Now to hoist the sail.")
 		"yard":
@@ -515,9 +561,9 @@ func _on_adventure_item_event(event_id:StringName, item_id:StringName, _payload:
 			elif done.has("cargo"): _say("Учитель ещё пришнуровывает бинет.","Teacher’s still lacing on the bonnet.")
 			else: _say("Без бинета нам этого паруса маловато.","We’ll need the bonnet to catch enough wind.")
 		"masks": _say("Почти ко всем он придумал по истории. Которым из них верить?","He had a story for nearly every one of them. Which do I believe?")
-		"stones": _say("Сколько я этот камень ни вертел, всё казалось, что это лестница. А если вот так… Окна?","I always thought those were steps. Turn it this way, though… Windows?")
+		"stones": _say("Вот он где. А я утром весь подоконник обшарил.","There it is. I searched the whole windowsill this morning.")
 		"coal": _say("Вот откуда у меня всё утро пальцы чёрные.","So that’s why my fingers have been black all morning.")
-		"chart": _say("Учитель и окна у башен пересчитывает. А потом говорит, что я копаюсь.","He counts the windows in every tower, then calls me slow.")
+		"chart": _say("Пока я спал, тут целый город вырос. Башню ещё не достроили.","A whole city sprang up while I was asleep. They haven’t finished the tower yet.")
 		"packs","beds": _say("Одно моё, другое его.","One for him, one for me.")
 		"nets": _say("Сколько раз они меня ловили. Первые года два я ещё считал.","I used to count how often these nets caught me. Gave up after two years.")
 		"cloth","glass":
@@ -554,20 +600,40 @@ func _range() -> void:
 	elif n==3 and not done.has("sail"):
 		_say("Сначала заберу приёмник со стрелы." if not done.has("part") else "Сперва подниму парус на корабле.",
 			"I’ll fetch the crane receiver first." if not done.has("part") else "I’ll hoist the sail aboard the ship first.")
-	elif _equipped_resonators().size()<n:
-		if done.has(TAKES[n-1]): _fit(TAKES[n-1])
-		elif n==1: _say("Свой Фиолетовый я оставил на столе.","I left my Violet on the table.")
-		elif n==3: _say("За третьим и ходить не надо. Вон он у дальних перил. Поддену его Ковырялкой.","There it is by the far railing. I’ll pry it up with my Crossbar.")
+	elif _equipped_resonators().size()<mini(n,2):
+		var needed: String = TAKES[mini(n,2)-1]
+		if done.has(needed): _fit(needed)
+		else: _say("Свой Фиолетовый я оставил на столе.","I left my Violet on the table.")
 	else: _go("a%d"%n)
+
+func _wind_by_hand() -> void:
+	if done.has("taut"):
+		_inspect_winch()
+		return
+	effects.wind_by_hand(done.has("fix"))
+	_delay("winch", Effects.HAND_SECONDS)
+
+func _finish_crank() -> void:
+	stage._update_modal()
+	if not done.has("fix"):
+		_say("Мда. А держать-то его кто будет? Стопор до зубьев не достаёт.","Well. Who’s going to hold it? The pawl doesn’t reach the teeth.")
+		return
+	done.taut = true
+	_checkpoint()
+	if not done.has("mount"): _inspect_mount("part")
+	elif not done.has("a2"): _inspect_winch()
+	else:
+		_say("Фал натянулся. Дальше пусть Фиолетовые поработают.","The halyard’s taut. The Violets can do the rest.")
 
 func _inspect_winch() -> void:
 	if done.has("sail") or at=="solo":
 		_say("Парус держит.","The sail is holding.")
+	elif done.has("turn") and not done.has("taut"):
+		_say("Поверну-ка рукоять. Вон сколько каната провисло.","Let’s turn the crank. Look at all that slack.")
 	elif not done.has("mount"): _inspect_mount("part")
-	elif not done.has("fix"): _inspect_mount("pin")
 	elif not done.has("turn"): _inspect_mount("handle")
 	elif not done.has("a2"):
-		_say("Я уже управился, а учитель ещё возится с парусом. Успею погасить оба приёмника.","I’m done, but Teacher’s still busy with the sail. I’ve got time to shut down both receivers.")
+		_say("Стопор держит. Пока учитель пришнуровывает бинет, схожу на помост.","The pawl’s holding. I’ll head to the platform while Teacher laces up the bonnet.")
 	else:
 		_say("Осталось пустить дугу через стёкла. Как на стреле.","Just an arc across the lenses. Same as on the crane.")
 
@@ -575,7 +641,7 @@ func _inspect_mount(id:String) -> void:
 	match id:
 		"part": _say("Гнездо перед барабаном. По размеру как раз под приёмник со стрелы.","A socket in front of the drum. Just the right size for the crane receiver.")
 		"handle": _say("Чем бы повернуть этот квадрат?","What can I turn this square with?")
-		"pin": _say("Шатается. Подбить бы клином.","It wobbles. A wedge should hold it.")
+		"pin": _say("Если подбить под стопор клин, он упрётся в зубья.","A wedge under the pawl would hold it against the teeth.")
 
 func use_part(id: String, target: String) -> void:
 	if at=="camp" and id=="bundle_sail" and id in Places.carried(done) and target=="crane_hook":
@@ -586,14 +652,22 @@ func use_part(id: String, target: String) -> void:
 			"part":
 				if target in ["socket","winch"]:
 					_commit_action("mount")
+					_inspect_winch()
 					return
 			"pin":
-				if target in ["winch","case"] and done.has("mount"):
+				if target in ["winch","pawl"]:
 					_commit_action("fix")
+					if done.has("turn"):
+						_say("Вот теперь покручу.","Now let’s give it a turn.")
+					else: _inspect_mount("handle")
+					return
+				if target in ["socket","case"]:
+					_say("Клин под стопор надо. Вон, слева от гнезда.","The wedge goes under the pawl, just left of this slot.")
 					return
 			"handle":
 				if target in ["axle","winch"]:
 					_commit_action("turn")
+					_say("Села! Ну-ка, в какую сторону крутить?","It fits! Now which way does it turn?")
 					return
 	if _audio: _audio.play_material("blocked")
 	_say("Не подходит.","Doesn't fit.")
@@ -604,7 +678,6 @@ func _clear_placements() -> void:
 
 func _commit_action(key:String) -> void:
 	done[key] = true
-	if key=="break": _clear_placements()
 	if _audio:
 		var sound := "latch"
 		if key in ["mount","turn"]: sound = "weight"
@@ -614,9 +687,10 @@ func _commit_action(key:String) -> void:
 	_go(at)
 
 func _demonstrate() -> void:
-	_demonstrating = true
 	var helm := adventure.to_local(adventure.item_by_id(&"helm").center_position())
 	adventure.resonance_field().place_ally(permanent_resonators[0],helm+Vector2(-48,74))
+	if done.has("helm_demo"): return
+	_demonstrating = true
 	_delay("demo",0.55)
 
 func _fired(fronts:Array[Dictionary]) -> void:
@@ -672,21 +746,17 @@ func _arc(item:AdventureItem, resonance_id:StringName, group:Dictionary) -> void
 		effects.send_load()
 		_react("cargo","camp")
 	elif at=="ship" and not done.has("sail"):
-		if not done.has("fix"):
-			effects.shake(item,Vector2(0,-16))
-			_say("Чуть не выскочил! Приёмник надо закрепить.","Nearly jumped out! I need to secure it.")
-		elif not done.has("turn"):
-			effects.shake(item,Vector2(6,0))
-			_say("Фал провис. Надо сперва выбрать слабину рукоятью.","The halyard’s slack. I’ll take it up with the crank first.")
+		if not done.has("turn"):
+			_say("Фал провис. Тут нужна рукоять.","The halyard’s slack. I need a crank here.")
+		elif not done.has("taut"):
+			_say("Пока канат так болтается, толку от дуги мало. Покручу рукоять.","No use firing an arc with the rope this loose. I’ll turn the crank.")
 		elif not done.has("a2"):
-			effects.turn_winch()
-			effects.shake(item,Vector2(0,8))
-			_say("Вхолостую. Пока учитель возится с парусом, успею погасить приёмники на помосте.","It spins free. I can shut down the receivers while Teacher finishes the sail.")
+			_inspect_winch()
 		else: _react("sail","ship")
 
 func _try_departure(v:int) -> void:
 	if _fading>0 or _demonstrating: return
-	var test := at=="ship" and done.has("a3") and not done.has("test")
+	var test := at=="ship" and done.has("a3") and done.has("third") and not done.has("test")
 	if not test and at!="solo": return
 	var hit: Dictionary = _volley[v]
 	if hit.bow.size()!=2: return
@@ -706,6 +776,8 @@ func _try_departure(v:int) -> void:
 
 func _react(key:String, to:String) -> void:
 	done[key] = true
+	if key=="cargo": done.delivery_pending = true
+	if key=="sail": done.search_pending = true
 	_clear_placements()
 	if _audio: _audio.play_material("pair")
 	if key in ["test","solo"]:
