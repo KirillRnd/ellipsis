@@ -10,6 +10,7 @@ var effect_radius := 0.0
 # Compensate for the framing of a painted room. The gameplay radius and
 # the centre of emission remain in field coordinates.
 var art_scale := 1.0
+var hostile := false
 var _sprite: Sprite2D
 
 
@@ -39,6 +40,9 @@ func trigger() -> void:
 func _process(delta: float) -> void:
 	pulse = maxf(0.0, pulse - delta * 3.5)
 	if is_instance_valid(_sprite):
+		if hostile:
+			var shine := 1.0 + 0.65 * pulse
+			_sprite.self_modulate = Color(shine, shine, shine)
 		var pulse_scale := art_scale * (1.0 + pulse * (0.12 * 0.8))
 		_sprite.scale = ResonatorVisualCatalog.world_scale(_sprite.texture) * pulse_scale
 		_sprite.position = ResonatorVisualCatalog.world_offset(_sprite.texture).rotated(_sprite.rotation) * pulse_scale
@@ -48,6 +52,12 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var spec := ResonanceCatalog.color_spec(color_index)
 	var color: Color = spec["color"]
+	if hostile:
+		# Владелец виден и до первого выстрела. Малый блик привязан
+		# к центру кристалла, поэтому не приходится перекрашивать спрайт.
+		var size := Vector2.ONE * (112.0 + 74.0 * pulse) * art_scale
+		draw_texture_rect(DeveloperResonanceRenderer._soft_light(), Rect2(-size * 0.5, size),
+				false, Color(color, 0.77 + 0.23 * pulse))
 	_draw_effect_reach(color)
 	if is_instance_valid(_sprite):
 		if spec["geometry"] == "line":

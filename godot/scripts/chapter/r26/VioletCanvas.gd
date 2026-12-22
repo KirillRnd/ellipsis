@@ -256,13 +256,9 @@ func paint_points() -> void:
 					[917,631,922,611,1037,534,1078,512,1085,498,1108,495,1132,502,1163,535,
 					1212,608,1277,667,1279,707,1230,665,1170,670,1068,666,1019,667,955,663,924,649])
 			if host.step("L1/P2"):
-				for i in 9:
-					var f := fposmod(clock*.45+i*.11,1.0)
-					_light(Vector2(158+920*f,499-87*f+sin(i)*10),AMBER,5,1.0-f)
-				var pulse := .39+.12*sin(clock*3)
-				Surf.glow(self,Vector2(1102,211),Vector2(240,150),Color(VIOLET,pulse),-.4)
+				_breach()
 				if not host.step("L1/K03"):
-					Surf.glow(self,Vector2(1113,580),Vector2(92,133),Color(AMBER,pulse),-.4)
+					Surf.glow(self,Vector2(1113,580),Vector2(92,133),Color(AMBER,.39),-.4)
 		"d01/gap": _membrane()
 		"song": Harbour.draw(self)
 		"z16","z17": sight.draw(self)
@@ -281,6 +277,38 @@ func paint_points() -> void:
 
 func paint_consequences() -> void:
 	if not own_staging(): super.paint_consequences()
+
+# The broken planks frame a glimpse of the next room. This cutout is
+# cosmetic only. The existing exit and the sling keep their own hit areas.
+var _breach_mask := PackedVector2Array([
+	Vector2(1023,219),Vector2(1131,178),Vector2(1069,187),Vector2(1090,162),
+	Vector2(1050,172),Vector2(1060,153),Vector2(1058,141),Vector2(1044,136),
+	Vector2(1065,127),Vector2(1066,109),Vector2(1093,99),Vector2(1090,92),
+	Vector2(1108,85),Vector2(1137,64),Vector2(1165,51),Vector2(1153,74),
+	Vector2(1191,53),Vector2(1175,140),Vector2(1206,71),Vector2(1218,71),
+	Vector2(1211,96),Vector2(1277,68),Vector2(1249,110),Vector2(1272,101),
+	Vector2(1269,118),Vector2(1274,119),Vector2(1265,139),Vector2(1275,141),
+	Vector2(1263,189),Vector2(1252,205),Vector2(1248,217),Vector2(1231,234),
+	Vector2(1220,269),Vector2(1162,271),Vector2(1199,285),Vector2(1159,293),
+	Vector2(1162,298),Vector2(1121,315),Vector2(1138,321),Vector2(1097,333),
+	Vector2(1082,325),Vector2(1100,291),Vector2(1077,308),Vector2(1103,259),
+	Vector2(1045,314),Vector2(1011,312),Vector2(1031,266),Vector2(1021,273),
+	Vector2(1033,243),Vector2(1006,275),Vector2(1008,248),Vector2(1021,241),
+	Vector2(1015,234)
+])
+var _breach_uv := PackedVector2Array()
+
+func _breach() -> void:
+	var elapsed := clock-opening_at
+	var reveal := smoothstep(.05,.70,elapsed)
+	var flare := reveal*(1.0-smoothstep(.70,1.75,elapsed))
+	var skin := texture(Places.ROOT+("membrane_open.png" if host.step("L1/G1") else "membrane.png"))
+	if _breach_uv.is_empty():
+		for p in _breach_mask:
+			_breach_uv.append((p-Vector2(730,28))/Vector2(560,315))
+	draw_colored_polygon(_breach_mask,Color(Color.WHITE,.82*reveal),_breach_uv,skin)
+	if flare>0.0:
+		Surf.glow(self,Vector2(1148,192),Vector2(360,256),Color(VIOLET,.64*flare),-.4)
 
 func _membrane() -> void:
 	# A lone thread pulls a narrow slit open on its own side. Both threads

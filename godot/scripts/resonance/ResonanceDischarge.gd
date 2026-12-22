@@ -16,11 +16,15 @@ static func _light(model: ResonanceRenderModel, p: Vector2, radius: float, color
 
 
 static func arc(model: ResonanceRenderModel, group: Dictionary, path: PackedVector2Array,
-		radius: float, phase: float, zones: Array) -> void:
+		radius: float, phase: float, zones: Array, hostile := false) -> void:
 	var pulse := sin(TAU * phase / T * 3.0)
 	if path.size() > 1:
 		model.draw_polyline(path, Color("6311f7", 0.13), 23.0, true)
-		model.draw_polyline(path, Color("8812ff", 0.32), 13.0, true)
+		if hostile:
+			model.draw_teeth(path, Color("b931ff"), zones)
+			model.draw_polyline(path, ResonanceVisualStyle.HOSTILE_RIM, 11.0, true)
+		else:
+			model.draw_polyline(path, Color("8812ff", 0.32), 13.0, true)
 		model.draw_polyline(path, Color("b931ff", 0.62), 7.0, true)
 		model.draw_polyline(path, Color("e195ff"), 2.0 * radius, true)
 		model.draw_polyline(path, Color("fff7ff"), 1.6 + 0.25 * pulse, true)
@@ -76,7 +80,7 @@ static func _trail(group: Dictionary, p: Vector2) -> PackedVector2Array:
 	return trail
 
 
-static func bolts(model: ResonanceRenderModel, group: Dictionary, radius: float, phase: float, zones: Array) -> void:
+static func bolts(model: ResonanceRenderModel, group: Dictionary, radius: float, phase: float, zones: Array, hostile := false) -> void:
 	var pulse := sin(TAU * phase / T * 2.0)
 	if group.previous_cores.size() == 1:
 		_light(model, group.previous_cores[0], 24.0, Color("f5edff"), zones)
@@ -94,7 +98,11 @@ static func bolts(model: ResonanceRenderModel, group: Dictionary, radius: float,
 				var w := sin(f * PI) * (6.0 + 1.0 * pulse)
 				left.append(trail[i] - w * lateral)
 				right.append(trail[i] + w * lateral)
-			model.draw_fading_stroke(trail, Color("3910e6", .58), 21.0)
+			if hostile:
+				model.draw_fading_stroke(trail, ResonanceVisualStyle.HOSTILE_RIM, 23.0)
+				model.draw_teeth(trail, Color("26caff"), zones)
+			else:
+				model.draw_fading_stroke(trail, Color("3910e6", .58), 21.0)
 			model.draw_fading_stroke(left, Color("cc52ff"), 6.0)
 			model.draw_fading_stroke(right, Color("26caff"), 6.0)
 			model.draw_fading_stroke(trail, Color("def9ff"), 4.0)

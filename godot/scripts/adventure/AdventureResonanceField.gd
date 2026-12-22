@@ -136,7 +136,7 @@ func fire_volley(long_spiral: bool = false, initial_age: float = 0.0, ally_alone
 
 
 func remove_persistent_waves() -> void:
-	_runtime.remove_persistent_waves()
+	_runtime.remove_persistent_waves(&"player")
 
 
 func deploy_prying_tool(contact: Vector2) -> int:
@@ -304,6 +304,8 @@ func _apply_item_reactions() -> void:
 		if Contact.suppressed(_snapshot, center):
 			continue
 		for wave in _runtime.waves:
+			if ResonanceRuntime.wave_side(wave) != &"player":
+				continue
 			var wave_mark := "%s:%s" % [wave.get("id", 0), item.definition.item_id]
 			if _wave_marks.has(wave_mark):
 				continue
@@ -313,6 +315,8 @@ func _apply_item_reactions() -> void:
 			wave_contact.emit(item, wave)
 		for resonance_id in _snapshot.get("groups_by_type", {}):
 			for group in _snapshot["groups_by_type"][resonance_id]:
+				if ResonanceRuntime.pair_side(group) != &"player":
+					continue
 				var resonance_mark := "%s:%s" % [group.get("resonance_key", resonance_id), item.definition.item_id]
 				if _resonance_marks.has(resonance_mark):
 					continue

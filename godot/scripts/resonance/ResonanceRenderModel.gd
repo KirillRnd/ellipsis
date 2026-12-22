@@ -3,11 +3,7 @@ extends RefCounted
 
 var _commands: Array[Dictionary] = []
 var _sealed := false
-var wave_texture := false
-var wave_texture_frequency := 0.72
-var _last_wave_points := PackedVector2Array()
-var _last_textured_points := PackedVector2Array()
-var _last_grain := PackedFloat32Array()
+var _tooth_exclusion := {}
 
 
 func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null, batchable: bool = false, domain_admitted: bool = false) -> void:
@@ -20,29 +16,51 @@ func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0
 		"width": width,
 		"antialiased": antialiased,
 	}
-	if wave_texture:
-		if points != _last_wave_points:
-			_last_wave_points = points
-			_last_textured_points = PackedVector2Array()
-			_last_grain = PackedFloat32Array()
-			for i in range(1, points.size()):
-				var steps := maxi(1, ceili(points[i-1].distance_to(points[i]) / 4.0))
-				for step in range(steps): _last_textured_points.append(points[i-1].lerp(points[i], float(step)/steps))
-			if not points.is_empty(): _last_textured_points.append(points[-1])
-			for point in _last_textured_points:
-				_last_grain.append(0.82 + 0.32 * sin((point.x + point.y * 0.67) * wave_texture_frequency) * sin((point.x * 0.26 - point.y * 0.51) * wave_texture_frequency))
-		var colors := PackedColorArray()
-		for grain in _last_grain:
-			# Continuous grain: never alter the front geometry or punch alpha holes.
-			colors.append(Color(color.r * grain, color.g * grain, color.b * grain, color.a))
-		parameters["points"] = _last_textured_points
-		parameters["colors"] = colors
 	if batchable:
 		parameters["batchable"] = true
 	if domain_admitted:
 		parameters["domain_admitted"] = true
 	_append_figure_origin(parameters, figure_origin)
 	_append(&"polyline", parameters)
+
+
+# Тёмные косые зубцы не подменяют линию контакта. На кольце их шаг
+# привязан к углу, чтобы насечка не бежала по окружности при расширении.
+func draw_teeth(path: PackedVector2Array, color: Color, zones: Array, radial := false) -> void:
+	if path.size() < 2:
+		return
+	# Один снимок — один набор пробоин. Штрих со всей толщиной
+	# умещается в 13 px. Не рисуем у него собственные края разрыва.
+	if not zones.is_empty() and _tooth_exclusion.is_empty():
+		_tooth_exclusion = SafeZoneGeometry.prepare_zones(SafeZoneGeometry.expanded_zones(zones, 13.0))
+	var teeth := PackedVector2Array()
+	var glints := PackedVector2Array()
+	var spacing := 23.0
+	if radial:
+		var step := path[0].distance_to(path[1])
+		spacing = step * (4 if step < 8.0 else 2 if step < 16.0 else 1)
+		if spacing < 10.0: return
+	var offset := spacing * 0.5
+	for i in range(1, path.size()):
+		var d := path[i] - path[i-1]
+		var length := d.length()
+		if length < 0.001: continue
+		while offset < length:
+			var u := d / length
+			var at := path[i-1] + u * offset
+			offset += spacing
+			if not _tooth_exclusion.is_empty() and SafeZoneGeometry.point_suppressed(at, _tooth_exclusion): continue
+			var barb := u.orthogonal() * 8.5 + u * 5.0
+			teeth.append(at - barb)
+			teeth.append(at + barb)
+			glints.append(at - barb * 0.84)
+			glints.append(at + barb * 0.84)
+		offset -= length
+	if not teeth.is_empty():
+		_append(&"multiline", {"points": teeth, "color": Color(ResonanceVisualStyle.HOSTILE_RIM, color.a),
+				"width": 5.4, "antialiased": true, "visual_role": &"hostile_teeth"})
+		_append(&"multiline", {"points": glints, "color": color.lightened(0.52),
+				"width": 1.9, "antialiased": true, "visual_role": &"hostile_teeth"})
 
 
 func draw_fading_stroke(points: PackedVector2Array, color: Color, width: float) -> void:

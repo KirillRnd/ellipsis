@@ -30,7 +30,7 @@ def sha256(path: Path) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ref", default="9.2")
+    parser.add_argument("--ref", default="9.3")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--engine", type=Path, default=ROOT / "Godot_v4.7-stable_win64.exe/Godot_v4.7-stable_win64_console.exe")
     parser.add_argument("--templates", type=Path, default=Path(os.environ.get("APPDATA", "")) / "Godot/export_templates/4.7.stable")
@@ -99,19 +99,30 @@ def main() -> None:
     checks = ["v8_suppression_equivalence", "scene_ui_contract", "story09_binding", "story09_resume", "prologue_announcement_resume", "main_menu"]
     if (source / "godot/tests/trio_no_aim_smoke.gd").is_file():
         checks.append("trio_no_aim")
+    if release == "9.3":
+        checks.append("arena_shared_resonance")
     for check in checks:
         run(check, common + ["--script", f"res://tests/{check}_smoke.gd"], 120)
         if "PASS" not in (logs / f"{check}.log").read_text(encoding="utf-8"):
             raise RuntimeError(f"Missing PASS marker in {check}")
-    if release == "9.2":
-        for check, summary in (
+    if release in ("9.2", "9.3"):
+        route_checks = []
+        if release == "9.3":
+            route_checks.extend([
+                ("prologue_voyage_battles", r"prologue_voyage_battles: [1-9]\d* checks, 0 failed"),
+                ("leviathan_input", r"Leviathan: [1-9]\d* checks, 0 failed"),
+                ("leviathan_contact", r"r26 contacts: [1-9]\d* checks, 0 failed"),
+                ("prologue_voyage_route", r"voyage route [1-9]\d* checks, 0 failed"),
+            ])
+        route_checks.extend([
             ("chapter_handoff", r"chapter_handoff: [1-9]\d* checks, 0 failures"),
             ("violet_journey", r"violet_journey: [1-9]\d* checks, [1-9]\d* lines, 0 failures"),
             ("violet_checkpoint", r"violet checkpoint: [1-9]\d* checks, 0 failed"),
-        ):
+        ])
+        for check, summary in route_checks:
             run(check, common + ["--fixed-fps", "30", "--script", f"res://tests/{check}.gd"], 300)
             if not re.search(summary, (logs / f"{check}.log").read_text(encoding="utf-8")):
-                raise RuntimeError(f"Incomplete Violet disc check: {check}")
+                raise RuntimeError(f"Incomplete release check: {check}")
     elif release == "9.0":
         run("chapter_handoff", common + ["--script", "res://tests/chapter_handoff.gd"], 120)
         run("chapter_routes", common + ["--fixed-fps", "30", "--script",

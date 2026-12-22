@@ -197,6 +197,7 @@ func _place_resonator(target: Vector2) -> void:
 	var instance := ResonatorInstance.new(instance_id, 0, variant, ResonatorInstance.OwnershipState.PLACED)
 	var resonator := GameplayResonator.new()
 	resonator.name = "AstyrimResonator%d" % (_placement_count + 1)
+	resonator.hostile = true
 	resonator.global_position = target
 	resonator.configure_instance(instance, -1000 - _placement_count, 0.0)
 	get_parent().add_child(resonator)

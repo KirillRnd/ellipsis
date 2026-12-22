@@ -86,7 +86,7 @@ func setup() -> void:
 				vessels.append(emitter)
 			heart = _organ(2, CENTER, HEART_HP)
 			if not boss:
-				hud.instruction = "Перед разрядом сосуд набухает и светлеет."
+				hud.instruction = "Волны идут от сосудов. Перед разрядом они набухают."
 	previous_x = origin.x
 	player.set_movement_bounds(bounds)
 

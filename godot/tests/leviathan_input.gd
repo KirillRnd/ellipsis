@@ -202,6 +202,7 @@ func _play(fresh := true) -> bool:
 	var placed := 0
 	var exposed := false
 	var fired := false
+	var audit := preload("res://tests/arena_shared_resonance_smoke.gd").FrontAudit.new()
 	for frame in 2100:
 		if world.battle != "active":
 			break
@@ -213,6 +214,7 @@ func _play(fresh := true) -> bool:
 				target = mini(route.size()-1, target + 1)
 			driver.move(route[target])
 		else:
+			audit.observe(trial.field, world.screen + "/")
 			if trial.board.opening >= 0.0 and not exposed:
 				sites = [Vector2(456, 367), Vector2(600, 272), Vector2(708, 367)]
 				exposed = true
@@ -236,6 +238,10 @@ func _play(fresh := true) -> bool:
 		await process_frame
 	driver.release()
 	await process_frame
+	if id in ["A5", "B6"]:
+		print(audit.report(id))
+		_check(audit.invalid == 0 and audit.player_pairs > 0 and audit.enemy_pairs > 0 and audit.cuts > 0,
+				"у сосудов свои дуги, у игрока свои, на встречных волнах пробоины")
 	if world.battle != "clear":
 		print(id, " HP ", trial.player.hit_points, " pos ", trial.player.position, " target ", target,
 				" objective ", trial.hud.objective, " time ", trial.clock.elapsed_seconds)

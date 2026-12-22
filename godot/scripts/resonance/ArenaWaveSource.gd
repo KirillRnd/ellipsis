@@ -38,6 +38,7 @@ func _ready() -> void:
 	_next_beat = active_beat + first_beat
 	if _is_physical_resonator():
 		_resonator_visual = GameplayResonator.new()
+		_resonator_visual.hostile = wave_owner == &"enemy"
 		_resonator_visual.name = "PhysicalResonator"
 		_resonator_visual.configure_instance(
 			ResonatorInstance.new(

@@ -245,9 +245,11 @@ func _chamber() -> void:
 
 
 func _glow(organ: Dictionary, strength: float) -> void:
-	Surf.glow(self,organ.p,Vector2(142,142),Color("b2caff",.83*strength))
-	if organ.last >= 0.0 and beat - organ.last < 0.5:
-		draw_arc(organ.p, 32 + 60 * (beat - organ.last), 0.0, TAU, 48, Color(WHITE, 1.0 - (beat - organ.last)*2.0), 3, true)
+	var elapsed := beat - float(organ.last)
+	var flash := 1.0 - smoothstep(0.0, 0.45, elapsed) if organ.last >= 0.0 else 0.0
+	var power := maxf(strength, flash)
+	Surf.glow(self, organ.p, Vector2.ONE * (112 + 134 * power), Color(ResonanceCatalog.color_spec(0).color, 0.32 + 0.68 * power))
+	Surf.glow(self, organ.p, Vector2.ONE * (42 + 62 * power), Color(Color.WHITE, power * power))
 
 
 func _charge(organ: Dictionary) -> float:

@@ -90,6 +90,7 @@ func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
 	receiver_touched.emit(id,kind)
 
 func _edge(group: Dictionary) -> int:
+	if ResonanceRuntime.pair_side(group) != &"player": return -1
 	var a := prepared_ids.find(group.first.resonator_instance_id)
 	var b := prepared_ids.find(group.second.resonator_instance_id)
 	if a<0 or b<0 or a==b: return -1

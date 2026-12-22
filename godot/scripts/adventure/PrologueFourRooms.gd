@@ -1176,8 +1176,16 @@ func _advance_volley_input(volley_down: bool) -> void:
 
 
 func _collect_resonances() -> void:
-	for resonance_id in resonance_field.runtime_snapshot().get("groups_by_type", {}):
-		_arena_resonances[StringName(resonance_id)] = true
+	# В дуэли нет зачёта учебных комбинаций. Не копируем всё поле
+	# с фронтами обоих залпов на каждом кадре.
+	if current_room == ROOM_ASTARIM_BOSS:
+		return
+	var groups: Dictionary = resonance_field.runtime_snapshot().get("groups_by_type", {})
+	for resonance_id in groups:
+		for group in groups[resonance_id]:
+			if ResonanceRuntime.pair_side(group) == &"player":
+				_arena_resonances[StringName(resonance_id)] = true
+				break
 
 
 func _evaluate_arena_completion() -> void:

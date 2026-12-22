@@ -12,14 +12,16 @@ const EXPECTED_TEXTURES := {
 	"res://assets/prologue/items/training_target_alpha_cropped.png": Vector2i(750, 810),
 	"res://assets/prologue/actors/astarim_3quarter_alpha_cropped.png": Vector2i(767, 1385),
 	"res://assets/prologue/actors/astarim_topdown_anchor_alpha_cropped.png": Vector2i(662, 449),
-	"res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png": Vector2i(666, 899),
-	"res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png": Vector2i(727, 1066),
+	"res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png": Vector2i(466, 615),
+	"res://assets/actors/resonator_crystal_base.png": Vector2i(464, 610),
+	"res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png": Vector2i(444, 608),
 	"res://assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png": Vector2i(706, 954),
 	"res://assets/prologue/resonators/resonator_green_celtic_alpha_cropped.png": Vector2i(742, 961),
 	"res://assets/prologue/resonators/resonator_cyan_babylon_alpha_cropped.png": Vector2i(850, 966),
 }
 
 const ALPHA_TEXTURES := [
+	"res://assets/actors/resonator_crystal_base.png",
 	"res://assets/prologue/items/rolled_map_scroll_alpha.png",
 	"res://assets/prologue/items/rolled_blueprint_scroll_alpha.png",
 	"res://assets/prologue/items/astarim_map_sheet_alpha.png",

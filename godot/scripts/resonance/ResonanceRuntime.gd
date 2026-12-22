@@ -17,8 +17,7 @@ var prying_tools: Array[Dictionary] = []
 
 var _next_wave_id := 1
 var _next_volley_index := 1
-var _resonance_birth_ages := {}
-var _global_resonance_states := {}
+var _states_by_side := {}
 var _active_resonance_keys := {}
 var _pending_events: Array[Dictionary] = []
 var _snapshot := {
@@ -65,9 +64,9 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 		var spiral_mode := "short"
 		var persistent := false
 		if cascade_mode and spec["geometry"] == "spiral":
-			if _has_long_spiral(int(source["source_id"])):
+			if _has_long_spiral(source):
 				continue
-			if _promote_latest_short_spiral(int(source["source_id"])):
+			if _promote_latest_short_spiral(source):
 				continue
 			spiral_mode = "long"
 			persistent = true
@@ -106,6 +105,7 @@ func fire_volley(sources: Array[Dictionary], cascade_mode: bool = false, initial
 		waves.append(wave)
 		_pending_events.append({
 			"type": &"wave_emitted",
+			"side": wave_side(wave),
 			"wave_id": _next_wave_id,
 			"source_id": int(source["source_id"]),
 			"color_index": int(source["color_index"]),
@@ -190,8 +190,10 @@ func remove_waves_for_source(source_id: int) -> void:
 			waves.remove_at(index)
 
 
-func remove_persistent_waves() -> void:
+func remove_persistent_waves(owner: StringName = &"") -> void:
 	for wave in waves:
+		if not owner.is_empty() and wave.owner != owner:
+			continue
 		if not bool(wave.get("persistent", false)) or String(wave.get("spiral_mode", "")) != "long":
 			continue
 		var release_head := minf(DeveloperWaveGeometry.SPIRAL_OMEGA * float(wave["age"]), TAU * DeveloperWaveGeometry.SPIRAL_MAX_TURNS)
@@ -208,8 +210,7 @@ func clear() -> void:
 	simulation_age = 0.0
 	waves.clear()
 	prying_tools.clear()
-	_resonance_birth_ages.clear()
-	_global_resonance_states.clear()
+	_states_by_side.clear()
 	_active_resonance_keys.clear()
 	_pending_events.clear()
 	_next_volley_index = 1
@@ -219,7 +220,7 @@ func clear() -> void:
 		"prying_tools": prying_tools,
 		"safe_zones": [],
 		"groups_by_type": {},
-		"persistent_global_states": _global_resonance_states,
+		"persistent_global_states": {},
 		"resonance_count": 0,
 		"active_types": {},
 		"geometry_usec": 0,
@@ -231,8 +232,9 @@ func finish_async_work() -> void:
 
 
 func _finish_persistent_async_work() -> void:
-	for state_value in _global_resonance_states.values():
-		ResonancePersistentGeometry.finish_async_work(state_value)
+	for states: Dictionary in _states_by_side.values():
+		for state_value in states.values():
+			ResonancePersistentGeometry.finish_async_work(state_value)
 
 
 func snapshot() -> Dictionary:
@@ -249,10 +251,29 @@ func rebuild_snapshot(arena: Rect2) -> void:
 	_rebuild_snapshot(arena)
 
 
+## Крон и мирные механизмы на стороне игрока. Учебные образцы без
+## владельца работают друг с другом в лаборатории, в бою к игроку не примыкают.
+static func wave_side(wave: Dictionary) -> StringName:
+	var owner := StringName(wave.get("owner", &"neutral"))
+	return &"player" if owner == &"ally" or owner == &"environment" else owner
+
+
+static func pair_side(group: Dictionary) -> StringName:
+	var side := wave_side(group.first)
+	return side if side == wave_side(group.second) else &""
+
+
+static func groups_by_side(groups: Array) -> Dictionary:
+	var result := {}
+	for group in groups:
+		var side := pair_side(group)
+		if not side.is_empty():
+			result.get_or_add(side, []).append(group)
+	return result
+
+
 static func _can_resonate(first: Dictionary, second: Dictionary) -> bool:
-	# Встречные фронты вырезают проход даже при совпадении цветов.
-	# Союзник и окружающие механизмы могут образовать пару с игроком.
-	return (first.owner == &"enemy") == (second.owner == &"enemy") \
+	return wave_side(first) == wave_side(second) \
 			and ResonanceCatalog.can_resonate(first.color_index, second.color_index)
 
 
@@ -290,16 +311,18 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 			var resonance_id: String = resonance["id"]
 			var resonance_key := "%s:%d:%d" % [resonance_id, first["id"], second["id"]]
 			var pair_age := minf(float(first["age"]), float(second["age"]))
-			if not _resonance_birth_ages.has(resonance_key):
-				_resonance_birth_ages[resonance_key] = pair_age
+			var active: Dictionary = _active_resonance_keys.get(resonance_key, {})
+			if active.is_empty():
+				active = {"id": resonance_id, "side": wave_side(first), "birth": pair_age}
 				_pending_events.append({
 					"type": &"resonance_started",
+					"side": active.side,
 					"resonance_id": resonance_id,
 					"resonance_key": resonance_key,
 					"points": visible_points.duplicate(),
 					"simulation_age": simulation_age,
 				})
-			next_active_keys[resonance_key] = resonance_id
+			next_active_keys[resonance_key] = active
 			if not groups_by_type.has(resonance_id):
 				groups_by_type[resonance_id] = []
 			groups_by_type[resonance_id].append({
@@ -308,55 +331,20 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 				"second": second,
 				"resonance": resonance,
 				"resonance_key": resonance_key,
-				"effect_age": maxf(0.0, pair_age - float(_resonance_birth_ages[resonance_key])),
+				"effect_age": maxf(0.0, pair_age - float(active.birth)),
 			})
 	for resonance_key in _active_resonance_keys:
 		if not next_active_keys.has(resonance_key):
 			_pending_events.append({
 				"type": &"resonance_ended",
-				"resonance_id": _active_resonance_keys[resonance_key],
+				"side": _active_resonance_keys[resonance_key].side,
+				"resonance_id": _active_resonance_keys[resonance_key].id,
 				"resonance_key": resonance_key,
 				"simulation_age": simulation_age,
 			})
-	for resonance_key in _resonance_birth_ages.keys():
-		if not next_active_keys.has(resonance_key):
-			_resonance_birth_ages.erase(resonance_key)
 	_active_resonance_keys = next_active_keys
 
-	# Остовный граф для проекций Ф/С нужен в лаборатории. В игровых
-	# полях каждое ядро летит независимо, граф и его история не нужны.
-	var persistent_groups := groups_by_type
-	if not _project_fs and groups_by_type.has("fs"):
-		persistent_groups = groups_by_type.duplicate()
-		persistent_groups.erase("fs")
-	for resonance_id in persistent_groups:
-		if not resonance_id in ["fs", "gy", "gold_gold"]:
-			continue
-		var groups: Array = groups_by_type[resonance_id]
-		var global_state := _global_resonance_states.get(resonance_id, {}) as Dictionary
-		if global_state.is_empty():
-			global_state = {
-				"resonance_id": resonance_id,
-				"birth_time": simulation_age,
-				"anchor": Vector2(groups[0]["points"][0]),
-				"tile_births": {},
-				"tile_coordinates": {},
-				"tile_offsets": {},
-				"pair_local_positions": {},
-				"pair_sample_counts": {},
-				"scheduled_pairs": {},
-				"fs_edges": {},
-			}
-			_global_resonance_states[resonance_id] = global_state
-		for group in groups:
-			group["global_state"] = global_state
-			group["simulation_age"] = simulation_age
-	ResonancePersistentGeometry.advance(
-		persistent_groups,
-		_global_resonance_states,
-		arena,
-		simulation_age
-	)
+	_advance_projections(groups_by_type, arena)
 	# The visual layer consumes the exact same fronts as the geometry layer.
 	# Materialize missing fronts once instead of tessellating circles and
 	# spirals for a second time during render-model construction.
@@ -372,7 +360,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 		"prying_tools": prying_tools,
 		"safe_zones": safe_zones,
 		"groups_by_type": groups_by_type,
-		"persistent_global_states": _global_resonance_states,
+		"persistent_global_states": _states_by_side.values()[0] if _states_by_side.size() == 1 else {},
 		"resonance_count": resonance_count,
 		"active_types": active_types,
 		"safe_zone_usec": safe_zone_usec,
@@ -380,17 +368,54 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 	}
 
 
-func _has_long_spiral(source_id: int) -> bool:
+func _advance_projections(groups_by_type: Dictionary, arena: Rect2) -> void:
+	# Нельзя соединить общим графом или сеткой две законные пары
+	# противников. Проекция Ф/С используется только в лаборатории.
+	var by_side := {}
+	for kind in groups_by_type:
+		if kind not in ["gy", "gold_gold"] and not (_project_fs and kind == "fs"):
+			continue
+		var split := groups_by_side(groups_by_type[kind])
+		for side in split:
+			var groups: Array = split[side]
+			var states: Dictionary = _states_by_side.get_or_add(side, {})
+			if not states.has(kind):
+				states[kind] = {
+					"resonance_id": kind,
+					"birth_time": simulation_age,
+					"anchor": Vector2(groups[0]["points"][0]),
+					"tile_births": {},
+					"tile_coordinates": {},
+					"tile_offsets": {},
+					"pair_local_positions": {},
+					"pair_sample_counts": {},
+					"scheduled_pairs": {},
+					"fs_edges": {},
+				}
+			for group in groups:
+				group["global_state"] = states[kind]
+				group["simulation_age"] = simulation_age
+			by_side.get_or_add(side, {})[kind] = groups
+	for side in _states_by_side:
+		ResonancePersistentGeometry.advance(by_side.get(side, {}), _states_by_side[side], arena, simulation_age)
+
+
+func _matches_spiral(wave: Dictionary, source: Dictionary) -> bool:
+	return wave.geometry == "spiral" and wave.source_id == source.source_id \
+			and wave.owner == source.get("owner", &"neutral")
+
+
+func _has_long_spiral(source: Dictionary) -> bool:
 	for wave in waves:
-		if int(wave["source_id"]) == source_id and wave.get("spiral_mode", "") == "long":
+		if _matches_spiral(wave, source) and wave.get("spiral_mode", "") == "long":
 			return true
 	return false
 
 
-func _promote_latest_short_spiral(source_id: int) -> bool:
+func _promote_latest_short_spiral(source: Dictionary) -> bool:
 	for index in range(waves.size() - 1, -1, -1):
 		var wave: Dictionary = waves[index]
-		if int(wave["source_id"]) != source_id or String(wave.get("spiral_mode", "")) != "short":
+		if not _matches_spiral(wave, source) or String(wave.get("spiral_mode", "")) != "short":
 			continue
 		wave["spiral_mode"] = "long"
 		wave["spiral_stop_age"] = INF

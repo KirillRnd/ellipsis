@@ -122,7 +122,7 @@ func wave_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
 		return 0
 	var total := 0
 	for wave in _runtime.waves:
-		if wave.owner not in [&"player", &"ally", &"environment"]:
+		if ResonanceRuntime.wave_side(wave) != &"player":
 			continue
 		var returning: bool = wave.age > ResonanceRuntime.RADIAL_WAVE_LIFETIME
 		var mark := -int(wave.id) if returning else int(wave.id)

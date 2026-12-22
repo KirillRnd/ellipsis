@@ -36,6 +36,10 @@ func uninstall(item_instance_id: StringName) -> void:
 
 func consume(event: Dictionary) -> Array[Dictionary]:
 	var commands: Array[Dictionary] = []
+	# Чужой залп не расходует заряд на Чертёже. Поглощение чужой волны
+	# Ковырялкой остаётся собственным действием игрока.
+	if event.get("side", &"player") != &"player":
+		return commands
 	var event_type := StringName(event.get("type", &""))
 	for installed in _installed:
 		var definition := ModifierCatalog.definition(installed["definition_id"])

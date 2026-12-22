@@ -37,8 +37,8 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 			return _lesson("targets", "ДВЕ МИШЕНИ", "Сбейте обе мишени волнами. Если волна не достаёт, подойдите и переставьте прибор.",
 				"TWO TARGETS", "Hit both targets with waves. Move closer and reposition the Violet if a wave falls short.")
 		"a2":
-			return _lesson("crossbar", "ВСТРЕЧНЫЕ ВОЛНЫ", "Ваша волна пробивает брешь во встречной. Вражеские волны заштрихованы.",
-				"OPPOSING WAVES", "The striped wave is hostile. Your wave opens a gap where the two meet.")
+			return _lesson("crossbar", "ВСТРЕЧНЫЕ ВОЛНЫ", "У вражеских волн и дуг тёмные зубцы. Ваша волна пробивает в ней брешь.",
+				"OPPOSING WAVES", "Hostile waves and arcs have dark spines. Your wave opens a gap where the two meet.")
 		"a3":
 			if done.has("crossbar"): return {}
 			return _lesson("movement", "ОБЛОМКИ С ДИСКОВ", "Уворачивайтесь от обломков. Чтобы подобрать находку, подойдите к ней.",

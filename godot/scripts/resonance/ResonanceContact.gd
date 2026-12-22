@@ -62,6 +62,8 @@ static func _previous_cores(group: Dictionary) -> Array[Vector2]:
 
 
 static func pair_hits(group: Dictionary, point: Vector2, radius: float, phase: float) -> bool:
+	if ResonanceRuntime.pair_side(group).is_empty():
+		return false
 	var a := int(group.first.color_index)
 	var b := int(group.second.color_index)
 	if a == 0 and b == 0:
@@ -90,17 +92,17 @@ static func pair_hits(group: Dictionary, point: Vector2, radius: float, phase: f
 
 
 static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: float, zones: Array) -> void:
-	var enemy: bool = group.first.owner == &"enemy"
-	if enemy != (group.second.owner == &"enemy"):
+	var side := ResonanceRuntime.pair_side(group)
+	if side.is_empty():
 		# Разные стороны не получают совместную атаку.
 		return
 	if group.first.color_index == 0 and group.second.color_index == 0:
 		var path := _thread(group, phase)
 		group.contact_path = path
-		Discharge.arc(model, group, path, THREAD_RADIUS, phase, zones)
+		Discharge.arc(model, group, path, THREAD_RADIUS, phase, zones, side == &"enemy")
 	else:
 		group.previous_cores = _previous_cores(group)
-		Discharge.bolts(model, group, CORE_RADIUS, phase, zones)
+		Discharge.bolts(model, group, CORE_RADIUS, phase, zones, side == &"enemy")
 
 
 static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:

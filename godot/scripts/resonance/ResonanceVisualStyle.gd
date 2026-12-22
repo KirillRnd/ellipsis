@@ -12,6 +12,18 @@ const CORE_ALPHA := 0.42
 const CORE_LIGHTENING := 0.68
 
 
+# Цвет задаёт прибор. Принадлежность видна по тёмной подложке и зубцам.
+const HOSTILE_RIM := Color("110e1c")
+
+
+static func hostile_layers(base: Color) -> Array[Dictionary]:
+	return [
+		{"color": Color(HOSTILE_RIM, 0.96 * base.a), "width": 10.0},
+		{"color": base, "width": 5.0},
+		{"color": base.lightened(CORE_LIGHTENING), "width": 1.6},
+	]
+
+
 static func wave_layers(base_color: Color, strength: float = 1.0) -> Array[Dictionary]:
 	return _layers(base_color, WAVE_GLOW_WIDTH, strength)
 

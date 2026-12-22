@@ -31,9 +31,9 @@ const KEYPOINT_PROFILES := {
 	"res://assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png": {"anchor_px": Vector2(353.0, 420.0), "span_px": 890.0},
 	"res://assets/prologue/resonators/resonator_green_celtic_alpha_cropped.png": {"anchor_px": Vector2(371.0, 450.0), "span_px": 900.0},
 	"res://assets/prologue/resonators/resonator_cyan_babylon_alpha_cropped.png": {"anchor_px": Vector2(425.0, 480.0), "span_px": 910.0},
-	"res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png": {"anchor_px": Vector2(333.0, 440.0), "span_px": 840.0},
-	"res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png": {"anchor_px": Vector2(364.0, 525.0), "span_px": 1000.0},
-	"res://assets/actors/resonator_crystal_base.png": {"anchor_px": Vector2(350.0, 465.0), "span_px": 890.0},
+	"res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png": {"anchor_px": Vector2(231, 269), "span_px": 576.0},
+	"res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png": {"anchor_px": Vector2(228, 294), "span_px": 567.0},
+	"res://assets/actors/resonator_crystal_base.png": {"anchor_px": Vector2(227, 265), "span_px": 570.0},
 	"res://assets/actors/resonator_red_base.png": {"anchor_px": Vector2(512.0, 512.0), "span_px": 1024.0},
 }
 

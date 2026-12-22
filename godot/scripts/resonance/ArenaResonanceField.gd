@@ -148,6 +148,7 @@ func fire_volley(long_spiral: bool = false, initial_age: float = 0.0) -> bool:
 func fire_resonator(source: GameplayResonator, owner: StringName = &"enemy") -> bool:
 	if not is_instance_valid(source) or source.resonator_instance == null:
 		return false
+	source.hostile = owner == &"enemy"
 	source.trigger()
 	_runtime.fire_volley([
 		source.resonator_instance.runtime_spec(
@@ -200,7 +201,7 @@ func deploy_prying_tool(contact: Vector2, long_deployment: bool) -> int:
 
 
 func remove_persistent_waves() -> void:
-	_runtime.remove_persistent_waves()
+	_runtime.remove_persistent_waves(&"player")
 
 
 func clear_waves() -> void:
@@ -326,7 +327,7 @@ func _apply_target_damage() -> void:
 		var damage := 0
 		if target.can_take_direct_damage():
 			for wave in _runtime.waves:
-				if StringName(wave.get("owner", &"neutral")) not in [&"player", &"environment", &"ally"]:
+				if ResonanceRuntime.wave_side(wave) != &"player":
 					continue
 				var wave_mark := "%s:%s" % [wave["id"], target_id]
 				if _wave_damage_marks.has(wave_mark):
@@ -388,7 +389,7 @@ func _apply_player_damage() -> void:
 	var danger := 0
 	var damage := 0
 	for wave in _runtime.waves:
-		if StringName(wave.get("owner", &"neutral")) != &"enemy":
+		if ResonanceRuntime.wave_side(wave) != &"enemy":
 			continue
 		if not DeveloperWaveGeometry.front_intersects_circle(wave, point, TARGET_HITBOX_RADIUS):
 			continue
@@ -423,6 +424,8 @@ func _pair_contact(group: Dictionary, point: Vector2, radius: float, legacy_radi
 
 
 func _node_contact(group: Dictionary, point: Vector2, legacy_radius: float) -> bool:
+	if ResonanceRuntime.pair_side(group).is_empty():
+		return false
 	for p in group.points:
 		if Vector2(p).distance_to(point) <= legacy_radius:
 			return true
@@ -430,12 +433,11 @@ func _node_contact(group: Dictionary, point: Vector2, legacy_radius: float) -> b
 
 
 func _group_can_damage_targets(group: Dictionary) -> bool:
-	var owners := [StringName(group["first"].get("owner", &"neutral")), StringName(group["second"].get("owner", &"neutral"))]
-	return &"enemy" not in owners and (&"player" in owners or &"environment" in owners or &"ally" in owners)
+	return ResonanceRuntime.pair_side(group) == &"player"
 
 
 func _group_is_enemy(group: Dictionary) -> bool:
-	return StringName(group["first"].get("owner", &"neutral")) == &"enemy" and StringName(group["second"].get("owner", &"neutral")) == &"enemy"
+	return ResonanceRuntime.pair_side(group) == &"enemy"
 
 
 func _color_index_for_wave_kind(wave_kind: String) -> int:

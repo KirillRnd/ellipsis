@@ -33,7 +33,9 @@ static func intersections(first: Dictionary, second: Dictionary) -> Array[Vector
 
 
 static func intersections_cached(first: Dictionary, second: Dictionary, front_cache: Dictionary, grid_cache: Dictionary) -> Array[Vector2]:
-	if first["source_id"] == second["source_id"]:
+	# Номера приборов локальны для владельца. Одноимённые противники
+	# по-прежнему вырезают проходы во фронтах друг друга.
+	if first["source_id"] == second["source_id"] and first.get("owner", &"neutral") == second.get("owner", &"neutral"):
 		return []
 	if first["geometry"] == "circle" and second["geometry"] == "circle":
 		return circle_circle_intersections(first["origin"], first["extent"], second["origin"], second["extent"])

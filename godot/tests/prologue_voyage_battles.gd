@@ -326,6 +326,9 @@ func _duel() -> void:
 		return
 	game.voyage_duel_won.connect(func(): duel_won = true)
 	var boss := game._astarim_boss as AstyrimBoss
+	var audit := preload("res://tests/arena_shared_resonance_smoke.gd").FrontAudit.new()
+	var observe := func(): audit.observe(game.resonance_field, "astarim-violet-")
+	process_frame.connect(observe)
 	var start := boss.global_position
 	await _until(func(): return boss._volleys_fired > 0, 9.0 * T)
 	_check(boss.global_position.distance_to(start) > 40.0, "Astyrim takes a flank")
@@ -344,6 +347,10 @@ func _duel() -> void:
 			return _boss_down() or (boss._pattern_cycle > cycle and boss._pattern_phase == &"placement")
 		await _until(next_flank, 18.0 * T)
 	Input.action_release("resonator_volley")
+	process_frame.disconnect(observe)
+	print(audit.report("Astyrim"))
+	_check(audit.invalid == 0 and audit.player_pairs > 0 and audit.enemy_pairs > 0 and audit.cuts > 0,
+			"Astyrim and player each form their own arcs and cut each other's fronts")
 	await _until(func(): return duel_won, 6.0 * T)
 	_check(duel_won and not game._arena_active, "duel ends with the victory signal")
 	_check(game._arena_hud_layer.visible and game._ui.current_scene_type == SceneUiContract.SceneType.ARENA,

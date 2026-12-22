@@ -170,6 +170,7 @@ func _place_resonator(target: Vector2) -> void:
 			oldest.queue_free()
 	var resonator: RedResonator = RED_RESONATOR_SCENE.instantiate()
 	resonator.name = "RahnResonator%d" % (_placement_count + 1)
+	resonator.hostile = true
 	resonator.global_position = target
 	resonator.configure_instance(
 		ResonatorInstance.new(

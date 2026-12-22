@@ -54,29 +54,31 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 	var front_cache: Dictionary = snapshot.get("front_points", {})
 	var wave_boundaries: Array[Dictionary] = []
 	for wave in snapshot.get("waves", []):
-		wave_model.wave_texture = StringName(wave.get("owner", &"neutral")) == &"enemy"
-		wave_model.wave_texture_frequency = 0.22
 		var color: Color = ResonanceCatalog.color_spec(wave["color_index"])["color"]
+		var hostile := ResonanceRuntime.wave_side(wave) == &"enemy"
+		var layers := ResonanceVisualStyle.hostile_layers(color) if hostile else ResonanceVisualStyle.wave_layers(color)
 		var front_points: PackedVector2Array = front_cache.get(int(wave["id"]), PackedVector2Array())
 		if front_points.is_empty():
 			front_points = DeveloperWaveGeometry.front_points(wave)
+		if hostile:
+			wave_model.draw_teeth(front_points, color, safe_zones, wave.get("geometry") == "circle")
 		# The normal combat path has no safe zones. Avoid running the same large
 		# front through the clipper once per brightness layer in that case; the
 		# immutable PackedVector2Array can be shared by all three draw commands.
 		if safe_zones.is_empty():
-			for style in ResonanceVisualStyle.wave_layers(color):
-				wave_model.draw_polyline(front_points, style["color"], float(style["width"]), true)
+			for style in layers:
+				wave_model.draw_polyline(front_points, style.color, style.width, true)
 			continue
 		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, prepared_safe_zones, color, int(wave["id"]))
 		wave_boundaries.append_array(nominal_clip["boundaries"])
-		for style in ResonanceVisualStyle.wave_layers(color):
+		for style in layers:
 			var width_key := roundi(float(style["width"]) * 100.0)
 			if not expanded_wave_zone_cache.has(width_key):
 				var expanded := SafeZoneGeometry.expanded_zones(safe_zones, float(style["width"]) * 0.5)
 				expanded_wave_zone_cache[width_key] = SafeZoneGeometry.prepare_zones(expanded)
 			var clipped := SafeZoneGeometry.clip_polyline(front_points, expanded_wave_zone_cache[width_key], color, int(wave["id"]), false)
 			for points in clipped["visible_segments"]:
-				wave_model.draw_polyline(points, style["color"], float(style["width"]), true)
+				wave_model.draw_polyline(points, style.color, style.width, true)
 
 	var commands := wave_model.seal()
 	commands.append_array(SafeZoneGeometry.boundary_commands(wave_boundaries))
@@ -86,23 +88,25 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 	var groups_by_type: Dictionary = snapshot.get("groups_by_type", {})
 	var phase := float(snapshot.get("simulation_age", 0.0))
 	for resonance_id in groups_by_type:
-		var groups: Array = groups_by_type[resonance_id]
-		if groups.is_empty():
-			continue
-		var resonance_model := ResonanceRenderModel.new()
-		var resonance_build_started_usec := Time.get_ticks_usec()
-		var first_group: Dictionary = groups[0]
-		var first_wave: Dictionary = first_group["first"]
-		var second_wave: Dictionary = first_group["second"]
-		if first_wave["color_index"] == second_wave["color_index"]:
-			append_same_color(resonance_model, resonance_id, groups, arena, phase)
-		else:
-			append_mixed(resonance_model, resonance_id, groups, arena, phase)
-		var resonance_commands := _standardize_resonance_strokes(resonance_model.seal(), _unique_resonance_domains(groups), arena)
-		resonance_build_usec += Time.get_ticks_usec() - resonance_build_started_usec
-		var resonance_clip_started_usec := Time.get_ticks_usec()
-		commands.append_array(_clip_admitted_resonance_commands(resonance_commands, safe_zones))
-		resonance_clip_usec += Time.get_ticks_usec() - resonance_clip_started_usec
+		# Фигуры одного цвета могут состоять из нескольких пар. Даже у
+		# двух законных пар разных сторон не должно быть общей решётки.
+		var sides := ResonanceRuntime.groups_by_side(groups_by_type[resonance_id])
+		for side in sides:
+			var groups: Array = sides[side]
+			var resonance_model := ResonanceRenderModel.new()
+			var resonance_build_started_usec := Time.get_ticks_usec()
+			var first_group: Dictionary = groups[0]
+			var first_wave: Dictionary = first_group["first"]
+			var second_wave: Dictionary = first_group["second"]
+			if first_wave["color_index"] == second_wave["color_index"]:
+				append_same_color(resonance_model, resonance_id, groups, arena, phase)
+			else:
+				append_mixed(resonance_model, resonance_id, groups, arena, phase)
+			var resonance_commands := _standardize_resonance_strokes(resonance_model.seal(), _unique_resonance_domains(groups), arena, side == &"enemy")
+			resonance_build_usec += Time.get_ticks_usec() - resonance_build_started_usec
+			var resonance_clip_started_usec := Time.get_ticks_usec()
+			commands.append_array(_clip_admitted_resonance_commands(resonance_commands, safe_zones))
+			resonance_clip_usec += Time.get_ticks_usec() - resonance_clip_started_usec
 	last_profile = {
 		"wave_usec": wave_render_usec,
 		"resonance_build_usec": resonance_build_usec,
@@ -111,7 +115,7 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 	return commands
 
 
-static func _standardize_resonance_strokes(source_commands: Array[Dictionary], domains: Variant = null, arena: Rect2 = Rect2()) -> Array[Dictionary]:
+static func _standardize_resonance_strokes(source_commands: Array[Dictionary], domains: Variant = null, arena: Rect2 = Rect2(), hostile := false) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for command in source_commands:
 		# Domain admission depends on the figure, not its three brightness layers.
@@ -126,7 +130,8 @@ static func _standardize_resonance_strokes(source_commands: Array[Dictionary], d
 			result.append(command)
 			continue
 		var source_color := Color(command["color"])
-		for layer in ResonanceVisualStyle.resonance_layers(source_color):
+		var layers := ResonanceVisualStyle.hostile_layers(source_color) if hostile else ResonanceVisualStyle.resonance_layers(source_color)
+		for layer in layers:
 			# Stroke layers are immutable and can share their (often large)
 			# PackedVector2Array. A deep copy here multiplied spiral/rosette
 			# allocation volume by the brightness-layer count every frame.
@@ -155,7 +160,7 @@ static func _clip_admitted_resonance_commands(source_commands: Array[Dictionary]
 	}
 	# Source figures were admitted before expanding their stroke layers.
 	for command in source_commands:
-		if safe_zones.is_empty():
+		if safe_zones.is_empty() or command.get("visual_role") == &"hostile_teeth":
 			result.append(command)
 			continue
 		var command_bounds := _command_bounds(command).grow(maxf(0.0, float(command.get("width", 0.0))) * 0.5)
