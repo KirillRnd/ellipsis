@@ -14,6 +14,12 @@ const KEY_E := preload("res://assets/ui/input_prompts/keyboard_e.png")
 const MOUSE_LEFT := preload("res://assets/ui/input_prompts/mouse_left.png")
 const MOUSE_RIGHT := preload("res://assets/ui/input_prompts/mouse_right.png")
 const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
+const VoyagePlaces := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
+const Focus := preload("res://scripts/adventure/AdventureFocus.gd")
+const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
+const SKIN := preload("res://scripts/ui/MenuSkin.gd")
+const CLOTH := preload("res://assets/prologue/standing/b2/cloth.png")
+const GLASS := preload("res://assets/prologue/standing/b2/glass.png")
 
 const RED := Color(1.0, 0.06, 0.13)
 const BLUE := Color(0.24, 0.72, 1.0)
@@ -32,6 +38,7 @@ var uses_resonator_visual_catalog := false
 
 func set_diagram_kind(kind: String) -> void:
 	diagram_kind = kind
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if kind.begins_with("voyage_") else TEXTURE_FILTER_PARENT_NODE
 	uses_runtime_geometry = false
 	uses_resonator_visual_catalog = false
 	queue_redraw()
@@ -39,6 +46,20 @@ func set_diagram_kind(kind: String) -> void:
 
 func _draw() -> void:
 	match diagram_kind:
+		"voyage_inspect":
+			_draw_voyage_inspect()
+		"voyage_resonator":
+			_draw_voyage_resonator()
+		"voyage_receiver":
+			_draw_voyage_receiver()
+		"voyage_targets":
+			_draw_voyage_targets()
+		"voyage_crossbar":
+			_draw_voyage_crossbar()
+		"voyage_arc":
+			_draw_voyage_arc()
+		"voyage_trio":
+			_draw_voyage_trio()
 		"movement":
 			_draw_movement()
 		"safe_gap":
@@ -59,6 +80,125 @@ func _draw() -> void:
 			_draw_trio_fifo()
 		"edge_amplifier":
 			_draw_edge_amplifier()
+
+
+func _draw_voyage_inspect() -> void:
+	# The same still life and markers as on Astyrim's worktable.
+	var table := VoyagePlaces.new().make("table", {}, false)
+	var crop := Rect2(438, 170, 708, 340)
+	var extent := crop.size * 0.65
+	var frame := Rect2((size - extent) * 0.5, extent)
+	var uv := VoyagePlaces.Table.get_size() / SceneUiContract.VIEW_RECT.size
+	draw_texture_rect_region(VoyagePlaces.Table, frame, Rect2(crop.position * uv, crop.size * uv))
+	for prop in table.items:
+		if prop.id not in ["plan", "first", "handle"]: continue
+		var bounds: Rect2 = prop.rect
+		var rect := Rect2(frame.position + (bounds.position - crop.position) * 0.65, bounds.size * 0.65)
+		var painted := rect
+		if prop.id == "first":
+			painted = ResonatorVisualCatalog.rect_for_keypoint_span(prop.texture, rect.get_center(), rect.size.x * 0.84)
+			VoyagePlaces.Spot.draw_device_shadow(self, painted)
+		draw_texture_rect(prop.texture, painted, false)
+		if not prop.effects.has("hint_owner"):
+			Focus.draw_hint_point(self, rect.get_center(), 1.1)
+	_draw_prompt(GlobalNavigationHud.MAGNIFIER, Rect2(14, 122, 86, 86))
+	_draw_prompt(MOUSE_LEFT, Rect2(600, 122, 86, 86))
+
+
+# A still of an actual volley. Set the observation time by the desired radius,
+# leaving the speed, collision envelope and allegiance rules in the runtime.
+func _draw_voyage_wave(origins: Array[Vector2], radius: float, opposed := false) -> void:
+	var sources: Array[Dictionary] = []
+	for i in origins.size():
+		var source := _runtime_source(i + 1, 0, origins[i])
+		if opposed and i == 1:
+			source.owner = &"enemy"
+		else:
+			source.effect_radius = ResonatorGameplayRules.TRAINING_VIOLET_RADIUS
+		sources.append(source)
+	_draw_runtime_resonance(sources, radius / ResonanceCatalog.CIRCLE_FRONT_SPEED, Rect2(Vector2.ZERO, size))
+
+
+func _draw_voyage_resonator() -> void:
+	var placed := Vector2(173, 203)
+	var firing := Vector2(517, 203)
+	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(137, 16, 72, 72))
+	_draw_action_prompt(&"resonator_volley", MOUSE_LEFT, Rect2(481, 16, 72, 72))
+	_draw_resonator_sprite(placed, 0, &"homemade")
+	_draw_arrow(Vector2(248, 203), Vector2(365, 203), SKIN.GOLD)
+	_draw_voyage_wave([firing], 103.0)
+	_draw_resonator_sprite(firing, 0, &"homemade")
+
+
+func _draw_voyage_receiver() -> void:
+	# Preserve the post and the position of its lens from the camp painting.
+	var post := Rect2(336, 54, 256, 222)
+	var lens := Rect2(post.position + Vector2(16, 93), Vector2(36, 36))
+	var source := Vector2(232, 165)
+	draw_texture_rect(CLOTH, post, false)
+	_draw_voyage_wave([source], source.distance_to(lens.get_center()))
+	_draw_resonator_sprite(source, 0, &"homemade")
+	draw_texture_rect(GLASS, lens, false, Color(1.45, 1.15, 1.9))
+	_draw_arrow(source + Vector2(45, 0), lens.get_center() - Vector2(28, 0), SKIN.GOLD)
+
+
+func _draw_voyage_targets() -> void:
+	var source := Vector2(448, 172)
+	_draw_action_prompt(&"move_up", KEY_W, Rect2(78, 102, 52, 52))
+	_draw_action_prompt(&"move_left", KEY_A, Rect2(23, 157, 52, 52))
+	_draw_action_prompt(&"move_down", KEY_S, Rect2(78, 157, 52, 52))
+	_draw_action_prompt(&"move_right", KEY_D, Rect2(133, 157, 52, 52))
+	_draw_voyage_wave([source], 136.0)
+	_draw_resonator_sprite(source, 0, &"homemade")
+	for side in [-1, 1]:
+		var target := source + Vector2(148 * side, -26)
+		_draw_prompt(VoyagePlaces.Bullseye, Rect2(target - Vector2(40, 40), Vector2(80, 80)))
+	_draw_player(source + Vector2(0, 94))
+
+
+func _draw_voyage_crossbar() -> void:
+	# The charged tool is still there when the next front catches up.
+	var arena := Rect2(Vector2.ZERO, size)
+	var age := 112.0 / ResonanceCatalog.CIRCLE_FRONT_SPEED
+	for i in 2:
+		var held := i == 1
+		var key := Vector2(175 + i * 350, 47)
+		var source := Vector2(key.x - 26, 201)
+		var contact := source + Vector2(112, 0)
+		var enemy := _runtime_source(1, 0, source)
+		enemy.owner = &"enemy"
+		var runtime := ResonanceRuntime.new(false)
+		runtime.fire_volley([enemy], false, age)
+		if held:
+			runtime.fire_volley([enemy], false, age - GameplayMetronome.T)
+			draw_arc(key, 39, -PI * 0.5, PI * 1.35, 40, SKIN.GOLD, 3.0, true)
+		runtime.deploy_prying_tool(contact, held, arena)
+		_draw_runtime_snapshot(runtime, arena)
+		_draw_action_prompt(&"crossbar", KEY_E, Rect2(key - Vector2(30, 30), Vector2(60, 60)))
+		_draw_prompt(VoyagePlaces.prop("lamp"), Rect2(source - Vector2(34, 37), Vector2(68, 74)))
+		_draw_crossbar_sprite(contact, 72.0)
+
+
+func _draw_voyage_arc() -> void:
+	var left := Vector2(228, 165)
+	var right := Vector2(472, 165)
+	# The lower loop of the working discharge crosses both lenses.
+	draw_texture_rect(VoyagePlaces.Twin, Rect2(277, 172, 146, 63), false)
+	_draw_voyage_wave([left, right], 147.0)
+	_draw_resonator_sprite(left, 0, &"homemade")
+	_draw_resonator_sprite(right, 0, &"coral")
+
+
+func _draw_voyage_trio() -> void:
+	for i in 3:
+		var p := Vector2(142 + i * 208, 190)
+		if i == 0:
+			draw_arc(p, 54, 0.0, TAU, 64, SKIN.GOLD, 3.0, true)
+		_draw_resonator_sprite(p, 0, ResonatorVisualCatalog.TRAINING_VARIANTS[i])
+		draw_string(get_theme_default_font(), p + Vector2(-32, 90), str(i + 1),
+			HORIZONTAL_ALIGNMENT_CENTER, 64, 26, SKIN.GOLD if i == 0 else SKIN.PAPER)
+	_draw_arrow(Vector2(192, 151), Vector2(502, 69), SKIN.GOLD)
+	_draw_action_prompt(&"place_resonator", MOUSE_RIGHT, Rect2(522, 24, 72, 72))
 
 
 func _draw_cyan_front() -> void:
@@ -110,13 +250,17 @@ func _runtime_source(source_id: int, color_index: int, origin: Vector2, angle: f
 	return {"source_id": source_id, "color_index": color_index, "origin": origin, "angle": angle, "owner": &"player"}
 
 
-func _draw_runtime_resonance(sources: Array[Dictionary], age: float) -> void:
-	uses_runtime_geometry = true
-	var diagram_arena := Rect2(120.0, 28.0, 460.0, 286.0)
+func _draw_runtime_resonance(sources: Array[Dictionary], age: float,
+		diagram_arena := Rect2(120.0, 28.0, 460.0, 286.0)) -> void:
 	var runtime := ResonanceRuntime.new()
 	runtime.fire_volley(sources, false, age)
 	runtime.rebuild_snapshot(diagram_arena)
-	DeveloperResonanceRenderer.draw(self, DeveloperResonanceGeometry.build_snapshot(runtime.snapshot(), diagram_arena))
+	_draw_runtime_snapshot(runtime, diagram_arena)
+
+
+func _draw_runtime_snapshot(runtime: ResonanceRuntime, diagram_arena: Rect2) -> void:
+	uses_runtime_geometry = true
+	DeveloperResonanceRenderer.draw(self, Contact.build_snapshot(runtime.snapshot(), diagram_arena))
 	runtime.finish_async_work()
 
 

@@ -96,7 +96,11 @@ func _draw_vertex(point: Vector2, entry: Dictionary, is_next: bool) -> void:
 		return
 	var texture: Texture2D = entry.get("texture")
 	if texture != null:
-		draw_texture_rect(texture, ResonatorVisualCatalog.rect_for_keypoint_span(texture, point, MINIATURE_KEYPOINT_SPAN), false, Color.WHITE)
+		var icon := ResonatorVisualCatalog.rect_for_keypoint_span(texture, point, MINIATURE_KEYPOINT_SPAN)
+		if texture == ResonatorVisualCatalog.VIOLET_PLATFORM_TEXTURE:
+			# In the queue only, keep the full torn plank clear of the Blueprint caption.
+			icon = Rect2(point - Vector2(29,29),Vector2(58,58))
+		draw_texture_rect(texture, icon, false, Color.WHITE)
 	else:
 		draw_string(ThemeDB.fallback_font, point + Vector2(-8.0, 6.0), String(entry.get("symbol", "?")), HORIZONTAL_ALIGNMENT_CENTER, 16.0, 16, Color.WHITE)
 	if is_next:

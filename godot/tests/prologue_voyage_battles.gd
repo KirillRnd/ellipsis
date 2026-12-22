@@ -7,6 +7,8 @@ const Presets := preload("res://scripts/developer/VoyagePresets.gd")
 const Voyage := preload("res://scenes/PrologueVoyage.tscn")
 const T := GameplayMetronome.T
 const Rules := preload("res://scripts/resonance/ResonatorGameplayRules.gd")
+const TRIAL_LESSONS := ["targets", "crossbar", "trio"]
+const TRIAL_COUNTS := [2, 2, 3]
 
 var game
 var progress: ProgressState
@@ -41,13 +43,20 @@ func _run() -> void:
 	if await _open(4):
 		await _duel()
 	await _close()
-	var audio := root.get_node("Audio") as AudioRuntime
-	audio.stop_music(0.0)
-	audio.stop_all_sfx()
+	await _finish_audio()
 	progress.restore(saved, false)
 	progress.persistence_enabled = persist
 	print("prologue_voyage_battles: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+func _finish_audio() -> void:
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_music(0.0)
+	audio.stop_all_sfx()
+	# The mixer uses wall time even under --fixed-fps.
+	for i in 16:
+		OS.delay_msec(10)
+		await process_frame
 
 
 func _open(number: int) -> bool:
@@ -55,11 +64,60 @@ func _open(number: int) -> bool:
 	await _start_scene()
 	if not _check(game._arena_active and game._battle_number == number, "battle is active"):
 		return false
+	if number <= TRIAL_LESSONS.size():
+		await _confirm_lesson(TRIAL_LESSONS[number - 1])
+		_check_trial_art(number)
+	else:
+		_check(not game._tutorial_overlay.is_active(), "no interruption during the duel")
 	_check(game._retreat_button.visible == (number < 4), "retreat only on the training platform")
 	_check(game._equipped_resonators().size() == mini(3, number), "blueprint has the correct count")
 	for device in game._equipped_resonators():
 		_check(device.effect_radius() == Rules.TRAINING_VIOLET_RADIUS, "player uses handmade Violets")
 	return _check(game.player.controls_enabled, "player can act immediately")
+
+
+func _check_trial_art(number: int) -> void:
+	_check(not game._exit_gate.visible and not game.arena._draw_guides, "training deck without gate or grid")
+	var visible_targets: Array[PrologueTrainingTarget] = []
+	for node in game.arena.get_children():
+		if node is PrologueTrainingTarget and node.is_visible_in_tree():
+			visible_targets.append(node)
+	_check(visible_targets.size() == TRIAL_COUNTS[number - 1], "visible target count, including the anchor")
+	_check(game.resonance_field._targets.size() == TRIAL_COUNTS[number - 1], "only the visible sources take damage")
+	for state in game._enemy_source_states:
+		var target := state.node as PrologueTrainingTarget
+		_check(target in visible_targets and target in game.resonance_field._targets, "visible damageable target")
+		visible_targets.erase(target)
+		var face := target._sprite
+		_check(face.is_visible_in_tree() and face.get_rect().size.y * face.scale.y >= 80.0, "readable size")
+		if number == 2:
+			var glass := face.texture as AtlasTexture
+			var expected := Presets.Places.prop("lamp") as AtlasTexture
+			_check(glass != null and glass.atlas == expected.atlas and glass.region == expected.region, "receiver glass")
+		else:
+			_check(face.texture == Presets.Places.Bullseye, "round bullseye")
+	_check(visible_targets.is_empty(), "no additional target behind a source")
+	_check(is_instance_valid(game._third_mount) == (number == 2), "third Violet only on the second platform")
+	if is_instance_valid(game._third_mount):
+		var item := game._third_mount.get_child(0) as Sprite2D
+		_check(item.is_visible_in_tree() and item not in game.resonance_field._targets, "third instrument is scenery")
+		_check(item.texture == ResonatorVisualCatalog.VIOLET_PLATFORM_TEXTURE and item.region_enabled
+				and item.region_rect == ResonatorVisualCatalog.FASTENED_PLATFORM_REGION
+				and item.region_rect.end.y <= 942 and item.region_rect.position.x > 0
+				and item.region_rect.end.x < item.texture.get_width(), "mounted instrument hides torn ends and nails")
+
+
+func _confirm_lesson(key: String) -> void:
+	var card: TutorialOverlay = game._tutorial_overlay
+	var id := "prologue.voyage." + key
+	if not _check(card.is_active() and paused and card._tutorial_id == id, "paused for " + id): return
+	_check(not progress.is_tutorial_completed(StringName(id)), "opening does not count as reading")
+	_check(card._diagram.diagram_kind == "voyage_" + key and not card._body.text.contains("{"),
+			"illustration and bindings for " + key)
+	await process_frame
+	await _click(Vector2(640, 640))
+	_check(not card.is_active() and not paused and progress.is_tutorial_completed(StringName(id)),
+			"read and resumed " + key)
 
 
 func _start_scene() -> void:
@@ -97,59 +155,84 @@ func _retry() -> void:
 	_check(game._arena_active and game.player.hit_points == 30 and game.player.controls_enabled,
 			"death restarts this fight")
 	_check(not game._scene_dialogue_overlay.is_active(), "retry has no old introduction")
+	_check(not game._tutorial_overlay.is_active() and not paused, "no second lesson on retry")
 	_check(game.resonance_field.placed_count() == 0, "retry clears placements")
 
 
 func _trial(number: int) -> void:
 	await _retry()
-	if not _check(game._enemy_source_states.size() == number, "correct number of sources"):
+	_check_trial_art(number)
+	var expected: int = TRIAL_COUNTS[number - 1]
+	if not _check(game._enemy_source_states.size() == expected, "correct number of sources"):
 		return
-	# Let the first series pass without dodging. If the initial position is
-	# completely safe, the fight can be completed without ever moving.
-	await _until(func(): return game.player.hit_points < 30, 14.0 * T)
-	_check(game.player.hit_points < 30, "enemy fronts reach the original spawn")
+	if number == 1:
+		await create_timer(9.0 * T).timeout
+		_check(game.player.hit_points == 30 and game._enemy_volley_index == 0, "passive targets never fire")
+	else:
+		await _until(func(): return game.player.hit_points < 30, 14.0 * T)
+		_check(game.player.hit_points < 30, "enemy fronts reach the original spawn")
 	var initial: Vector2 = game.player.global_position
-	Input.action_press("move_down")
+	var step := "move_up" if number == 1 else "move_down"
+	Input.action_press(step)
 	await create_timer(1.0).timeout
-	Input.action_release("move_down")
-	_check(game.player.global_position.y > initial.y, "player can evade")
+	Input.action_release(step)
+	_check(game.player.global_position.distance_to(initial) > 20, "player can move")
 	var positions: Array[Vector2] = []
 	for state in game._enemy_source_states:
 		var offset := Vector2.DOWN * 90.0
 		if state.node.position.x < 600: offset = Vector2.RIGHT * 90.0
 		if state.node.position.x > 680: offset = Vector2.LEFT * 90.0
 		positions.append(state.node.position + offset)
-	for at in positions:
-		await _place(at)
+	if number == 1:
+		# A well-placed instrument can reach both, but a first attempt
+		# near one board should also work after moving the same Violet.
+		await _place(positions[0])
+	else:
+		for at in positions:
+			await _place(at)
 	if number == 3:
 		var entries: Array = game.resonance_field.queue_entries()
 		await _place(positions.front() + Vector2.DOWN * Rules.SNAP_STEP)
 		var after: Array = game.resonance_field.queue_entries()
 		_check(after.size() == 3 and entries.size() == 3 and after[0].source_id == entries[1].source_id
 				and after[2].instance == entries[0].instance, "fourth placement moves the oldest device")
+	var hits := {}
+	for state in game._enemy_source_states:
+		var target := state.node as PrologueTrainingTarget
+		target.hit_points_changed.connect(func(hp: int, maximum: int):
+			if hp < maximum and target._flash_left > 0.0:
+				hits[target.sequence_id] = true)
 	Input.action_press("resonator_volley")
+	if number == 1:
+		await _until(func(): return not game._arena_target.active, 12.0 * T)
+		_check(not game._arena_target.active and game._enemy_source_states[1].node.active, "one hit area, one board down")
+		_check(not game._arena_exit_open and game._enemy_volley_index == 0, "the second board remains passive")
+		await _place(positions[1])
+		_check(game.resonance_field.placed_count() == 1, "same Violet moved to second board")
 	await _until(func(): return game._arena_exit_open, 18.0 * T)
 	Input.action_release("resonator_volley")
 	if not _check(game._arena_exit_open and game._all_enemy_sources_down(), "player volleys defeat all sources"):
 		return
+	_check(hits.size() == expected, "each source loses HP and triggers impact feedback")
+	if number == 2:
+		_check(game._third_mount.is_visible_in_tree() and not game.done.has("third"), "leave the instrument for Adventure")
 	_check(progress.story_flag(StringName("voyage.cleared.%d" % number)), "victory saved before leaving")
-	var before_gate := progress.serialize()
+	var before_return := progress.serialize()
 	if number == 2:
 		await _click(game._retreat_button.get_global_rect().get_center())
 	else:
-		Input.action_press("move_up")
-		await _until(func(): return not game._arena_active, 7.0 * T)
-		Input.action_release("move_up")
+		await _until(func(): return not game._arena_active, 2.0 * T)
+		_check(not game._arena_active, "automatic return without a gate")
 	await process_frame
 	var saved := progress.snapshot(Presets.KEY)
 	_check(saved.at == "camp" and saved.done.has(battle), "exit records victory and returns to camp")
 	_check(not game._retreat_button.is_visible_in_tree(), "camp has no combat controls")
 	if number == 1:
 		await _close()
-		progress.restore(before_gate, false)
+		progress.restore(before_return, false)
 		await _start_scene()
 		_check(game.at == "camp" and game.done.has(battle) and not game._arena_active,
-				"reload after victory but before crossing the gate retains the win")
+				"reload after victory but before the camera returns retains the win")
 
 
 func _duel() -> void:

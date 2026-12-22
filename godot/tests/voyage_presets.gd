@@ -55,7 +55,9 @@ func _run() -> void:
 	if current_scene != null: unload_current_scene()
 	root.get_node("Audio").stop_all_sfx()
 	root.get_node("Audio").stop_music(0.0)
-	for i in 8: await process_frame
+	for i in 16:
+		OS.delay_msec(10)
+		await process_frame
 	print("voyage_presets: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -63,7 +65,9 @@ func _run() -> void:
 func _presets() -> void:
 	_check(Presets.snapshot("voyage:missing").is_empty(), "неизвестная сцена")
 	var rows := Presets.catalogue()
-	_check(rows.size() == 16 and rows[0].id == "voyage:home", "каталог пролога")
+	_check(rows.size() == 17 and rows[0].id == "voyage:home", "каталог пролога")
+	_check(Presets.thumbnail("voyage:winch") == Presets.thumbnail("voyage:ship"), "лебёдка на общем плане палубы")
+	_check(Presets.thumbnail("voyage:third") == Presets.thumbnail("voyage:camp"), "извлечение на общем плане лагеря")
 	for row in rows:
 		_check(Presets.thumbnail(row.id) != null, "миниатюра " + row.id)
 		for mode in ["entry", "interactive", "after"]:
@@ -72,10 +76,26 @@ func _presets() -> void:
 				_check(state.is_empty(), "после перелёта начинается глава")
 				continue
 			if not _check(not state.is_empty(), row.id + " " + mode): continue
+			if row.id == "voyage:third":
+				_check(state.at == "camp" and state.done.has("a2") and not state.done.has("sail"), "помост сразу после второго испытания")
+				_check(state.done.has("third") == (mode == "after"), "третий прибор снимается игроком")
+				_check(not Presets.Places.trial_ready(state.done), "до подъёма паруса нельзя начать третье испытание")
+			if row.id == "voyage:winch":
+				_check(row.kind == "place" and state.at == "ship", "палуба при сборке и после подъёма")
+				_check(state.done.has_all(["a2","part","handle","pin"]), "уже пройдено второе испытание, все детали в наличии")
+				_check(state.done.has("sail") == (mode == "after"), "подъём паруса только по завершении")
+				_check(not state.done.has("third") and not Presets.Places.trial_ready(state.done), "двух приборов хватает на парус, но не на третье испытание")
+				_check(Presets.Places.carried(state.done).size() == (3 if mode == "entry" else 0), "детали в Сумке или уже на лебёдке")
+			if row.id == "voyage:a3":
+				_check(state.done.has_all(["sail","third"]) and Presets.Places.trial_ready(state.done), "к третьему испытанию нужны парус и три прибора")
 			if mode != "after":
 				_check("voyage:" + Presets.screen(state.at, state.done) == row.id, "место " + row.id)
 			Presets.prepare(progress, state)
 			_check(progress.snapshot(Presets.KEY) == state, "снимок " + row.id)
+			var lesson := PrologueTutorialCatalog.for_voyage(state.at, state.done)
+			if not lesson.is_empty():
+				_check(progress.is_tutorial_completed(StringName(lesson.id)) == (mode == "interactive"),
+						"обучение при входе и свободное управление в режиме действия " + row.id)
 			var ids: Array = progress.snapshot(&"blueprint.layout").vertex_instance_ids
 			if state.done.has("replace"):
 				_check(ids == ["player-violet-tyrian", "player-violet-lissajous", "player-violet-third"], "наследство")

@@ -33,7 +33,7 @@ func _ready() -> void:
 
 
 func show_card(config: Dictionary, language: String) -> void:
-	if config.is_empty():
+	if _active or config.is_empty():
 		return
 	_tutorial_id = config.get("id", "")
 	_config = config
@@ -76,6 +76,10 @@ func close_card() -> void:
 
 
 func _exit_tree() -> void:
+	# Changing scenes while reading is not an acknowledgement.
+	if _active:
+		get_tree().paused = _tree_was_paused
+		_active = false
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
 	if scene_ui != null:
 		scene_ui.set_overlay_active(SceneUiContract.OverlayType.TUTORIAL, false)
@@ -101,7 +105,7 @@ func _input(event: InputEvent) -> void:
 	)
 	close_requested = close_requested or (
 		event is InputEventKey
-		and event.keycode == KEY_ENTER
+		and event.keycode in [KEY_ENTER, KEY_KP_ENTER]
 		and event.pressed
 		and not event.echo
 	)
@@ -109,6 +113,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _input_armed:
 			close_card()
+	elif event is InputEventKey or event is InputEventMouseButton:
+		if not event.is_action_pressed(&"toggle_pause_menu") and not (
+			event is InputEventKey and event.keycode in [KEY_F5, KEY_F6]):
+			get_viewport().set_input_as_handled()
 
 
 func _localize(value) -> String:
@@ -120,16 +128,26 @@ func _localize(value) -> String:
 
 func _refresh_text() -> void:
 	_title.text = _localize(_config.get("title", ""))
-	_body.text = _localize(_config.get("body", ""))
+	var settings := get_node("/root/Settings") as SettingsMenu
+	var body := _localize(_config.get("body", ""))
+	for action in [&"show_hotspots", &"place_resonator", &"resonator_volley", &"move_up",
+			&"move_left", &"move_down", &"move_right", &"dash", &"crossbar"]:
+		var token := "{%s}" % action
+		if not body.contains(token): continue
+		var key := settings.get_action_short_text(action)
+		if _language == "ru":
+			key = key.replace("LMB", "ЛКМ").replace("RMB", "ПКМ").replace("MMB", "СКМ").replace("SPACE", "Пробел")
+		body = body.replace(token, key)
+	_body.text = body
 	var trio := _tutorial_id == "prologue.arena.trio"
 	var movement := bool(_config.get("movement_lesson", false))
 	if movement:
-		var volley := (get_node("/root/Settings") as SettingsMenu).get_action_short_text(&"resonator_volley")
+		var volley := settings.get_action_short_text(&"resonator_volley")
 		if _language == "ru": volley = volley.replace("LMB", "ЛКМ").replace("RMB", "ПКМ")
 		_body.text = _body.text.replace("{volley}", volley)
-		_body.text += "\n\n" + PrologueTutorialCatalog.movement_hint(get_node("/root/Settings"), _language)
+		_body.text += "\n\n" + PrologueTutorialCatalog.movement_hint(settings, _language)
 	_diagram.scale = Vector2.ONE * (0.75 if trio else 1.0)
-	_diagram.position = Vector2(277, 78) if trio else Vector2(170, 78)
+	_diagram.position = Vector2((PANEL_SIZE.x - _diagram.size.x * _diagram.scale.x) / 2.0, 78)
 	_body.position.y = 350 if trio else (392 if movement else 418)
 	var body_height := 188 if trio else (152 if movement else 112)
 	var font_size := 17 if trio else (19 if movement else 21)

@@ -5,10 +5,18 @@ const BLUE_TEXTURE := preload("res://chapter/goods/camp-blue.png")
 const YELLOW_TEXTURE := preload("res://assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png")
 const GREEN_TEXTURE := preload("res://assets/prologue/resonators/resonator_green_celtic_alpha_cropped.png")
 const CYAN_TEXTURE := preload("res://assets/prologue/resonators/resonator_cyan_babylon_alpha_cropped.png")
+const VIOLET_HOMEMADE_TEXTURE := preload("res://assets/prologue/standing/a1/first.png")
+const VIOLET_CORAL_TEXTURE := preload("res://assets/prologue/standing/b2/second.png")
+const VIOLET_PLATFORM_TEXTURE := preload("res://assets/prologue/standing/b2/third.png")
 const VIOLET_TYRIAN_TEXTURE := preload("res://assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png")
 const VIOLET_LISSAJOUS_TEXTURE := preload("res://assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png")
 const VIOLET_THIRD_TEXTURE := preload("res://assets/actors/resonator_crystal_base.png")
 const RED_TEXTURE := preload("res://assets/actors/resonator_red_base.png")
+
+# Hide the broken ends and the nails while the supports are still on the platform.
+const FASTENED_PLATFORM_REGION := Rect2(190,0,970,922)
+const TRAINING_VARIANTS := [&"homemade", &"coral", &"platform"]
+const TRAINING_TEXTURES := [VIOLET_HOMEMADE_TEXTURE, VIOLET_CORAL_TEXTURE, VIOLET_PLATFORM_TEXTURE]
 
 const WORLD_KEYPOINT_SPAN := 84.0
 
@@ -17,6 +25,9 @@ const WORLD_KEYPOINT_SPAN := 84.0
 # upper and lower housing/support key points.  Rendering from those landmarks
 # keeps unlike silhouettes aligned without ever stretching a texture.
 const KEYPOINT_PROFILES := {
+	"res://assets/prologue/standing/b2/second.png": {"anchor_px": Vector2(554, 621), "span_px": 1270.0},
+	"res://assets/prologue/standing/b2/third.png": {"anchor_px": Vector2(683, 416), "span_px": 994.0},
+	"res://assets/prologue/standing/a1/first.png": {"anchor_px": Vector2(554.0, 633.0), "span_px": 1280.0},
 	"res://assets/prologue/resonators/resonator_yellow_helios_alpha_cropped.png": {"anchor_px": Vector2(353.0, 420.0), "span_px": 890.0},
 	"res://assets/prologue/resonators/resonator_green_celtic_alpha_cropped.png": {"anchor_px": Vector2(371.0, 450.0), "span_px": 900.0},
 	"res://assets/prologue/resonators/resonator_cyan_babylon_alpha_cropped.png": {"anchor_px": Vector2(425.0, 480.0), "span_px": 910.0},
@@ -31,6 +42,12 @@ static func texture_for(color_index: int, visual_variant_id: StringName = &"stan
 	match color_index:
 		0:
 			match visual_variant_id:
+				&"homemade":
+					return VIOLET_HOMEMADE_TEXTURE
+				&"coral":
+					return VIOLET_CORAL_TEXTURE
+				&"platform":
+					return VIOLET_PLATFORM_TEXTURE
 				&"tyrian":
 					return VIOLET_TYRIAN_TEXTURE
 				&"lissajous":
@@ -59,6 +76,8 @@ static func texture_for_instance(instance: ResonatorInstance) -> Texture2D:
 static func short_label(color_index: int, visual_variant_id: StringName = &"standard") -> String:
 	if color_index == 0:
 		match visual_variant_id:
+			&"homemade", &"coral", &"platform":
+				return "Ф"
 			&"tyrian":
 				return "Ф1"
 			&"lissajous":

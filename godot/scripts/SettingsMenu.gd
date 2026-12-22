@@ -337,7 +337,9 @@ func _input(event: InputEvent) -> void:
 		if _try_capture_binding_event(event):
 			get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_N, KEY_P]:
+	# Voyage has no next/previous scene. Dismissing its mandatory documents
+	# without a destination would leave the player waiting for a lost signal.
+	if not voyage_navigation and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_N, KEY_P]:
 		_dismiss_interface_for_debug_navigation()
 		debug_scene_navigation_requested.emit(1 if event.keycode == KEY_N else -1)
 		get_viewport().set_input_as_handled()
@@ -1433,7 +1435,10 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 		portrait.keypoint_span = 108.0
 		portrait.hover_glow_color = Color(ResonanceCatalog.color_spec(int(entry.get("color_index", 0)))["color"], 0.96)
 		_blueprint_drag_visual = portrait
-		_blueprint_diagram.show_targets(_blueprint_vertex_positions())
+		var targets := _blueprint_vertex_positions()
+		for i in range(targets.size() - 1, -1, -1):
+			if _protected_vertex(i): targets.remove_at(i)
+		_blueprint_diagram.show_targets(targets)
 	_blueprint_drag_visual.name = "DraggedBlueprintItem"
 	_blueprint_drag_visual.size = Vector2(112, 132)
 	_blueprint_drag_visual.position = pointer_position - _blueprint_drag_visual.size * 0.5
@@ -1455,6 +1460,16 @@ func _begin_blueprint_drag(entry: Dictionary, from_vertex: int, pointer_position
 		_set_blueprint_hint("Помести вставку в центр треугольника." if current_language == "ru" else "Place the insert in the centre of the triangle.")
 	else:
 		_set_blueprint_hint("Выбери одно из трёх рёбер." if current_language == "ru" else "Choose one of the three edges.")
+
+
+func _voyage_fitting() -> bool:
+	return voyage_navigation and _blueprint_placement_required and _blueprint_required_vertex < 0
+
+
+func _protected_vertex(index: int) -> bool:
+	# A swap keeps both instruments on the sheet. Only a drop from the tray
+	# can dislodge a required one. Obsolete equipment remains replaceable.
+	return _voyage_fitting() and _blueprint_drag_from_vertex < 0 and _blueprint_vertex_ids[index] in _blueprint_required_instance_ids
 
 
 func _finish_blueprint_drag(pointer_position: Vector2) -> void:
@@ -1481,6 +1496,10 @@ func _finish_blueprint_drag(pointer_position: Vector2) -> void:
 			_set_blueprint_hint("Резонатор крепится в вершине." if on_mount else "")
 			return
 		_set_blueprint_hint("Отпусти корпус рядом с одной из трёх вершин." if current_language == "ru" else "Release the body close to one of the three vertices.")
+		return
+	if _protected_vertex(target_vertex):
+		_cancel_blueprint_drag()
+		_set_blueprint_hint("", true)
 		return
 	var dragged_id := StringName(_blueprint_drag_entry.get("instance_id", ""))
 	var displaced_id := _blueprint_vertex_ids[target_vertex]
@@ -1720,11 +1739,15 @@ func _required_blueprint_label() -> String:
 	return starter if not starter.is_empty() else ResonatorVisualCatalog.short_label(int(entry.get("color_index", 0)), StringName(entry.get("visual_variant_id", "standard")))
 
 
-func _set_blueprint_hint(text: String) -> void:
-	if _blueprint_placement_required and _blueprint_required_vertex < 0 and not _progress().snapshot(&"prologue.voyage").is_empty():
-		if _blueprint_lesson_complete():
+func _set_blueprint_hint(text: String, occupied := false) -> void:
+	if _voyage_fitting():
+		if occupied:
+			text = "Здесь уже стоит Фиолетовый. Перетащи новый в свободную вершину." if current_language == "ru" else "A Violet is already here. Drag the new one to a free vertex."
+		elif _blueprint_drag_from_vertex >= 0:
+			text = "Перетащи резонатор в другую вершину." if current_language == "ru" else "Drag the resonator to another vertex."
+		elif _blueprint_lesson_complete():
 			text = "Готово. Можно свернуть Чертёж." if current_language == "ru" else "Ready. You can roll up the Blueprint."
-		elif _blueprint_required_instance_ids.size() == 3:
+		elif _blueprint_required_instance_ids.size() == 3 and _progress().story_flag(&"prologue.violet_legacy_acquired"):
 			text = "Размести три Фиолетовых Астарима в вершинах Чертежа." if current_language == "ru" else "Fit all three of Astarim’s Violets on the Blueprint."
 		else:
 			text = "Перетащи Фиолетовый справа в свободную вершину Чертежа." if current_language == "ru" else "Drag the Violet on the right to a free vertex."

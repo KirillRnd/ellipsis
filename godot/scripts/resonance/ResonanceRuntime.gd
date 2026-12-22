@@ -249,6 +249,13 @@ func rebuild_snapshot(arena: Rect2) -> void:
 	_rebuild_snapshot(arena)
 
 
+static func _can_resonate(first: Dictionary, second: Dictionary) -> bool:
+	# Встречные фронты вырезают проход даже при совпадении цветов.
+	# Союзник и окружающие механизмы могут образовать пару с игроком.
+	return (first.owner == &"enemy") == (second.owner == &"enemy") \
+			and ResonanceCatalog.can_resonate(first.color_index, second.color_index)
+
+
 func _rebuild_snapshot(arena: Rect2) -> void:
 	var started_usec := Time.get_ticks_usec()
 	var front_cache := {}
@@ -264,7 +271,7 @@ func _rebuild_snapshot(arena: Rect2) -> void:
 		var first := waves[first_index]
 		for second_index in range(first_index + 1, waves.size()):
 			var second := waves[second_index]
-			if not ResonanceCatalog.can_resonate(first["color_index"], second["color_index"]):
+			if not _can_resonate(first, second):
 				continue
 			var resonance := ResonanceCatalog.resonance_spec(first["color_index"], second["color_index"])
 			if resonance.is_empty():
@@ -407,9 +414,9 @@ func _build_safe_zones(arena: Rect2, front_cache: Dictionary = {}, intersection_
 		var first: Dictionary = waves[first_index]
 		for second_index in range(first_index + 1, waves.size()):
 			var second: Dictionary = waves[second_index]
-			if int(first["source_id"]) == int(second["source_id"]):
+			if first.source_id == second.source_id and first.owner == second.owner:
 				continue
-			if ResonanceCatalog.can_resonate(int(first["color_index"]), int(second["color_index"])):
+			if _can_resonate(first, second):
 				continue
 			var first_color: Color = ResonanceCatalog.color_spec(int(first["color_index"]))["color"]
 			var second_color: Color = ResonanceCatalog.color_spec(int(second["color_index"]))["color"]

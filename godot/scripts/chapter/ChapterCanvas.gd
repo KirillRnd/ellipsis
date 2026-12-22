@@ -793,9 +793,7 @@ func _paint_hint_points(layer: CanvasItem) -> void:
 		if route.side != "Z": hint_points.erase(route.to)
 	var scale_by := frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
 	for p in hint_points.values():
-		layer.draw_arc(p, 10*scale_by, 0, TAU, 32, Color("392515df"), 4*scale_by, true)
-		layer.draw_arc(p, 10*scale_by, 0, TAU, 32, Color("fff0bd"), 1.8*scale_by, true)
-		layer.draw_circle(p, 3*scale_by, Color("fff0bd"), true, -1, true)
+		Focus.draw_hint_point(layer, p, scale_by)
 
 func _place_hint(id: String, bounds: Rect2) -> void:
 	# A hollow ring or a sleeve behind a table may not be clickable in the

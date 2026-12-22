@@ -6,7 +6,7 @@ const SCENE := "res://scenes/PrologueVoyage.tscn"
 const KEY := &"prologue.voyage"
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const STEPS := [
-	"intro", "first", "left", "glass", "a1", "second", "cargo", "part", "a2",
+	"intro", "first", "left", "glass", "briefed", "a1", "second", "bundle_sail", "hung", "cargo", "part", "a2",
 	"handle", "pin", "turn", "mount", "fix", "sail", "third", "a3", "test",
 	"oath", "won", "loss", "bundle", "replace", "course", "loose", "solo",
 ]
@@ -15,12 +15,13 @@ const ENTRIES := {
 	"home": ["П–01", "Дом Астарима", "Astyrim's house", "place", "home", ""],
 	"table": ["КП–01", "Стол у окна", "Table by the window", "zoom", "table", "intro"],
 	"camp": ["П–02", "Тренировочный лагерь", "Training camp", "place", "camp", "left"],
-	"a1": ["А–01", "Один источник", "One source", "arena", "a1", "glass"],
-	"boom": ["КП–02", "Грузовая стрела", "Cargo boom", "zoom", "boom", "second"],
+	"a1": ["А–01", "Две мишени", "Two targets", "arena", "a1", "briefed"],
+	"boom": ["П–02", "Лагерь · погрузка бинета", "Camp · loading the bonnet", "place", "camp", "second"],
 	"ship": ["П–03", "Корабль Астарима", "Astyrim's ship", "place", "ship", "cargo"],
-	"a2": ["А–02", "Встречные волны", "Crossing waves", "arena", "a2", "cargo"],
-	"winch": ["КП–03", "Ворот у мачты", "Winch at the mast", "zoom", "winch", "pin"],
-	"a3": ["А–03", "Весь настил", "The whole platform", "arena", "a3", "third"],
+	"a2": ["А–02", "Два приёмника", "Two receivers", "arena", "a2", "cargo"],
+	"third": ["П–02", "Помост · третий Фиолетовый", "Platform · the third Violet", "place", "camp", "a2"],
+	"winch": ["П–03", "Палуба · сборка лебёдки", "Deck · fitting the winch", "place", "ship", "pin"],
+	"a3": ["А–03", "Три мишени", "Three targets", "arena", "a3", "third"],
 	"pair": ["4.1", "Пробный пуск вдвоём", "Trial launch together", "place", "ship", "a3"],
 	"oath": ["П–03", "Последний разговор", "The last conversation", "story", "ship", "test"],
 	"duel": ["А–04", "Поединок с Астаримом", "Duel with Astyrim", "battle", "duel", "oath"],
@@ -31,8 +32,8 @@ const ENTRIES := {
 }
 const AFTER := {
 	"home": ["home", "a3"], "table": ["table", "handle"], "camp": ["camp", "a3"],
-	"a1": ["camp", "a1"], "boom": ["boom", "cargo"], "ship": ["ship", "a2"],
-	"a2": ["camp", "a2"], "winch": ["winch", "sail"], "a3": ["camp", "a3"],
+	"a1": ["camp", "a1"], "boom": ["camp", "cargo"], "ship": ["ship", "a2"],
+	"a2": ["camp", "a2"], "third": ["camp", "a2"], "winch": ["ship", "sail"], "a3": ["camp", "a3"],
 	"pair": ["ship", "test"], "oath": ["duel", "oath"], "duel": ["duel", "won"],
 	"legacy": ["duel", "replace"], "map": ["solo", "course"], "solo": ["flight", "solo"],
 }
@@ -49,20 +50,24 @@ static func catalogue(english := false) -> Array:
 
 static func thumbnail(id: String) -> Texture2D:
 	var key := id.trim_prefix("voyage:")
-	if Places.PANELS.has(key): return Places.crop(Places.Station, Places.PANELS[key])
 	match key:
+		"table": return Places.Table
+		"camp","boom","third": return Places.Camp
 		"home": return Places.House
 		"a1", "a2", "a3": return Arena.BACKGROUNDS.prologue_training
-		"ship": return Places.Deck
+		"ship","winch","pair","oath": return Places.Deck
 		"duel": return Arena.BACKGROUNDS.prologue_astarim_ship
 		"map": return PrologueFourRoomCatalog.OPEN_MAP
-		"flight": return load("res://assets/prologue/flight/air.png")
-	return Places.Sailing
+		"flight": return preload("res://assets/prologue/flight/orbit.png")
+	return Places.Solo
 
 
 static func screen(at: String, done: Dictionary) -> String:
+	if at == "camp" and done.has("second") and not done.has("cargo"): return "boom"
+	if at == "camp" and done.has("a2") and not done.has("third"): return "third"
 	if at == "ship" and done.has("a3"):
 		return "oath" if done.has("test") else "pair"
+	if at == "ship" and done.has("a2") and not done.has("sail"): return "winch"
 	if at == "duel" and done.has("won"):
 		return "map" if done.has("replace") else "legacy"
 	return at
@@ -89,11 +94,19 @@ static func snapshot(id: String, mode := "entry") -> Dictionary:
 	var done := {}
 	for i in range(STEPS.find(last) + 1):
 		done[STEPS[i]] = true
-	return {"at": at, "done": done}
+	# The platform preset demonstrates taking the freed device before hoisting.
+	if key == "third" and mode == "after": done.third = true
+	var result := {"at": at, "done": done}
+	if mode in ["action", "interactive"]:
+		var card := PrologueTutorialCatalog.for_voyage(at,done)
+		if not card.is_empty(): result.skip_lesson = card.id
+	return result
 
 
 static func prepare(progress: ProgressState, state: Dictionary) -> void:
 	progress.reset_for_new_game(false)
+	if state.has("skip_lesson"):
+		progress.mark_tutorial_completed(StringName(state.skip_lesson))
 	var vertices := ["", "", ""]
 	for i in 3:
 		if state.done.has(["first", "second", "third"][i]):

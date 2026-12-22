@@ -53,7 +53,7 @@ try {
     if ($Command -in @('help','list','start','goto')) {
         $ids += 'lab'
         $ids += @('voyage:home','voyage:table','voyage:camp','voyage:a1','voyage:boom','voyage:ship',
-            'voyage:a2','voyage:winch','voyage:a3','voyage:pair','voyage:oath','voyage:duel',
+            'voyage:a2','voyage:third','voyage:winch','voyage:a3','voyage:pair','voyage:oath','voyage:duel',
             'voyage:legacy','voyage:map','voyage:solo','voyage:flight')
         $chapterData = Join-Path $repo 'godot/chapter/data.json'
         if (Test-Path -LiteralPath $chapterData) {

@@ -171,8 +171,11 @@ func _dispatch(id: String, request: Dictionary) -> void:
 		if is_instance_valid(game):
 			game.queue_free()
 			await _frames(4)
-		(root.get_node("Audio") as AudioRuntime).stop_music(0.0)
-		await _frames(4)
+		# The final dialogue can still have a voice in the mixer on shutdown.
+		var audio := root.get_node("Audio") as AudioRuntime
+		audio.stop_music(0.0)
+		audio.stop_all_sfx()
+		await create_timer(0.18, true, false, true).timeout
 		quit()
 
 func _goto(scene_id: String, preset: String) -> String:

@@ -30,7 +30,7 @@ const program=part('const places={','const pictures=')+
  part('const lines=[','const $=s=>')+part('const edges=[','const layers=')
 const result=requests
  ? 'requests.map(([id,keys])=>stageView(id,keys))'
- : '({places,edges,phases,responses,lastCamp,aftView,quietHome,topics:lines.map(x=>x[0]),'+
+ : '({places,edges,phases,responses,lastCamp,aftView,quietHome,lessons,topics:lines.map(x=>x[0]),'+
    'examples:Object.fromEntries(Object.keys(variants).map(k=>[k,passage(k)]))})'
 process.stdout.write(vm.runInNewContext(program+';JSON.stringify('+result+')',{requests},{timeout:3000}))
 """
@@ -39,21 +39,22 @@ ACTIONS = {
     'first':'Взять первый самодельный Ф со стола',
     'one':'Чертёж · установить первый Ф',
     'handle':'Забрать рукоять В–01',
-    'pin':'Забрать клин В–03 под навесом',
-    'glass':'Волна Ф · отпустить защёлку полога',
-    'break':'К↷ · сорвать защёлку полога',
-    'a1':'Пройти первый бой. Астарим свернул парус в грузовую сеть',
-    'second':'Взять второй Ф со стойки',
+    'pin':'Забрать клин В–03 у сундука',
+    'glass':'Волна Ф · отпустить защёлку бинета',
+    'break':'К↷ · сорвать защёлку бинета',
+    'a1':'Сбить две круглые мишени. На общем плане они уже убраны. Астарим оставил бинет в сетке у арки',
+    'bundle_sail':'Нажать на свёрток у сетей и забрать бинет в Сумку',
+    'hung':'Взять бинет в руку и нажать свёртком на крюк стрелы в лагере',
+    'second':'Взять у сетей свой второй Ф из коралла и расколотого кристалла',
     'two':'Чертёж · установить второй Ф',
     'part':'Снять В–02 с разгруженной стрелы',
-    'a2':'Пройти второй бой. Астарим подвесил парус к рею',
-    'turn':'Вставить рукоять и отвести тормоз',
-    'rip':'К↷ · выломать стопор тормоза',
-    'mount':'Перенести В–02 на привод у мачты',
-    'fix':'Закрепить приёмник клином В–03',
-    'third':'Получить от Астарима третий Ф',
+    'a2':'Впервые встретить вражеские волны. Погасить два приёмника, удерживающих Р–03 под напряжением. Астарим подвязал бинет к парусу',
+    'turn':'Вставить рукоять в квадрат слева на оси барабана',
+    'mount':'Установить В–02 в оправу перед барабаном на палубе',
+    'fix':'Применить клин В–03 к корпусу приёмника',
+    'third':'На том же помосте у дальних перил между сетями и стрелой выломать Р–03 Ковырялкой',
     'three':'Чертёж · заполнить последнюю вершину',
-    'a3':'Пройти третий бой. Последние источники гаснут. Астарим переносит оба тюка к койкам',
+    'a3':'Погасить три боевые мишени, которые стреляют в ответ. Астарим переносит оба тюка к койкам',
     'oath':'«Ну что, учитель, отправляемся?» Сходни сняты. Карта и клятва',
     'won':'Победить Астарима. Четыре реплики Бесцветного',
     'bundle':'Подойти к связке и забрать три Ф учителя',
@@ -64,38 +65,38 @@ ACTIONS = {
     'stack':'Осмотреть тюки и зарисовки городов',
     'arch':'Осмотреть сети на двойной арке',
     'berths':'Осмотреть две койки и стекло у штурвала',
-    'look':'Рассмотреть гнездо, ложе приёмника и паз под клин',
-    'wreck':'Осмотреть тюки и остатки полога на кораллах',
+    'look':'На палубе осмотреть квадрат оси и оправу лебёдки',
+    'wreck':'Осмотреть тюки и остатки бинета на кораллах',
     'faint':'Послать Ф в уцелевшее стекло на мели',
     'thread':'Осмотреть фиолетовые нити',
     'back':'Вернуться к кораблю с набережной',
     'check':'После пробы зайти в опустевший дом',
     'rahn':'Встретить Рахна. Остановиться до решения S1.1',
-    'closed':'Полог снят, но для первого боя нужен Ф в Чертёже',
+    'closed':'Бинет снят, но для первого боя нужен Ф в Чертёже',
     'bow':'4.1 · поставить два Ф у носовой пары',
-    'retreat':'Отступить с учебной площадки',
+    'retreat':'Отступить на общий план того же помоста',
     'again':'Поражение в поединке. Начать бой заново',
 }
 FLAGS = {
     'firstShip':'На корабль до первого боя',
-    'crankBack':'За рукоятью после осмотра ворота',
-    'complete':'Все три детали до осмотра ворота',
+    'crankBack':'За рукоятью после осмотра лебёдки',
+    'complete':'Все три детали до первого выхода на палубу',
     'direct':'Забрать В–02 до второго боя',
     'early':'Собрать привод до второго боя',
+    'takeBefore':'Выломать Р–03 до подъёма паруса',
+    'takeAfter':'Вернуться за Р–03 после подъёма паруса',
     'rattle':'Проба без клина · В–02 приподнимается',
     'empty':'Прокрутить пустой барабан до А–02',
-    'braked':'Дать Ф/Ф при зажатом тормозе',
-    'glassSkip':'К↷ вместо одиночного Ф на пологе',
-    'brakeSkip':'К↷ вместо рукояти',
-    'unused':'Взятая рукоять осталась в Сумке',
+    'slack':'Проба без рукояти · фал провисает',
+    'glassSkip':'К↷ вместо одиночного Ф на бинете',
     'quiz':'Хотя бы одна тема опроса',
     'nets':'Увидеть сети на двойной арке',
     'after':'Вернуться в дом после пробы 4.1',
     'detour':'Вернуться к кораблю на мели',
 }
 BATTLES = ('a1','a2','a3')
-DETAILS = ('table','boom','winch')
-PARENTS = dict(table='home', boom='camp', winch='ship', a1='camp', a2='camp', a3='camp')
+DETAILS = ('table',)
+PARENTS = dict(table='home', a1='camp', a2='camp', a3='camp')
 # States of the same physical deck, not extra locations.
 def physical(node):
     return 'ship' if node in ('pair','solo') else node
@@ -126,6 +127,10 @@ class World:
         self.signal['sail'] = 'Ф/Ф · '+self.signal['sail']
         self.names = {k: v[:2] for k,v in atlas['places'].items()
                       if k not in ('pair','solo','far','bp','chart')}
+        self.lessons = atlas['lessons']
+        assert set(self.lessons) == set(BATTLES)
+        assert [(self.lessons[k]['targets'], self.lessons[k]['receivers'], self.lessons[k]['counterfire'])
+                for k in BATTLES] == [(2, 0, False), (0, 2, True), (3, 0, True)]
         self.examples = atlas['examples']
         self.topics = {'q'+str(i): 'Опрос · '+t for i,t in enumerate(atlas['topics'])}
         self.edges = defaultdict(list)
@@ -140,13 +145,16 @@ class World:
             for text in v[6].split('|'):
                 if text.startswith('i '):
                     self.items[text.split()[1]] = k
-        assert self.items == {'Р–01':'table','Р–02':'camp','Р–03':'ship','В–01':'table',
-                              'В–02':'boom','В–03':'camp','Р–04…06':'duel'}, self.items
-        assert len(self.names)==14 and len(self.topics)==5
-        assert set(self.edges['camp']) == {'home','ship','boom',*BATTLES}
+        assert self.items == {'Р–01':'table','Р–02':'camp','Р–03':'camp','В–01':'table',
+                              'В–02':'camp','Бинет':'camp','В–03':'camp','Р–04…06':'duel'}, self.items
+        assert len(self.names)==12 and len(self.topics)==5
+        assert set(self.edges['ship']) == {'camp','pair'}
+        assert set(self.edges['camp']) == {'home','ship',*BATTLES}
+        assert all(self.edges[k] == ['camp'] for k in BATTLES)
         assert 'с первым учебным Ф' in atlas['places']['a1'][4]
-        assert 'после разгрузки' in atlas['places']['boom'][6]
-        assert 'после подъёма паруса' in atlas['places']['ship'][5]
+        assert 'после разгрузки' in atlas['places']['camp'][6]
+        assert 'после А–02' in atlas['places']['camp'][6]
+        assert 'двух Ф' in atlas['places']['ship'][5]
 
     def exits(self, s):
         """All legal edges. In the trial state the gangway remains open."""
@@ -163,7 +171,7 @@ class World:
                 if dest in d: continue
                 if dest=='a1' and not ('one' in d and d & {'glass','break'}): continue
                 if dest=='a2' and 'cargo' not in d: continue
-                if dest=='a3' and 'three' not in d: continue
+                if dest=='a3' and not {'sail','three'} <= d: continue
             yield dest
 
     def choices(self, s):
@@ -180,20 +188,18 @@ class World:
                 if 'one' in d: yield 'glass'
                 yield 'break'
             if 'a1' in d and 'second' not in d: yield 'second'
-        elif p=='boom':
+            if 'a2' in d and 'third' not in d: yield 'third'
+            if 'a1' in d and 'bundle_sail' not in d: yield 'bundle_sail'
+            if 'bundle_sail' in d and 'hung' not in d: yield 'hung'
             if 'cargo' in d:
                 if 'part' not in d: yield 'part'
-            elif {'a1','two'} <= d: yield 'cargo'
-        elif p=='winch':
-            if not d & {'turn','rip'}:
-                if 'handle' in d: yield 'turn'
-                yield 'rip'
+            elif {'hung','two'} <= d: yield 'cargo'
+        elif p=='ship':
+            if 'handle' in d and 'turn' not in d: yield 'turn'
             if 'part' in d and 'mount' not in d: yield 'mount'
             if {'mount','pin'} <= d and 'fix' not in d: yield 'fix'
-            if {'fix','a2','two'} <= d and d & {'turn','rip'} and 'sail' not in d:
+            if {'fix','a2','two','turn'} <= d and 'sail' not in d:
                 yield 'sail'
-        elif p=='ship':
-            if 'sail' in d and 'third' not in d: yield 'third'
         elif p in BATTLES:
             if p not in d:
                 yield p
@@ -224,7 +230,7 @@ class World:
         d = s.done
         if 'mount' not in d: return 'missing'
         if 'fix' not in d: return 'rattle'
-        if not {'turn','rip'} & d: return 'braked'
+        if 'turn' not in d: return 'slack'
         if 'a2' not in d: return 'empty'
         return 'raised' if 'sail' in d else 'sail'
 
@@ -263,9 +269,9 @@ def exhaustive(world):
                 queue.append(p)
     # Compare the atlas response against actual available operations for every
     # reachable arrangement, including the states missed by sample playthroughs.
-    layouts=[s for s in dist if s.at=='winch']
-    views=world.atlas_data([['winch', sorted(s.done|{'left'})] for s in layouts])
-    assert {v['feedback'] for v in views}=={'missing','rattle','braked','empty','sail','raised'}
+    layouts=[s for s in dist if s.at=='ship']
+    views=world.atlas_data([['ship', sorted(s.done|{'left'})] for s in layouts])
+    assert {v['feedback'] for v in views}=={'missing','rattle','slack','empty','sail','raised'}
     for s,v in zip(layouts,views,strict=True):
         assert v['feedback']==world.feedback(s)
         assert (v['feedback']=='sail') == ('sail' in world.choices(s))
@@ -273,35 +279,40 @@ def exhaustive(world):
         assert ('В–03 в Сумке' in v['mechanism']) == ('pin' in s.done and 'fix' not in s.done)
         assert ('Рукоять на столе' in v['home']) == ('handle' not in s.done)
     assert wins and set(world.names)=={physical(s.at) for s in dist}
+    camps = [s for s in dist if s.at == 'camp']
+    for state,view in zip(camps,world.atlas_data([['camp',sorted(s.done)] for s in camps]),strict=True):
+        d = state.done
+        assert ('Бинет в Сумке' in view['net']) == ('bundle_sail' in d and 'hung' not in d)
+        assert ('на крюке стрелы' in view['net']) == ('hung' in d and 'cargo' not in d)
+        assert ('cargo' in world.choices(state)) == ({'two','hung'} <= d and 'cargo' not in d)
+        assert ('third' in world.choices(state)) == ('a2' in d and 'third' not in d)
+        assert ('third' in world.choices(state)) == ('Ковырялка' in view['fixture'])
+        # Adjacent views of the same platform. The pair is gone after A1.
+        # The three combat targets cannot be set out while either task is pending.
+        active = '' if 'a3' in d else ('a1' if 'a1' not in d else 'a2' if 'a2' not in d
+                                       else 'a3' if {'sail','three'} <= d else '')
+        assert view['exercise'] == active
+        assert ('дальних перил' in view['fixture']) == ('a1' in d)
+        assert ('под напряжением' in view['fixture']) == ('a1' in d and 'a2' not in d)
+        assert ('выломан кусок доски' in view['fixture']) == ('third' in d)
+        assert ('a3' in world.exits(state)) == ({'sail','three'} <= d and 'a3' not in d)
+        for trial in set(world.exits(state)) & set(BATTLES):
+            assert trial == active
+            arena = State(trial, d)
+            assert world.act(arena, 'retreat') == state
+            assert list(world.exits(world.act(arena, trial))) == ['camp']
+        assert ('part' in world.choices(state)) == ('cargo' in d and 'part' not in d)
+        assert bool(view['advice']) == ('test' not in d)
     common = frozenset.intersection(*(s.done for s in wins))
-    assert set('first one a1 second two cargo part pin mount fix a2 sail third three '
+    assert set('first one a1 second two bundle_sail hung cargo part pin mount fix handle turn a2 sail third three '
                'a3 test oath won bundle replace course loose solo fly'.split()) == common
     minima = {}
     for state in wins:
-        key = ('К↷' if 'break' in state.done else 'Ф')+' / '+('К↷' if 'rip' in state.done else 'В–01')
+        key = 'К↷' if 'break' in state.done else 'Ф'
         minima[key] = min(minima.get(key,10**6), dist[state])
-    assert len(minima)==4
-    # At the *same* first sight of the winch, how many future screen entries
-    # would a lever save? Solve backwards twice, forbidding one brake action.
-    def remaining(forbid):
-        costs = dict.fromkeys(wins,0)
-        queue = deque(wins)
-        while queue:
-            state = queue.popleft()
-            for p in prev[state]:
-                if forbid in state.done - p.done:
-                    continue
-                cost = int(physical(p.at)!=physical(state.at))
-                if costs[state]+cost < costs.get(p,10**6):
-                    costs[p] = costs[state]+cost
-                    (queue.append if cost else queue.appendleft)(p)
-        return costs
-    manual, lever = remaining('rip'), remaining('turn')
-    saving = {s: manual[s]-lever[s] for s in dist
-              if s.at=='winch' and not {'turn','rip'} & s.done and 'sail' not in s.done}
-    assert min(saving.values())>=0
+    assert len(minima)==2
     return dict(states=len(dist), dead=len(dist)-len(viable), min=min(minima.values()), drives=len(layouts),
-                minima=dict(sorted(minima.items())), endings=len(wins)), saving
+                minima=dict(sorted(minima.items())), endings=len(wins))
 
 
 def reference(world, style):
@@ -310,8 +321,9 @@ def reference(world, style):
     path, inserts = ['home'], []
     rows = world.examples[style]
     assert [r['view']['phase'] for r in rows if 'change' in r['tag']]==world.phases
-    checkpoints = {8:['hit','a1'],11:['flash','cargo'],31:['space'],32:['teacher','test']}
-    if style=='early': checkpoints[14]=['turn','mount','rattle','fix','empty']
+    checkpoints = {8:['hit','a1'],11:['bundle_sail'],12:['hung'],13:['cargo'],31:['space'],32:['teacher','test']}
+    if style=='early': checkpoints[15]=['turn','mount','rattle','fix','empty']
+    if style=='lever': checkpoints.update({3:['first','handle'],7:['break'],15:['turn']})
     for row in rows:
         dest = row['id']
         if dest not in ('bp','chart',s.at):
@@ -325,15 +337,15 @@ def reference(world, style):
             if path[-1]!=physical(dest): path.append(physical(dest))
         if row['n'] in checkpoints: assert row['ops']==checkpoints[row['n']]
         for op in row['ops']:
-            if op in ('rattle','empty','braked'):
-                assert s.at=='winch' and world.feedback(s)==op
+            if op in ('rattle','empty','slack'):
+                assert s.at=='ship' and world.feedback(s)==op
             elif op=='hit': assert s.at=='a1' and 'one' in s.done
-            elif op=='flash': assert s.at=='boom' and 'two' in s.done
+            elif op=='flash': assert s.at=='camp' and 'two' in s.done
             elif op=='teacher': assert s.at=='pair' and 'test' not in s.done
             elif op=='space': assert s.at=='camp' and 'a3' in s.done
             else: s=world.walk(s,op)
         assert s.done <= set(row['keys'])
-        if s.at=='winch': assert row['view']['feedback']==world.feedback(s)
+        if s.at=='ship': assert row['view']['feedback']==world.feedback(s)
     assert s.at=='ferry'
     return len(rows),len(path),inserts
 
@@ -343,18 +355,39 @@ def check(world):
     start = State('home')
     ship = walk(start,'>camp >ship')
     assert 'pair' not in world.exits(ship)
+    assert 'turn' not in world.choices(ship)
+    prepared=walk(start,'>table handle >home >camp >ship turn')
+    assert walk(prepared,'>camp >ship') == prepared
     c = walk(start,'>camp break')
     assert 'a1' not in world.exits(c)
     c = walk(c,'>home >table first handle one >home >camp pin')
     assert 'a1' in world.exits(c)
     assert walk(c,'>a1 retreat')==c
-    c = walk(c,'>a1 a1 >camp second two >boom')
+    c = walk(c,'>a1 a1 >camp')
+    assert not {'hung','cargo','part'} & set(world.choices(c))
+    ready = walk(c,'second two bundle_sail')
+    assert 'cargo' not in world.choices(ready)
+    assert walk(ready,'>ship >camp') == ready
+    loaded = walk(c,'bundle_sail hung')
+    assert 'cargo' not in world.choices(loaded)
+    c = walk(ready,'hung')
+    assert c == walk(loaded,'second two')
     assert 'part' not in world.choices(c)
-    c = walk(c,'cargo part >camp >ship >winch turn mount fix')
+    c = walk(c,'cargo part >ship')
+    assert walk(c,'mount fix turn') == walk(c,'turn mount fix')
+    assert world.feedback(walk(c,'mount fix')) == 'slack'
+    c = walk(c,'turn mount fix')
     assert 'sail' not in world.choices(c)
-    c = walk(c,'>ship >camp')
+    c = walk(c,'>camp')
     assert walk(c,'>a2 retreat')==c
-    c = walk(c,'>a2 a2 >camp >ship >winch sail >ship third >camp')
+    c = walk(c,'>a2 a2 >camp')
+    assert 'third' not in world.choices(walk(c,'>ship'))
+    first = walk(c,'third three')
+    assert 'a3' not in world.exits(first)
+    late = walk(c,'>ship sail >camp')
+    assert 'a3' not in world.exits(late)
+    assert walk(first,'>ship sail >camp') == walk(late,'third three')
+    c = walk(late,'third')
     assert 'a3' not in world.exits(c)
     c = walk(c,'three')
     assert walk(c,'>a3 retreat')==c
@@ -376,7 +409,12 @@ def check(world):
     assert not list(world.next(walk(c,'>ferry')))
     tests = [
         'Открытая защёлка без Р–01 в Чертёже не даёт войти в первый бой. Вернуться домой за прибором можно.',
+        'На палубе рукоять ставится и до испытаний, и после установки приёмника. Детали сохраняются при возвращении.',
         'Забрать В–02 до переноса груза нельзя. Ранняя сборка сохраняется, подъём паруса требует победы в А–02.',
+        'Вернувшись из А–02, игрок выламывает Р–03 у дальних перил. Оба порядка получения Р–03 и подъёма паруса сходятся до А–03.',
+        'Две простые мишени убирают после А–01. Первые вражеские волны и обучение Ковырялке в бою относятся к А–02.',
+        'Три боевые мишени появляются только с поднятым парусом и тремя приборами на Чертеже. После всех занятий возврат на тот же помост.',
+        'После А–01 бинет можно повесить до или после получения Р–02. Ф/Ф на общем плане переносит груз только с крюка.',
         'Проверены отступления со всех трёх занятий, повтор поединка и возвращение с набережной к кораблю.',
         'После 4.1 можно дойти до домашнего стола и вернуться без повторного пуска. Сходни убирает только последняя реплика.',
         'Для 4.2 нужны подбор связки, замена тройки, выбор курса, снятие швартова и полный залп.',
@@ -402,10 +440,10 @@ class Style(NamedTuple):
 STYLES = [
     Style('Путник','В первую очередь занимается текущей задачей. За деталями чаще возвращается.',.18,.20,.40,.10,.18),
     Style('Свидетель','Рассматривает дом и палубу, часто просит об опросе и возвращается после пробы.',.30,.88,.92,.04,.45),
-    Style('Механик','Собирает детали заранее. Предпочитает исправный привод и пробует ранний пуск.',.98,.28,.55,.02,.30),
+    Style('Механик','Собирает детали заранее. Проверяет работу лебёдки до подвески паруса.',.98,.28,.55,.02,.30),
     Style('Исследователь','Старается сначала увидеть соседние экраны. Заглядывает обратно к кораблю на мели.',.64,.79,.65,.20,.92),
     Style('Сразу на борт','Сначала идёт по мосткам и сходням до мачты. Потом ищет знакомые детали.',.22,.25,.08,.15,.42,True),
-    Style('С ломом','На обоих механических препятствиях первым делом пробует Ковырялку.',.22,.18,.10,1.,.20),
+    Style('С ломом','Срывает защёлку бинета Ковырялкой. Остальные механизмы собирает вручную.',.22,.18,.10,1.,.20),
     Style('Боец','Идёт на настил, как только открыт следующий бой. Корабль оставляет на потом.',.50,.18,.12,.25,.12,training=True),
 ]
 
@@ -422,7 +460,6 @@ class Agent:
         self.state = State('home')
         self.log = [['home', [], 0]]
         self.history = Counter(home=1)
-        self.winch = None
         self.known = defaultdict(list)
         self.flags = set()
         self.travel = []
@@ -433,9 +470,8 @@ class Agent:
                         if samples[0]<style.chat and r<style.chat]
         self.personal = {k for k in ['stack','arch','berths','wreck','thread','faint']
                          if rng.random()<style.look}
-        self.early = {k for k in ['handle','pin','part'] if rng.random() < style.take}
+        self.early = {k for k in ['handle','pin','part','third'] if rng.random() < style.take}
         self.early_glass = rng.random() < style.pry
-        self.early_brake = rng.random() < style.pry
         self.recheck = rng.random() < style.look**2
         self.revisit = rng.random() < style.curiosity*style.look
         self.try_wave = rng.random() < .65
@@ -450,7 +486,7 @@ class Agent:
     def note(self, key, useful=True):
         self.log[-1][1].append(key)
         self.seen_actions.add(key)
-        if key in ('empty','braked','rattle'):
+        if key in ('empty','slack','rattle'):
             self.flags.add(key)
         if useful and self.log[-1][2]:
             self.log[-1][2] = 1
@@ -476,14 +512,12 @@ class Agent:
         if key=='handle' and 'look' in self.seen_actions:
             self.flags.add('crankBack')
         if key=='part' and 'a2' not in s.done: self.flags.add('direct')
-        if key=='fix' and 'a2' not in s.done and {'turn','rip'} & s.done:
+        if key=='third': self.flags.add('takeAfter' if 'sail' in s.done else 'takeBefore')
+        if key=='fix' and 'a2' not in s.done and 'turn' in s.done:
             self.flags.add('early')
-        if key in ('turn','rip') and 'fix' in s.done and 'a2' not in s.done:
+        if key=='turn' and 'fix' in s.done and 'a2' not in s.done:
             self.flags.add('early')
         if key=='break': self.flags.add('glassSkip')
-        if key=='rip':
-            self.flags.add('brakeSkip')
-            if 'handle' in s.done: self.flags.add('unused')
         if key=='a1':
             self.note('hit')
         elif key=='test':
@@ -508,8 +542,7 @@ class Agent:
             if k in self.personal and k not in self.seen_actions:
                 self.note(k)
                 if k=='arch': self.flags.add('nets')
-        if p=='winch' and 'look' not in self.seen_actions:
-            self.winch = self.state
+        if p=='ship' and 'look' not in self.seen_actions:
             if {'handle','part','pin'}<=d: self.flags.add('complete')
             self.note('look')
         if p=='home' and 'test' in d and 'check' not in self.seen_actions:
@@ -520,21 +553,21 @@ class Agent:
             self.flags.add('detour')
         if p=='camp' and 'break' in d and 'one' not in d and 'closed' not in self.seen_actions:
             self.note('closed',False)
-        if p=='boom' and 'one' in d and 'cargo' not in d and self.try_wave:
+        if p=='camp' and 'hung' in d and 'cargo' not in d and self.try_wave:
             self.note('flash',False)
             self.try_wave=False
-        if p=='winch':
+        if p=='ship':
             reaction=self.w.feedback(self.state)
             if self.try_mount and reaction=='rattle':
                 self.note(reaction,False)
                 self.try_mount=False
-            if self.try_drum and reaction in ('braked','empty'):
+            if self.try_drum and reaction in ('slack','empty'):
                 self.note(reaction,False)
                 self.try_drum=False
         if p=='solo' and 'loose' in d and self.try_two:
             self.note('dark',False)
             self.try_two=False
-        mentor = ('home' if not self.history['camp'] else
+        mentor = ('home' if not {'glass','break'} & d else
                   'camp' if 'second' not in d else 'ship')
         if self.quizzes and p==mentor and 'oath' not in d:
             if not self.style.rush or 'look' in self.seen_actions:
@@ -567,14 +600,11 @@ class Agent:
         if self.travel:
             return '>'+self.travel.pop(0)
         if st.rush and 'look' not in self.seen_actions:
-            return '>'+{'home':'camp','camp':'ship','ship':'winch'}[p]
+            return '>'+{'home':'camp','camp':'ship'}[p]
         if st.training:
             if p=='camp':
                 for arena in BATTLES:
                     if arena in exits: return '>'+arena
-            if p=='boom' and 'cargo' in d and 'a2' not in d:
-                if 'part' in legal and 'part' in self.early: return 'part'
-                return '>camp'
         if p=='pair' and 'test' in d and 'oath' not in d and self.recheck and 'check' not in self.seen_actions:
             return '>ship'
         if p=='bank' and self.revisit and 'back' not in self.seen_actions:
@@ -589,16 +619,15 @@ class Agent:
         recognized = 'look' in self.seen_actions
         # Delayed pickups are reconsidered once the corresponding slot has been seen.
         for key in legal:
-            if key in ('one','two','three','first','second','third'):
+            if key=='third':
+                if 'sail' in d or 'third' in self.early: add(150,key)
+            elif key in ('one','two','three','first','second','bundle_sail','hung'):
                 add(150,key)
             elif key in ('handle','pin','part'):
-                if key=='handle' and 'rip' in d: continue
                 if recognized or key in self.early:
                     add(115 if recognized else 105,key)
-            elif key=='rip':
-                if self.early_brake: add(155,key)
             elif key=='turn':
-                if not self.early_brake: add(110,key)
+                add(110,key)
             elif key=='break':
                 if self.early_glass: add(135,key)
             elif key=='glass':
@@ -614,24 +643,23 @@ class Agent:
             elif n=='pair' and 'a3' in d: intend(n,130)
             elif not self.history[n]:
                 score = (88 if n=='table' else 52)+55*st.curiosity
-                if n=='boom' and 'two' in d: score=114
-                if n=='winch' and 'cargo' in d: score=115
+                if n=='ship' and 'cargo' in d: score=115
                 intend(n,score)
         if 'test' in d and self.recheck and 'check' not in self.seen_actions:
             intend('home',190)
         if 'first' not in d: intend('table',94)
         if 'one' in d and not {'glass','break'}&d: intend('camp',92)
-        if 'two' in d and 'cargo' not in d: intend('boom',107)
+        if 'a1' in d and 'cargo' not in d: intend('camp',107)
         if recognized:
-            if not {'handle','turn','rip'}&d and not self.early_brake: intend('table',90)
+            if 'handle' not in d: intend('table',90)
             if 'pin' not in d: intend('camp',88)
-            if 'cargo' in d and 'part' not in d: intend('boom',102)
-            if (('handle' in d and not {'turn','rip'}&d)
+            if 'cargo' in d and 'part' not in d: intend('camp',102)
+            if (('handle' in d and 'turn' not in d)
                 or ('part' in d and 'mount' not in d)
                 or ({'mount','pin'}<=d and 'fix' not in d)
-                or ({'fix','a2'}<=d and 'sail' not in d)):
-                intend('winch',93)
-        if 'three' in d and 'a3' not in d: intend('camp',104)
+                or ({'fix','a2','turn'}<=d and 'sail' not in d)):
+                intend('ship',93)
+        if 'sail' in d and 'a3' not in d: intend('camp',104)
         if 'a3' in d: intend('ship',100)
         # A rare, unproductive recheck of a nearby object, at most once per progress state.
         for n in exits:
@@ -679,8 +707,8 @@ def attach_views(world, report):
     """Use the same presentation as the atlas, after all decisions are made.
     Deduplicate the resulting snapshots across routes and repeated visits.
     """
-    changes = set('first handle pin glass break a1 second cargo part a2 turn rip mount '
-                  'fix sail a3 test oath won solo fly'.split())
+    changes = set('first handle pin glass break a1 second bundle_sail hung cargo part a2 turn mount '
+                  'fix sail third three a3 test oath won solo fly'.split())
     queries = {}
     for profile in report['profiles']:
         for run in profile['runs']:
@@ -689,8 +717,8 @@ def attach_views(world, report):
             for room, ops, _ in run['log']:
                 if room=='camp': flags.add('left')
                 for op in ops:
-                    if op in ('empty','braked','rattle','sail'):
-                        assert room=='winch' and world.feedback(State(room,flags))==op
+                    if op in ('empty','slack','rattle','sail'):
+                        assert room=='ship' and world.feedback(State(room,flags))==op
                     if op in changes: flags.add(op)
                 key = (room,tuple(sorted(flags)))
                 run['view'].append(queries.setdefault(key,len(queries)))
@@ -711,17 +739,14 @@ def attach_views(world, report):
 
 
 def simulate(w, seeds):
-    data, savings = exhaustive(w)
+    data = exhaustive(w)
     data.update(sha=w.sha, rooms=w.names, actions={**ACTIONS,**w.topics,**w.signal}, tests=check(w),
-                flags={**FLAGS, **{f'save{k}':f'Выгода К↷ у тормоза · {k} вх.'
-                                  for k in sorted(set(savings.values()))}}, profiles=[])
+                flags=FLAGS, profiles=[])
     for st in STYLES:
         runs = []
         for seed in range(seeds):
             agent=Agent(w,st,seed)
             result=agent.run()
-            if agent.winch is not None:
-                result['flags'].append('save'+str(savings[agent.winch]))
             log=result['log']
             actions=[a for _,ops,_ in log for a in ops]
             assert all(a in data['actions'] for a in actions)
@@ -729,21 +754,21 @@ def simulate(w, seeds):
                 assert len(log)>=data['min']
                 assert {x[0] for x in log}==set(w.names)
                 assert all(actions.count(k)==1 for k in (
-                    'first','one','a1','second','two','cargo','part','pin','mount',
+                    'first','one','a1','second','two','bundle_sail','hung','cargo','part','pin','mount','handle','turn',
                     'fix','a2','sail','third','three','a3','test','oath','won',
                     'bundle','replace','course','loose','solo','fly','rahn'))
                 assert ('break' in actions) != ('glass' in actions)
-                assert ('rip' in actions) != ('turn' in actions)
-                assert ('handle' in actions) == ('turn' in actions or 'unused' in result['flags'])
+                assert ('takeBefore' in result['flags']) != ('takeAfter' in result['flags'])
+                assert actions.index('a2') < actions.index('third') < actions.index('three') < actions.index('a3')
                 assert all(actions.count(k)==1 for k in ('hit','space','teacher','bow','flyover'))
-                required='hit a1 cargo a2 sail a3 space teacher bow test oath won solo flyover fly'.split()
+                required='hit a1 bundle_sail hung cargo a2 sail a3 space teacher bow test oath won solo flyover fly'.split()
                 assert [k for k in actions if k in required] == required
             runs.append(result)
         data['profiles'].append(dict(name=st.name,desc=st.desc,runs=runs,params=list(st[2:])))
     attach_views(w,data)
     data['tests'].extend([
-        f"Проверены все состояния КП–03 ({data['drives']}). Ответ на пробу зависит от крепления, тормоза и подвески паруса.",
-        'Во всех завершённых прогонах совпадают пять последовательных фаз. Мишень отвечает на попадание и после К↷. Проба начинается с одиночной волны Астарима. Возвращение на корабль её не повторяет.',
+        f"Проверены все состояния палубы ({data['drives']}). Ответ на пробу зависит от крепления приёмника, рукояти и подвески паруса.",
+        'Во всех завершённых прогонах совпадают пять последовательных фаз. При К↷ на защёлке первое занятие по-прежнему включает две неподвижные мишени. Проба начинается с одиночной волны Астарима. Возвращение на корабль её не повторяет.',
         'Вылет показывает опустевшую стоянку. Состояние дома и снятых деталей не сбрасывается при переходах.',
     ])
     data['notes']=[
@@ -752,7 +777,7 @@ def simulate(w, seeds):
         'Один вход учитывается при смене экрана. Дом в начале и причал с Рахном в конце включены. Листы, реплики и смена состояния палубы отдельного входа не дают. Каждый бой и каждый крупный план учитываются отдельно.',
         'Возврат по делу содержит новое действие, наблюдение или разговор. Выход из крупного плана и пересечение хаба без действий считаются транзитом. Пустая повторная проверка или неудачная проба без дальнейшего результата отмечены отдельно.',
         'Перебор учитывает положение и действия, от которых зависит доступ. Осмотры, опрос, пустые пробы и осведомлённость агента в число состояний не входят. Минимум рассчитан по всем разрешённым переходам, включая возвраты.',
-        'Выгода К↷ — разница двух кратчайших продолжений из одной позиции при первом осмотре КП–03. В одном обязателен поворот рукояти, в другом взлом тормоза. Эти значения не зависят от последующих блужданий.',
+        'На палубе собирают лебёдку и поднимают парус парой Ф. Ковырялка даёт обход на защёлке бинета. Для Р–03 после второго боя она обязательна.',
         'Каждый бой в основных сериях завершается победой за один вход. Агент умеет решать доступные задачи. Ранние пробы привода и повтор носовой пары заданы как проверки реакции механизма. Доли относятся к этой выборке. Оценить поведение реальных игроков, точность, время и видимость предметов можно только в игре.',
     ]
     return data

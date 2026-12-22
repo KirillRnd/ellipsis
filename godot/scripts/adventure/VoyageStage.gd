@@ -4,6 +4,7 @@ extends "res://scripts/adventure/AdventureStage.gd"
 const Plate := preload("res://scripts/adventure/VoyageCanvas.gd")
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const INSPECT := {
+	"bundle_sail": ["Сетка уже завязана. Осталось накинуть петлю на грузовой крюк в лагере.", "The net’s all tied up. Just slip the loop over the crane hook at camp."],
 	"handle": ["Квадрат на конце. Такой же был у нас на вороте.", "A square shank. Just like the one on our winch."],
 	"pin": ["Клин с одной стороны гладкий, с другой весь в зарубках.", "The wedge is smooth on one side and scored on the other."],
 	"part": ["А я-то думал, он намертво прибит к стреле. Снизу два контакта.", "I thought it was nailed to the crane. Two contacts underneath."],
@@ -52,6 +53,9 @@ func enter(config: Dictionary, equipped: Array[ResonatorInstance]) -> void:
 	waves.prepared.resize(equipped.size())
 	waves.prepared.fill("Ф")
 	waves.mount(config, board)
+	# Mounting clears the field's old z index. Keep even the highest props
+	# behind the live waves, with inspection markers and menus on top.
+	adventure.resonance_field().z_index = 10
 	plate.configure(config,adventure)
 	_fit_field()
 	show()
@@ -93,8 +97,8 @@ func menu_title() -> String:
 	return "Ellipse    /    Prologue" if settings.current_language=="en" else "Эллипс    /    Пролог"
 
 func document(key: String) -> void:
-	if active_id.is_empty():
-		# Battles and the flight still own their pause behavior.
+	if active_id.is_empty() or voyage._tutorial_overlay.is_active():
+		# A paused lesson stays under Settings, above the Adventure canvas.
 		if key=="menu": settings.open_settings()
 		return
 	if key=="book" or (key=="map" and not settings.is_map_unlocked()): return
@@ -116,7 +120,7 @@ func _update_modal() -> void:
 	# The teacher's demonstration is live even while player input is locked.
 	adventure.resonance_field().set_process(not modal and not in_dialogue())
 	voyage.talk.set_panel_open(modal)
-	_show_controls(not modal, false, voyage.done.has("first"))
+	_show_controls(not modal, false, adventure._tools_available)
 
 func _process(delta: float) -> void:
 	_update_modal()
@@ -145,7 +149,7 @@ func sync() -> void:
 	save_game()
 
 func tool(key: String) -> void:
-	if voyage.at in ["home","table"]: return
+	if not adventure._tools_available: return
 	super.tool(key)
 
 func _activate(id: String, p: Vector2) -> void:

@@ -26,7 +26,11 @@ var _inspect_key := false
 var _inspect_button := false
 var mode := ""
 var overlay := ""
-var armed := ""
+var armed := "":
+	set(item):
+		if armed == item: return
+		armed = item
+		_sync_hand_cursor()
 var progress: ProgressState
 var settings: SettingsMenu
 var active_id := ""
@@ -45,6 +49,7 @@ var adventure: Adventure
 @abstract func sync() -> void
 @abstract func _activate(id: String, p: Vector2) -> void
 @abstract func inventory() -> Dictionary
+@abstract func good(id: String) -> Texture2D
 @abstract func _open_document(key: String) -> void
 
 func hud_active() -> bool:
@@ -87,13 +92,14 @@ func _fit_field() -> void:
 
 func _pause_field(value: bool) -> void:
 	if value != _paused_field:
+		_paused_field = value
+		if not armed.is_empty(): _sync_hand_cursor()
 		if value:
 			adventure.set_volley_down(false)
 			_reset_inspection()
 			canvas.look_at = ""
 			canvas.contact = ""
 		canvas.queue_redraw()
-	_paused_field = value
 
 func _show_controls(show_hud: bool, journal: bool, tools := true) -> void:
 	adventure._set_playable_hud_visible(show_hud and tools)
@@ -102,6 +108,7 @@ func _show_controls(show_hud: bool, journal: bool, tools := true) -> void:
 	scene_ui.visible = show_hud or overlay in ["plan","map"]
 
 func _exit_tree() -> void:
+	armed = ""
 	if is_instance_valid(settings):
 		settings.set_chapter_navigation(false)
 		settings.chapter_inspect.disconnect(_magnifier)
@@ -194,6 +201,12 @@ func arm_item(item: String) -> void:
 	tell(_item_label(item))
 	ui.redraw_hud()
 
+func _sync_hand_cursor() -> void:
+	if not is_inside_tree(): return
+	var cursor := get_tree().get_first_node_in_group("phase_cursor") as PhaseCursor
+	if cursor == null: return
+	cursor.set_held_item(null if _paused_field or armed.is_empty() else good(armed))
+
 func place(p: Vector2) -> void:
 	if adventure.is_prying_tool_selected(): return
 	var problem: Variant = waves.place(p,_device_state())
@@ -211,6 +224,7 @@ func tool(key: String) -> void:
 	close_page()
 	armed = ""
 	if key=="fire":
+		if mode=="use": mode = ""
 		adventure.set_volley_down(true)
 		adventure.set_volley_down(false)
 	elif key=="pry":

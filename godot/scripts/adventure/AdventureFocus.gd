@@ -7,6 +7,12 @@ const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const LIGHT := Color("fff0a6", 0.95)
 
 
+static func draw_hint_point(layer: CanvasItem, p: Vector2, scale_by: float) -> void:
+	layer.draw_arc(p, 10*scale_by, 0, TAU, 32, Color("392515df"), 4*scale_by, true)
+	layer.draw_arc(p, 10*scale_by, 0, TAU, 32, Color("fff0bd"), 1.8*scale_by, true)
+	layer.draw_circle(p, 3*scale_by, Color("fff0bd"), true, -1, true)
+
+
 static func alpha_map(texture: Texture2D) -> BitMap:
 	var bits := BitMap.new()
 	bits.create_from_image_alpha(texture.get_image(), .08)

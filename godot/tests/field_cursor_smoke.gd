@@ -29,7 +29,7 @@ func _aim(at: Vector2) -> void:
 	await frames(2)
 	var art := pointer._visual
 	check((art.get_global_transform() * art.pivot_offset).distance_to(at) < .001, "exact hotspot even after rotation and zoom")
-	check(not pointer._hotspot.visible, "no disc below the pointer")
+	check(not pointer._item_sprite.visible, "empty hand leaves only the compass")
 
 
 func _bearing(side: String) -> void:

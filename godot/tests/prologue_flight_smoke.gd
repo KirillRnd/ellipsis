@@ -2,6 +2,7 @@ extends SceneTree
 ## --headless --path godot --fixed-fps 30 --script res://tests/prologue_flight_smoke.gd
 ## No slots. Exercise the flight, both brakes and the real Violet input layer.
 const Flight := preload("res://scripts/adventure/PrologueFlight.gd")
+const PrologueSky := preload("res://scripts/adventure/PrologueSky.gd")
 const VIOLET := "res://scenes/Violet.tscn"
 var progress: ProgressState
 var failures := 0
@@ -23,6 +24,27 @@ func _frames(n := 5) -> void:
 	for i in n: await process_frame
 
 
+func _station_sky() -> void:
+	var sky := PrologueSky.new()
+	root.add_child(sky)
+	sky.look_from("voyage_camp")
+	var views := [sky._lens.get_shader_parameter("camera")]
+	_check("winch" not in PrologueSky.DETAIL, "лебёдка остаётся на общей палубе")
+	for pair in [["home","table"], ["ship","solo"]]:
+		sky.look_from("voyage_" + pair[0])
+		var start: Vector4 = sky._lens.get_shader_parameter("camera")
+		if start not in views: views.append(start)
+		sky.look_from("voyage_" + pair[1])
+		_check(sky.visible and sky._lens.get_shader_parameter("camera")==start, "общий ракурс "+pair[1])
+	_check(views.size()==3, "три направления с одной стоянки")
+	sky._process(1.0)
+	var moved: Vector4 = sky._lens.get_shader_parameter("camera")
+	sky.look_from("voyage_home")
+	sky.look_from("voyage_ship")
+	_check(moved not in views and sky._lens.get_shader_parameter("camera")==moved, "движение неба не сбрасывается при переходе")
+	sky.queue_free()
+
+
 func _fly(from_phase: int, axis: StringName) -> void:
 	var ship := Flight.new()
 	root.add_child(ship)
@@ -31,21 +53,31 @@ func _fly(from_phase: int, axis: StringName) -> void:
 	ship.landed.connect(func(): events.append("landed"))
 	ship.start(from_phase)
 	_check(ship.phase==from_phase, "5.2, восстановление фазы %d" % from_phase)
+	_check(ship._horizon.visible and ship._horizon._clock==ship.elapsed, "восстановление неба из фазы %d" % from_phase)
 	if axis!=&"": Input.action_press(axis)
 	# Use the regular process loop first, then advance the same clock in fixed
 	# increments without waiting 26 seconds per route in a windowed run.
 	await _frames(3)
 	var at := ship.elapsed
+	var paused_camera: Vector4 = ship._horizon._lens.get_shader_parameter("camera")
 	ship.process_mode = Node.PROCESS_MODE_DISABLED
 	await _frames()
 	_check(at==ship.elapsed, "пауза")
+	_check(ship._horizon._clock==at and ship._horizon._lens.get_shader_parameter("camera")==paused_camera, "пауза останавливает и небо")
 	ship.process_mode = Node.PROCESS_MODE_INHERIT
+	var approached := false
 	for i in 840:
 		if not ship.is_processing(): break
 		ship._process(1.0/30)
 		if i==23 and not axis.is_empty():
 			_check(ship.ship_x<640 if axis==&"move_left" else ship.ship_x>640, "руль "+axis)
+		if not approached and ship.elapsed>=18.8:
+			var lens: Vector4 = ship._horizon._lens.get_shader_parameter("camera")
+			# The painted Violet disc occupies approximately u = .20 to .24.
+			approached = ship._horizon.visible and lens.x>.20 and lens.x<.24 and lens.w>1.0
+			if not approached: break
 	if axis!=&"": Input.action_release(axis)
+	_check(approached and not ship._horizon.visible, "после приближения к Фиолетовому видна бухта")
 	var expected := []
 	for began in range(from_phase+1,3): expected.append(began)
 	expected.append("landed")
@@ -86,9 +118,9 @@ func _shore(brake: String) -> void:
 	_check(not current_scene.world.has_fact("visited:bank"), "сначала мелководье")
 	var targets := {
 		"launch_glass":Vector2(710,315), "sail":Vector2(235,552),
-		"wreck":Vector2(452,333), "bundles":Vector2(1112,555),
+		"wreck_receiver":Vector2(436,376), "wreck":Vector2(452,333), "bundles":Vector2(1112,555),
 	}
-	if brake=="turn": targets.crank = Vector2(273,309)
+	if brake=="turn": targets.crank = Vector2(260,370)
 	else: targets.broken_stop = Vector2(312,344)
 	for id in targets:
 		_check(current_scene.view.target_at(targets[id])==id, "осмотр "+id)
@@ -114,6 +146,7 @@ func _run() -> void:
 	progress = root.get_node("Progress")
 	progress.persistence_enabled = false
 	InputMap.load_from_project_settings()
+	_station_sky()
 	await _fly(0,&"")
 	await _fly(1,&"move_left")
 	await _fly(2,&"move_right")
@@ -123,5 +156,13 @@ func _run() -> void:
 	await _load("bank")
 	_check(not current_scene.view.exits.has("crash") and not current_scene.world.go("crash"),
 			"прежний вход на набережную без перелёта")
+	unload_current_scene()
+	var audio := root.get_node("Audio") as AudioRuntime
+	audio.stop_music(0.0)
+	audio.stop_all_sfx()
+	# Flush the real-time mixer after the last shore transition at fixed fps.
+	for i in 16:
+		OS.delay_msec(10)
+		await process_frame
 	print("5.2 / Ф–00: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)

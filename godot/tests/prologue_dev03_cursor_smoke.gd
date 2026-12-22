@@ -26,7 +26,7 @@ func record(label: String) -> void:
 	if not baseline:
 		check(visual_center.is_equal_approx(cursor._pointer_position), "visible compass hotspot equals input: " + label)
 		check(cursor._visual.size.is_equal_approx(Vector2(54,54)) and cursor._visual.texture == cursor.CURSOR_TEXTURE and is_equal_approx(cursor._visual.modulate.a, 1.0), "v7 document compass: " + label)
-		check(not cursor._hotspot.visible, "v7 compass without extra marker: " + label)
+		check(not cursor._item_sprite.visible, "v7 document compass without a held item: " + label)
 
 func scan(label: String) -> void:
 	var rect := settings.document_close_rect()

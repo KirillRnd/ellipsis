@@ -6,6 +6,7 @@ const OUTLINE_SCRIPT := preload("res://scripts/adventure/AdventureSpriteOutline.
 var texture: Texture2D:
 	set(value):
 		texture = value
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if value in ResonatorVisualCatalog.TRAINING_TEXTURES else TEXTURE_FILTER_PARENT_NODE
 		_sync_hover_glow()
 		queue_redraw()
 var keypoint_span := 72.0:

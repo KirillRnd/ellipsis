@@ -12,6 +12,7 @@ const PRYING_TOOL_TEXTURE := preload("res://assets/items/steel_crossbar_topdown.
 const MOUSE_SIZE := 54.0
 const GAMEPAD_SIZE := 68.0
 const TOUCH_SIZE := 78.0
+const ITEM_SCALE := 0.84
 const DOCUMENT_SIZE := MOUSE_SIZE
 const DOCUMENT_OPACITY := 1.0
 const PRYING_MOUSE_LENGTH := 132.0
@@ -36,7 +37,7 @@ const BEARINGS := {
 }
 
 var _visual: TextureRect
-var _hotspot: Panel
+var _item_sprite: TextureRect
 var _needle: Node2D
 var _iris: Node2D
 var _opened := false
@@ -59,6 +60,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("phase_cursor")
 
+	# Separate siblings keep the item's colour, size and position independent
+	# of the compass opening, turning into an arrow or highlighting a target.
+	_item_sprite = TextureRect.new()
+	_item_sprite.name = "HeldItem"
+	_item_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_item_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_item_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(_item_sprite)
+
 	_visual = TextureRect.new()
 	_visual.name = "Visual"
 	_visual.texture = CURSOR_TEXTURE
@@ -75,20 +86,6 @@ func _ready() -> void:
 	_iris.name = "OpenCompass"
 	_iris.draw.connect(_draw_iris)
 	_visual.add_child(_iris)
-	# The compass's open center receives a precise, contrast-backed UI hotspot.
-	# It is a separate control so the marker stays solid while the compass fades.
-	_hotspot = Panel.new()
-	_hotspot.name = "DocumentHotspot"
-	_hotspot.size = Vector2(3,3)
-	_hotspot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var marker := StyleBoxFlat.new()
-	marker.bg_color = Color(1.0,0.96,0.84)
-	marker.border_color = Color(0.08,0.07,0.05)
-	marker.set_border_width_all(1)
-	marker.set_corner_radius_all(2)
-	_hotspot.add_theme_stylebox_override("panel",marker)
-	_hotspot.visible = false
-	add_child(_hotspot)
 
 	var viewport_size := get_viewport().get_visible_rect().size
 	_pointer_position = get_viewport().get_mouse_position()
@@ -165,6 +162,12 @@ func set_prying_tool_active(active: bool) -> void:
 
 func is_prying_tool_active() -> bool:
 	return _prying_tool_active
+
+
+func set_held_item(texture: Texture2D) -> void:
+	if _item_sprite.texture == texture: return
+	_item_sprite.texture = texture
+	_apply_mode(_input_mode)
 
 
 static func route_bearing(route: Dictionary) -> float:
@@ -273,9 +276,13 @@ func _apply_mode(mode: InputMode) -> void:
 		InputMode.TOUCH:
 			display_size = TOUCH_SIZE
 			prying_length = PRYING_TOUCH_LENGTH
+	_item_sprite.visible = _item_sprite.texture != null and not _document_cursor_active
+	if _item_sprite.visible:
+		var item_size := _item_sprite.texture.get_size()
+		_item_sprite.size = item_size * (display_size * ITEM_SCALE / maxf(item_size.x, item_size.y))
 	var focus := _focused and not _document_cursor_active
 	var pointing := focus and not _side.is_empty()
-	var prying := _prying_tool_active and not _document_cursor_active and not pointing
+	var prying := _prying_tool_active and not _document_cursor_active and not pointing and not _item_sprite.visible
 	if prying:
 		var source_size := PRYING_TOOL_TEXTURE.get_size()
 		_visual.texture = PRYING_TOOL_TEXTURE
@@ -287,7 +294,6 @@ func _apply_mode(mode: InputMode) -> void:
 		_visual.rotation = _bearing if pointing else 0.0
 	_visual.modulate = BRONZE if focus else Color.WHITE
 	_visual.modulate.a = DOCUMENT_OPACITY if _document_cursor_active else 1.0
-	_hotspot.visible = false
 	# The broad working tip is at the left edge of the source, not its centre.
 	_visual.pivot_offset = _visual.size * Vector2(0.012, 0.5) if prying else _visual.size * 0.5
 	_visual.scale = Vector2.ONE * (1.08 if focus and not prying else 1.0)
@@ -313,7 +319,14 @@ func _update_visual_position() -> void:
 	if not is_instance_valid(_visual):
 		return
 	_visual.position = _pointer_position - _visual.pivot_offset
-	_hotspot.position = _pointer_position - _hotspot.size * 0.5
+	if _item_sprite.visible:
+		# Keep the full ring clear even when it opens over a tiny socket.
+		var bounds := get_viewport().get_visible_rect()
+		var offset := _visual.size * Vector2(0.67, 0.20)
+		if _pointer_position.x + offset.x + _item_sprite.size.x > bounds.end.x:
+			offset.x = -offset.x - _item_sprite.size.x
+		_item_sprite.position = (_pointer_position + offset).clamp(bounds.position, bounds.end - _item_sprite.size)
+
 
 func _is_document_open() -> bool:
 	var settings := get_node_or_null("/root/Settings") as SettingsMenu

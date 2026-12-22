@@ -216,19 +216,19 @@ func _table_map() -> void:
 
 func _wreck() -> void:
 	# The winch stays on deck. Its brake retains the state from the camp.
-	var props := texture("res://assets/prologue/voyage/props.png")
 	if broken_stop:
-		Surf.paint(self,props,Rect2(532,112,128,127),Vector2(309,349),
+		var props := texture("res://assets/prologue/voyage/props.png")
+		Surf.paint(self,props,Rect2(532,112,128,127),Vector2(290,338),
 				Vector2(45,40),Color("f8dfd4"),-.42)
-		_round("broken_stop",Vector2(316,348),46)
+		_round("broken_stop",Vector2(290,338),36)
 	else:
-		Surf.paint(self,props,Rect2(44,46,305,251),Vector2(261,312),
-				Vector2(122,100),Color.WHITE,0,true)
-		_contour("crank",[192,263,280,255,313,306,341,326,344,369,225,358])
+		draw_texture_rect(preload("res://assets/prologue/standing/b3/crank.png"),Rect2(212,325,91,63),false)
+		_contour("crank",[205,356,256,351,256,326,282,315,307,323,307,352,279,357,279,384,215,390])
+	_box("wreck_receiver",385,343,114,83)
 	_contour("sail",[0,360,78,386,319,562,447,628,348,674,157,682,0,610])
 	_contour("bundles",[943,560,982,505,1084,477,1161,495,1243,494,1280,529,
 			1268,596,1186,646,1094,642,1052,610,973,609,941,590])
-	_round("launch_glass",Vector2(710,315),35)
+	_contour("launch_glass",[641,304,697,282,725,282,742,301,741,325,728,343,663,352,643,339])
 	_contour("wreck",[0,265,207,220,536,247,692,293,744,338,620,451,
 			493,503,285,554,187,485,0,393])
 	var pulse := float(host.waves.feedback.get("launch_glass",0.0))
