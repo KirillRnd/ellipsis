@@ -7,6 +7,7 @@ signal landed
 
 const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const PrologueSky := preload("res://scripts/adventure/PrologueSky.gd")
+const VioletHorizon := preload("res://scripts/adventure/VioletHorizon.gd")
 const WORDMARKS := preload("res://assets/prologue/flight/wordmarks.png")
 const BAY := preload("res://assets/prologue/flight/bay.png")
 const SKY := preload("res://assets/prologue/flight/sky.png")
@@ -18,6 +19,8 @@ const CAMP := Rect2(1, 528, 511, 484)
 const HOME := Rect2(530, 513, 491, 507)
 const ROCKS := Rect2(1045, 599, 480, 312)
 const STARTS := [0.0, 8.0, 18.5]
+const BAY_IN := 19.9
+const BAY_FULL := 21.35
 const TEAR := 21.4
 const WATER := 23.25
 const END := 26.5
@@ -40,7 +43,7 @@ var phase := 0
 var elapsed := 0.0
 var ship_x := 640.0
 var _speed := 0.0
-var _back := Node2D.new()
+var _back := VioletHorizon.new()
 var _horizon := PrologueSky.new()
 var _front := Node2D.new()
 var _sail := Sprite2D.new()
@@ -57,7 +60,6 @@ func _init() -> void:
 	add_child(frame)
 	frame.add_child(_horizon)
 	frame.add_child(_back)
-	_back.draw.connect(_paint_sky)
 	_front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	frame.add_child(_front)
 	_front.draw.connect(_paint_flight)
@@ -84,6 +86,7 @@ func _ready() -> void:
 
 func start(from_phase: int = 0) -> void:
 	_horizon.look_from("flight")
+	_back.show_plate(BAY)
 	phase = clampi(from_phase, 0, 2)
 	elapsed = STARTS[phase]
 	ship_x = _channel(elapsed)
@@ -135,7 +138,7 @@ func _deck() -> Vector2:
 
 
 func _pose() -> void:
-	_horizon.visible = elapsed < 20.8
+	_horizon.visible = elapsed < BAY_FULL
 	if _horizon.visible: _horizon.fly(elapsed)
 	var tear := smoothstep(TEAR,TEAR+.23,elapsed)
 	var fall := clampf((elapsed-TEAR-.12)/2.35,0,1)
@@ -149,18 +152,19 @@ func _pose() -> void:
 	_loose.position = _sail.position + Vector2(250*fall, 480*fall*fall-73*fall)
 	_loose.scale = _sail.scale * (1.0+fall*.48)
 	_loose.rotation = _sail.rotation+fall*2.45
-	_back.queue_redraw()
+	_paint_sky()
 	_front.queue_redraw()
 
 
 func _paint_sky() -> void:
-	var approach := smoothstep(18.9,20.8,elapsed)
+	var approach := smoothstep(BAY_IN,BAY_FULL,elapsed)
+	_back.visible = approach > 0
 	var center := Vector2(640,360)
 	if approach > 0:
 		var size_by := 1.05+.32*smoothstep(19,END,elapsed)
 		var offset := Vector2(-390,47)*(size_by-1)
-		Surf.paint(_back,BAY,Rect2(Vector2.ZERO,BAY.get_size()),center+offset,
-				Vector2(1280,720)*size_by, Color(Color.WHITE,approach))
+		var extent := Vector2(1280,720)*size_by
+		_back.frame(Rect2(center+offset-.5*extent,extent), approach)
 
 
 func _depart() -> void:

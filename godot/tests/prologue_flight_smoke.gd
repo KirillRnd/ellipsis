@@ -7,6 +7,7 @@ const VIOLET := "res://scenes/Violet.tscn"
 var progress: ProgressState
 var failures := 0
 var checks := 0
+var bay_camera: Vector4
 
 
 func _initialize() -> void:
@@ -27,7 +28,9 @@ func _frames(n := 5) -> void:
 func _station_sky() -> void:
 	var sky := PrologueSky.new()
 	root.add_child(sky)
+	_check(PrologueSky.ORBIT.get_width()==2*PrologueSky.ORBIT.get_height(), "полная развёртка второго фокуса")
 	sky.look_from("voyage_camp")
+	_check(sky._lens.get_shader_parameter("descent")==null, "стоянка не загружает детальный сектор")
 	var views := [sky._lens.get_shader_parameter("camera")]
 	_check("winch" not in PrologueSky.DETAIL, "лебёдка остаётся на общей палубе")
 	for pair in [["home","table"], ["ship","solo"]]:
@@ -52,6 +55,9 @@ func _fly(from_phase: int, axis: StringName) -> void:
 	ship.phase_changed.connect(func(p: int): events.append(p))
 	ship.landed.connect(func(): events.append("landed"))
 	ship.start(from_phase)
+	var descent := ship._horizon._lens.get_shader_parameter("descent") as Texture2D
+	_check(descent != null and descent.get_width()/60.0 >= 4.0*PrologueSky.ORBIT.get_width()/360.0,
+			"детальный сектор снижения при запуске из фазы %d" % from_phase)
 	_check(ship.phase==from_phase, "5.2, восстановление фазы %d" % from_phase)
 	_check(ship._horizon.visible and ship._horizon._clock==ship.elapsed, "восстановление неба из фазы %d" % from_phase)
 	if axis!=&"": Input.action_press(axis)
@@ -73,11 +79,14 @@ func _fly(from_phase: int, axis: StringName) -> void:
 			_check(ship.ship_x<640 if axis==&"move_left" else ship.ship_x>640, "руль "+axis)
 		if not approached and ship.elapsed>=18.8:
 			var lens: Vector4 = ship._horizon._lens.get_shader_parameter("camera")
-			# The painted Violet disc occupies approximately u = .20 to .24.
-			approached = ship._horizon.visible and lens.x>.20 and lens.x<.24 and lens.w>1.0
+			# The nose is already within about one degree of the landing disc.
+			var target := .5 + PrologueSky.VIOLET_YAW / 360.0
+			approached = ship._horizon.visible and absf(lens.x-target)<.004 and lens.w>1.0
 			if not approached: break
 	if axis!=&"": Input.action_release(axis)
-	_check(approached and not ship._horizon.visible, "после приближения к Фиолетовому видна бухта")
+	_check(approached and not ship._horizon.visible and ship._back.visible and
+			ship._back.self_modulate.a==1.0, "после приближения к Фиолетовому видна бухта")
+	bay_camera = ship._back.material.get_shader_parameter("camera")
 	var expected := []
 	for began in range(from_phase+1,3): expected.append(began)
 	expected.append("landed")
@@ -114,6 +123,11 @@ func _shore(brake: String) -> void:
 	progress.set_story_flag(&"voyage.crash")
 	progress.set_snapshot(&"prologue.voyage",{"done":{brake:true}})
 	await _load("crash")
+	var coast = current_scene.view._landscape
+	_check(coast.visible and coast.material.get_shader_parameter("camera")==bay_camera,
+			"при посадке сохраняется направление взгляда на Эллипс")
+	_check(coast.material.get_shader_parameter("panorama") != PrologueSky.ORBIT,
+			"с берега видна поверхность соседних дисков")
 	_check(current_scene.speech.visible and current_scene.speech._partner.is_empty(), "монолог после крушения")
 	for i in 8:
 		if not current_scene.speech.visible: break

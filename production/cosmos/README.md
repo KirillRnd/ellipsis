@@ -44,3 +44,21 @@ python -B production/cosmos/weather.py
 ```
 
 [Атлас](atlas.py) формирует 16 замкнутых полос с двумя побережьями. [Генератор полей](fields.py) строит две текстуры моря и 15 служебных полос. [Генератор погоды](weather.py) вычисляет общее поле облачности. Для проверки скрипт собирает из него текстуру 12 288 × 1 792 в памяти Blender. Результаты этих команд остаются в `build/cosmos`.
+
+## Игровые фоны
+
+Из корня проекта с теми же переменными PowerShell можно повторить рендер в Blender 5.2.3. [horizons.py](horizons.py) ставит камеры и подключает [смягчение края атмосферы](soft_limb.py) в памяти. Исходная сцена и игровые файлы остаются на месте.
+
+```powershell
+& $blender -b --factory-startup --python-exit-code 1 $scene -P production/cosmos/horizons.py
+node production/cosmos/skyline.cjs
+```
+
+Вторая команда нужна при изменении [контуров неба](skyline.json). Для неё нужны Node.js 24, Playwright и Chrome. При нестандартной установке задайте путь к Chrome в `CHROME_PATH`. Обе команды пишут результаты в `build/cosmos`.
+
+| Файл | Использование в Godot |
+|---|---|
+| [orbit.png](../../godot/assets/prologue/flight/orbit.png) | Вид из второго фокуса. Крупные рифы отсечены, ближние обломки движутся отдельным слоем. |
+| [descent.png](../../godot/assets/prologue/flight/descent.png) | Только снижение. Сектор 60° × 35° с центром на азимуте −81,6583°. При смене цели проверьте `VIOLET_YAW` и проекцию в [PrologueSky](../../godot/scripts/adventure/PrologueSky.gd). |
+| [violet_orbit.png](../../godot/assets/chapter/r26/violet_orbit.png) | Вид из гавани. Поверхность и торцы родного диска скрыты. |
+| [skyline.png](../../godot/assets/chapter/r26/skyline.png) | Одноканальный атлас просветов. При перекладке прямоугольников синхронизируйте `WINDOWS` в [VioletHorizon](../../godot/scripts/adventure/VioletHorizon.gd). |

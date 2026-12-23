@@ -1,15 +1,17 @@
 extends Control
 ## Одна панорама из второго фокуса. Поворачиваем камеру, а не сам рисунок.
 ## Ближние рифы плывут независимо от дальних дисков.
+const Orbit := preload("res://scripts/adventure/OrbitProjection.gd")
 const ORBIT := preload("res://assets/prologue/flight/orbit.png")
 const REEFS := preload("res://assets/prologue/flight/reefs.png")
 const VIEW := SceneUiContract.VIEW_RECT.size
 const BEARINGS := {
-	"home": Vector2(113, 4), "camp": Vector2(8, -1), "ship": Vector2(-125, -4),
+	"home": Vector2(-122, 4), "camp": Vector2(133, -1), "ship": Vector2(0, -4),
 	"flight": Vector2(-34, -6),
 }
 const DETAIL := {"table":"home", "solo":"ship"}
-const STATION_YAW := 125.0
+const VIOLET_YAW := -81.6583
+const DESCENT := "res://assets/prologue/flight/descent.png"
 # Кадр атласа, центр, ширина в долях окна и угол в радианах.
 const ROCKS := {
 	"home": [[2,.819,.195,.072,-.24],[5,.091,.156,.067,-1.3]],
@@ -18,17 +20,20 @@ const ROCKS := {
 	"flight": [[3,.065,.75,.265,.62],[2,.23,.107,.17,.19],[0,.73,.74,.087,-.63],
 		[5,.91,.63,.216,1.08],[1,.986,.05,.19,-1.88],[4,.398,.61,.054,1.18]],
 }
-# Развёртка 360° × 110°. В художественной панораме Поток проходит при u = .455,
-# ось Эллипса при v = .45. Обзор в ширину 90° при единичном фокусном расстоянии.
-const PROJECTION := """
-shader_type canvas_item;
-uniform vec4 camera; // longitude, sin(pitch), cos(pitch), focal length
+const PROJECTION := Orbit.PROJECT + """
+uniform sampler2D descent : source_color, filter_linear_mipmap, repeat_disable;
+uniform float descent_u;
 void fragment() {
-	vec2 p = (UV * 2.0 - 1.0) * vec2(1.0, -9.0 / 16.0) / camera.w;
-	float z = camera.z - p.y * camera.y;
-	float lon = atan(p.x, z);
-	float lat = atan(p.y * camera.z + camera.y, length(vec2(p.x, z)));
-	COLOR = texture(TEXTURE, vec2(camera.x + lon / TAU, .45 - lat / radians(110.0)));
+	vec2 sky = orbit_uv(UV);
+	COLOR = texture(TEXTURE, sky);
+	// Только при снижении фокус больше единицы. Сектор 60° × 35° снят
+	// из той же точки в той же развёртке, поэтому зум не сдвигает берег.
+	if (camera.w > 1.0) {
+		vec2 local = (sky - vec2(descent_u, .5)) * vec2(360.0/60.0, 180.0/35.0);
+		float edge = max(abs(local.x), abs(local.y));
+		float weight = smoothstep(1.0, 1.65, camera.w) * (1.0 - smoothstep(.39, .49, edge));
+		COLOR = mix(COLOR, texture(descent, local + .5), weight);
+	}
 }
 """
 
@@ -65,6 +70,10 @@ func look_from(id: String) -> void:
 	_view = DETAIL.get(place, place)
 	visible = BEARINGS.has(_view)
 	set_process(visible and _view != "flight")
+	if _view == "flight":
+		# Загружаем до старта, чтобы не прерывать манёвр чтением PNG.
+		_lens.set_shader_parameter("descent", load(DESCENT))
+		_lens.set_shader_parameter("descent_u", .5 + VIOLET_YAW / 360.0)
 	if visible: _pose()
 
 
@@ -84,19 +93,17 @@ func fly(seconds: float) -> void:
 func _pose() -> void:
 	var angles: Vector2 = BEARINGS[_view]
 	var yaw := angles.x + 2.8 * sin(_clock * .104)
-	var pitch := deg_to_rad(angles.y)
+	var pitch := angles.y
 	var focal := 1.0
 	if _view == "flight":
 		# В начале справа виден Поток. На снижении держим Фиолетовый перед носом.
 		var dive := smoothstep(16.9, 20.1, _clock)
 		yaw -= 22.0 * (1.0 - cos(_clock * .061))
-		yaw = lerpf(yaw, -84.0, smoothstep(10.0, 19.4, _clock))
+		yaw = lerpf(yaw, VIOLET_YAW, smoothstep(10.0, 19.4, _clock))
 		pitch = lerpf(pitch, 0.0, dive)
 		focal += 2.4 * dive * dive
 		_near.modulate.a = 1.0 - dive
-	else:
-		yaw += STATION_YAW
-	_lens.set_shader_parameter("camera", Vector4(.455 + yaw / 360.0, sin(pitch), cos(pitch), focal))
+	_lens.set_shader_parameter("camera", Orbit.camera(yaw, pitch, focal))
 	_near.queue_redraw()
 
 

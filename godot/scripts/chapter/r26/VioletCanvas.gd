@@ -6,6 +6,7 @@ const VioletBeacon := preload("res://scripts/chapter/r26/VioletBeacon.gd")
 const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
 const Workshop := preload("res://scripts/chapter/r26/VioletWorkshop.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
+const Horizon := preload("res://scripts/adventure/VioletHorizon.gd")
 const Type := preload("res://scripts/ui/UiTypography.gd")
 const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const INK := Color("573126")
@@ -22,9 +23,17 @@ var opening_at := -5.0
 var _present := []
 var _spots := {}
 var engravings := false
+var _landscape := Horizon.new()
+var _arrival := Horizon.new()
+var _rail := Node2D.new()
 
 func _init() -> void:
 	focus.cursor_hints = true
+	_landscape.show_behind_parent = true
+	add_child(_landscape)
+	add_child(_arrival)
+	_arrival.add_child(_rail)
+	_rail.draw.connect(_draw_rail)
 
 func paint_focus() -> void:
 	super.paint_focus()
@@ -45,6 +54,8 @@ func paint_focus() -> void:
 	_paint_hint_points(self)
 
 func show_room(next: Dictionary) -> void:
+	_arrival.hide()
+	_arrival.texture = null
 	engravings = false
 	plate.reset()
 	violet_bench.reset()
@@ -79,6 +90,12 @@ func refresh() -> void:
 		"d01/gap":
 			if host.step("L1/G1"): alternate = "membrane_open"
 	if not alternate.is_empty(): base = texture(Places.ROOT+alternate+".png")
+	# The blank quay sits behind Rahn, the ferry, props and interactive effects.
+	var picture := Cast.empty_plate(self) if rm.id=="ferry" else base
+	_landscape.show_plate(picture)
+	if _landscape.visible:
+		var area := frame_rect if rm.id in ["bank","ferry","song"] else rect
+		_landscape.frame(Rect2(area.position-position,area.size))
 
 func _process(delta: float) -> void:
 	var before := clock
@@ -93,6 +110,7 @@ func own_staging() -> bool:
 	return rm.id in ["crash","port","lev","stores","breakwater","shore","vh","song","d02/entry","z11","z19"]
 
 func paint_plate(image: Texture2D) -> void:
+	if _landscape.visible and _landscape.texture == image: return
 	if rm.id in ["z11","z19"]:
 		Notes.detail(self,Notes.PORT_MARGIN,rect)
 		return
@@ -194,14 +212,20 @@ func paint_crossing() -> void:
 	var origin := frame_rect.position-frame_rect.size*Vector2(.23,.72)*(zoom-1.0)
 	origin.y += sin(trip*5)*3*(1.0-t)
 	var fade := smoothstep(0,.52,trip)
-	draw_texture_rect(texture(art.backgrounds.shore),Rect2(origin,frame_rect.size*zoom),false,Color(1,1,1,fade))
-	if fade>.98:
-		draw_set_transform(origin-position,0,frame_rect.size/Vector2(1280,720)*zoom)
-		Workshop.landing(self,outcome,true)
-		draw_set_transform(-position)
+	_arrival.show_plate(texture(art.backgrounds.shore))
+	_arrival.frame(Rect2(origin-position,frame_rect.size*zoom),fade)
+	_rail.queue_redraw()
+
+func _draw_rail() -> void:
+	if trip < 0: return
+	if _arrival.self_modulate.a>.98:
+		_rail.draw_set_transform(Vector2.ZERO,0,_arrival.size/Vector2(1280,720))
+		Workshop.landing(self,outcome,_rail)
+	_rail.draw_set_transform(-_arrival.position)
+	var t := smoothstep(0,2.4,trip)
 	var width := frame_rect.size.x+24
-	var top := frame_rect.position.y+frame_rect.size.y*lerpf(.81,1.02,t)+sin(trip*4)*4
-	draw_texture_rect(FERRY_RAIL,Rect2(frame_rect.position.x-12,top,width,width*FERRY_RAIL.get_height()/FERRY_RAIL.get_width()),false)
+	var top := frame_rect.size.y*lerpf(.81,1.02,t)+sin(trip*4)*4
+	_rail.draw_texture_rect(FERRY_RAIL,Rect2(-12,top,width,width*FERRY_RAIL.get_height()/FERRY_RAIL.get_width()),false)
 
 func _table_map() -> void:
 	Notes.on_desk(self,PackedVector2Array(PAPER),Notes.sheet(),Color("efd6c9"))

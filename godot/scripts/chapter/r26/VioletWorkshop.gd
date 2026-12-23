@@ -76,21 +76,22 @@ static func furniture(c) -> void:
 		var pulse := sin(PI*float(c.host.waves.feedback.o014)/1.15)
 		for x in [506,693]: c._light(Vector2(x,539),Color("ffce70"),9,pulse)
 
-static func landing(c, result: String, on_board := false) -> void:
+static func landing(c, result: String, deck: CanvasItem = null) -> void:
+	var target: CanvasItem = deck if deck != null else c
 	match result:
 		"03":
 			for x in [379,403]:
-				c.glass_light(c,Vector2(x,335),8.6,Color("be59ff"),.9)
-			if not on_board: c._box("shore.light",361,318,60,35)
+				c.glass_light(target,Vector2(x,335),8.6,Color("be59ff"),.9)
+			if not deck: c._box("shore.light",361,318,60,35)
 		"04":
-			if not on_board:
+			if not deck:
 				c.draw_texture_rect(LOOP,Rect2(329.19,492.75,313.88,208.88),false)
 				c._spot("shore.loop",_path([375,533,413,518,480,511,544,515,585,530,600,550,
 					581,570,527,582,478,585,461,603,442,663,417,663,426,610,444,578,
 					397,570,372,557]))
 		"05":
-			c.draw_texture_rect(FERRY,Rect2(0,371.86,169.95,137.73),false)
-			c._box("shore.boat",6,378,139,79)
-	if on_board: return
+			target.draw_texture_rect(FERRY,Rect2(0,371.86,169.95,137.73),false)
+			if not deck: c._box("shore.boat",6,378,139,79)
+	if deck: return
 	c._spot("shore.01",_path([143,531,169,393,148,354,160,313,217,293,289,296,330,319,340,355,315,375,331,529,291,547,166,548]))
 	c._spot("shore.02",_path([821,505,851,428,924,364,982,323,1010,337,971,459,1038,486,1168,420,1252,455,1256,521,1032,542,947,517]))

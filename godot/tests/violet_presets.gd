@@ -323,6 +323,8 @@ func _catalogue(selected: Array[String] = []) -> bool:
 			_check(is_instance_valid(current_scene.trial), "actual trial " + id)
 		else:
 			_check(current_scene.view.base != null and current_scene.view.sight != null, "painted view " + id)
+			var outside: bool = id in ["bank","ferry","shore","port","lev","stores","breakwater","song","d02/entry"]
+			_check(current_scene.view._landscape.visible == outside, "просвет неба " + id)
 			await _inspect(id)
 			if id=="stores" and await _cargo_trip()!=true: return false
 			if id=="breakwater":
@@ -346,6 +348,9 @@ func _catalogue(selected: Array[String] = []) -> bool:
 			var h = current_scene
 			var event := "L2/"+str(10+variant) if id=="song" else "L1/0"+str(6+variant)
 			if not _check(h.active_id==id and h.step(event), event+" completed "+id): return false
+			if id in ["lev","song"]:
+				var sky = h.canvas._landscape
+				_check(sky.visible and sky.texture == h.canvas.base, "небо на новой основе "+event)
 			if h.speech.visible: await _key(KEY_ESCAPE)
 			for i in 5: await process_frame
 			if id == "port":

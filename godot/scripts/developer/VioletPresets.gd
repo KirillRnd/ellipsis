@@ -65,6 +65,7 @@ static func thumbnail(id: String, backgrounds: Dictionary) -> Texture2D:
 	var page := screen(id)
 	# The old ferry sheet now supplies only Rahn and the ropes.
 	if page == "ferry": return load("res://chapter/changes/empty.png")
+	if page in ["z11","z19"]: return preload("res://scripts/documents/AstarimNotes.gd").sheet()
 	if Places.PLATES.has(page):
 		return load(Places.ROOT + Places.PLATES[page] + ".png")
 	if page.begins_with("d01/"):
