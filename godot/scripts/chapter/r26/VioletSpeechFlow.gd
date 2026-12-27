@@ -11,10 +11,12 @@ const Lilac := preload("res://scripts/chapter/r26/LilacVoice.gd")
 const Azure := preload("res://scripts/chapter/r26/AzureVoice.gd")
 const Crossing := preload("res://scripts/chapter/r26/CrossingVoice.gd")
 const Well := preload("res://scripts/chapter/r26/WellVoice.gd")
+const Regatta := preload("res://scripts/chapter/r26/RegattaVoice.gd")
 const War := preload("res://scripts/chapter/r26/WarVoice.gd")
 const Mill := preload("res://scripts/chapter/r26/MillVoice.gd")
+const Last := preload("res://scripts/chapter/r26/FinalVoice.gd")
 const Cathedral := preload("res://scripts/chapter/r26/CathedralVoice.gd")
-const VOICES := [Lilac,Azure,Crossing,Well,War,Mill,Cathedral]
+const VOICES := [Lilac,Azure,Crossing,Well,Regatta,War,Mill,Last,Cathedral]
 const Lands := preload("res://scripts/chapter/r26/Territories.gd")
 const FERRY := {"S1.1/O1": 2, "S1.1/O2": 3, "S1.1/O3": 6}
 const REPLIES := [
@@ -138,6 +140,10 @@ func _table_lines(ref: String) -> Array:
 
 
 func _rows(key: String) -> Array:
+	if key in ["S1.3/23","S2.3/O1"]:
+		var rows: Array = script_lines[key].duplicate(true)
+		for row in rows: row[1] = row[1].replace("{время}",Regatta.clock(world.race_time_cs()))
+		return rows
 	if key=="L3/S1" and world.has_fact("bypass:L3/S1"): return script_lines["court/pry"]
 	if key == "keepsake/L1":
 		var rows: Array = script_lines[key].duplicate(true)
@@ -224,9 +230,14 @@ func resume(parts: Array) -> Array:
 
 
 func opening(room: String) -> Array:
-	if Lands.region(room)==Lands.Mill: return Mill.opening(self,room)
 	if Lands.region(room)==Lands.Cathedral: return Cathedral.opening(self,room)
+	if Lands.region(room)==Lands.Last: return Last.opening(self,room)
+	if room in ["z30","line"]:
+		var last := Last.opening(self,room)
+		if not last.is_empty(): return last
+	if Lands.region(room)==Lands.Mill: return Mill.opening(self,room)
 	if Lands.region(room)==Lands.War: return War.opening(self,room)
+	if room=="start" and _done("S1.3/23"): return Regatta.opening(self,room)
 	if Lands.region(room)==Lands.Well: return Well.opening(self,room)
 	if room in ["line","start","quay","district","hub"]:
 		var passage := Crossing.opening(self,room)

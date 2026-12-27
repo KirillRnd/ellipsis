@@ -12,6 +12,7 @@ const Actions := preload("res://scripts/chapter/r26/VioletActions.gd")
 const Sea := preload("res://scripts/chapter/r26/SeaPassage.gd")
 const Whale := preload("res://scripts/chapter/r26/Leviathan.gd")
 const Front := preload("res://scripts/chapter/r26/combat/FrontTrial.gd")
+const Race := preload("res://scripts/chapter/r26/combat/RaceTrial.gd")
 var world := preload("res://scripts/chapter/r26/ChapterR26.gd").new()
 var actions := Actions.new()
 var view: Deck
@@ -24,6 +25,8 @@ var _reaction := ""
 var _single_glass := false
 var _drag_started_in_field := false
 var journal_gift := preload("res://scripts/chapter/r26/JournalGift.gd").new()
+var hall_clock := 0.0
+var sitting := 0.0
 
 func good(name_: String) -> Texture2D:
 	if name_ in ["Рулевое весло","Второй Синий Резонатор"]:
@@ -61,6 +64,7 @@ func _prepare_model(catalog: Dictionary) -> void:
 		if ids.size()==3: world.set_blueprint(ids.map(func(id):return str(id)),["","",""],"")
 		state.refresh_world()
 	voice.bind_world(world)
+	voice.cut_changed.connect(canvas.refresh)
 	voice.leave_to.connect(move)
 	voice.afterthought.connect(tell)
 	actions.host = self
@@ -99,6 +103,18 @@ func complete(ref: String, message: String, bypass:=false) -> bool:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	if _paused_field or inspecting() or is_instance_valid(trial): return
+	if active_id=="d09/entry" and not world.cleared("d09/B1"):
+		hall_clock+=delta
+		if hall_clock>=2.1: move("d09/B1")
+		return
+	if active_id=="return" and step("S2.4/W1"):
+		sitting+=delta
+		if not voice.routes.heard("S2.4/K1"):
+			if sitting>=2.1: voice.start_room(active_id)
+		elif sitting>=4.8: _chapter_break()
+		else: canvas.queue_redraw()
+		return
 	if _reaction_time<=0.0 or _paused_field: return
 	_reaction_time = maxf(0,_reaction_time-delta)
 	if _reaction_time==0.0: _finish_response()
@@ -109,6 +125,35 @@ func _finish_response() -> void:
 	_reaction_time = 0.0
 	voice.after_event(event)
 	sync()
+
+func _chapter_break() -> void:
+	if overlay!="": return
+	overlay="credits"
+	_update_modal()
+	save_game()
+	var shade:=ColorRect.new()
+	shade.color=Color("050913")
+	shade.size=Vector2(1280,720)
+	pages.add_child(shade)
+	var letters:=AtlasTexture.new()
+	letters.atlas=preload("res://assets/prologue/flight/wordmarks.png")
+	letters.region=Rect2(0,512 if TranslationServer.get_locale().begins_with("en") else 0,1536,512)
+	ui.image(shade,Rect2(185,88,910,303),letters)
+	var note_label: Label=ui.text(shade,Rect2(160,396,960,49),"Конец первой главы",32,Color("f7dfb4"),true)
+	var sea_label: Label=ui.text(shade,Rect2(160,455,960,46),"Караванный пролив",21,Color("b1cada"),true)
+	var home:Button=ui.button(shade,Rect2(478,608,324,49),"В главное меню",return_to_menu)
+	home.name="ChapterComplete"
+	home.focus_mode=Control.FOCUS_ALL
+	home.disabled=true
+	shade.modulate.a=0
+	for node in [note_label,sea_label,home]: node.modulate.a=0
+	var t:=shade.create_tween()
+	t.tween_property(shade,"modulate:a",1.0,1.8)
+	t.tween_property(note_label,"modulate:a",1.0,.8)
+	t.tween_property(sea_label,"modulate:a",1.0,.8)
+	t.tween_property(home,"modulate:a",1.0,.7)
+	t.tween_callback(home.set_disabled.bind(false))
+	t.tween_callback(home.grab_focus)
 
 func eyes_flashing() -> bool:
 	return _reaction=="L2/G4"
@@ -151,6 +196,8 @@ func _onward(id: String, choices: Array, selected: String = "") -> String:
 	return "" if choices.is_empty() else choices.front().to
 
 func show_room(message: String, talk:=true) -> void:
+	hall_clock = 0.0
+	sitting = 0.0
 	_single_glass = false
 	_reaction_time = 0.0
 	_reaction = ""
@@ -177,6 +224,8 @@ func show_room(message: String, talk:=true) -> void:
 	waves.engravings = false
 	super.show_room(message,talk)
 	if world.screen=="vout": begin_trial()
+	if world.screen=="return" and voice.routes.heard("S2.4/K1") and world.has_fact("flag:credits"):
+		_chapter_break()
 
 func _story_changed() -> void:
 	if not state.has("Журнал") and state.s.get("violet_heard",{}).has("S1.1/P3") and world.has_fact("item:Журнал"):
@@ -205,13 +254,23 @@ func save_game() -> void:
 	for start in model.s.results:
 		var goal: Dictionary = model.data.goals[model.s.results[start]]
 		History.resolve(progress,STORIES[start],PATHS[goal.path])
+	for plot in ["S1.2","L3","L4","L5","L6","S1.3"]:
+		var place: String = {"S1.2":"camp","L3":"court","L4":"river","L5":"war","L6":"cat","S1.3":"line"}[plot]
+		for p in world.PATHS:
+			if world.has_fact("result:"+plot+":"+p):
+				History.resolve(progress,STORIES[place],{"g":"golden","s":"gray","o":"other"}[p])
 	if is_instance_valid(trial) and world.screen.begins_with("d05/A"):
 		world.record_wardens(trial.remaining)
 	progress.set_snapshot(CURRENT,state.presentation())
 	progress.set_session_location(&"chapter_one",StringName(world.screen),StringName(world.screen))
 	var units := ProgressState.PROLOGUE_COMPLETION_UNITS
-	for stop in ["shore","vh","beacon","camp","gates","town","hub","line","after","exit"]:
+	for stop in ["shore","vh","beacon","town","hub"]:
 		if state.visited(stop): units+=1
+	if world.has_fact("step:S2.2/J1"): units+=1
+	if world.has_fact("flag:ready"): units+=1
+	if world.has_fact("flag:credits") and voice.routes.heard("S2.4/K1"):
+		units=ProgressState.TOTAL_COMPLETION_UNITS
+		progress.set_story_flag(&"chapter1.completed")
 	progress.set_completion_units(units)
 	last_speech = model.s.get("speech",{}).duplicate(true)
 	var err := progress.commit_scene()
@@ -268,7 +327,11 @@ func move(to: String) -> void:
 	if active_id=="ferry" and to=="shore" and model.s.results.get("ferry","") in ["03","04"]:
 		super.move(to)
 		return
-	if world.go(to):
+	var side:String=world.recall("o272").get("side","") if to=="d08/A4" else ""
+	if active_id=="line" and to=="z30" and step("S2.3/G1") and not step("S2.3/G2"):
+		complete("S2.3/G2","")
+		return
+	if world.go(to,side):
 		snd.cue("move")
 		show_room("")
 	else:
@@ -289,6 +352,9 @@ func begin_trial() -> void:
 	waves.cancel()
 	if world.screen.begins_with("d01/"): trial = Whale.new()
 	elif world.screen.begins_with("d02/") or world.screen=="vout": trial = Sea.new()
+	elif world.current_arena().get("timed",false):
+		trial = Race.new()
+		trial.pushed_off.connect(save_game)
 	else: trial = Front.new()
 	for key in ["won","fallen","retried","withdrew"]:
 		trial.connect(key,_trial_event.bind(key),CONNECT_DEFERRED)
@@ -310,7 +376,7 @@ func _trial_event(key: String) -> void:
 			if world.screen=="vout":
 				_proceed("beacon")
 				return
-			if not world.win_arena(trial.remaining if trial is Front else []): return
+			if not world.win_arena(trial.remaining if trial is Front else [],trial.elapsed_cs if trial is Race else 0): return
 			_proceed(_onward(world.screen,world.available_exits(),trial.next_room) if trial is Front else "")
 			return
 		"withdrew":
@@ -328,6 +394,11 @@ func _proceed(to: String) -> void:
 	show_room("")
 
 func _input(e: InputEvent) -> void:
+	if overlay=="credits":
+		if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			return_to_menu()
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
 		_drag_started_in_field = false
 	if is_node_ready() and not _paused_field and not inspecting() and actions.pulling and e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:

@@ -13,9 +13,13 @@ var elapsed_cs := 0
 var checkpoint := 0
 var rules: Dictionary
 var _arrival := 0.0
+var _race_state
+signal pushed_off
 
 
 func setup(host, world) -> void:
+	_race_state = world
+	withdrawn.connect(withdrew.emit)
 	rules = world.current_arena()
 	checkpoint = world.race_time_cs()
 	hud.can_retreat = false
@@ -52,6 +56,9 @@ func _input(event: InputEvent) -> void:
 		return
 	for action in [&"move_up", &"move_left", &"move_right", &"move_down"]:
 		if event.is_action_pressed(action):
+			if _race_state.at_starting_jetty():
+				if not _race_state.first_stroke(): return
+				pushed_off.emit()
 			_engage()
 			# Единый расчёт уключин, сноса и носа лодки на прокрутке.
 			player.set_physics_process(false)
@@ -59,7 +66,7 @@ func _input(event: InputEvent) -> void:
 
 
 func menu_action() -> String:
-	return ""
+	return "Выйти на причал" if not _closed and waiting_for_input and _race_state.at_starting_jetty() else ""
 
 
 func fail(reason: String) -> void:

@@ -300,6 +300,60 @@ func _pressure() -> bool:
 	return true
 
 
+static func drive_patrol(driver:InputTest.Driver, n:int) -> void:
+	var trial:Fight=driver.trial as Fight
+	var at := Vector2(586, 215 if n == 2 else 351)
+	driver.click(at, MOUSE_BUTTON_RIGHT)
+	for i in 560:
+		if not trial._active: break
+		if i == 22:
+			driver.click(at + Vector2(131, 0), MOUSE_BUTTON_RIGHT)
+			driver.mouse(at, MOUSE_BUTTON_LEFT, true)
+		if n == 2 and trial.player.position.y > 235:
+			driver.move(Vector2(452, 212))
+		else:
+			driver.move(Vector2(747, 218 if n == 2 else 350))
+		await trial.get_tree().process_frame
+	driver.release()
+
+
+static func drive_counter(driver:InputTest.Driver,n:int,gold:bool) -> Array:
+	var trial:Fight=driver.trial as Fight
+	var b=trial.board
+	var aim := Vector2(681, 350)
+	var gold_seen := false
+	var blue_seen := false
+	var tick := 0
+	for i in 1350:
+		if not trial._active or b.opened: break
+		if i % 28 == 0:
+			var front := Vector2(634, 352)
+			if not b.troops.is_empty():
+				for unit in b.troops:
+					if unit.hp > 0:
+						front = unit.p
+						break
+			var p := front + Vector2(-84 if tick % 2 == 0 else 81, -7)
+			if n == 7:
+				p.y = clampf(p.y, 262, 457)
+			if n == 8:
+				p = [Vector2(558, 287), Vector2(759, 326), Vector2(603, 425)][tick % 3]
+			if not b.can_place(p): p = front
+			driver.click(p, MOUSE_BUTTON_RIGHT)
+			tick += 1
+		if i % 14 == 1: driver.mouse(aim, MOUSE_BUTTON_LEFT, true)
+		if n == 6 and not gold:
+			driver.move(Vector2(729, 329))
+		elif n == 8:
+			driver.move(Vector2(336 + cos(trial.clock.beat()) * 109, 355 + sin(trial.clock.beat()) * 79))
+		for wave in trial.field._runtime.waves:
+			if wave.owner == &"ally" and wave.color_index == 1: blue_seen = true
+		if trial.field._snapshot.groups_by_type.has("gold_gold"): gold_seen = true
+		await trial.get_tree().process_frame
+	driver.release()
+	return [gold_seen,blue_seen]
+
+
 func _defense() -> bool:
 	world.new_game()
 	for n in range(1, 4):
@@ -307,19 +361,7 @@ func _defense() -> bool:
 		var b = trial.board
 		_check(not trial.hud.can_retreat and trial.menu_action().is_empty(), "Последний рубеж")
 		_check(b.troops.size() == n + 2, "Состав Красных")
-		var at := Vector2(586, 215 if n == 2 else 351)
-		driver.click(at, MOUSE_BUTTON_RIGHT)
-		for i in 560:
-			if not trial._active: break
-			if i == 22:
-				driver.click(at + Vector2(131, 0), MOUSE_BUTTON_RIGHT)
-				driver.mouse(at, MOUSE_BUTTON_LEFT, true)
-			if n == 2 and trial.player.position.y > 235:
-				driver.move(Vector2(452, 212))
-			else:
-				driver.move(Vector2(747, 218 if n == 2 else 350))
-			await process_frame
-		driver.release()
+		await drive_patrol(driver,n)
 		_check(driver.won and b.wounded_bits == b.wounded.size(), "Дозор перешёл за знак")
 		if driver.won: await _exit()
 	return true
@@ -332,38 +374,8 @@ func _rally(gold: bool) -> bool:
 		if "midway" in OS.get_cmdline_user_args() and n not in [6, 7]: continue
 		_enter("d08/B8" if n == 8 else "d08/A%d" % n)
 		var b = trial.board
-		var aim := Vector2(681, 350)
-		var gold_seen := false
-		var blue_seen := false
-		var tick := 0
 		_check(b.golden == gold, "Сторона фронта")
-		for i in 1350:
-			if not trial._active or b.opened: break
-			if i % 28 == 0:
-				var front := Vector2(634, 352)
-				if not b.troops.is_empty():
-					for unit in b.troops:
-						if unit.hp > 0:
-							front = unit.p
-							break
-				var p := front + Vector2(-84 if tick % 2 == 0 else 81, -7)
-				if n == 7:
-					p.y = clampf(p.y, 262, 457)
-				if n == 8:
-					p = [Vector2(558, 287), Vector2(759, 326), Vector2(603, 425)][tick % 3]
-				if not b.can_place(p): p = front
-				driver.click(p, MOUSE_BUTTON_RIGHT)
-				tick += 1
-			if i % 14 == 1: driver.mouse(aim, MOUSE_BUTTON_LEFT, true)
-			if n == 6 and not gold:
-				driver.move(Vector2(729, 329))
-			elif n == 8:
-				driver.move(Vector2(336 + cos(trial.clock.beat()) * 109, 355 + sin(trial.clock.beat()) * 79))
-			for wave in trial.field._runtime.waves:
-				if wave.owner == &"ally" and wave.color_index == 1: blue_seen = true
-			if trial.field._snapshot.groups_by_type.has("gold_gold"): gold_seen = true
-			await process_frame
-		driver.release()
+		var seen := await drive_counter(driver,n,gold)
 		if b.opened and n == 5:
 			await _walk(Vector2(404, 352))
 			await _walk(Vector2(430, 469))
@@ -372,8 +384,8 @@ func _rally(gold: bool) -> bool:
 		else:
 			print("Trouble ", trial.room, " ", gold, " infantry ", b.troops.map(func(u): return u.hp), " Rahn ", b.chief.get("hp",0), " phase ", b.break_at, " hp ", trial.player.hit_points, " beat ", trial.clock.beat())
 			_check(false, "Прорыв и выход")
-		_check(gold_seen == gold, "Участие фонарей")
-		_check(blue_seen == ("cron" in trial.rules.participants), "Участие Крона")
+		_check(seen[0] == gold, "Участие фонарей")
+		_check(seen[1] == ("cron" in trial.rules.participants), "Участие Крона")
 		if n == 8: _check((b.chief.hp == 0) == gold, "Рахн сдаётся только в одиночной схватке")
 	return true
 

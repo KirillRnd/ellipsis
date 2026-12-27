@@ -54,6 +54,11 @@ func launch(options: Dictionary) -> bool:
 		state = VoyageEntry.snapshot(id, options.get("mode", "entry"))
 		if state.is_empty(): return false
 	elif id.begins_with("r26:"):
+		# Встречи без свободного управления открываются на первой реплике.
+		# Иначе на мосту не принимают сдачу, а Варн уже закончил говорить.
+		if id in ["r26:bridge","r26:d07/talk"]:
+			options=options.duplicate()
+			options.mode="entry"
 		state = VioletEntry.snapshot(id, int(options.get("variant",0)), options.get("mode", "entry"))
 		if state.is_empty(): return false
 	elif index < 0:

@@ -31,6 +31,8 @@ func _enter(section: int) -> void:
 	if trial:
 		driver.release()
 		trial.free()
+	# Этот стенд начинает с уже выбранной гонки. Отказ у причала проверяет front_journey.
+	world._s.facts["fight:o"] = true
 	world._enter("d08/A%d" % (9 + section))
 	trial = Race.new()
 	root.add_child(trial)

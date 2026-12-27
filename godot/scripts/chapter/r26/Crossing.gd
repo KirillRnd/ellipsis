@@ -11,7 +11,7 @@ const ROUTES := {
 		"d04/barge":[450,289,352,154,"TR","По сходням к барже",46]},
 	"line":{"pilots":[745,604,531,116,"B","К лоцманам",168],
 		"start":[980,261,274,249,"TR","Под флаг к трибунам",55,[1150,335]],
-		"d08/entry":[0,158,179,194,"TL","К передовому дозору",-46,[96,245]],
+		"d08/entry":[4,195,235,184,"TL","К передовому дозору",-61,[148,321]],
 		"d09/entry":[0,189,190,185,"TL","За мост в обсерваторию",-48],
 		"z30":[287,506,405,111,"Z","Карта Крона",0,[490,556]]}
 }
@@ -40,21 +40,39 @@ static func paint(c) -> void:
 		"red": _convoy(c)
 		"line":
 			if h.step("0.4.4/P4"):
+				var stone: String = "azure/line_clear" if h.world.has_fact("result:S1.3:g") else "azure/line_map"
+				if c.in_dialogue("Крон"):
+					Stage.prop(c,"",stone+"_hide_kron",Rect2(125.55,171.392,374.354,548.608))
+				if c.in_dialogue("Рыцарь Двух Фонарей"):
+					Stage.prop(c,"",stone+"_hide_knight",Rect2(487.656,171.392,473.876,548.608))
 				c._contour("o192",[158,662,227,357,189,346,303,242,363,212,411,269,473,318,406,388,412,503,266,575,172,699])
 				c._contour("o281",[527,484,546,331,607,302,736,304,805,430,885,637,828,692,744,676,696,505,610,542])
 				if h.world.has_fact("result:S1.3:g"):
 					c._box("o274",863,521,182,89)
-					if h.step("S2.3/G1") and not h.step("S2.3/G2"): _bar(c,false)
+					if h.step("S2.3/G1") and not h.step("S2.3/G2"):
+						_bar(c,false)
+						c._box("steel",432,531,287,100)
 				elif h.step("0.4.4/K42"):
 					Stage.person(c,"o194","Рахн","azure/line_rahn",Rect2(75,203,79,102))
 				elif not h.voice.routes.heard("0.4.4/P4"):
 					Stage.person(c,"","","azure/blues",Rect2(711,169,327,420))
 			else:
+				Stage.prop(c,"","azure/line_guard",Rect2(35.215,225.717,153.876,125.484))
 				c._box("o180",316,218,191,110)
-				c._box("standard",18,157,154,124)
+				c._box("standard",42,234,137,119)
 		"z30":
 			var after: bool = h.world.has_fact("result:S1.3:g")
-			if (after and h.step("S2.3/G1")) or (not after and h.step("0.4.4/K42")):
+			var choose: bool = h.step("S1.3/A3") and not after
+			if choose:
+				c._box("o272",459,203,395,224)
+				c._box("near",152,181,307,279)
+				var side: String=h.world.recall("o272").get("side","")
+				if not side.is_empty():
+					var pos:=Vector2(703,537) if side=="gold" else Vector2(351,527)
+					c.draw_set_transform(pos-c.position,deg_to_rad(-17))
+					Stage.prop(c,"","azure/z30_held",Rect2(-155,-234,312,469))
+					c.draw_set_transform(-c.position)
+			elif (after and h.step("S2.3/G1")) or (not after and h.step("0.4.4/K42")):
 				Stage.prop(c,"","azure/z30_flat",Rect2(895.694,379.511,384.306,340.489))
 				if after:
 					_bar(c,true)
@@ -64,8 +82,10 @@ static func paint(c) -> void:
 					c.draw_set_transform(Vector2(1135,657)-c.position,deg_to_rad(-25))
 					Stage.prop(c,"","azure/z30_held",Rect2(-125,-188,251,377))
 					c.draw_set_transform(-c.position)
-			c._contour("o280" if after else "o193",[997,693,1074,635,1086,553,1151,510,1245,463,1209,587,1093,677])
-			c._box("o272",466,252,205,158)
+			if not choose:
+				if after and h.step("S2.3/G1"): c._box("o280",610,401,670,303)
+				else: c._contour("o280" if after else "o193",[969,700,977,581,1108,465,1269,387,1271,711])
+				c._box("o272",466,252,205,158)
 			c._box("pickets",920,71,240,108)
 			c._box("rowing",288,491,177,121)
 
@@ -80,7 +100,6 @@ static func _convoy(c) -> void:
 	var h = c.host
 	var wet: bool = h.step("L4/G3") or h.step("L4/24")
 	if not wet and not h.step("L4/G2"):
-		Stage.prop(c,"","azure/red_chain",Rect2(647.656,386.397,534.354,181.339))
 		c._box("o183",69,316,157,185)
 		c._box("o212",994,376,228,177)
 		Stage.person(c,"o209","Обозный","azure/teamster",Rect2(879,191,103,264))
@@ -95,7 +114,18 @@ static func _convoy(c) -> void:
 	Stage.person(c,"o182","Ветеран","azure/veteran",Rect2(103,218,122,242) if wet else Rect2(508,186,188,372))
 
 static func click(h,id:String,mode:String) -> void:
+	if h.world.screen=="z30" and h.step("S1.3/A3") and not h.world.has_fact("result:S1.3") and id in ["o272","near"]:
+		h.world.remember("o272",{"side":"gold" if id=="o272" else "grey"})
+		if not h.step("S1.3/D1"): h.world.resolve("S1.3/D1")
+		h.voice._begin(h.voice.routes._say("post/centre" if id=="o272" else "post/near"))
+		return
 	match id:
+		"o280":
+			if h.step("S2.3/G1"): h.move("line")
+			elif mode=="pry": h.complete("S2.3/G1","")
+			else: h.tell("Опять поднимается. Руки у меня тоже заняты. Чем бы его прижать? Да хоть Ковырялкой.")
+		"steel": h.complete("S2.3/G2","")
+		"o274": h.tell("Две подписи, рядом. А под ними свободного места листов на десять.")
 		"o193":
 			if not h.complete("0.4.4/K42",""): h.tell("Стоит отпустить, и вся карта у меня на шлеме.")
 		"o180","standard": h.tell("Провожатые на том берегу, Красные на этом. Придётся моему каравану отправиться без меня." if h.step("S2.2/E4") else "До моста успели первыми. Что у них за спешка?")

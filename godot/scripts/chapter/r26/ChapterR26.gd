@@ -210,9 +210,25 @@ func _move(options: Array, to: String, kind: String) -> bool:
 	var found := options.filter(func(e): return e.to == to and (kind.is_empty() or e.kind == kind))
 	if found.size() != 1:
 		return false
-	_apply(found[0])
+	# Вид с воды ещё не означает, что игрок оттолкнулся. Эффект этого ребра
+	# сохраняем с первым гребком. Загрузка на старте опирается на тот же факт.
+	if to != "d08/A9" or screen != "start":
+		_apply(found[0])
 	_enter(to)
 	return true
+
+
+func at_starting_jetty() -> bool:
+	return screen=="d08/A9" and battle=="active" and not has_fact("fight:o")
+
+
+func first_stroke() -> bool:
+	if not at_starting_jetty(): return false
+	for edge in data.exits.start:
+		if edge.to=="d08/A9" and matches(edge.when):
+			_apply(edge)
+			return true
+	return false
 
 
 func _apply(effect: Dictionary, bypass := false) -> void:
@@ -538,6 +554,8 @@ func win_arena(remaining: Array = [], elapsed_cs: int = 0) -> bool:
 	elif not remaining.is_empty():
 		return false
 	if elapsed_cs > 0:
+		# В модели всё прохождение участка передаётся одной отсечкой.
+		if at_starting_jetty() and not first_stroke(): return false
 		_s.times[screen] = elapsed_cs
 	_s.facts["clear:" + screen] = true
 	_s.battle = "clear"
@@ -564,6 +582,9 @@ func retry() -> bool:
 
 
 func retreat() -> bool:
+	if at_starting_jetty():
+		_enter("start")
+		return true
 	var arena := current_arena()
 	if battle not in ["active", "defeat"] or arena.get("fallback", "") not in data.screens:
 		return false

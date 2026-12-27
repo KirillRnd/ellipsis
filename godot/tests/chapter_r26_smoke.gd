@@ -404,6 +404,11 @@ func _finale() -> bool:
 		if side == "o":
 			if not _walk(">start S1.3/O1 >d08/A9"):
 				return false
+			var aboard := game.save_state()
+			_check(not game.has_fact("fight:o") and game.restore_state(aboard) and game.retreat(),"отложить старт после загрузки в лодке")
+			_check(game.screen=="start" and game.go("line") and game.go("start") and game.go("d08/A9"),"вернуться от камня")
+			_check(game.first_stroke() and not game.retreat() and not game.first_stroke(),"второй раз оттолкнуться нельзя")
+			_check(game.restore_state(game.save_state()) and not game.retreat(),"загрузка после первого гребка")
 			_check(not game.win_arena() and game.win_arena([], 3501), "время участка обязательно")
 			if not _walk(">d08/A10"):
 				return false

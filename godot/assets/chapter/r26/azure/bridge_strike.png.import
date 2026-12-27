@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://62p50hrlwg5f"
-path="res://.godot/imported/red_chain.png-7db219749049ad1689b9d7cca296ce03.ctex"
+uid="uid://c5ky1md3lbb7a"
+path="res://.godot/imported/bridge_strike.png-8c6e614ed1cd285ce9161d0445af8271.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/chapter/r26/azure/red_chain.png"
-dest_files=["res://.godot/imported/red_chain.png-7db219749049ad1689b9d7cca296ce03.ctex"]
+source_file="res://assets/chapter/r26/azure/bridge_strike.png"
+dest_files=["res://.godot/imported/bridge_strike.png-8c6e614ed1cd285ce9161d0445af8271.ctex"]
 
 [params]
 

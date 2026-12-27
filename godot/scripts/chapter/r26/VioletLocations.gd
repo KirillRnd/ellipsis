@@ -143,6 +143,7 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 	var id: String = room.id
 	for edge in world.available_exits():
 		var to: String = edge.to
+		if to=="d08/A4" and edge.kind!=world.recall("o272").get("side",""): continue
 		if id == "song" and results.has("song") and to in ["z16","z17"]: continue
 		var coords: Array = ROUTES.get(id,{}).get(to,[])
 		if Lands.region(id):

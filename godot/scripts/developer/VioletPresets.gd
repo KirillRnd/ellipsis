@@ -23,11 +23,14 @@ const IDS := [
 	"d04/machine","d04/mill",
 	"war","z34","d05/entry","d05/A1","d05/A2","d05/A3","d05/A4",
 	"d05/light","z35","d05/dawn","d05/workers","z08","d05/helm","z36","d05/remains",
+	"road","start","z29","z30","d08/A9","d08/A10","d08/A11",
+	"d08/entry","d08/A1","d08/A2","d08/A3","d08/A4","d08/A5","d08/A6","d08/pause","d08/A7","d08/B8","bridge",
+	"d09/entry","d09/B1","turn","return",
 	"cat","glass","z09","z37","z38","z39","d06/entry","d06/A1","d06/A2","d06/A3","d06/lift",
 	"d06/A4","d06/A5","d06/nest","d06/outside","d06/down","d06/rose","d06/mould",
 	"d07/entry","d07/A1","d07/A2","d07/A3","d07/pane","z10","d07/talk","d07/B6","d07/still","z40",
 ]
-const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
+const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return", "line", "start"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
 const BENCH := "pickup/o015 P1/K1 P1/K2 P1/F1 P1/K3 P1/F2 P1/R1"
 const HOLD := ">d01/entry >d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold"
@@ -53,6 +56,7 @@ const STORM := "L2/O1 >d02/entry >d02/A1"
 const BEACON := "0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1 +flag:glass 0.2/P2"
 const THREE := " >pilots >z26 S2.2/E2 >pilots >line >pilots >quay >harbor S2.2/W2 >roads >harbor >wharf >z27 S2.2/N2 >wharf >z28 S2.2/N3 >wharf >strait >wharf >z28 S2.2/N4 >wharf >quay"
 const NAMES := {
+	"0.4.4/P2":"district","0.4.4/P3":"start","0.4.4/P4":"line","0.4.4/K42":"z30",
 	"P3/I1":"d07/talk", "P3/R1":"d07/still",
 	"blue/guest":"hub", "blue/paths":"hub",
 	"silk/camp":"camp", "silk/gate":"gates",
@@ -228,6 +232,37 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		if id=="district": return path
 		if id=="quay": return path+" >quay"
 		var quay := path+" >quay"
+		var last := id in ["d09/entry","d09/B1","turn","return"]
+		if id in ["road","start","z29","z30","bridge"] or id.begins_with("d08/") or last or (id=="line" and after):
+			var river := quay+THREE+" >red 0.4/P1 0.4/P2 >quay >district >hub >z06 +flag:imprint 0.4/K1 >hub >district >quay 0.4/P3 >district >hub 0.4/P4 0.4.4/P1 >district >road"
+			if id=="road": return river
+			if id=="start" and not after: return river+" >start"
+			if id=="z29": return river+" >start >z29"
+			river+=" >start >line >z30"
+			if id=="z30": return river
+			river+=" 0.4.4/K42 >line"
+			if id=="line": return river
+			if id=="bridge" or (last and variant!=3) or (id.begins_with("d08/") and id not in ["d08/A9","d08/A10","d08/A11"]):
+				var separate := id=="bridge" or variant==2
+				var battle := " >d08/entry >d08/A1 ! >d08/A2 ! >d08/A3 ! >d08/entry >line >z30 S1.3/D1 >line >d08/entry"
+				battle+=" %s >d08/A5 ! >d08/A6 ! >d08/pause >d08/A7 ! >d08/B8 !" % ("~grey !" if separate else "~gold !")
+				battle+=" >bridge S2.3/S1 S2.3/S2" if separate else " >line >z30 S2.3/G1 >line S2.3/G2"
+				battle+=" >d09/entry >d09/B1 ! >d09/entry >turn >return"
+				for hop in battle.split(" ",false):
+					river+=" "+hop
+					if hop==">"+id or (hop.begins_with("~") and id=="d08/A4"): return river
+				return river
+			if last:
+				for hop in ">start S1.3/O1 >d08/A9 %1922 >d08/A10 %1826 >d08/A11 %2024 >start S2.3/O1 S2.3/O2 >d09/entry >d09/B1 ! >d09/entry >turn >return".split(" ",false):
+					river+=" "+hop
+					if hop==">"+id: return river
+			river+=" >start"
+			if id=="start": return river
+			river+=" S1.3/O1 >d08/A9"
+			if id=="d08/A9": return river
+			river+=" %1922 >d08/A10"
+			if id=="d08/A10": return river
+			return river+" %1826 >d08/A11"
 		match id:
 			"line": return quay+" >pilots >z26 S2.2/E2 >pilots >line"
 			"red": return quay+THREE+" >red"
@@ -252,6 +287,8 @@ static func snapshot(id: String, variant := 0, mode := "entry") -> Dictionary:
 		var ok := false
 		match cmd.left(1):
 			"!": ok = world.win_arena()
+			"~": ok = world.go("d08/A4",cmd.substr(1))
+			"%": ok = world.win_arena([],int(cmd.substr(1)))
 			">": ok = world.go(cmd.substr(1))
 			"@": ok = world.travel(cmd.substr(1))
 			"+": ok = world.mark(cmd.substr(1))
