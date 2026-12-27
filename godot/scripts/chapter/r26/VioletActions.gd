@@ -79,7 +79,7 @@ func drag(p: Vector2, released: bool) -> void:
 		host.view.scales.drag(host,p,released)
 	elif host.active_id in ["z16","z17"]:
 		host.view.sight.drag(host,p,released)
-	elif pulling and released and Rect2(964,453,224,205).has_point(p):
+	elif pulling and released and host.view.target_at(p)=="o085.post":
 		_secure()
 		host.sync()
 

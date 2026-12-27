@@ -12,7 +12,7 @@ const PLATES := {
 	"port":"markets/street", "lev":"markets/shell", "stores":"markets/quay",
 	"breakwater":"breakwater","z03":"cargo",
 	"d01/entry":"shoal", "d01/hold":"hold", "d01/gap":"membrane", "d02/entry":"stern",
-	"beacon":"beacon","z18":"surf/ballast","z13":"ledger","z14":"ledger",
+	"beacon":"lilac/beacon","z18":"lilac/z18","z13":"ledger","z14":"ledger",
 	"z15":"silk","z16":"horizon","z17":"horizon"
 }
 const KEYS := {
@@ -68,8 +68,8 @@ const ROUTES := {
 		"d01/hold":[228,357,344,93,"B","По настилу в трюм",170,[475,401]]},
 	"song":Harbour.ROUTES,
 	"d02/entry":Harbour.STERN,
-	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"],
-		"camp":[1063,621,211,91,"BR","Вдоль берега к лагерю",110,[1196,673]]},
+	"beacon":{"z18":[288,386,355,138,"Z","Балластные отсеки",0,[425,431]],"z19":[975,20,60,159,"Z","Свериться с Картой",0,[1004,88]],
+		"camp":[973,283,150,224,"TR","Вдоль берега к лагерю",15,[1046,430]]},
 }
 const KNOT_RADIUS := 50.0
 const TARGETS := {
@@ -83,7 +83,7 @@ const TARGETS := {
 	"d01/hold":{"o058.0":[684,401,"f"],"o058.1":[818,407,"f"],"o058.2":[971,414,"f"],"o058.3":[1145,419,"f"]},
 	"d01/gap":{"o061":[257,200,"ff"],"o062":[691,202,"ff"]},
 	"song":Harbour.TARGETS,
-	"beacon":{"o088":[937,302,"s"],"o089":[833,302,"fs"]},
+	"beacon":{"o088":[946,333,"s"],"o089":[857,333,"fs"]},
 }
 const MARKS := ["mark:boat","mark:shell","mark:old1","mark:old2"]
 
@@ -159,5 +159,8 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 		var route := {"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":title,
 			"pin":coords[7] if coords.size()>7 else [coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
 			"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]}
+		if id=="beacon" and to=="z18":
+			if world.has_fact("step:0.2/K2"): route.pin = [520,480]
+			elif world.recall("o092").get("full",false): route.pin = [415,464]
 		if coords.size()>6: route.angle = coords[6]
 		room.routes.append(route)

@@ -158,8 +158,10 @@ func dialogue(mark: String, who: String = "") -> void:
 	# When the ship arrives a new encounter follows a soliloquy in the
 	# same queue. Other interjections never take the lead from the host.
 	if _topic != &"" and mark != "0.2/P1": return
-	if _director._motif_id in RESULTS.values() or _director._motif_id == &"violet.first_blue":
-		return
+	# Награда сопровождает мысль о находке. Разговор с новым собеседником
+	# может начаться ещё до конца фрагмента, особенно у маяка.
+	if mark=="0.2/R1" and _director._motif_id==&"violet.first_blue": return
+	if _director._motif_id in RESULTS.values() and mark!="0.2/P1": return
 	var topic: StringName = PEOPLE.get(who, &"talk.colorless")
 	if mark == "0.2/P1": topic = &"violet.reunion"
 	if mark.begins_with("alone/"): topic = &"talk.colorless"
