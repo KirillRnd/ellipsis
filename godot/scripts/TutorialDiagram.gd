@@ -32,18 +32,29 @@ const SAFE_GAP_CORE_WIDTH := 13.333333
 const SAFE_GAP_JAMB_DEPTH := 28.0
 
 const Debris := preload("res://scripts/adventure/VoyageDebris.gd")
+const DEMO_SCALE := .45
+const DEMO_SIZE := SceneUiContract.VIEW_RECT.size * DEMO_SCALE
 
 var english := false
 var diagram_kind := ""
 var _clock := 0.0
 var uses_runtime_geometry := false
 var uses_resonator_visual_catalog := false
+var _demo: Control
+var _wide: Node2D
+var _detail: Node2D
+var _pointer: Node2D
 
 
 func set_diagram_kind(kind: String) -> void:
 	diagram_kind = kind
 	_clock = 0.0
-	set_process(kind == "voyage_movement")
+	set_process(kind in ["voyage_movement", "voyage_inspect", "voyage_ring"])
+	if is_instance_valid(_demo):
+		_demo.hide()
+		_demo.queue_free()
+		_demo = null
+	if kind in ["voyage_inspect", "voyage_ring"]: _build_demo()
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if kind.begins_with("voyage_") else TEXTURE_FILTER_PARENT_NODE
 	uses_runtime_geometry = false
 	uses_resonator_visual_catalog = false
@@ -51,7 +62,11 @@ func set_diagram_kind(kind: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if diagram_kind == "voyage_movement" and is_visible_in_tree():
+	if not is_visible_in_tree(): return
+	if is_instance_valid(_demo):
+		_clock = fmod(_clock + delta, 4.8 if diagram_kind == "voyage_inspect" else 3.6)
+		_pose_demo()
+	elif diagram_kind == "voyage_movement":
 		_clock = fmod(_clock + delta, 3.6)
 		queue_redraw()
 
@@ -63,8 +78,6 @@ func _draw() -> void:
 			_draw_debris_run()
 		"voyage_pry":
 			_draw_lever()
-		"voyage_inspect":
-			_draw_voyage_inspect()
 		"voyage_bag":
 			_draw_voyage_bag()
 		"voyage_resonator":
@@ -101,27 +114,89 @@ func _draw() -> void:
 			_draw_edge_amplifier()
 
 
-func _draw_voyage_inspect() -> void:
-	# The same still life and markers as on Astyrim's worktable.
-	var table := VoyagePlaces.new().make("table", {}, false)
-	var crop := Rect2(438, 170, 708, 340)
-	var extent := crop.size * 0.65
-	var frame := Rect2((size - extent) * 0.5, extent)
-	var uv := VoyagePlaces.Table.get_size() / SceneUiContract.VIEW_RECT.size
-	draw_texture_rect_region(VoyagePlaces.Table, frame, Rect2(crop.position * uv, crop.size * uv))
-	for prop in table.items:
-		if prop.id not in ["plan", "first", "handle"]: continue
-		var bounds: Rect2 = prop.rect
-		var rect := Rect2(frame.position + (bounds.position - crop.position) * 0.65, bounds.size * 0.65)
-		var painted := rect
-		if prop.id == "first":
-			painted = ResonatorVisualCatalog.rect_for_keypoint_span(prop.texture, rect.get_center(), rect.size.x * 0.84)
-			VoyagePlaces.Spot.draw_device_shadow(self, painted)
-		draw_texture_rect(prop.texture, painted, false)
-		if not prop.effects.has("hint_owner"):
-			Focus.draw_hint_point(self, rect.get_center(), 1.1)
-	_draw_prompt(GlobalNavigationHud.MAGNIFIER, Rect2(14, 122, 86, 86))
-	_draw_arrow(Vector2(593, 165), Vector2(667, 165), SKIN.GOLD)
+func _build_demo() -> void:
+	# Stage a tiny, non-interactive copy using the very same painted pieces.
+	# No game state, input handlers or second adventure field are mounted here.
+	_demo = Control.new()
+	_demo.mouse_filter = MOUSE_FILTER_IGNORE
+	_demo.size = DEMO_SIZE
+	_demo.position = (size - DEMO_SIZE) * .5
+	_demo.clip_contents = true
+	add_child(_demo)
+	var table := diagram_kind == "voyage_inspect"
+	var place := "home" if table else "camp"
+	var sky := preload("res://scripts/adventure/PrologueSky.gd").new()
+	sky.scale = Vector2.ONE * DEMO_SCALE
+	_demo.add_child(sky)
+	sky.look_from(place)
+	_wide = _miniature(place, {} if table else {"first":true,"glass":true,"briefed":true})
+	if table:
+		_detail = _miniature("table", {})
+		# The close-up must cover all the props in the wide shot as it fades in.
+		_detail.z_index = 10
+	_pointer = Node2D.new()
+	_pointer.z_index = 24
+	_pointer.draw.connect(_draw_pointer)
+	_demo.add_child(_pointer)
+	_pose_demo()
+
+
+func _miniature(place: String, done: Dictionary) -> Node2D:
+	var scene := VoyagePlaces.new().make(place, done, english)
+	var layer := Node2D.new()
+	_demo.add_child(layer)
+	var plate := Sprite2D.new()
+	plate.centered = false
+	plate.texture = scene.background
+	plate.scale = DEMO_SIZE / plate.texture.get_size()
+	layer.add_child(plate)
+	var props := Node2D.new()
+	props.scale = Vector2.ONE * DEMO_SCALE
+	layer.add_child(props)
+	for prop in scene.items:
+		if not prop.texture: continue
+		var item := VoyagePlaces.Spot.new()
+		item.configure(AdventureItemDefinition.from_dict(prop), &"default", false)
+		item.set_process(false)
+		props.add_child(item)
+	return layer
+
+
+func _pose_demo() -> void:
+	if diagram_kind == "voyage_inspect":
+		var zoom := smoothstep(2.12,2.77,_clock) * (1.0 - smoothstep(4.44,4.8,_clock))
+		var dissolve := smoothstep(.3,.9,zoom)
+		_wide.scale = Vector2.ONE * (1.0 + zoom * .6)
+		_wide.position = Vector2(490,570) * DEMO_SCALE * (-.6 * zoom)
+		_wide.visible = dissolve < 1.0
+		_detail.modulate.a = dissolve
+		_detail.visible = dissolve > 0.0
+	_pointer.queue_redraw()
+
+
+func _draw_pointer() -> void:
+	var table := diagram_kind == "voyage_inspect"
+	var destination := Vector2(480,570) if table else VoyagePlaces.RING.get_center()
+	var origin := Vector2(870,360) if table else Vector2(955,570)
+	var path := origin.lerp(destination, smoothstep(.35,1.58,_clock)) * DEMO_SCALE
+	var angle := deg_to_rad(VoyagePlaces.TABLE_BEARING if table else VoyagePlaces.RING_BEARING)
+	if _clock < 1.2:
+		# The highlight key reveals the exit before the live cursor arrives.
+		var pin := VoyagePlaces.TABLE_PIN if table else destination
+		PhaseCursor.draw_marker(_pointer, pin * DEMO_SCALE, angle, not table, .8)
+		PhaseCursor.draw_example(_pointer, path, &"", 0.0)
+	elif not table or _clock < 2.12:
+		var progress := clampf((_clock - 1.2) / PhaseCursor.FOLD_TIME, 0.0, 1.0)
+		PhaseCursor.draw_transition(_pointer, path, angle, not table, 1.0, progress)
+	elif _clock >= 2.77 and _clock < 4.44:
+		var pick := Vector2(750,340)
+		var near := Vector2(480,500).lerp(pick, smoothstep(2.8,3.55,_clock))
+		if _clock < 3.34:
+			Focus.draw_hint_point(_pointer, pick * DEMO_SCALE, 1)
+			Focus.draw_hint_point(_pointer, Vector2(1002,348) * DEMO_SCALE, 1)
+			PhaseCursor.draw_example(_pointer, near * DEMO_SCALE, &"", 0.0)
+		else:
+			PhaseCursor.draw_example(_pointer, near * DEMO_SCALE, &"open", (_clock - 3.34) / .16)
 
 
 func _draw_voyage_bag() -> void:
@@ -144,9 +219,10 @@ func _draw_voyage_bag() -> void:
 func _draw_voyage_controls() -> void:
 	# A fixed UI click stays on the left button. Combat actions follow bindings.
 	match diagram_kind:
-		"voyage_inspect":
+		"voyage_inspect", "voyage_ring":
 			_command(148, &"show_hotspots", null, "Подсветить", "Highlight")
-			_command(547, &"", MOUSE_LEFT, "Осмотреть", "Inspect")
+			if diagram_kind == "voyage_ring": _command(547, &"", MOUSE_LEFT, "Войти в круг", "Enter ring")
+			else: _command(547, &"", MOUSE_LEFT, "Подойти", "Step closer")
 		"voyage_bag":
 			_command(148, &"open_bag", null, "Открыть Сумку", "Open bag")
 			_command(547, &"", MOUSE_LEFT, "Применить", "Use item")

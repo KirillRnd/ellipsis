@@ -190,7 +190,12 @@ func _inspect(id: String) -> void:
 			if route.side=="Z" or not route.to in c.exits: continue
 			await _hover(h.art_space.to_global(Vector2(route.pin[0],route.pin[1])))
 			var cursor = h.adventure.field_cursor()
-			_check(cursor._needle.visible and cursor._side==StringName(route.side) and is_equal_approx(cursor._visual.rotation,PhaseCursor.route_bearing(route)),id+" bearing to "+route.to)
+			var arena: bool = route.to in ["d01/A1","d01/A4","d02/A1"] and route.to not in h.model.s.cleared
+			var side := &"arena" if arena else StringName(route.side)
+			_check(cursor._needle.visible and cursor._side==side,id+" transition type to "+route.to)
+			if cursor._fold < 1.0:
+				await create_timer(PhaseCursor.FOLD_TIME).timeout
+			_check(cursor._fold == 1.0 and is_equal_approx(cursor._visual.rotation,PhaseCursor.route_bearing(route)),id+" bearing to "+route.to)
 			if id=="vh" and route.to=="port":
 				_check(cursor._side==&"TR","подъём вправо в порт")
 			await _capture("go-"+id+"-"+route.to)

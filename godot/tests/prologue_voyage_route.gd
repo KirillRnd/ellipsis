@@ -165,6 +165,12 @@ func _arrival() -> void:
 	await _key(KEY_ESCAPE)
 	_check(game.talk._overlay.visible and game.talk.snapshot()==intro,"resume the same line")
 	await _read()
+	var diagram: TutorialDiagram = game._tutorial_overlay._diagram
+	_check(is_instance_valid(diagram._wide) and is_instance_valid(diagram._detail)
+			and diagram._wide.is_visible_in_tree() and not diagram._detail.visible,
+			"the table lesson starts with the whole hut")
+	await _until(func(): return diagram._clock >= 2.92, 3.2)
+	_check(diagram._detail.is_visible_in_tree() and diagram._detail.modulate.a > .99, "the table lesson approaches the worktop")
 	await _confirm_lesson("inspect")
 	_check(game.done.has("intro") and not progress.is_blueprint_unlocked(),"no early documents")
 	_check(game.stage.ui is ChapterInterface, "shared chapter HUD")
@@ -175,6 +181,18 @@ func _arrival() -> void:
 	_points({"astarim":Vector2(358,214),"camp":Vector2(1095,362),
 		"stones":Vector2(114,461),"chart":Vector2(291,516),"table_plan":Vector2(514,496),
 		"table_first":Vector2(640,455),"table_handle":Vector2(758,455)})
+	for point in [Vector2(394,631),Vector2(514,496),Vector2(640,455),Vector2(758,455)]:
+		await _point_cursor(point)
+		var compass: PhaseCursor = game.adventure.field_cursor()
+		_check(compass._side == &"T" and is_equal_approx(compass._bearing,deg_to_rad(-68)), "one bearing onto the desk and its three props")
+
+func _point_cursor(p: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = game.stage.art_space.to_global(p).round()
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	await process_frame
+	await process_frame
 
 func _fresh() -> void:
 	await _arrival()
@@ -320,6 +338,16 @@ func _fire(id:String, count:int, extra:=false) -> void:
 	if game.at=="camp" and game._fading>0:
 		await _until(func(): return game._fading<=0, 4.0)
 
+func _ring_lesson() -> void:
+	_check(game._after == "ring" and game.stage._paused_field, "the stands rise after the briefing")
+	await _until(func(): return game._tutorial_overlay.is_active(), 1.4)
+	_check(game._after == "" and game.stage.plate._rise == 1.0, "ring glint completes before the lesson")
+	for id in ["target0","target1"]:
+		var item: AdventureItem = game.adventure.item_by_id(id)
+		_check(item.position == item.current_rect().position and item.scale == Vector2.ONE and item.rotation == 0,
+			"stand upright in its field position")
+	await _confirm_lesson("ring")
+
 func _arena(n:int) -> void:
 	if n==2:
 		_absent(["third"])
@@ -328,6 +356,11 @@ func _arena(n:int) -> void:
 	_points({"range":Vector2(630,462), "":Vector2(630,634)})
 	_check(game.stage.canvas.exits.has("range"), "trial %d has a ring entrance"%n)
 	var point: Vector2 = [Vector2(520,434),Vector2(730,480),Vector2(630,462)][n-1]
+	await _point_cursor(point)
+	_check(game.stage.arena_exit("range") and game.adventure.field_cursor()._side == &"arena",
+			"the ring is a combat entrance for both Tab and the live cursor")
+	_check(is_equal_approx(game.adventure.field_cursor()._bearing, deg_to_rad(3.0)),
+			"the claw points along the firing line in trial %d" % n)
 	await _click(game.stage.art_space.to_global(point).round())
 	if not _check(game._arena_active,"trial %d"%n): return
 	battle="a%d"%n
@@ -452,7 +485,9 @@ func _voyage() -> void:
 	progress.restore(saved,false)
 	await _start_scene()
 	_check(game.talk.snapshot()==line,"resume at the same exam line")
+	_check(game.adventure.item_by_id("target0").scale.y < .3, "the stands stay down during the briefing")
 	await _read()
+	await _ring_lesson()
 	_points({"astarim":Vector2(253,226)})
 	_absent(["target2","sentinel_l","sentinel_r","fixed_violet"])
 	_points({"target0":Vector2(459,276),"target1":Vector2(889,273)})
@@ -465,7 +500,7 @@ func _voyage() -> void:
 	await _hit("home")
 	_absent(["astarim","chart","distant_sail"])
 	await _hit("camp")
-	_check(not game.talk.active() and game.done.has("briefed"),"no second automatic briefing")
+	_check(not game.talk.active() and game.done.has("briefed") and not game._tutorial_overlay.is_active(),"no second automatic briefing or ring lesson")
 	await _arena(1)
 	if failures: return
 	_absent(["target0","target1","target2","down"])
@@ -761,6 +796,7 @@ func _early() -> void:
 	await _confirm_lesson("receiver")
 	await _fire("glass",1)
 	await _read()
+	await _ring_lesson()
 	await _advice("trial")
 	await _arena(1)
 	await _hit("bundle_sail")

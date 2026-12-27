@@ -132,6 +132,7 @@ func _back_through_mouth() -> bool:
 	if not await _load("d01/entry"): return false
 	if not _check(current_scene.canvas.target_at(Vector2(795,224)) == "d01/A1", "пасть открыта до развязки L1"): return false
 	_check(current_scene.ui.exit_label("d01/A1") == "В трюм через пасть", "подсказка ведёт в трюм")
+	_check(not current_scene.arena_exit("d01/A1"), "уже пройденная пасть показывает обычный переход в трюм")
 	await _click(Vector2(795,224))
 	if not _at("d01/hold"): return false
 	_check(current_scene.canvas.exits.has("stores") == current_scene.step("L1/K03"), "строп и пасть независимы")
@@ -176,6 +177,7 @@ func _heart() -> bool:
 	if not await _pause() or not await _menu_button("TrialAction"): return false
 	if not await _load("d01/gap"): return false
 	_check(current_scene.world.has_fact("clear:d01/A5") and not current_scene.world.has_fact("clear:d01/B6"), "сосуды пройдены, сердце живо")
+	_check(current_scene.arena_exit("d01/A4"), "после отступления проход к сердцу отмечен А9")
 	await _click(Vector2(385,399))
 	if not _at("d01/hold") or not await _back_through_mouth(): return false
 	await _click(Vector2(480,195))
@@ -204,6 +206,7 @@ func _sea() -> bool:
 	if not await _menu_button("TrialAction"): return false
 	if not await _load("d02/entry"): return false
 	_check(current_scene.world.has_fact("clear:d02/A1") and not current_scene.world.has_fact("clear:d02/A2"), "пройден только день")
+	_check(current_scene.arena_exit("d02/A1"), "после отступления в море впереди ещё две Арены")
 	_check(current_scene.canvas.target_at(Vector2(881,525))!="d02/A1", "румпель не начинает переход")
 	_check(current_scene.canvas.base.resource_path.ends_with("/ready.png"), "после отступления швартов снят")
 	await _click(Vector2(853,306))

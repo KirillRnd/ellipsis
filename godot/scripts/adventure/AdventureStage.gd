@@ -247,6 +247,11 @@ func _hover_label(id: String, person: String) -> String:
 func _cursor_target(id: String) -> String:
 	return id
 
+func arena_exit(id: String) -> bool:
+	for route in canvas.rm.get("routes", []):
+		if route.to == id: return route.get("arena", false)
+	return false
+
 func _update_cursor(cursor: PhaseCursor, hover := "") -> void:
 	if cursor == null: return
 	if settings.over_blueprint_queue():
@@ -260,7 +265,8 @@ func _update_cursor(cursor: PhaseCursor, hover := "") -> void:
 	if hover in canvas.exits and (mode != "use" or canvas.cursor_hints):
 		for route in canvas.rm.routes:
 			if route.to == hover and route.side != "Z":
-				cursor.set_field_focus(true, StringName(route.side), false, PhaseCursor.route_bearing(route))
+				var side := &"arena" if arena_exit(hover) else StringName(route.side)
+				cursor.set_field_focus(true, side, false, PhaseCursor.route_bearing(route))
 				return
 	cursor.set_field_focus(not hover.is_empty(), &"", canvas.cursor_hints and not canvas.is_person(hover))
 

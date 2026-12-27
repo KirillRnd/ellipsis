@@ -2,6 +2,8 @@ extends "res://scripts/chapter/ChapterCanvas.gd"
 ## The painting, live AdventureItems and ChapterFocus share local coordinates.
 ## The controller projects this entire group once, just as it does on Violet.
 const Piece := preload("res://scripts/adventure/PrologueVoyageItem.gd")
+const TrialPlaces := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
+var _rise := 1.0
 var _items: Array[AdventureItem] = []
 var _people := {}
 var _owners := {}
@@ -21,6 +23,7 @@ func bind(controller) -> void:
 
 func configure(config: Dictionary, field: Adventure) -> void:
 	frame_rect = SceneUiContract.VIEW_RECT
+	_rise = 1.0
 	rect = frame_rect
 	position = frame_rect.position
 	size = frame_rect.size
@@ -48,7 +51,7 @@ func configure(config: Dictionary, field: Adventure) -> void:
 		var bounds := item.current_rect()
 		var center := bounds.get_center()
 		rm.routes.append({"to":id, "side":"T", "angle":def.effects.bearing, "pin":[center.x,center.y],
-			"landing":def.effects.get("pin",center)})
+			"landing":def.effects.get("pin",center), "arena":id == "range"})
 		exits[id] = PackedVector2Array([bounds.position, Vector2(bounds.end.x,bounds.position.y),
 			bounds.end, Vector2(bounds.position.x,bounds.end.y)])
 	refresh()
@@ -96,8 +99,39 @@ func _draw() -> void:
 func _show_bearing(to: String) -> bool:
 	return hint_points.has(to) and _owners.get(look_at,look_at) != to
 
+func raise_targets(t: float) -> void:
+	# Swing each stand into position about its foot, then restore its exact
+	# authored transform before we allow hover or a click on the field.
+	_rise = clampf(t, 0.0, 1.0)
+	for id in [&"target0", &"target1"]:
+		var item: AdventureItem = host.adventure.item_by_id(id)
+		if not is_instance_valid(item): continue
+		var r := item.current_rect()
+		var foot := r.size * Vector2(.5, 1.0)
+		var second: bool = id == &"target1"
+		var lift := smoothstep(.1 if second else .0, .66 if second else .56, _rise)
+		item.rotation = (.46 if second else -.46) * (1.0 - lift)
+		item.scale.y = lerpf(.17, 1.0, lift)
+		item.position = r.position + foot - (foot * item.scale).rotated(item.rotation)
+	_markers.queue_redraw()
+
+func _ring_glint() -> void:
+	var circle := TrialPlaces.RING
+	var sweep := clampf((_rise - .10) / .86, 0.0, 1.0)
+	for j in 12:
+		var f := sweep * 1.14 - j * .012
+		if f < 0 or f > 1: continue
+		var axis := Vector2.UP.rotated(TAU * f)
+		var p := circle.get_center() + axis * circle.size * .5
+		var tangent := (axis.orthogonal() * circle.size).angle()
+		var strength := 1.0 - j / 12.0
+		SeaSprites.glow(_markers, p, Vector2(102, 38) * strength,
+			Color(1, .77, .39, .75 * strength), tangent)
+		if j == 0: SeaSprites.glow(_markers, p, Vector2(65,13), Color("fff7da"), tangent)
+
 func _draw_markers() -> void:
 	hint_points.clear()
+	if _rise > 0.0 and _rise < 1.0: _ring_glint()
 	if not hint or host._paused_field: return
 	_track_items()
 	_find_hint_points()

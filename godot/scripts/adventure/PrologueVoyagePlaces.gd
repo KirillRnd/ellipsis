@@ -17,6 +17,10 @@ const DeckLenses := preload(WINCH+"deck_lenses.png")
 const Wedge := preload(B2+"pin.png")
 const Sail := preload(B3 + "sail.png")
 const Table := preload(A1 + "table.png")
+const TABLE_BEARING := -68
+const TABLE_PIN := Vector2(394,631)
+const RING := Rect2(350,350,560,224)
+const RING_BEARING := 3
 const Props := preload("res://assets/prologue/voyage/props.png")
 const Plan := preload(A1+"plan.png")
 const Notes := preload("res://scripts/documents/AstarimNotes.gd")
@@ -117,8 +121,8 @@ func _outline(points: Array) -> void:
 	item.effects.outline = contour
 
 func _home() -> void:
-	_add("table", "Стол Астарима", "Astyrim’s table", Rect2(0,416,881,304), null, 1, 196)
-	_items.back().effects.pin = Vector2(394,631)
+	_add("table", "Стол Астарима", "Astyrim’s table", Rect2(0,416,881,304), null, 1, TABLE_BEARING)
+	_items.back().effects.pin = TABLE_PIN
 	_outline([0,459, 390,422, 647,417, 881,427, 582,686, 569,720, 0,720])
 	_add("masks","Шлемы","Helmets",Rect2(562,56,190,112))
 	_add("camp","На площадку","To the training ground",Rect2(955,175,261,288),null,1,1)
@@ -137,10 +141,10 @@ func _home() -> void:
 	elif _d.has("sail"):
 		_add("distant_raised","","",Rect2(1112,208,31,25),preload(B2+"sail.png"),0,INF,false)
 	if not _d.has("first"):
-		_add("table_plan","Чертёж","Blueprint",Rect2(446,437,160,102),Plan,4,186)
-		_add("table_first","Самодельный Фиолетовый","Homemade Violet",Rect2(589,405,111,130),Violet,5,180)
+		_add("table_plan","Чертёж","Blueprint",Rect2(446,437,160,102),Plan,4,TABLE_BEARING)
+		_add("table_first","Самодельный Фиолетовый","Homemade Violet",Rect2(589,405,111,130),Violet,5,TABLE_BEARING)
 	if not _d.has("handle"):
-		_add("table_handle","Рукоять","Crank",Rect2(700,409,112,104),Handle,4,173)
+		_add("table_handle","Рукоять","Crank",Rect2(700,409,112,104),Handle,4,TABLE_BEARING)
 
 func _camp() -> void:
 	_add("home","В хижину","To the hut",Rect2(25,99,200,179),null,1,-49)
@@ -214,7 +218,7 @@ func _camp() -> void:
 	# The projected centre is the entrance for all three trials. While the
 	# sail or crane needs a volley, only the near rim can be inspected.
 	if ready and not _d.has("a3"):
-		_add("range","Учебный круг · "+label,"Training ring · "+english,Rect2(350,350,560,224),null,1,3)
+		_add("range","Учебный круг · "+label,"Training ring · "+english,RING,null,1,RING_BEARING)
 		_outline([350,458, 382,407, 474,366, 614,350, 764,366, 873,408, 910,464,
 				878,517, 782,558, 638,574, 496,558, 388,517])
 		return

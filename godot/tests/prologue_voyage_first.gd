@@ -39,6 +39,8 @@ func _first_fields() -> void:
 	_check(game.adventure.resonance_field().placed_count() == 0, "camp starts with an empty field")
 	await _fire("glass", 1)
 	_check(game.done.has("glass"), "the same instrument can now release the screen")
+	await _read()
+	await _ring_lesson()
 
 
 func _shoot(room: String, local: Vector2) -> void:

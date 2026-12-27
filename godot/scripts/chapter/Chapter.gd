@@ -397,6 +397,9 @@ func _settle(won: bool) -> void:
 	var msg := model.complete_trial(active_id,seconds) if won else model.withdraw_trial(active_id)
 	show_room(msg,won or model.room().kind=="arena")
 
+func arena_exit(id: String) -> bool:
+	return model.data.rooms.get(id,{}).get("kind","")=="arena" and id not in model.s.cleared
+
 func _cursor_target(id: String) -> String:
 	return "shore" if id=="ferry.05" and model.s.results.has("ferry") else id
 

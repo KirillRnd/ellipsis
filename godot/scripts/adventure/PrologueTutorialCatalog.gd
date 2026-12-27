@@ -8,8 +8,8 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 	match place:
 		"home":
 			if not done.has("intro") or done.has("first") or done.has("left"): return {}
-			return _lesson("inspect", "ОСМОТР", "Удерживайте лупу или клавишу. Кружки отмечают находки, стрелки — выходы.",
-				"LOOK AROUND", "Hold the magnifier or the highlight key. Circles mark things to inspect, arrows mark exits.")
+			return _lesson("inspect", "СТОЛ АСТАРИМА", "Наведите курсор на стол. Когда появится светлая стрелка, нажмите, чтобы подойти. Возьмите Фиолетовый.",
+				"ASTYRIM’S TABLE", "Point at the table. When the pale arrow appears, click to step closer. Pick up the Violet.")
 		"table":
 			if not done.has("first") or done.has("a1"): return {}
 			return _lesson("resonator", "ПЕРВЫЙ РЕЗОНАТОР", "Попробуйте на столе. Чтобы выстрелить, укажите на свободное место.",
@@ -29,7 +29,11 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 			if done.has("hung") and done.has("second") and not done.has("cargo"):
 				return _lesson("arc", "РЕЗОНАНС Ф/Ф", "Поставьте два Фиолетовых так, чтобы дуга прошла через оба стекла сдвоенного приёмника.",
 					"VIOLET RESONANCE", "Position two Violets so the arc between their waves passes through both lenses.")
-			if done.has("glass") or done.has("break") or done.has("a1"): return {}
+			if done.has("a1"): return {}
+			if done.has("glass") or done.has("break"):
+				if not done.has("briefed") or not done.has("first"): return {}
+				return _lesson("ring", "ВХОД НА АРЕНУ", "Стрелка с красным кольцом и загнутыми краями ведёт на Арену. Нажмите в центре учебного круга, чтобы начать испытание.",
+					"ENTERING THE ARENA", "An arrow with a red ring and curved tips leads to an Arena. Click the centre of the training ring to start your trial.")
 			if not done.has("first"): return {}
 			return _lesson("receiver", "ФИОЛЕТОВЫЕ ПРИЁМНИКИ", "Направьте волну на стекло левой стойки. Когда оно загорится, бинет опустится.",
 				"VIOLET RECEIVERS", "Reach the glass on the left post with a wave. When it lights up, the bonnet drops.")

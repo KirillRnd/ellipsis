@@ -30,18 +30,28 @@ func _aim(at: Vector2) -> void:
 	var art := pointer._visual
 	check((art.get_global_transform() * art.pivot_offset).distance_to(at) < .001, "exact hotspot even after rotation and zoom")
 	check(not pointer._item_sprite.visible, "empty hand leaves only the compass")
+	if pointer._needle.visible:
+		await frames(8)
+		check(pointer._fold == 1.0, "transition finishes at the authored frame")
+		check(pointer._needle.to_global(Vector2.ZERO).distance_to(at) < .001, "locked ring on click")
 
 
-func _bearing(side: String) -> void:
+func _bearing(side: String, angle := INF) -> void:
 	var needle := pointer._needle
+	if side=="arena":
+		check(needle.is_visible_in_tree() and pointer._side==&"arena", "A9 at a battle")
+		check(pointer._visual.self_modulate.a==0 and not pointer._iris.visible, "no ordinary reticle on arena entry")
+		check(is_equal_approx(pointer._visual.rotation, angle), "A9 follows the authored bearing")
+		return
 	check(needle.is_visible_in_tree() == DIRECTIONS.has(side), "direction only for passages " + side)
 	if DIRECTIONS.has(side):
 		var axis := (needle.to_global(Vector2.UP * 30) - pointer.get_world_position()).normalized()
-		check(axis.dot(DIRECTIONS[side].normalized()) > .9999, "physical arrow follows passage " + side)
+		var expected := Vector2.UP.rotated(angle) if is_finite(angle) else Vector2(DIRECTIONS[side]).normalized()
+		check(axis.dot(expected) > .9999, "physical arrow follows passage " + side)
 		check(pointer._visual.self_modulate.a == 0 and not pointer._iris.visible, "only the folded compass is shown")
 
 
-func _inspect_exit(side: String) -> void:
+func _inspect_exit(side: String, angle: float) -> void:
 	var at := pointer.get_world_position()
 	for down in [true, false]:
 		var event := InputEventKey.new()
@@ -51,7 +61,7 @@ func _inspect_exit(side: String) -> void:
 		root.push_input(event, true)
 		await frames(9)
 		check(host.canvas.hint == down, "inspection key state")
-		_bearing(side)
+		_bearing(side, angle)
 		check(pointer._fold == 1 and pointer._needle.to_global(Vector2.ZERO).distance_to(at) < .001,
 			"the locked joint stays on the click while inspecting exits")
 
@@ -87,15 +97,20 @@ func _chapter(id: String) -> void:
 		if route.to == host.detail_return():
 			check(not pointer._needle.visible and host.canvas.look_at != route.to, "no invisible return on " + id)
 			continue
-		_bearing(route.side)
-		if id == "port" and DIRECTIONS.has(route.side):
-			await _inspect_exit(route.side)
-		check(pointer._visual.modulate == focus_colour, "same bronze in both chapters " + id + " -> " + route.to)
+		var side: String = route.side
+		if host.model.data.rooms[route.to].kind=="arena" and route.to not in host.model.s.cleared:
+			side = "arena"
+		var angle := PhaseCursor.route_bearing(route)
+		_bearing(side, angle)
+		if (id == "port" or side == "arena") and DIRECTIONS.has(route.side):
+			await _inspect_exit(side, angle)
+		var tint := Color.WHITE if pointer._needle.visible else focus_colour
+		check(pointer._visual.modulate == tint, "baked metal only on routes " + id + " -> " + route.to)
 	if host.is_detail():
 		var leave := host.ui.get_node("LeaveDetail") as Button
 		await _aim(leave.get_global_rect().get_center())
 		_bearing("back")
-		check(pointer._visual.modulate == focus_colour, "return button focuses the compass on " + id)
+		check(pointer._visual.modulate == Color.WHITE, "return uses the original P5 palette on " + id)
 	if id == "secret":
 		var seam = host.model._point("secret.02")
 		var pos: Vector2 = host.art_space.to_global(host.canvas.point(seam.target))

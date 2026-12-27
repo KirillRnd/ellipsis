@@ -24,11 +24,19 @@ const CURSOR_LAYER := 2000
 
 # Coordinates in the painted compass, relative to the joint of its upper tine.
 const SHOE := [Vector2(-56,-7), Vector2(56,-7), Vector2(56,22.67), Vector2(0,55), Vector2(-56,22.67)]
-const TINE := [Vector2(-27,-72), Vector2(27,-72), Vector2(27,-3), Vector2(11,-3),
-	Vector2(11,14), Vector2(-11,14), Vector2(-11,-3), Vector2(-27,-3)]
 const BRONZE := Color(1.32, 1.09, .76)
-const LIP := Color("180f1be8")
-const RELIEF := [Vector2(7,-3), Vector2(-7,-3), Vector2(0,8), Vector2.ZERO]
+
+# tools/build_cursor_transitions.cjs bakes the two approved folds from CURSOR_TEXTURE.
+# Each set starts after the neutral pose. All cells share the same click anchor.
+const TRANSITIONS := preload("res://assets/ui/cursor_transitions.png")
+const FOLD_FRAMES := 32
+const COLUMNS := 8
+const CELL := Vector2(112, 112)
+const ANCHOR := Vector2(56, 72)
+const SOURCE_SCALE := 0.3125
+const FOLD_TIME := 0.208
+const LOCKED_SCALE := 1.08
+const TAB_SCALE := 1.2
 
 # A close-up ("Z") is an inspection, with no arbitrary direction of travel.
 const BEARINGS := {
@@ -140,7 +148,8 @@ func _process(delta: float) -> void:
 		_opening = minf(1.0, _opening + delta * 10.0)
 		_iris.queue_redraw()
 	if _needle.visible and _fold < 1.0:
-		_fold = minf(1.0, _fold + delta * 10.0)
+		_fold = minf(1.0, _fold + delta / FOLD_TIME)
+		_visual.rotation = _bearing * _turn(_fold)
 		_needle.queue_redraw()
 
 
@@ -177,12 +186,15 @@ static func route_bearing(route: Dictionary) -> float:
 
 
 func set_field_focus(active := false, side := &"", opened := false, angle := INF) -> void:
-	var direction := side if active and BEARINGS.has(side) else &""
+	var direction := side if active and (side == &"arena" or BEARINGS.has(side)) else &""
 	var bearing := angle if is_finite(angle) else float(BEARINGS.get(direction, 0.0))
 	opened = active and direction.is_empty() and opened
 	if _focused == active and _side == direction and _opened == opened and _bearing == bearing:
 		return
 	_focused = active
+	if _side != direction or _bearing != bearing:
+		_fold = 0.0
+		_needle.queue_redraw()
 	_side = direction
 	_bearing = bearing
 	_opened = opened
@@ -190,17 +202,17 @@ func set_field_focus(active := false, side := &"", opened := false, angle := INF
 
 
 func _draw_needle() -> void:
-	# Both side arms swing past the open ring and lock onto the upper tine.
-	# Only the ring moves into register. The actual click never moves.
-	var t := ease(_fold, .45)
-	var hinge := Transform2D(0.0, Vector2.DOWN * 26 * (1.0 - t))
-	_draw_bearing(_needle, hinge, t, true)
+	# Rotation is already on the live cursor's parent, around the click.
+	draw_transition(_needle, Vector2.ZERO, 0.0, _side == &"arena", 1.0, _fold)
 
 
 func _draw_iris() -> void:
+	_draw_open(_iris, Transform2D.IDENTITY, ease(_opening, .4), Color.WHITE)
+
+
+static func _draw_open(canvas: CanvasItem, pose: Transform2D, t: float, ink: Color) -> void:
 	# The three brass shoes slide apart. Each tine folds at its own rivet.
 	# Sample the painted compass directly so the colour and wear stay intact.
-	var t := ease(_opening, .4)
 	var ring := PackedVector2Array(SHOE)
 	var tine := PackedVector2Array([Vector2(-27,-84), Vector2(27,-84), Vector2(27,-4), Vector2(-27,-4)])
 	var uv := Transform2D(0.0, Vector2.ONE / CURSOR_TEXTURE.get_size(), 0.0, Vector2.ZERO)
@@ -213,49 +225,47 @@ func _draw_iris() -> void:
 		var shoe := Transform2D(axis,pivot)*ring
 		# A dark lip keeps the gold readable on a polished brass instrument.
 		for offset in [Vector2(-6,-2), Vector2(6,-2), Vector2(0,8)]:
-			var shade := Transform2D(0.0, offset)
-			_iris.draw_colored_polygon(shade*folded, Color("1a1011ec"), source*tine, CURSOR_TEXTURE)
-			_iris.draw_colored_polygon(shade*shoe, Color("1a1011ec"), source*ring, CURSOR_TEXTURE)
-		_iris.draw_colored_polygon(folded, Color.WHITE, source*tine, CURSOR_TEXTURE)
-		_iris.draw_colored_polygon(shoe, Color.WHITE, source*ring, CURSOR_TEXTURE)
+			var shade := pose * Transform2D(0.0, offset)
+			canvas.draw_colored_polygon(shade*folded, Color("1a1011ec"), source*tine, CURSOR_TEXTURE)
+			canvas.draw_colored_polygon(shade*shoe, Color("1a1011ec"), source*ring, CURSOR_TEXTURE)
+		canvas.draw_colored_polygon(pose*folded, ink, source*tine, CURSOR_TEXTURE)
+		canvas.draw_colored_polygon(pose*shoe, ink, source*ring, CURSOR_TEXTURE)
 
 
-static func draw_bearing(canvas: CanvasItem, at: Vector2, bearing: float, scale_by: float) -> void:
-	# Tab repeats the locked head, centred at each exit without a second reticle.
-	var size := Vector2.ONE * (MOUSE_SIZE * 1.2 * scale_by) / CURSOR_TEXTURE.get_size()
-	_draw_bearing(canvas, Transform2D(bearing, size, 0.0, at), 1.0, false)
+static func _turn(progress: float) -> float:
+	return smoothstep(0.0, 1.0, progress)
 
 
-static func _draw_bearing(canvas: CanvasItem, pose: Transform2D, t: float, cursor: bool) -> void:
-	# Shape and UVs come from the same painted pieces as the open compass.
-	var uv := Transform2D(0.0, Vector2.ONE / CURSOR_TEXTURE.get_size(), 0.0, Vector2.ZERO)
-	var tine := PackedVector2Array(TINE)
-	var metal := uv * Transform2D(0.0, Vector2(128,99)) * tine
-	var base := Vector2(0,-55 if cursor else 64)
-	var hinge := base + Vector2.UP * 110 * t
-	var stem := Transform2D(0.0, Vector2(1,1+.6*t), 0.0, base)
-	var joint := Vector2.UP.rotated(TAU/3) * 55
-	joint = joint.lerp(hinge + Vector2(14,3), t)
-	joint.x += 145*t*(1-t) # Clear the ring while the arms swing upwards.
-	var arm := Transform2D(lerpf(TAU/3, PI-.64, t), Vector2(1+.12*t,1+.73*t), 0.0, joint)
-	var nose := tine.duplicate()
-	nose[0].x = -7
-	nose[1].x = 7
-	var cap := Transform2D(0.0, Vector2(1.23,.84) * t, 0.0, hinge + Vector2.DOWN*8)
-	for offset in RELIEF:
-		var ink := LIP if offset != Vector2.ZERO else (Color.WHITE if cursor else BRONZE)
-		var xform := pose * Transform2D(0.0, offset)
-		if cursor:
-			for i in 3:
-				var angle := i * TAU / 3.0
-				var shoe := Transform2D(angle, Vector2.UP.rotated(angle)*55) * PackedVector2Array(SHOE)
-				var source := uv * Transform2D(0.0,Vector2(128,154)) * shoe
-				canvas.draw_colored_polygon(xform * shoe, ink, source, CURSOR_TEXTURE)
-		canvas.draw_colored_polygon(xform * stem * tine, ink, metal, CURSOR_TEXTURE)
-		canvas.draw_colored_polygon(xform * arm * tine, ink, metal, CURSOR_TEXTURE)
-		canvas.draw_colored_polygon(xform * Transform2D.FLIP_X * arm * tine, ink, metal, CURSOR_TEXTURE)
-		if t > 0.0:
-			canvas.draw_colored_polygon(xform * cap * nose, ink, metal, CURSOR_TEXTURE)
+static func transition_cell(arena: bool, progress: float) -> Rect2:
+	var frame := clampi(roundi(progress * FOLD_FRAMES), 1, FOLD_FRAMES) - 1
+	if arena: frame += FOLD_FRAMES
+	return Rect2(Vector2(frame % COLUMNS, floori(float(frame) / COLUMNS)) * CELL, CELL)
+
+
+# Hover, Tab and both prologue lessons share the atlas, anchor, size and timing.
+static func draw_transition(canvas: CanvasItem, at: Vector2, bearing: float, arena: bool,
+		scale_by := 1.0, progress := 1.0) -> void:
+	var turn := _turn(progress)
+	var size := MOUSE_SIZE * scale_by * lerpf(1.0, LOCKED_SCALE, turn)
+	if progress <= 0.0:
+		canvas.draw_texture_rect(CURSOR_TEXTURE, Rect2(at - Vector2.ONE * size * 0.5, Vector2.ONE * size), false)
+		return
+	var unit := size / (CURSOR_TEXTURE.get_width() * SOURCE_SCALE)
+	canvas.draw_set_transform(at, bearing * turn)
+	canvas.draw_texture_rect_region(TRANSITIONS, Rect2(-ANCHOR * unit, CELL * unit), transition_cell(arena, progress))
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+static func draw_marker(canvas: CanvasItem, at: Vector2, bearing: float, arena: bool, scale_by: float) -> void:
+	draw_transition(canvas, at, bearing, arena, scale_by * TAB_SCALE / LOCKED_SCALE)
+
+
+static func draw_example(canvas: CanvasItem, at: Vector2, mode: StringName, progress: float) -> void:
+	if mode == &"open":
+		var size := Vector2.ONE * MOUSE_SIZE * 1.08 / CURSOR_TEXTURE.get_size()
+		_draw_open(canvas, Transform2D(0.0, size, 0.0, at), ease(clampf(progress, 0.0, 1.0), .45), BRONZE)
+	else:
+		canvas.draw_texture_rect(CURSOR_TEXTURE, Rect2(at - Vector2.ONE * MOUSE_SIZE * .5, Vector2.ONE * MOUSE_SIZE), false)
 
 
 func _set_pointer_position(value: Vector2) -> void:
@@ -291,12 +301,13 @@ func _apply_mode(mode: InputMode) -> void:
 	else:
 		_visual.texture = CURSOR_TEXTURE
 		_visual.size = Vector2.ONE * (DOCUMENT_SIZE if _document_cursor_active else display_size)
-		_visual.rotation = _bearing if pointing else 0.0
-	_visual.modulate = BRONZE if focus else Color.WHITE
+		_visual.rotation = _bearing * _turn(_fold) if pointing else 0.0
+	# Both route finishes already contain the painted metal. Tint only ordinary focus.
+	_visual.modulate = BRONZE if focus and not pointing else Color.WHITE
 	_visual.modulate.a = DOCUMENT_OPACITY if _document_cursor_active else 1.0
 	# The broad working tip is at the left edge of the source, not its centre.
 	_visual.pivot_offset = _visual.size * Vector2(0.012, 0.5) if prying else _visual.size * 0.5
-	_visual.scale = Vector2.ONE * (1.08 if focus and not prying else 1.0)
+	_visual.scale = Vector2.ONE * (1.08 if focus and not prying and not pointing else 1.0)
 	if pointing and not _needle.visible:
 		_needle.queue_redraw()
 	_needle.visible = pointing
@@ -309,7 +320,7 @@ func _apply_mode(mode: InputMode) -> void:
 		_opening = 0.0
 	if pointing:
 		_needle.position = _visual.pivot_offset
-		_needle.scale = _visual.size / CURSOR_TEXTURE.get_size()
+		_needle.scale = _visual.size / MOUSE_SIZE
 	else:
 		_fold = 0.0
 	_update_visual_position()
@@ -322,7 +333,7 @@ func _update_visual_position() -> void:
 	if _item_sprite.visible:
 		# Keep the full ring clear even when it opens over a tiny socket.
 		var bounds := get_viewport().get_visible_rect()
-		var offset := _visual.size * Vector2(0.67, 0.20)
+		var offset := _visual.size * Vector2(1.0 if _needle.visible else 0.67, 0.20)
 		if _pointer_position.x + offset.x + _item_sprite.size.x > bounds.end.x:
 			offset.x = -offset.x - _item_sprite.size.x
 		_item_sprite.position = (_pointer_position + offset).clamp(bounds.position, bounds.end - _item_sprite.size)

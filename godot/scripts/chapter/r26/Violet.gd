@@ -208,6 +208,18 @@ func show_views(open: bool) -> void:
 	tell("")
 	sync()
 
+func arena_exit(id: String) -> bool:
+	# show_room skips cleared arenas. Preview the first screen the player
+	# will actually see, even after retreating halfway through a series.
+	var skipped := 0
+	while id in model.s.cleared:
+		if skipped >= model.s.cleared.size(): return false
+		var choices: Array = world.data.exits.get(id, []).filter(func(edge): return world.matches(edge.when))
+		if choices.is_empty(): return false
+		id = choices.front().to
+		skipped += 1
+	return super.arena_exit(id)
+
 func move(to: String) -> void:
 	if canvas.trip>=0 or is_instance_valid(trial): return
 	if active_id=="ferry" and to=="shore" and model.s.results.get("ferry","") in ["03","04"]:

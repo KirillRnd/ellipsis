@@ -760,13 +760,15 @@ func _show_bearing(to: String) -> bool:
 	return host.model.blocked(to) == ""
 
 func _paint_routes(layer: CanvasItem) -> void:
+	var hovered: String = host._cursor_target(look_at) if hint else look_at
 	for route in rm.routes:
 		if not exits.has(route.to): continue
 		# The live compass already points at the hovered exit, even on Tab.
 		if route.side != "Z":
-			if hint and route.to != look_at and PhaseCursor.BEARINGS.has(route.side) and _show_bearing(route.to):
+			if hint and route.to != hovered and PhaseCursor.BEARINGS.has(route.side) and _show_bearing(route.to):
 				var scale_by := frame_rect.size.x / SceneUiContract.STAGE_RECT.size.x
-				PhaseCursor.draw_bearing(layer, point(route.pin), PhaseCursor.route_bearing(route), scale_by)
+				PhaseCursor.draw_marker(layer, point(route.pin), PhaseCursor.route_bearing(route),
+						host.arena_exit(route.to), scale_by)
 			continue
 		if cursor_hints:
 			if hint: focus.hint_shape(route.to, exits[route.to])

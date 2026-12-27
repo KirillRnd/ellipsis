@@ -9,6 +9,7 @@ const Stage := preload("res://scripts/adventure/VoyageStage.gd")
 const SNAP := &"prologue.voyage"
 const F_IDS := [&"voyage-f1", &"voyage-f2", &"voyage-f3"]
 const TAKES := ["first","second","third"]
+const RING_SECONDS := .88
 const BATTLES := ["a1","a2","a3","duel"]
 const MILESTONES := ["intro","first","left","a1","cargo","a2","sail","a3","test","oath","won","replace","course","fly"]
 
@@ -310,6 +311,13 @@ func _process(delta: float) -> void:
 		return
 	if _fading > 0:
 		_fading -= delta
+		if _after == "ring":
+			stage.plate.raise_targets(1.0 - _fading / RING_SECONDS)
+			if _fading <= 0.0:
+				_after = ""
+				stage._update_modal()
+				_offer_lesson()
+			return
 		if _fading <= 0:
 			if _after=="winch":
 				_after = ""
@@ -347,6 +355,7 @@ func _speak(kind:String, context:Dictionary={}) -> void:
 	adventure.set_input_suspended(true)
 	var teacher := adventure.item_by_id(&"astarim")
 	if is_instance_valid(teacher): teacher.hide()
+	if kind == "exam": stage.plate.raise_targets(0.0)
 	if kind=="oath" and _audio: _audio.play_music(&"prologue.mood.salt_and_still_water", 1.4)
 	talk.begin(kind,context)
 	stage._update_modal()
@@ -363,6 +372,7 @@ func _said(result:String) -> void:
 			adventure.set_input_suspended(false)
 			var actor := adventure.item_by_id(&"astarim")
 			if is_instance_valid(actor): actor.show()
+			if result == "exam": _delay("ring", RING_SECONDS)
 			if at=="ship" and done.has("a3") and done.has("third") and not done.has("test") and not is_instance_valid(adventure.resonance_field()._ally):
 				_demonstrate()
 		"depart":

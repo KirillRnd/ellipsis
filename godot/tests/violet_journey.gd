@@ -127,6 +127,20 @@ func door(to: String, point:=Vector2.ZERO, arrival:="") -> void:
 	for r in h.model.room().routes:
 		if r.to!=to: continue
 		var p := point if point!=Vector2.ZERO else Vector2(r.pin[0],r.pin[1])
+		# The same mouth can lead to battle or to the cleared hold. Likewise,
+		# the sea is an Arena only on the solo crossing.
+		if to in ["d01/A1","d01/A4","d02/A1","vout"]:
+			var motion := InputEventMouseMotion.new()
+			motion.position = h.art_space.to_global(p)
+			motion.global_position = motion.position
+			root.push_input(motion, true)
+			await wait(10)
+			var cursor: PhaseCursor = h.adventure.field_cursor()
+			var side := &"T" if to=="vout" or arrival=="d01/hold" else &"arena"
+			var degrees := float({"d01/A1":12, "d01/A4":36, "d02/A1":0, "vout":0}[to])
+			check(cursor._needle.visible and cursor._side==side and cursor._fold==1.0,
+					"transition to " + (arrival if arrival!="" else to))
+			check(is_equal_approx(cursor._visual.rotation,deg_to_rad(degrees)), "arrow at "+to)
 		await click(p.x,p.y,to)
 		check(h.active_id==(to if arrival=="" else arrival),"move to "+to)
 		await speak()
