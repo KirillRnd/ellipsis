@@ -83,6 +83,14 @@ func _present() -> void:
 
 func _voice(who: String) -> StringName:
 	match who:
+		"Каменщик": return &"irvel"
+		"Витражист": return &"violet"
+		"Возчик": return &"orum"
+		"Первый старший","Второй старший": return &"hollow_armor"
+		"Караульный","Кровельщик": return &"violet"
+		"Судья","Дед","Ветеран","Хозяин мастерской": return &"irvel"
+		"Синий","Обозный": return &"orum"
+		"Бабка","Внучка": return &"tiu"
 		"Проводник","Хозяин дока": return &"irvel"
 		"Капитан": return &"violet"
 		"Служащий","Старшая дочь": return &"tiu"
@@ -102,6 +110,7 @@ func _portrait_fraction(who: String) -> float:
 
 
 func _faces_right(who: String) -> bool:
+	if who in ["Первый старший","Внучка","Дед"]: return true
 	if who == "Преемница": return world.screen == "d02/entry"
 	return super._faces_right(who)
 

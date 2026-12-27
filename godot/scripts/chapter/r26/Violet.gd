@@ -205,6 +205,8 @@ func save_game() -> void:
 	for start in model.s.results:
 		var goal: Dictionary = model.data.goals[model.s.results[start]]
 		History.resolve(progress,STORIES[start],PATHS[goal.path])
+	if is_instance_valid(trial) and world.screen.begins_with("d05/A"):
+		world.record_wardens(trial.remaining)
 	progress.set_snapshot(CURRENT,state.presentation())
 	progress.set_session_location(&"chapter_one",StringName(world.screen),StringName(world.screen))
 	var units := ProgressState.PROLOGUE_COMPLETION_UNITS
@@ -296,6 +298,7 @@ func begin_trial() -> void:
 
 func _trial_event(key: String) -> void:
 	if not is_instance_valid(trial): return
+	if world.screen.begins_with("d05/A"): world.record_wardens(trial.remaining)
 	match key:
 		"fallen": world.defeat()
 		"retried": world.retry()

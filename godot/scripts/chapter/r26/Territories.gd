@@ -6,7 +6,8 @@ const Azure := preload("res://scripts/chapter/r26/Azure.gd")
 const ROOT := "res://assets/chapter/r26/"
 const Crossing := preload("res://scripts/chapter/r26/Crossing.gd")
 const Well := preload("res://scripts/chapter/r26/Well.gd")
-const REGIONS := [Lilac,Azure,Crossing,Well]
+const War := preload("res://scripts/chapter/r26/War.gd")
+const REGIONS := [Lilac,Azure,Crossing,Well,War]
 
 static func region(id: String) -> GDScript:
 	for area in REGIONS:

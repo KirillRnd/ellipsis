@@ -15,10 +15,21 @@ const M35 := "res://audio/music/blue_cathedral_of_rain.tres"
 const M36 := "res://audio/music/blue_shadows_of_stained_glass.tres"
 const M44 := "res://assets/audio/music/The Idle Mechanism.mp3"
 const M45 := "res://chapter/music/Watchful Silence.ogg"
+const M42 := "res://chapter/music/Idling the War Machine.ogg"
+const M40 := "res://assets/audio/music/Gears of the Gilded Age.mp3"
 
 # Источник, вход, конец с учётом наложения, дБ, возврат, наложение.
 # Вступления с тишиной в начале звучат полностью только в первый раз.
 const BEDS := {
+	&"river.halls": [M44,16.9,73.75,-6.8,27.0,1.3],
+	&"river.sluice": [M40,20.05,126.0,-7.2,20.25,1.35],
+	&"river.dredge": [M40,132.45,229.24,-6,149.5,1.1],
+	&"houses.table": [M42,0.2,85.9,-6.8,21.5,1.45],
+	&"houses.armour": [M44,211.35,272.6,-6.2,217.25,1.16],
+	&"houses.light": [M42,85.93,170.25,-6.5,86.5,1.46],
+	&"houses.burial": [M42,170.5,230,-6,171.25,1.5],
+	&"roof.glass": [M36,66.1,129.56,-6.65,67.1,1.29],
+	&"roof.rose": [M44,126,210.85,-6,162,1.3],
 	&"blue.bell": [M36,0,66.65,-7.2,1.15,1.15],
 	&"blue.coast": [M36,130.3,192.85,-7,130.3,1.4],
 	&"blue.camp": [M39,7.4,55.8,-7,7.4,1.25],
@@ -113,6 +124,15 @@ static func section(id: StringName) -> MusicCue:
 
 
 func _music_for(id: String, disc: String, kind: String) -> StringName:
+	if id.begins_with("d04/"):
+		if id=="d04/B8": return &"river.dredge"
+		return &"river.sluice" if kind=="arena" else &"river.halls"
+	if id.begins_with("d05/"):
+		if id=="d05/remains": return &"houses.burial"
+		if id in ["d05/entry","d05/helm","d05/light"] or kind=="arena": return &"houses.armour"
+		return &"houses.light"
+	if id.begins_with("d06/"):
+		return &"blue.front" if kind=="arena" else &"roof.rose"
 	if id.begins_with("d07/"):
 		match id:
 			"d07/B6": return &"blue.rifle"
@@ -124,6 +144,14 @@ func _music_for(id: String, disc: String, kind: String) -> StringName:
 		if id=="d08/B8": return &"blue.prince"
 		return &"blue.front"
 	match id:
+		"war","z34": return &"houses.table"
+		"z08": return &"houses.light"
+		"z35","z36": return &"houses.armour"
+		"cat","glass","z09","z37","z38": return &"roof.glass"
+		"z39": return &"roof.rose"
+		"river","z31","z32": return &"blue.bell"
+		"z07": return &"river.halls"
+		"z33": return &"blue.camp"
 		"z10": return &"blue.glass"
 		"z40": return &""
 		"hub","z25","z06","z41","district": return &"blue.bell"
@@ -188,6 +216,7 @@ func accent(id: StringName) -> void:
 
 func dialogue(mark: String, who: String = "") -> void:
 	if _director == null: return
+	if str(_score).begins_with("houses.") or _score in [&"roof.rose",&"river.halls"]: return
 	if _score in [&"blue.well",&"blue.glass",&"blue.return",&"blue.shadow"] or _score==&"": return
 	if mark == "table": return
 	# When the ship arrives a new encounter follows a soliloquy in the

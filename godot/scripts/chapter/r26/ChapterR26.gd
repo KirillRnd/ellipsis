@@ -136,7 +136,7 @@ func has_fact(key: String) -> bool:
 		for id in data.combat.arenas:
 			if data.combat.arenas[id].cleared == "remaining":
 				found = true
-				if not _s.survivors.has(id) or not _s.survivors[id].is_empty():
+				if not has_fact("clear:" + id) or not _s.survivors.has(id) or not _s.survivors[id].is_empty():
 					return false
 		return found
 	return _s.facts.has(key)
@@ -449,6 +449,25 @@ func survivors() -> Array:
 	return _s.survivors.get(screen, arena.roster).duplicate()
 
 
+## В проломе отступление не оживляет поверженных. Завершение прохода
+## учитывается отдельно и по-прежнему требует выхода на другой берег.
+func record_wardens(remaining: Array) -> bool:
+	if not screen.begins_with("d05/A") or battle != "active":
+		return false
+	var current := survivors()
+	if not _subset(remaining, current):
+		return false
+	if remaining.size() < current.size(): _s.survivors[screen] = remaining.duplicate()
+	return true
+
+
+func cleared(id: String) -> bool:
+	if not has_fact("clear:" + id): return false
+	if not id.begins_with("d05/A"): return true
+	if id == screen and battle in ["active","defeat"]: return false
+	return has_fact("flag:peace") or _s.survivors.get(id,[]).is_empty()
+
+
 func race_time_cs() -> int:
 	var total := 0
 	for value in _s.times.values():
@@ -619,7 +638,7 @@ func _valid_checkpoint() -> bool:
 		return false
 	elif battle == "clear" and not has_fact("clear:" + screen):
 		return false
-	elif battle != "clear" and has_fact("clear:" + screen) and (not _s.survivors.get(screen) is Array or survivors().is_empty()):
+	elif battle != "clear" and has_fact("clear:" + screen) and (not _s.survivors.get(screen) is Array or has_fact("flag:peace")):
 		return false
 	var exclusive := {}
 	var grants := {}
@@ -660,7 +679,9 @@ func _valid_checkpoint() -> bool:
 		var arena: Dictionary = data.combat.arenas.get(id, {})
 		if arena.get("cleared") != "remaining" or not _s.survivors[id] is Array:
 			return false
-		if not has_fact("clear:" + id) or not _subset(_s.survivors[id], arena.roster):
+		if not has_fact("visited:" + id) or not _subset(_s.survivors[id], arena.roster):
+			return false
+		if not has_fact("clear:" + id) and (not id.begins_with("d05/A") or _s.survivors[id].size() == arena.roster.size()):
 			return false
 	for id in _s.times:
 		if not data.combat.arenas.get(id, {}).get("timed", false) or not has_fact("clear:" + id):

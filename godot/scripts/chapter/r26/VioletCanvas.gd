@@ -24,6 +24,7 @@ var bird_hits := {}
 var ceremony_at := -10.0
 var violet_bench := preload("res://scripts/chapter/r26/VioletBench.gd").new()
 var paths := preload("res://scripts/chapter/r26/PathBench.gd").new()
+var war := preload("res://scripts/chapter/r26/WarStage.gd").new()
 var well := preload("res://scripts/chapter/r26/WellGlass.gd").new()
 var ledger := preload("res://scripts/chapter/r26/VioletLedger.gd").new()
 var scales := preload("res://scripts/chapter/r26/VioletScales.gd").new()
@@ -79,6 +80,7 @@ func show_room(next: Dictionary) -> void:
 	ceremony_at = -10.0
 	violet_bench.reset()
 	paths.reset()
+	war.enter(host)
 	well.enter(host)
 	scales.reset()
 	sight.reset()
@@ -125,6 +127,7 @@ func _process(delta: float) -> void:
 	var before := clock
 	super._process(delta)
 	if is_instance_valid(host.trial) or rm.is_empty(): return
+	if Places.Lands.region(rm.id)==Places.Lands.War and not host._paused_field: war.tick(host,delta)
 	if Places.Lands.region(rm.id)==Places.Lands.Well and not host._paused_field: well.tick(host,delta)
 	if rm.id=="z06" and not host._paused_field:
 		approach.tick(host,delta)

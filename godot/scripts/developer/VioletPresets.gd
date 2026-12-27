@@ -18,6 +18,8 @@ const IDS := [
 	"hub","z25","z06","district","quay",
 	"pilots","z26","harbor","roads","wharf","z27","z28","strait",
 	"red","line","z41",
+	"war","z34","d05/entry","d05/A1","d05/A2","d05/A3","d05/A4",
+	"d05/light","z35","d05/dawn","d05/workers","z08","d05/helm","z36","d05/remains",
 	"d07/entry","d07/A1","d07/A2","d07/A3","d07/pane","z10","d07/talk","d07/B6","d07/still","z40",
 ]
 const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
@@ -173,6 +175,15 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		if id=="z21": return path+" >garden +flag:branch_left +flag:branch_right P4/W1 P4/W3 >z21"
 		if id=="z05": return path+" >races L3/P3 >town >garden L3/P2 >court >z05"
 		path += " >iout >hub"
+		if id=="war": return path+" >war"
+		if id=="z34": return path+" >war >z34"
+		if id.begins_with("d05/") or id in ["z35","z08","z36"]:
+			var towards := " >war L5/P1 >d05/entry >d05/A1 ! >d05/A2 ! >d05/A3 ! >d05/A4 !"
+			if id in ["d05/helm","z36","d05/remains"]: towards+=" >d05/helm >z36 L5/K1 L5/S1 >d05/helm >d05/remains"
+			else: towards+=" >d05/light >z35 L5/T1 >d05/light >d05/dawn L5/G1 >d05/workers >z08"
+			for hop in towards.split(" ",false):
+				path+=" "+hop
+				if hop==">"+id: return path
 		if id.begins_with("d07/") or id in ["z10","z40"]:
 			path += " P3/H1"
 			for hop in " >d07/entry >d07/A1 ! >d07/A2 ! >d07/A3 ! >d07/pane >z10 P3/P4 >d07/pane >d07/talk >d07/B6 ! >d07/still >z40".split(" ",false):

@@ -74,7 +74,7 @@ func refresh_world() -> void:
 	s.cleared.clear()
 	for k in data.rooms:
 		if world.has_fact("visited:"+k): s.seen.append(k)
-		if world.has_fact("clear:"+k): s.cleared.append(k)
+		if world.cleared(k): s.cleared.append(k)
 	s.bag.clear()
 	# При высадке S1.1/P3 уже запущена. Показываем личный документ,
 	# когда Рахн закончил вручение, в том числе по Esc и после загрузки.

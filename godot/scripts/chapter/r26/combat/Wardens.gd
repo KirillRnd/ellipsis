@@ -7,6 +7,7 @@ const SECOND := preload("res://assets/chapter/r26/combat/bridge02.png")
 const MEETING := preload("res://assets/chapter/r26/combat/bridge03.png")
 const ELDERS := preload("res://assets/chapter/r26/combat/bridge04.png")
 const ARMOR := preload("res://assets/chapter/r26/combat/wardens.png")
+const OPENED := preload("res://assets/chapter/r26/houses/opened1.png")
 const ARMS := [Vector2(12, -24), Vector2(22, -52)]
 var units: Array[Dictionary] = []
 var anger := [false, false]
@@ -15,12 +16,15 @@ var reverse := false
 var ends: Array[Vector2]
 var left_start := false
 var right_start := false
-var warned := false
+var recalled := false
+var call_at := 1.07
+var called := false
 
 
 func setup() -> void:
 	number = int(room.right(1))
 	reverse = game.previous_room in ["d05/A%d" % (number + 1), "d05/dawn"]
+	recalled = "step:L5/G2" in game.facts
 	var left := Vector2(162, 366)
 	var right := Vector2(941 if number == 4 else 1008, 366)
 	ends = [left, right]
@@ -29,19 +33,15 @@ func setup() -> void:
 		1:
 			layout(FIRST, start, right, [Rect2(125, 277, 936, 185), Rect2(131, 171, 925, 36),
 					Rect2(131, 186, 47, 134), Rect2(998, 187, 61, 138)])
-			hud.instruction = "За перилами ещё держатся доски. Проберусь мимо караула."
 		2:
 			layout(SECOND, start, right, [Rect2(128, 267, 928, 189), Rect2(170, 508, 832, 31),
 					Rect2(157, 418, 95, 116), Rect2(908, 395, 114, 139)])
-			hud.instruction = "Один прямо на меня, другой обходит по доскам."
 		3:
 			layout(MEETING, start, right, [Rect2(129, 317, 932, 96), Rect2(354, 242, 478, 259),
 					Rect2(468, 169, 236, 382), Rect2(538, 130, 102, 474)])
-			hud.instruction = "Они пока не замечают меня. Лучше не пускать волн."
 		4:
 			layout(ELDERS, start, right, [Rect2(130, 314, 852, 100), Rect2(354, 244, 452, 258),
 					Rect2(429, 219, 311, 300)])
-			hud.instruction = "Два забрала на камне. Из каких ставен сюда попадёт солнце?"
 	hud.title = "Два дома   ·   " + str(game.rules.title)
 	var roster: Array = game.rules.roster
 	for i in roster.size():
@@ -74,12 +74,21 @@ func _home(i: int) -> Vector2:
 	match number:
 		1: return Vector2(618, 286 + 78 * i) if i < 3 else Vector2(842, 319 + (i-3) * 90)
 		2: return Vector2(551 + 289 * floori(i / 2.0), 323 + 102 * (i % 2))
-		3: return Vector2(496 if i < 3 else 696, 262 + (i % 3) * 105)
+		3:
+			if recalled: return Vector2(396 if i < 3 else 783, 278 + (i % 3) * 92)
+			return Vector2(496 if i < 3 else 696, 262 + (i % 3) * 105)
 		_: return Vector2(492, 287) if i == 0 else Vector2(678, 446)
 
 
 func update_board(delta: float) -> void:
 	walk()
+	if number == 3 and not recalled and not anger[0]:
+		if not called and beat >= call_at and units.any(func(u): return u.house == 0 and u.hp>0):
+			called = true
+			game.sound.emit("latch")
+		if called and beat >= call_at + 1.62:
+			called = false
+			call_at += 8
 	var slots := [0, 1, 2]
 	for unit in units:
 		if unit.hp <= 0:
@@ -100,7 +109,12 @@ func update_board(delta: float) -> void:
 		game.next_room = "d05/A%d" % (number - 1)
 		game.finish()
 	elif right_start and player.position.distance_to(ends[1]) < 43:
-		game.next_room = "d05/A%d" % (number + 1) if number < 4 else "d05/light"
+		if number == 4:
+			# Вход к застёжке откроется у хоста лишь после проверки обоих
+			# караулов. При уцелевших там же остаётся ход к ставням.
+			game.next_room = "d05/helm" if game.remaining.is_empty() else "d05/light"
+		else:
+			game.next_room = "d05/A%d" % (number + 1)
 		game.finish()
 
 
@@ -115,18 +129,18 @@ func _impacts(unit: Dictionary) -> void:
 			if unit.hp <= 0:
 				unit.phase = "down"
 				game.remaining.erase(unit.id)
+				game.roster.erase(unit.id)
 				return
 		elif beat - unit.clang > .48:
 			unit.clang = beat
 			game.sound.emit("latch")
-			if not warned:
-				warned = true
-				hud.hint("От лат волна отскочила. Что будет, если свести на них две?")
 
 
 func _mark(unit: Dictionary) -> Vector2:
 	if number != 3 or anger[unit.house]:
 		return player.position
+	if recalled:
+		return unit.p
 	var best: Vector2 = unit.p
 	var distance := INF
 	for foe in units:
@@ -143,6 +157,14 @@ func _act(unit: Dictionary, lane: int, delta: float) -> void:
 	var flank: bool = unit.house == 1
 	var p := Vector2(unit.p)
 	var mark := _mark(unit)
+	if called and unit.house == 0 and not anger[0] and unit.phase == "advance":
+		var line := Vector2(432.0 if unit.order != 1 else 367.0,265 if unit.order != 2 else 468)
+		unit.angle = (line-p).angle()
+		_approach(unit,p.move_toward(line,delta*121))
+		return
+	if number == 3 and unit.phase == "advance" and mark == p and not anger[unit.house]:
+		unit.angle = PI if flank else 0.0
+		return
 	var elapsed := beat - float(unit.began)
 	var speed := 112.0 if flank else 69.0
 	var wind := .47 if flank else .84
@@ -243,6 +265,7 @@ func _cuts(unit: Dictionary, p: Vector2) -> bool:
 
 func _draw() -> void:
 	draw_texture_rect(plate, AREA, false)
+	if number == 3: _old_watch()
 	light_exit(ends[1], Vector2.RIGHT)
 	if left_start and number > 1:
 		light_exit(ends[0], Vector2.LEFT, .72)
@@ -253,6 +276,23 @@ func _draw() -> void:
 		if unit.hp > 0:
 			_armor(unit)
 	super._draw()
+
+
+func _old_watch() -> void:
+	# Обе фигуры у самого схода остались от старого обвала. На окрик
+	# сверху поворачивается лишь закрытый шлем. Внутри другого виден череп.
+	var answer := sin(PI*clampf((beat-call_at)/1.62,0,1)) if called and not anger[0] else 0.0
+	var cell := ARMOR.get_size() / Vector2(4,2)
+	var closed := Vector2(362,459)
+	var broken := Vector2(360,268)
+	paint(ARMOR,closed,Vector2.ONE*102,1.3-.18*answer,Color("b1aac2"),
+			Rect2(cell*Vector2(3,0)+Vector2(2,2),cell-Vector2(4,4)))
+	paint(ARMOR,broken,Vector2.ONE*102,.64,Color("9593a9"),
+			Rect2(cell*Vector2(3,1)+Vector2(2,2),cell-Vector2(4,4)))
+	paint(OPENED,broken,Vector2(27,30),.22,Color("d4c39f"),Rect2(818,41,95,108),0)
+	if answer > 0:
+		Surf.glow(self,closed,Vector2(97,74),Color("fff0a3",.67*answer))
+		Surf.glow(self,Vector2(979,365),Vector2(267,99),Color("f9dc89",.7*answer))
 
 
 func _armor(unit: Dictionary) -> void:
