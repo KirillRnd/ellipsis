@@ -939,6 +939,12 @@ func light(late:=false) -> void:
 	var outcome: String = h.model.s.results.song
 	await capture("return-"+outcome)
 	check(music._motif == null and music.get_current_cue_id() == &"violet.pier", "при возвращении развязка не повторяется")
+	await click(330,356,"o068")
+	await speak()
+	check(h.world.received("L2") and h.world.pin_position("L2")==-1, "преемница вернулась и отдала застёжку")
+	await click(330,356,"o068")
+	await speak()
+	check(h.inventory().items.count("Застёжка кормчей")==1, "застёжка в единственном экземпляре")
 	await tab_exits("return-"+outcome)
 	var evidence: Array = {"11":[465,278,"chorus"],"12":[856,663,"copies"],"13":[799,332,"fleet"]}[outcome]
 	await click(evidence[0],evidence[1],evidence[2])
@@ -957,6 +963,10 @@ func light(late:=false) -> void:
 	await door("stores")
 	await door("lev")
 	await capture("shop-"+h.model.s.results.lev)
+	await click(677,287,"o030")
+	await speak()
+	check(h.world.received("L1") and h.world.lens_count()==1, "стекло при возвращении к купцу")
+	await keepsakes()
 	if h.step("L1/09"): await click(971,482,"cargo.notes")
 	await door("port")
 	await door("vh")
@@ -965,6 +975,24 @@ func light(late:=false) -> void:
 	await tap(chart._center("indigo"))
 	await speak()
 	check(h.active_id=="beacon","map home again")
+
+func keepsakes() -> void:
+	if stopped: return
+	await key(KEY_I)
+	var i: int = h.inventory().items.find("Застёжка кормчей")
+	if not check(i>=0,"застёжка в сумке"): return
+	await tap(Vector2(245+(i%4)*121,195+floorf(i/4.0)*112))
+	await tap(Vector2(844,605))
+	await capture("keepsakes-choose")
+	var hole := Vector2(165,60) + preload("res://scripts/chapter/r26/KeepsakePage.gd").socket_center(0)
+	await tap(hole)
+	check(h.world.pin_position("L2")==0, "застегнуть на наруче")
+	await capture("keepsakes")
+	await tap(hole)
+	check(h.world.pin_position("L2")==-1, "снять с наруча")
+	await tap(hole)
+	check(h.world.pin_position("L2")==0, "снова надеть")
+	await key(KEY_ESCAPE)
 
 func _run() -> void:
 	for route in ["g","s","o","cargo","late"]:

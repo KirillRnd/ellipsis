@@ -66,6 +66,8 @@ static func _treasure(book, m) -> void:
 	var w = m.world
 	var lines := PackedStringArray()
 	var place := "lev"
+	if m.s.get("violet_heard",{}).has("lev/pledge"):
+		lines.append("Раковине нечем расплатиться с людьми, пока всё серебро у Левиафана в животе. Помогу с расчётом — купец отдаст мне стекло для наплечника.")
 	for ref in ["L1/P4","L1/P1"]:
 		if w.has_fact("step:"+ref): lines.append(w.data.events[ref].journal)
 	# The hold and the warehouse can be discovered before either introduction.
@@ -127,12 +129,14 @@ static func collect(book,m) -> void:
 		for ref in ["L2/P1","L2/G1"]:
 			if not w.has_fact("step:"+ref): continue
 			if ref=="L2/P1":
-				text += "Большие суда стоят со вчерашнего дня. Старый кормчий попробовал запеть. «Мыс за мысом…» И сбился.\n"
+				text += "Пока старик не может петь, корабли стоят. Надо как-то вывести первый за башни. Интересно, кто держит руль, пока он поёт?\n"
 			elif ref=="L2/G1" and w.has_fact("step:L2/G3"):
 				text += "Вспомнили с преемницей всю песню. Теперь она ждёт, когда три глаза в гавани откроются разом.\n"
 			elif ref=="L2/G1" and (w.has_fact("step:L2/G2") or (w.has_fact("flag:heard_reply") and w.recall("o067").get("heard",false))):
 				text += "Когда преемница запоёт, я и сам могу ответить ей за грузчиков. Свою строчку с лодки она помнит.\n"
 			else: text += w.data.events[ref].journal+"\n"
+		if w.has_fact("step:L2/G1"):
+			text += "Девушка обещала застёжку. Дед оглядывался на башни и делал зарубки. Может, я и без песни пойму, когда поворачивать?"
 		if text!="": book._entry(TASKS,w.data.quests.L2.title,text,m.data.rooms.song.name)
 	for line in w.journal_entries():
 		var e: Dictionary = w.data.events[line.ref]
@@ -145,7 +149,15 @@ static func collect(book,m) -> void:
 		var place: String = m.data.rooms[e.screens[0]].name
 		if e.set.any(func(f):return f.begins_with("result:")):
 			var quest: String = w.data.quests[line.ref.get_slice("/",0)].title
-			_closed(book,quest,text,place)
+			var id: String = line.ref.get_slice("/",0)
+			if Story.Gifts.available(w,id):
+				var donor: Array = Story.Gifts.DONORS[id]
+				var room: String = w.data.objects[donor[0]].screen
+				book._entry(TASKS,quest,text+"\n\n"+Story.Gifts.question(w,id),w.data.screens[room].title)
+			elif w.received(id):
+				_closed(book,quest,text+"\n\nНа память — "+Story.Gifts.LABEL[id].to_lower()+".",place,Story.Gifts.LABEL[id])
+			else:
+				_closed(book,quest,text,place)
 			for fact: String in e.set:
 				if fact.begins_with("result:") and fact.get_slice_count(":")==3:
 					history[fact.get_slice(":",2)].append(quest+"\n"+text)

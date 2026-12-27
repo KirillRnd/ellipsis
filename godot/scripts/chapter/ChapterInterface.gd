@@ -319,6 +319,16 @@ func bag() -> void:
 		button(root,Rect2(532,309,384,44),_tr("Осмотреть","Examine"),host.inspect_good.bind(observation))
 	if host.in_dialogue():
 		return
+	if inv.has("memento"):
+		var fragment: bool = inv.memento in host.world.Gifts.GLASS
+		var verb := "Осмотреть наплечник" if fragment else "Примерить на наруч"
+		var note := "Фрагмент линзы Френеля" if fragment else "Бирюлька для наруча"
+		if not fragment and host.world.pin_position(inv.memento) >= 0:
+			verb = "Осмотреть наруч"
+			note = "На наруче"
+		text(root,Rect2(528,405,390,48),note,17,SOFT,true)
+		button(root,Rect2(532,520,384,47),verb,_show_keepsake.bind(inv.memento),"primary")
+		return
 	if host.is_blueprint_part(selection):
 		button(root,Rect2(532,520,384,47),"Открыть Чертёж",_item_blueprint,"primary")
 		return
@@ -330,6 +340,11 @@ func bag() -> void:
 	button(root,Rect2(532,520,384,47),_tr("Взять в руку","Take in hand"),host.arm_item.bind(selection),"primary")
 
 var combining := ""
+
+func _show_keepsake(key: String) -> void:
+	item_viewed(selection)
+	host.snd.cue("button")
+	preload("res://scripts/chapter/r26/KeepsakePage.gd").draw(self,key)
 
 func item_viewed(id: String) -> void:
 	reading.view_item(id)

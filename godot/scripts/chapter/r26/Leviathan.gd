@@ -12,11 +12,13 @@ const DEFEAT := "Силы иссякли"
 const INSERTS := {"cron": "Вставка Крона", "niche": "Вставка из ниши", "garden": "Вставка из галереи"}
 
 var rules: Dictionary
+var _shoulder := 30
 var _remaining := 0.0
 
 
 func setup(host, world) -> void:
 	room = world.screen
+	_shoulder = world.player_maximum()
 	rules = world.current_arena()
 	var gear: Dictionary = world.blueprint()
 	_ids.assign(gear.vertices.map(func(id): return StringName(id)))
@@ -39,6 +41,10 @@ func _create_board() -> Node2D:
 func _start() -> void:
 	var retrying := not hud.defeat.is_empty()
 	super._start()
+	player.hit_points = _shoulder
+	_previous_hp = _shoulder
+	hud.health_limit = _shoulder
+	_tick_hud(0)
 	field.physical_pairs = true
 	if retrying:
 		retried.emit()

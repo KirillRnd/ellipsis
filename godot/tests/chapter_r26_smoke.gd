@@ -158,8 +158,8 @@ func _journey() -> bool:
 		return false
 	_check(not game.go("d01/A2") and game.map_destinations().is_empty(), "нельзя перескочить бой")
 	_check(game.available_bypasses().is_empty() and not game.resolve("L4/K07", true), "на арене обходов нет")
-	_check(game.health == 30 and game.damage(8) and game.health == 22, "урон на арене")
-	_check(game.restore_state(game.save_state()) and game.health == 30, "загрузка к началу попытки")
+	_check(game.health == 27 and game.damage(8) and game.health == 19, "урон до восстановления линзы")
+	_check(game.restore_state(game.save_state()) and game.health == 27, "загрузка к началу попытки")
 	if not _check(game.retreat() and game.screen == "d01/entry", "отступление к входу"):
 		return false
 	if not _walk(">d01/A1 ! >d01/A2 ! >d01/A3 ! >d01/hold +mark:boat +mark:old2 +mark:old1"):
@@ -168,7 +168,7 @@ func _journey() -> bool:
 	if not _walk("+mark:shell L1/P2 >d01/gap >d01/hold >d01/gap L1/G1 >d01/hold >d01/gap >d01/A4 ! >d01/A5 ! >d01/B6"):
 		return false
 	_check("v041" in game.active_states() and not game.retreat() and game.damage(30), "босс Левиафана")
-	_check(game.restore_state(game.save_state()) and game.retry() and game.health == 30, "повтор после загрузки")
+	_check(game.restore_state(game.save_state()) and game.retry() and game.health == 27, "повтор после загрузки")
 	if not _walk("! >d01/entry >port L1/07 L1/P5 >song L2/P1 L2/O1 >d02/entry >d02/A1"):
 		return false
 	_check(game.health == 3 and game.damage(2) and game.health == 1, "две пробоины")
@@ -192,6 +192,19 @@ func _journey() -> bool:
 	if not _walk(">z12 P2/K1 P2/B1 >vh"):
 		return false
 	_check(game.travel("beacon"), "обратный путь к маяку")
+	_check(not game.receive("L2") and not game.receive("L1"), "наград нет на маяке")
+	if not game.travel("vh") or not _walk(">port >song"): return false
+	_check(game.receive("L2") and not game.receive("L2"), "награда преемницы единожды")
+	_check(not game.set_pin("L2",12) and game.set_pin("L2",11), "последнее отверстие наруча")
+	if not _walk(">port >lev"): return false
+	_check(game.receive("L1") and not game.set_pin("L1",0), "стекло идёт в наплечник")
+	var with_gifts := game.save_state()
+	_check(game.set_pin("L2",-1) and game.restore_state(with_gifts) and game.pin_position("L2")==11, "наруч сохраняется")
+	_check(game.lens_count()==1 and game.player_maximum()==27, "для кольца нужны ещё два стекла")
+	var invalid := with_gifts.duplicate(true)
+	invalid.gifts.L5 = 11
+	_check(not game.restore_state(invalid) and game.save_state()==with_gifts, "невыданную награду загрузить нельзя")
+	if not _walk(">port >vh") or not game.travel("beacon"): return false
 	if not _walk(">camp 0.2/P3 S1.2/P1"):
 		return false
 	checkpoints.camp = game.save_state()

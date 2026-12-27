@@ -317,6 +317,9 @@ func _select(tab: int, index: int) -> void:
 	if reading and _violet: reading.view_entry(section,entry)
 	var path: String = _item_art.get(entry.art, "")
 	_image = null if path.is_empty() else load(path) as Texture2D
+	if _violet:
+		var key = preload("res://scripts/chapter/r26/Keepsakes.gd").LABEL.find_key(entry.art)
+		if key != null: _image = preload("res://scripts/chapter/r26/KeepsakePage.gd").texture(key)
 	_title = _wrap(entry.title, _bold, 28, PAGE_WIDTH)
 	_leaf = 0
 	_leaves.clear()

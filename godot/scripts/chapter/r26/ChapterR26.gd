@@ -10,6 +10,7 @@ const SAVE_VERSION := 2
 const PATHS := ["g", "s", "o"]
 const PATH_NAMES := {"g": "Золотой", "s": "Серый", "o": "Другой"}
 const AMPLIFIER := "item:Путевой усилитель"
+const Gifts := preload("res://scripts/chapter/r26/Keepsakes.gd")
 
 var data: Dictionary
 var _s: Dictionary
@@ -76,7 +77,7 @@ func new_game() -> void:
 	_s = {
 		"chapter": "r26", "schema": SAVE_VERSION, "screen": "", "facts": {},
 		"blueprint": {"vertices": data.equipment.initial.duplicate(), "edges": ["", "", ""], "center": ""},
-		"local": {}, "battle": "", "survivors": {}, "times": {},
+		"local": {}, "battle": "", "survivors": {}, "times": {}, "gifts": {},
 	}
 	_enter(data.start)
 
@@ -452,12 +453,44 @@ func race_time_cs() -> int:
 	return total
 
 
+func received(quest: String) -> bool:
+	return _s.gifts.has(quest)
+
+
+func receive(quest: String) -> bool:
+	if not Gifts.DONORS.has(quest) or Gifts.offer(self,Gifts.DONORS[quest][0]) != quest:
+		return false
+	_s.gifts[quest] = -1
+	return true
+
+
+func pin_position(quest: String) -> int:
+	return int(_s.gifts.get(quest,-1))
+
+
+func set_pin(quest: String, position: int) -> bool:
+	if quest not in Gifts.PINS or not received(quest) or position < -1 or position >= Gifts.HOLES:
+		return false
+	if position >= 0:
+		for other in Gifts.PINS:
+			if other != quest and pin_position(other) == position: return false
+	_s.gifts[quest] = position
+	return true
+
+
+func lens_count() -> int:
+	return Gifts.GLASS.filter(received).size()
+
+
+func player_maximum() -> int:
+	return Gifts.START_HP + (Gifts.RING_HP if lens_count() == Gifts.GLASS.size() else 0)
+
+
 func health_limit() -> int:
 	var arena := current_arena()
 	if battle != "active" or arena.get("defeat") != "retry":
 		return 0
-	var controls: Dictionary = data.combat.get("rules", {}).get("controls", {})
-	return int(arena.get("hull", controls.get("hp", 0)))
+	return int(arena.get("hull", player_maximum()))
 
 
 func damage(amount: int) -> bool:
@@ -552,7 +585,8 @@ func restore_state(state: Dictionary) -> bool:
 			_s.facts.erase("flag:journal")
 			_s.facts.erase("item:Журнал")
 		_s.schema = SAVE_VERSION
-	if not _valid_checkpoint():
+	if not _s.has("gifts"): _s.gifts = {}
+	if not Gifts.valid(self,_s.gifts) or not _valid_checkpoint():
 		_s = before
 		return false
 	# Older saves could inspect the ballast before pulling in the beacon.

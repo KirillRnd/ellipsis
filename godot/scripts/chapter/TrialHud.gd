@@ -30,6 +30,13 @@ var feedback_left := 0.0
 var feedback_color := PAPER
 var defeat := ""
 var health := 30
+var health_limit := 30:
+	set(value):
+		health_limit = value
+		if waiting:
+			health = value
+			hurt_left = 0.0
+var can_retreat := true
 var hurt_left := 0.0
 var show_devices := true
 var waiting := false
@@ -86,7 +93,7 @@ func update_queue(field) -> void:
 func reset_attempt() -> void:
 	waiting = true
 	defeat = ""
-	health = 30
+	health = health_limit
 	hurt_left = 0.0
 	feedback = ""
 	feedback_left = 0.0
@@ -131,7 +138,7 @@ func _draw() -> void:
 		draw_rect(field.grow(-5), Color(HURT, hurt_left * 2.4), false, 10)
 	_line(title, 24, 30, 20, text, 514)
 	if show_devices:
-		Lens.draw(self, SceneUiContract.PLAYER_LENS_RECT, health, 30)
+		Lens.draw(self, SceneUiContract.PLAYER_LENS_RECT, health, health_limit)
 	else:
 		_line("Корпус", 24, 60, 16, text, 80)
 		_hull()
@@ -144,8 +151,15 @@ func _draw() -> void:
 		draw_rect(field, MenuSkin.SHADE)
 		MenuSkin.paint(self, Rect2(304, 266, 564, 204), id)
 		_line(defeat, 334, 337, 24, HURT, 504, true)
-		_button(RETRY, "Повторить арену" if show_devices else "Повторить участок")
-		_button(BACK, "Отступить")
+		_button(retry_button(), "Повторить арену" if show_devices else "Повторить участок")
+		if can_retreat:
+			_button(BACK, "Отступить")
+
+
+func retry_button() -> Rect2:
+	if can_retreat:
+		return RETRY
+	return Rect2(RETRY.position.lerp(BACK.position, .5), RETRY.size)
 
 
 func _bottom_line() -> void:

@@ -68,6 +68,7 @@ func refresh_world() -> void:
 		if world.has_fact("item:"+item):
 			s.bag.append(NAMES[item])
 			_add(s.collected,NAMES[item])
+	World.Gifts.inventory(world,s,data.inventory)
 	var bp := world.blueprint()
 	s.vertex_ids = bp.vertices
 	s.tri = bp.vertices.map(func(id):return "С" if id in Equipment.BLUE else "Ф")

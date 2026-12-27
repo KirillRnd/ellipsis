@@ -58,7 +58,12 @@ func _once(key: String) -> void:
 func mark(key: String) -> void:
 	# Факт выдачи, согласия или знакомства фиксируем после последней реплики,
 	# в том числе при Esc. Просмотр списка вопросов ничего не меняет.
-	if (key in ["S1.1/J1", "S1.1/P3", "table", "L2/P1", "0.2/P1", "letter"] or key in REPLIES
+	if key.begins_with("keepsake/"):
+		if world.receive(key.get_slice("/",1)):
+			_once(key)
+			updated.emit()
+		return
+	if (key in ["S1.1/J1", "S1.1/P3", "table", "L2/P1", "0.2/P1", "letter", "lev/pledge"] or key in REPLIES
 			or key.begins_with("cart/") or key.begins_with("return/") or key.begins_with("alone/")):
 		_once(key)
 	if key == "loaders":
@@ -113,6 +118,11 @@ func _table_lines(ref: String) -> Array:
 
 
 func _rows(key: String) -> Array:
+	if key == "keepsake/L1":
+		var rows: Array = script_lines[key].duplicate(true)
+		if world.lens_count() == 1: rows[-1][1] = "Да как родное. Осталось ещё одно. Спасибо!"
+		if world.lens_count() == 2: rows[-1][1] = "Смотри, кольцо сошлось! Вот теперь хоть с Левиафаном в море выходи. Спасибо!"
+		return rows
 	if key == "table":
 		var lines := []
 		for i in range(1, 5):
@@ -255,10 +265,16 @@ func contact(point: String, _number: String, _verb: String, _item: String) -> Ar
 			return _say("loaders")
 		"o029": return _say("dyer")
 		"o030":
-			if l1 != "": return _say("shell/" + l1)
-			if "L1/P3" in world.available_events(): return _say("L1/P3")
-			if _done("L1/P6"): return _say("island")
-			return _say("ledger" if _done("L1/P1") else "shell")
+			if l1 != "":
+				var after := _say("shell/" + l1)
+				if Story.Gifts.available(world,"L1"):
+					if not heard("lev/pledge"): after.append_array(_say("lev/paid"))
+					after.append_array(_say("keepsake/L1"))
+				return after
+			var visit := "ledger" if _done("L1/P1") else "shell"
+			if "L1/P3" in world.available_events(): visit = "L1/P3"
+			elif _done("L1/P6"): visit = "island"
+			return _say(visit) + _say("lev/pledge")
 		"o034":
 			if l1 != "": return _say("grain/" + l1)
 			if _done("L1/P9"): return _say("bill")
@@ -270,7 +286,10 @@ func contact(point: String, _number: String, _verb: String, _item: String) -> Ar
 		"o067": return _say("hush" if l2 != "" else "helmsman")
 		"o068":
 			if l2 in ["g", "s"] and not _done("L2/P3"): return _say("depart/" + l2)
-			if l2 != "": return _say("pilot/" + l2)
+			if l2 != "":
+				var after := _say("pilot/" + l2)
+				if Story.Gifts.available(world,"L2"): after.append_array(_say("keepsake/L2"))
+				return after
 			if "L2/G1" in world.available_events():
 				return _say("L2/G1") + [{"ask": "o068"}]
 			if _ready_to_sing(): return _say("lead") + [{"ask": "o068"}]

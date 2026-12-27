@@ -93,6 +93,10 @@ func _create_board() -> Node2D:
 	return Route.new()
 
 
+func _create_field() -> Field:
+	return Field.new()
+
+
 func _start() -> void:
 	for child in _positions.get_children():
 		_positions.remove_child(child)
@@ -107,7 +111,7 @@ func _start() -> void:
 	_previous_hp = 30
 	_volley = 0.0
 	_placement = 0.0
-	field = Field.new()
+	field = _create_field()
 	player = PLAYER.instantiate()
 	board = _create_board()
 	_positions.add_child(board)
@@ -211,9 +215,9 @@ func _input(event: InputEvent) -> void:
 	if mouse and not AREA.has_point(at):
 		return
 	if not _active:
-		if left and Hud.BACK.has_point(at):
+		if left and hud.can_retreat and Hud.BACK.has_point(at):
 			_leave()
-		elif (left and Hud.RETRY.has_point(at)) or (key and key.keycode in [KEY_R, KEY_ENTER]):
+		elif (left and hud.retry_button().has_point(at)) or (key and key.keycode in [KEY_R, KEY_ENTER]):
 			_start()
 		get_viewport().set_input_as_handled()
 		return

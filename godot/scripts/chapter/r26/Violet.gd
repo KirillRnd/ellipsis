@@ -24,6 +24,12 @@ var _single_glass := false
 var _drag_started_in_field := false
 var journal_gift := preload("res://scripts/chapter/r26/JournalGift.gd").new()
 
+func good(name_: String) -> Texture2D:
+	var quest = world.Gifts.LABEL.find_key(name_)
+	if quest != null:
+		return preload("res://scripts/chapter/r26/KeepsakePage.gd").texture(quest)
+	return super.good(name_)
+
 func _prepare_model(catalog: Dictionary) -> void:
 	canvas = Deck.new()
 	view = canvas
