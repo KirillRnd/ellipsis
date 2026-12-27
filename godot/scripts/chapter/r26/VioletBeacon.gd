@@ -44,7 +44,7 @@ static func signal_view(c) -> void:
 			Color(Color.WHITE,.9*sin(PI*sqrt(t))))
 	_lantern(c)
 	_post(c)
-	if not c.visible_speech():
+	if not c.visible_speech() and not w.has_fact("visited:camp"):
 		var tex: Texture2D = c.texture(InterludeCatalog.RAHN)
 		var at: Rect2 = c.standing(tex,Vector2(1203,623),296)
 		c.focus.actor("o084","Рахн",at,tex,"Рахн")

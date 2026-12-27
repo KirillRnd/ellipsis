@@ -14,6 +14,10 @@ const AMBER := Color("ffe6a1")
 const BLUE := Color("6bc9ff")
 const VIOLET := Color("dfabff")
 var plate := preload("res://scripts/chapter/r26/VioletPlate.gd").new()
+var hoist := preload("res://scripts/chapter/r26/LilacHoist.gd").new()
+var bows := {}
+var bird_hits := {}
+var ceremony_at := -10.0
 var violet_bench := preload("res://scripts/chapter/r26/VioletBench.gd").new()
 var ledger := preload("res://scripts/chapter/r26/VioletLedger.gd").new()
 var scales := preload("res://scripts/chapter/r26/VioletScales.gd").new()
@@ -59,6 +63,10 @@ func show_room(next: Dictionary) -> void:
 	_arrival.texture = null
 	engravings = false
 	plate.reset()
+	hoist.enter(host)
+	bows.clear()
+	bird_hits.clear()
+	ceremony_at = -10.0
 	violet_bench.reset()
 	scales.reset()
 	sight.reset()
@@ -72,7 +80,7 @@ func refresh() -> void:
 	_present = host.world.visible_objects()
 	_prepare_exits()
 	super.refresh()
-	if Places.PLATES.has(rm.id): edges = null
+	if Places.PLATES.has(rm.id) or Places.Lands.region(rm.id): edges = null
 	var alternate := ""
 	match rm.id:
 		"breakwater":
@@ -105,10 +113,14 @@ func _process(delta: float) -> void:
 	if is_instance_valid(host.trial) or rm.is_empty(): return
 	if rm.id=="song" and before-cork_at<2.2 and clock-cork_at>=2.2 and not host._paused_field and host.note.is_empty():
 		host.tell("Раз… Два… А на третьей-то как снесло вбок!")
-	if rm.id in ["beacon","d01/gap","d01/hold","z18","z16","z17","breakwater"] or clock-cork_at<4.2:
+	if rm.id=="parade" and ceremony_at>0 and clock-ceremony_at>1.3 and not host.speech.visible:
+		ceremony_at = -10
+		host.voice.start_room("parade")
+	if rm.id in ["beacon","d01/gap","d01/hold","z18","z16","z17","breakwater","market","parade","z04"] or clock-cork_at<4.2:
 		queue_redraw()
 
 func own_staging() -> bool:
+	if Places.Lands.region(rm.id): return true
 	return rm.id in ["crash","port","lev","stores","breakwater","shore","vh","song","d02/entry","z11","z19"]
 
 func paint_plate(image: Texture2D) -> void:
@@ -204,7 +216,7 @@ func _prepare_exits() -> void:
 			Vector2(257,231),Vector2(288,297),Vector2(218,352),Vector2(173,390),Vector2(111,339)])
 
 func paint_workshop() -> void:
-	Workshop.crew(self)
+	if rm.id=="vh": Workshop.crew(self)
 
 func paint_crossing() -> void:
 	# The ferry has an older aspect ratio. Fit the landing to the whole
@@ -241,6 +253,10 @@ func _wreck() -> void:
 func paint_points() -> void:
 	if not own_staging(): super.paint_points()
 	_spots.clear()
+	var region := Places.Lands.region(rm.id)
+	if region:
+		region.paint(self)
+		return
 	var w = host.world
 	match rm.id:
 		"crash": _wreck()

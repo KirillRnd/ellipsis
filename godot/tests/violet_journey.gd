@@ -1027,8 +1027,9 @@ func _run() -> void:
 		print("Screens ",route," ",visited.size()," ",visited.keys())
 		if route=="s" and not stopped: check(not visited.has("d01/gap") and not visited.has("d01/A4"),"Серый путь без пролома и сердца")
 		if route=="o" and subset.is_empty() and not stopped:
-			var missing: Array = h.model.data.rooms.keys().filter(func(id):return not covered.has(id))
-			print("Reachability ",covered.size(),"/",h.model.data.rooms.size()," missed ",missing)
+			var segment: Array = h.model.data.rooms.keys().filter(func(id):return h.world.data.screens[id].disc==0 or id in ["beacon","z18","z19"])
+			var missing: Array = segment.filter(func(id):return not covered.has(id))
+			print("Reachability ",covered.size(),"/",segment.size()," missed ",missing)
 			check(missing.is_empty(),"unreached screens "+str(missing))
 		unload_current_scene()
 		await process_frame

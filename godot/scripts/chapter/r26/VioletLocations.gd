@@ -4,6 +4,7 @@ extends RefCounted
 const Market := preload("res://scripts/chapter/r26/VioletMarket.gd")
 const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
 const ROOT := "res://assets/chapter/r26/"
+const Lands := preload("res://scripts/chapter/r26/Territories.gd")
 const LEGACY_FRAME := {"z02":"zoom-02","song":"song"}
 const PLATES := {
 	"z02":"scales/balance","song":"harbour/song",
@@ -67,7 +68,8 @@ const ROUTES := {
 		"d01/hold":[228,357,344,93,"B","По настилу в трюм",170,[475,401]]},
 	"song":Harbour.ROUTES,
 	"d02/entry":Harbour.STERN,
-	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"]},
+	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"],
+		"camp":[1063,621,211,91,"BR","Вдоль берега к лагерю",110,[1196,673]]},
 }
 const KNOT_RADIUS := 50.0
 const TARGETS := {
@@ -93,12 +95,13 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 	var rooms := {}
 	for id in world.data.screens:
 		var record: Dictionary = world.data.screens[id]
-		if record.disc != 0 and id not in ["beacon","z18","z19"]: continue
+		var territory := Lands.region(id)
+		if not territory and record.disc != 0 and id not in ["beacon","z18","z19"]: continue
 		var src: String = LEGACY_FRAME.get(id,id)
 		var room: Dictionary = data.rooms.get(src,{}).duplicate(true)
 		room.id = id
 		room.name = record.title
-		room.disc = "violet" if record.disc == 0 else "indigo"
+		room.disc = ["violet","indigo","blue"][int(record.disc)]
 		room.kind = "arena" if record.kind in ["arena","boss"] else record.kind
 		room.items = room.get("items",[]).filter(func(x):return x.id in KEYS or x.id=="ferry.04")
 		# The new drawings register their own silhouettes. Old plate bounds
@@ -106,7 +109,11 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		if id in ["shore","vh","port","stores","lev"]:
 			room.items.clear()
 		room.erase("placement")
-		if id == "crash":
+		if territory:
+			room.items.clear()
+			room.routes = []
+			art.backgrounds[id] = Lands.path(id)
+		elif id == "crash":
 			art.backgrounds[id] = "res://assets/prologue/flight/crash.png"
 		elif id in ["z11","z19"]:
 			art.backgrounds[id] = preload("res://scripts/documents/AstarimNotes.gd").PAPER.resource_path
@@ -114,7 +121,7 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 			art.backgrounds[id] = ROOT+PLATES[id]+".png"
 		elif room.kind == "arena":
 			art.backgrounds[id] = art.backgrounds.sea if id.begins_with("d02/") else ROOT+"leviathan.png"
-		if (PLATES.has(id) and not LEGACY_FRAME.has(id)) or room.kind=="arena" or id in ["crash","z11","z19"]:
+		if territory or (PLATES.has(id) and not LEGACY_FRAME.has(id)) or room.kind=="arena" or id in ["crash","z11","z19"]:
 			# Preserve the membrane's field coordinates and its shared-source
 			# solution without changing the size of the Adventure window.
 			room.art = [0,0,800,450] if id=="d01/gap" else [0,0,1280,720]
@@ -136,9 +143,11 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 	var id: String = room.id
 	for edge in world.available_exits():
 		var to: String = edge.to
-		if to == "camp": continue
 		if id == "song" and results.has("song") and to in ["z16","z17"]: continue
 		var coords: Array = ROUTES.get(id,{}).get(to,[])
+		if Lands.region(id):
+			coords = Lands.route(id,to,world)
+			if coords.is_empty() and room.kind!="zoom": continue
 		if coords.is_empty() and room.original.has(to):
 			room.routes.append(room.original[to])
 			continue

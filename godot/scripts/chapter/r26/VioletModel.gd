@@ -4,6 +4,7 @@ extends "res://scripts/chapter/ChapterState.gd"
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const NAMES := {
+	"Письмо":"Письмо",
 	"Мерная полоска": "Мерная полоска", "Расписка": "Расписка", "Журнал": JOURNAL,
 	"Гирька Ладьи": "Гирька Ладьи", "Первый Синий": BLUE_ONE,
 	"Ребро · полоса": "Вставка Крона", "Ребро · отражение": "Вставка из ниши"
@@ -17,6 +18,8 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 	Places.prepare(data, art, world)
 	data.pairs = []
 	data.known_exits = world.data.known_exits
+	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
+	data.inventory["Письмо"] = {"label":"Письмо Рахна","inspect":"Ткань по краям прошита насквозь. А с обратной стороны печати — знак, как на шлеме Рахна."}
 	for key in ["Мерная полоска", "Расписка", "Гирька Ладьи"]:
 		var other: String = {"Мерная полоска":"Шкальная полоска","Расписка":"Расписка на долю","Гирька Ладьи":"Гирька с ладьёй"}[key]
 		art.items[key] = art.items[other]

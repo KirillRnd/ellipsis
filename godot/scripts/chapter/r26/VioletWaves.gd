@@ -26,7 +26,7 @@ func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT
 	knot_seconds.clear()
 	screen = room.id
 	results = s.results
-	targets = Places.TARGETS.get(device_key(screen),{})
+	targets = Places.TARGETS.get(device_key(screen),Places.Lands.targets(screen))
 	var field := adventure.resonance_field()
 	field.physical_pairs = true
 	field.instrument_scale = frame.size.x / SceneUiContract.VIEW_RECT.size.x

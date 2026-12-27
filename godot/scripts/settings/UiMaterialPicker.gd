@@ -13,7 +13,7 @@ const BY_DISC := {"violet": "tyre", "indigo": "lapis", "blue": "chartres"}
 const MATERIALS := {
 	"coral": ["Коралл", "Coral", "Обесцвеченный коралл", "Bleached coral", "Море обломков", "Sea of Debris"],
 	"tyre": ["Ткань", "Cloth", "Тирская ткань", "Tyrian cloth", "Фиолетовый диск", "Violet disc"],
-	"lapis": ["Лазурит", "Lapis", "Лазурит", "Lapis lazuli", "Сине-фиолетовый диск", "Blue-violet disc"],
+	"lapis": ["Лазурит", "Lapis", "Лазурит", "Lapis lazuli", "Лиловый диск", "Lilac disc"],
 	"chartres": ["Стекло", "Glass", "Шартрское стекло", "Chartres glass", "Синий диск", "Blue disc"],
 }
 

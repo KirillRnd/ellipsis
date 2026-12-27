@@ -17,7 +17,7 @@ const GROUP_NAMES := {
 	"prologue": ["Пролог · 1.1–4.4", "Prologue · 1.1–4.4"],
 	"r26": ["Глава I · r26", "Chapter I · r26"],
 	"violet": ["Фиолетовый", "Violet"],
-	"indigo": ["Сине-фиолетовый", "Indigo"],
+	"indigo": ["Лиловый", "Lilac"],
 	"blue": ["Синий", "Blue"],
 	"arena": ["Бои и испытания", "Battles & trials"],
 	"zoom": ["Крупные планы", "Close-ups"],

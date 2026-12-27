@@ -9,7 +9,7 @@ signal hint_changed(value: String)
 const Glow := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const DISCS := {"blue": &"blue", "indigo": &"blue_violet", "violet": &"violet"}
-const NAMES := {"blue": "Синий", "indigo": "Сине-фиолетовый", "violet": "Фиолетовый"}
+const NAMES := {"blue": "Синий", "indigo": "Лиловый", "violet": "Фиолетовый"}
 const STOPS := {
 	"violet": "К мастерской Крона", "indigo": "В лагерь у белого флага",
 	"blue": "К Тиу за картографический стол", "exit": "К дорожному фонарю у моря"

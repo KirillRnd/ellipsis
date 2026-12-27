@@ -66,6 +66,9 @@ func note(title: String) -> void:
 	host.tell(text)
 
 func drag(p: Vector2, released: bool) -> void:
+	if host.active_id=="z04":
+		host.view.hoist.drag(host,p,released)
+		return
 	if host.active_id in ["z02","z15"]:
 		host.view.scales.drag(host,p,released)
 	elif host.active_id in ["z16","z17"]:
@@ -81,6 +84,8 @@ func _secure() -> void:
 		host.snd.cue("latch")
 
 func use_item(key: String, id: String, item: String) -> bool:
+	var region := Places.Lands.region(host.world.screen)
+	if region and region.use(host,id,item): return true
 	if host.world.screen=="z02": return host.view.scales.use_item(host,id,item)
 	if item=="Расписка" and key in ["o034","o040"] and host.complete("L1/09",""):
 		host.snd.cue("paper")
@@ -95,6 +100,10 @@ func click(key: String, id: String, mode: String) -> void:
 	var room: String = w.screen
 	var c = host.view
 	c.impact(id,"do")
+	var region := Places.Lands.region(room)
+	if region:
+		region.click(host,id,mode)
+		return
 	if room in ["z02","z15"]:
 		c.scales.click(host,id,mode)
 		return
@@ -212,6 +221,10 @@ func _cargo(id: String, bypass: bool) -> void:
 
 func wave(id: String, kind: String) -> void:
 	var w = host.world
+	var region := Places.Lands.region(w.screen)
+	if region:
+		region.wave(host,id,kind)
+		return
 	if kind=="simultaneous":
 		match id:
 			"z12": host.complete("P2/K1","Плита поднялась до упора.")

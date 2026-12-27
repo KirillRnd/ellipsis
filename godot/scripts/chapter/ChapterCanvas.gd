@@ -327,8 +327,9 @@ func _draw() -> void:
 	else: Cast.draw_set(self,visible_speech())
 	if rm.id=="ferry":
 		paint_ferry()
-	if rm.id=="camp" and outcome!="": paint_open_gate()
-	if rm.id=="camp": paint_cradle()
+	if not staged and rm.id=="camp":
+		if outcome!="": paint_open_gate()
+		paint_cradle()
 	if rm.id=="secret" and host.model.did("niche"):
 		draw_rect(Rect2(473,436,162,94),Color("775039"))
 		draw_rect(Rect2(478,439,152,86),Color("28202a"))

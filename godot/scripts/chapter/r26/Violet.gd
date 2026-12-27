@@ -11,6 +11,7 @@ const Deck := preload("res://scripts/chapter/r26/VioletCanvas.gd")
 const Actions := preload("res://scripts/chapter/r26/VioletActions.gd")
 const Sea := preload("res://scripts/chapter/r26/SeaPassage.gd")
 const Whale := preload("res://scripts/chapter/r26/Leviathan.gd")
+const Front := preload("res://scripts/chapter/r26/combat/FrontTrial.gd")
 var world := preload("res://scripts/chapter/r26/ChapterR26.gd").new()
 var actions := Actions.new()
 var view: Deck
@@ -146,7 +147,7 @@ func show_room(message: String, talk:=true) -> void:
 		message = "Отсюда я вижу оба огня. Теперь бы взглянуть с лодки." if step("L2/K1") else "На обоих перилах вырезали по уголку. Прицел, что ли?"
 	if world.screen=="z17" and not step("L2/S2"):
 		message = "Огни то сходятся, то расходятся. А ведь с берега оба всё время были видны." if step("L2/K1") else "Через эту зарубку я уже полгавани успел разглядеть. Качает-то как!"
-	if world.screen=="beacon" and step("0.2/M1"): message = "За стеной ответили из гавани. До неё придётся пересечь город."
+	if world.screen=="beacon" and step("0.2/M1") and _first_thought("city"): message = "За стеной ответили из гавани. До неё придётся пересечь город."
 	if _load_failed: message = "Повреждено сохранение. Запись отключена."
 	waves.engravings = false
 	super.show_room(message,talk)
@@ -179,7 +180,7 @@ func save_game() -> void:
 	progress.set_snapshot(CURRENT,state.presentation())
 	progress.set_session_location(&"chapter_one",StringName(world.screen),StringName(world.screen))
 	var units := ProgressState.PROLOGUE_COMPLETION_UNITS
-	for stop in ["shore","vh","beacon"]:
+	for stop in ["shore","vh","beacon","camp","gates","town","hub","line","after","exit"]:
 		if state.visited(stop): units+=1
 	progress.set_completion_units(units)
 	last_speech = model.s.get("speech",{}).duplicate(true)
@@ -254,8 +255,9 @@ func begin_trial() -> void:
 	trial_pending = false
 	close_page()
 	waves.cancel()
-	var leviathan := world.screen.begins_with("d01/")
-	trial = Whale.new() if leviathan else Sea.new()
+	if world.screen.begins_with("d01/"): trial = Whale.new()
+	elif world.screen.begins_with("d02/") or world.screen=="vout": trial = Sea.new()
+	else: trial = Front.new()
 	for key in ["won","fallen","retried","withdrew"]:
 		trial.connect(key,_trial_event.bind(key),CONNECT_DEFERRED)
 	add_child(trial)
@@ -273,7 +275,7 @@ func _trial_event(key: String) -> void:
 			if world.screen=="vout":
 				_proceed("beacon")
 				return
-			if not world.win_arena(): return
+			if not world.win_arena(trial.remaining if trial is Front else []): return
 			_proceed("")
 			return
 		"withdrew":
@@ -312,7 +314,7 @@ func _use_item(id: String, item: String) -> bool:
 	var key := Places.object_key(id)
 	# Handing over the receipt is an interaction of its own. Otherwise the
 	# conversation occupies the hand only for the duration of the dialogue.
-	if world.data.objects.get(key,{}).get("kind")=="npc" and not (key=="o034" and item=="Расписка"):
+	if world.data.objects.get(key,{}).get("kind")=="npc" and not (key=="o034" and item=="Расписка") and not Places.Lands.region(active_id):
 		speech.start(key)
 		sync()
 		return false

@@ -83,6 +83,8 @@ func _present() -> void:
 
 func _voice(who: String) -> StringName:
 	match who:
+		"Церемониймейстер": return &"irvel"
+		"Кормчий у башни": return &"violet"
 		"Купец Ладьи": return &"orum"
 		"Купец Раковины": return &"irvel"
 		"Преемница": return &"tiu"
@@ -101,6 +103,8 @@ func _faces_right(who: String) -> bool:
 
 
 func _face(who: String) -> Texture2D:
+	var local := VioletFlow.Lands.portrait(who)
+	if local: return local
 	var figure := Market.portrait(who)
 	if figure != null: return figure
 	if who == "Преемница":

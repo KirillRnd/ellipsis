@@ -12,6 +12,8 @@ const IDS := [
 	"d01/hold", "d01/gap", "z03", "d01/A4", "d01/A5", "d01/B6",
 	"breakwater", "song", "z16", "z17", "d02/entry", "vout", "d02/A1", "d02/A2",
 	"d02/A3", "beacon", "z18", "z19", "z12-return",
+	"camp","d03/entry","d03/A1","d03/A2","d03/A3","gates","z20",
+	"parade","market","z04","town","iout",
 ]
 const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
@@ -38,6 +40,7 @@ const SONG_S := "L2/S1 >z16 L2/K1 >song >z17 L2/S2 >song"
 const STORM := "L2/O1 >d02/entry >d02/A1"
 const BEACON := "0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1 +flag:glass 0.2/P2"
 const NAMES := {
+	"silk/camp":"camp", "silk/gate":"gates",
 	"table": "vh", "S1.1/P3": "shore", "L2/P1": "song", "0.2/P1": "beacon",
 }
 
@@ -66,6 +69,7 @@ static func thumbnail(id: String, backgrounds: Dictionary) -> Texture2D:
 	# The old ferry sheet now supplies only Rahn and the ropes.
 	if page == "ferry": return load("res://chapter/changes/empty.png")
 	if page in ["z11","z19"]: return preload("res://scripts/documents/AstarimNotes.gd").sheet()
+	if Places.Lands.region(page): return load(Places.Lands.path(page))
 	if Places.PLATES.has(page):
 		return load(Places.ROOT + Places.PLATES[page] + ".png")
 	if page.begins_with("d01/"):
@@ -133,6 +137,28 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 	if id == "beacon": return path
 	path += " >z19"
 	if id == "z19": return path
+	if Places.Lands.region(id):
+		path += " 0.2/M1 >beacon >camp"
+		if id=="camp": return path + (" S1.2/P1 S1.2/O1" if after else "")
+		path += " S1.2/P1 >d03/entry"
+		if id=="d03/entry": return path
+		for i in range(1,4):
+			path += " >d03/A%d"%i
+			if id=="d03/A%d"%i: return path
+			path += " !"
+		path += " >gates"
+		if id=="gates": return path
+		if id=="z20": return path+" >z20"
+		if id=="parade": return path+" S1.2/G1 >camp +flag:invited >gates S1.2/G2 >parade"
+		if id=="market": return path+" >market"
+		if id=="z04": return path+" >market S1.2/S1 >z04"
+		match variant:
+			2: path+=" >market S1.2/S1 >z04 S1.2/K04 S1.2/S2 >market +flag:span_down >gates S1.2/S4 >market"
+			3: path+=" >camp S1.2/O1 S1.2/O2"
+			_: path+=" S1.2/G1 >camp +flag:invited >gates S1.2/G2 >parade S1.2/G3 S1.2/G4"
+		path+=" >town"
+		if id=="town": return path
+		if id=="iout": return path+" >iout"
 	return path + " 0.2/M1 >beacon @vh >z12" + (" P2/K1 P2/B1" if after else "")
 
 

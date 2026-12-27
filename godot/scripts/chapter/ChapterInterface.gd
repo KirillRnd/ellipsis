@@ -8,7 +8,7 @@ const INK := MenuSkin.INK
 const GOLD := Color("efce8c")
 const LIGHT := MenuSkin.PAPER
 const SOFT := MenuSkin.MUTED
-const DISCS := {"violet":"Фиолетовый", "indigo":"Сине-фиолетовый", "blue":"Синий"}
+const DISCS := {"violet":"Фиолетовый", "indigo":"Лиловый", "blue":"Синий"}
 const TINT := {"violet":Color("deb3ff"),"indigo":Color("bbbaff"),"blue":Color("8dcfff")}
 const ACTIONS := {
 	"district.01":"Проверить щиток", "district.04":"Сверить риску",

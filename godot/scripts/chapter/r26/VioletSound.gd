@@ -15,6 +15,10 @@ const M39 := "res://audio/music/rahn_dialogue.tres"
 # Источник, вход, конец с учётом наложения, дБ, возврат, наложение.
 # Вступления с тишиной в начале звучат полностью только в первый раз.
 const BEDS := {
+	&"lilac.wall": [M33, 75.0, 149.4, -6.6, 75.0, 1.15],
+	&"lilac.square": [M33, 0.0, 63.0, -6.6, 1.0, 1.15],
+	&"lilac.siege": [M25, 16.0, 64.0, -6.0, 16.0, 1.1],
+	&"lilac.parade": ["res://chapter/music/Imperial March of the Blue.ogg", 0.0, 89.2, -7.0, 0.0, 1.2],
 	&"violet.ferry": [M38, 0, 203.32, -6.6, 20.10, 1.0],
 	&"violet.table": [M19, 0, 43.03, -5.0, 1.55, 1.30],
 	&"violet.workshop": [M19, 59, 88.64, -5.5, 59.10, 1.30],
@@ -92,6 +96,11 @@ static func section(id: StringName) -> MusicCue:
 
 func _music_for(id: String, disc: String, kind: String) -> StringName:
 	match id:
+		"camp","d03/entry": return &"lilac.wall"
+		"iout": return &"violet.beacon"
+		"d03/A1","d03/A2","d03/A3": return &"lilac.siege"
+		"gates","z20","town","market","z04": return &"lilac.square"
+		"parade": return &"lilac.parade"
 		"crash", "bank", "ferry", "shore": return &"violet.ferry"
 		"vh":
 			return &"violet.workshop" if "table" in _state.get("violet_heard", {}) else &"violet.table"
