@@ -27,6 +27,8 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 		data.inventory[title] = {"label":title,"inspect":world.data.rewards["5"].descriptions[path]}
 	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
 	art.items["Вставка из галереи"] = Places.ROOT+"lilac/repeater.png"
+	art.items["Вставка Варна"] = Places.ROOT+"well/center.png"
+	data.inventory["Вставка Варна"] = {"label":"Сердцевина винтовки","inspect":"А вот и вторая волна. Доходит до предела, поворачивает и идёт обратно. Примерю эту штуку в центр Чертежа."}
 	data.inventory["Вставка из галереи"] = {"label":"Вставка соловьёв","inspect":"Если переставить прибор с этого ребра, первый залп прозвучит и со старого места. Достал из золотого плода."}
 	data.inventory["Письмо"] = {"label":"Письмо Рахна","inspect":"Ткань по краям прошита насквозь. А с обратной стороны печати — знак, как на шлеме Рахна."}
 	for key in ["Мерная полоска", "Расписка", "Гирька Ладьи"]:

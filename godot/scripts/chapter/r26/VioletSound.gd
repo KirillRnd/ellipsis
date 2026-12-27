@@ -11,10 +11,26 @@ const M33 := "res://chapter/music/Glowing Gold Mosaics.ogg"
 const M37 := "res://chapter/music/Cedar Hulls.ogg"
 const M38 := "res://assets/audio/music/rahn_crossing/murex_and_cedar.wav"
 const M39 := "res://audio/music/rahn_dialogue.tres"
+const M35 := "res://audio/music/blue_cathedral_of_rain.tres"
+const M36 := "res://audio/music/blue_shadows_of_stained_glass.tres"
+const M44 := "res://assets/audio/music/The Idle Mechanism.mp3"
+const M45 := "res://chapter/music/Watchful Silence.ogg"
 
 # Источник, вход, конец с учётом наложения, дБ, возврат, наложение.
 # Вступления с тишиной в начале звучат полностью только в первый раз.
 const BEDS := {
+	&"blue.bell": [M36,0,66.65,-7.2,1.15,1.15],
+	&"blue.coast": [M36,130.3,192.85,-7,130.3,1.4],
+	&"blue.camp": [M39,7.4,55.8,-7,7.4,1.25],
+	&"blue.well": [M45,0,123.75,-5,89.1,1.25],
+	&"blue.glass": [M45,124.1,164.75,-5.7,124.1,1.15],
+	&"blue.rifle": ["res://chapter/music/Stone and Bronze.ogg",0.9,114.1,-6,16.0,1.1],
+	&"blue.legion": ["res://chapter/music/Legionary March.ogg",.12,82.4,-5.9,18.1,1.25],
+	&"blue.oars": [M35,55.86,140.8,-6.5,56.15,1.2],
+	&"blue.front": [M35,0,55.9,-6.0,.38,1.12],
+	&"blue.return": [M36,193.12,225.65,-6.0,193.12,1.0],
+	&"blue.shadow": [M44,73.75,126.0,-6.2,74.0,1.2],
+	&"blue.prince": [M39,115.9,177.4,-6.4,116.25,1.3],
 	&"lilac.court": [M33,149.5,211.0,-6.7,149.5,1.15],
 	&"lilac.garden": [M33,214.5,301.0,-7.2,214.5,1.32],
 	&"lilac.wall": [M33, 75.0, 149.4, -6.6, 75.0, 1.15],
@@ -97,7 +113,25 @@ static func section(id: StringName) -> MusicCue:
 
 
 func _music_for(id: String, disc: String, kind: String) -> StringName:
+	if id.begins_with("d07/"):
+		match id:
+			"d07/B6": return &"blue.rifle"
+			"d07/pane","d07/talk": return &"blue.glass"
+			"d07/still": return &""
+		return &"blue.well"
+	if id.begins_with("d08/"):
+		if id in ["d08/A9","d08/A10","d08/A11"]: return &"blue.oars"
+		if id=="d08/B8": return &"blue.prince"
+		return &"blue.front"
 	match id:
+		"z10": return &"blue.glass"
+		"z40": return &""
+		"hub","z25","z06","z41","district": return &"blue.bell"
+		"red","roads","strait": return &"blue.camp"
+		"line","z30","bridge","d09/entry": return &"blue.shadow"
+		"d09/B1": return &"blue.legion"
+		"turn","return": return &"blue.return"
+		"quay","wharf","pilots","harbor","z26","z27","z28","z29","start","road": return &"blue.coast"
 		"camp","d03/entry": return &"lilac.wall"
 		"iout": return &"violet.beacon"
 		"d03/A1","d03/A2","d03/A3": return &"lilac.siege"
@@ -154,6 +188,7 @@ func accent(id: StringName) -> void:
 
 func dialogue(mark: String, who: String = "") -> void:
 	if _director == null: return
+	if _score in [&"blue.well",&"blue.glass",&"blue.return",&"blue.shadow"] or _score==&"": return
 	if mark == "table": return
 	# When the ship arrives a new encounter follows a soliloquy in the
 	# same queue. Other interjections never take the lead from the host.

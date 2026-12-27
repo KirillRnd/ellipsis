@@ -161,6 +161,7 @@ func show_room(message: String, talk:=true) -> void:
 		if to.is_empty() or not world.go(to): break
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
 	if world.screen=="garden" and "S1.2/U2" in world.available_events(): world.resolve("S1.2/U2")
+	if world.screen=="z10" and "P3/P4" in world.available_events(): world.resolve("P3/P4")
 	state.refresh_world()
 	actions.reset()
 	if world.screen=="d01/hold":

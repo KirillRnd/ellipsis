@@ -102,7 +102,7 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		room.id = id
 		room.name = record.title
 		room.disc = ["violet","indigo","blue"][int(record.disc)]
-		room.kind = "arena" if record.kind in ["arena","boss"] else record.kind
+		room.kind = "arena" if world.data.combat.arenas.has(id) else record.kind
 		room.items = room.get("items",[]).filter(func(x):return x.id in KEYS or x.id=="ferry.04")
 		# The new drawings register their own silhouettes. Old plate bounds
 		# (including invisible people) must not participate in hover or Tab.

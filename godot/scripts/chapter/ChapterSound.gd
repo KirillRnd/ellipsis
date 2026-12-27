@@ -58,6 +58,7 @@ const EVENTS := {
 # Small acoustic accents. Base frequency, decay, pitch ratio at release,
 # amount of filtered noise, gain in dB. The UI has its own mix channel.
 const ACCENTS := {
+	"bell": [349, 2.85, 1.0, .018, -13], "knock": [172, .65, .92, .48, -9],
 	"button": [620, .048, .63, .22, -21], "look": [725, .102, 1.15, .16, -24],
 	"take": [432, .148, 1.5, .15, -17], "use": [380, .097, .7, .23, -18],
 	"book": [112, .27, .7, .93, -20], "travel": [165, .20, .63, .76, -21],
@@ -185,6 +186,13 @@ func _accent(params: Array, key: String) -> AudioStreamWAV:
 		phase += TAU * float(params[0]) * lerpf(1.0, params[2], t) / stream.mix_rate
 		noise = .64 * noise + .36 * _rng.randf_range(-1, 1)
 		var note := .72 * sin(phase) + .28 * sin(phase * 2.03)
+		if key=="bell":
+			note = .45*sin(phase)+.23*sin(phase*1.193)+.18*sin(phase*2.503)+.13*sin(phase*3.71)
+			envelope *= exp(-1.9*t)
+		elif key=="knock":
+			var beat := fmod(t,.5)
+			envelope = minf(1,beat*90)*exp(-9*beat)*(.85 if t<.5 else 1.0)
+			note = .65*sin(phase)+.33*sin(phase*3.6)
 		if chord:
 			note = .55 * note + .28 * sin(phase * 1.5) + .17 * sin(phase * 2)
 		var sample := envelope * lerpf(note, noise, params[3])

@@ -107,6 +107,8 @@ func _faces_right(who: String) -> bool:
 
 
 func _face(who: String) -> Texture2D:
+	if who=="Варн" and world.screen=="d07/talk":
+		return load("res://assets/chapter/r26/well/varn.png")
 	var local := VioletFlow.Lands.portrait(who)
 	if local: return local
 	var figure := Market.portrait(who)

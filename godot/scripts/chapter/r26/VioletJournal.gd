@@ -203,7 +203,13 @@ static func collect(book,m) -> void:
 	book._entry(TASKS,"Поручение Астарима",current,"Таши-Ло","Журнал")
 	_passages(book,w,history)
 	_court(book,w)
-	if (w.has_fact("step:P3/P1") or w.has_fact("step:P3/H1")) and not w.has_fact("clear:d07/B6"):
+	if w.has_fact("step:P3/P5"):
+		_closed(book,"Световой колодец","Я вытащил сердцевину. Винтовка всё-таки замолчала. А волны теперь и у меня возвращаются.","Световой колодец","Вставка Варна")
+	elif w.has_fact("clear:d07/B6"):
+		book._entry(TASKS,"Световой колодец","Варн мёртв. Его винтовка осталась внизу, на полу. Откуда тогда второй звук?","Световой колодец")
+	elif w.has_fact("flag:pane"):
+		book._entry(TASKS,"Световой колодец","Я видел Варна за стеклом. Из мастерской Тиу можно спуститься прямо к нему.","Мастерская Тиу")
+	elif w.has_fact("step:P3/P1") or w.has_fact("step:P3/H1"):
 		book._entry(TASKS,"Световой колодец","Варн полез туда вместе со сменой. Вход под люком у шкафа Тиу.","Мастерская Тиу")
 	if w.has_fact("step:P1/T1"):
 		if w.has_fact("step:P1/R1"):

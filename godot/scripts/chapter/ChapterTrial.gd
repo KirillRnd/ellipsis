@@ -174,6 +174,9 @@ func _health(value: int) -> void:
 		sound.emit("hit")
 	_previous_hp = value
 	if value <= 0:
+		# Поражение останавливает следующий такт HUD. Последний удар
+		# должен погасить линзу уже под окном повтора.
+		hud.health = 0
 		fail("Судно село на мель" if room == "sea" else "Силы иссякли")
 
 

@@ -10,7 +10,8 @@ const HOSTS := {"o009": "irvel", "o010": "varn", "o011": "kron"}
 const Lilac := preload("res://scripts/chapter/r26/LilacVoice.gd")
 const Azure := preload("res://scripts/chapter/r26/AzureVoice.gd")
 const Crossing := preload("res://scripts/chapter/r26/CrossingVoice.gd")
-const VOICES := [Lilac,Azure,Crossing]
+const Well := preload("res://scripts/chapter/r26/WellVoice.gd")
+const VOICES := [Lilac,Azure,Crossing,Well]
 const Lands := preload("res://scripts/chapter/r26/Territories.gd")
 const FERRY := {"S1.1/O1": 2, "S1.1/O2": 3, "S1.1/O3": 6}
 const REPLIES := [
@@ -220,6 +221,7 @@ func resume(parts: Array) -> Array:
 
 
 func opening(room: String) -> Array:
+	if Lands.region(room)==Lands.Well: return Well.opening(self,room)
 	if room in ["line","start","quay","district","hub"]:
 		var passage := Crossing.opening(self,room)
 		if not passage.is_empty(): return passage

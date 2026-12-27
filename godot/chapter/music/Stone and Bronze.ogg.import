@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://e5q7jx2s0pbl"
+path="res://.godot/imported/Stone and Bronze.ogg-3313bc59c0b487ee2f722c6b5c38ef47.oggvorbisstr"
+
+[deps]
+
+source_file="res://chapter/music/Stone and Bronze.ogg"
+dest_files=["res://.godot/imported/Stone and Bronze.ogg-3313bc59c0b487ee2f722c6b5c38ef47.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
