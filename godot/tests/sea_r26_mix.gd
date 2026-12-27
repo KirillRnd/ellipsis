@@ -55,27 +55,30 @@ func _rahn(quick: bool) -> void:
 	var speech = current_scene.voice
 	if not _check(speech.start("o001"), "разговор с Незнакомцем"): return
 	_check(audio.current_music_cue_id() == &"violet.ferry", "тема переправы")
+	var phrase := music._motif
+	if not _check(phrase != null and phrase.stream == THEME.stream, "Рахн слышен с первой реплики"): return
 	for i in 5:
-		_check(music._motif == null, "пока он не представился")
+		_check(music._motif == phrase, "одна тема до имени")
 		if i in [1,4]: _line(speech, "Бесцветный", &"colorless")
 		else: _line(speech, "Незнакомец", &"rahn")
-	if not _check(music._motif != null and music._motif.stream == THEME.stream, "Рахн называет имя"):
+	if not _check(music._motif == phrase, "имя не перезапускает тему"):
 		return
 	await create_timer(.54).timeout
 	_check(music._motif.playing and music._motif.bus == &"Music" and bed.playing and bed.volume_db < -50,
 		"тема Рахна слышна, часы переправы идут")
 	_line(speech,"Незнакомец",&"rahn")
 	_line(speech,"Рахн",&"rahn")
-	if quick: speech.skip()
-	else:
-		music._motif.seek(14.4)
-		for i in 12:
-			OS.delay_msec(8)
-			await process_frame
-			if music._motif == null: break
+	if not quick:
+		speech.set_panel_open(true)
+		phrase.seek(55.57)
+		await create_timer(.76).timeout
+		_check(music._motif != null and music._motif != phrase and music._motif.stream == THEME.stream
+			and music._motif.get_playback_position() >= 37.0 and bed.volume_db < -50, "зацикливание при открытой Карте")
+		speech.set_panel_open(false)
+	speech.skip()
 	await create_timer(.63).timeout
 	_check(music._motif == null and music._active_player == bed and bed.playing and absf(bed.volume_db + 6.6) < .02,
-		"та же дорожка после пропуска или окончания фразы")
+		"та же дорожка после окончания диалога")
 	if speech.visible: speech.skip()
 	speech.start("o001")
 	_check(music._motif_id == &"violet.rahn" and music._ends[music._motif] == 56.0, "продолжение беседы, без боевой части")
@@ -96,7 +99,7 @@ func _workshop() -> void:
 	if _check(topic >= 0,"спросить об Астариме"):
 		speech._select(topic)
 		var phrase := music._motif
-		_check(music._motif_id == &"violet.astarim", "воспоминание об Астариме")
+		_check(music._motif_id == &"talk.irvel", "воспоминание об Астариме на теме Ирвеля")
 		_line(speech,"Ирвель",&"irvel")
 		_line(speech,"Варн",&"varn")
 		_line(speech,"Ирвель",&"irvel")
@@ -138,7 +141,7 @@ func _quay(route: int) -> void:
 		h.trial.finish()
 		await create_timer(.88).timeout
 		_check(audio.current_music_cue_id() == &"violet.beacon" and h.active_id == "beacon", "высадка на маяке")
-		_check(h.voice._current.mark.begins_with("alone/L2/") and music._motif_id == &"" and not is_instance_valid(wash),
+		_check(h.voice._current.mark.begins_with("alone/L2/") and music._motif_id == &"talk.colorless" and not is_instance_valid(wash),
 			"после высадки сначала слышим только Бесцветного, шум моря отпущен")
 		_line(h.voice,"Бесцветный",&"colorless")
 		_check(h.voice._current.mark == "0.2/P1" and music._motif_id == &"violet.reunion",

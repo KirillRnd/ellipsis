@@ -47,19 +47,7 @@ func _remember() -> void:
 	flow.s.speech.violet_screen = world.screen
 
 
-func _current_message() -> void:
-	super._current_message()
-	# Впервые называя себя, Рахн всё ещё подписан Незнакомцем.
-	# Узнаваемый вступительный ритм на одну фразу, без перехода к бою.
-	if _current.get("mark") != "S1.1/J1" or _index + 1 >= _current.lines.size():
-		return
-	if _current.lines[_index][0] != "Незнакомец" or _current.lines[_index+1][0] != "Рахн":
-		return
-	if score != null: score.name_rahn()
-
-
 func _present() -> void:
-	if score != null: score.dialogue(_current.get("mark", ""))
 	# Вслед за сделкой слово остаётся у Бесцветного. Убираем купца
 	# из портретов, даже если игрок сохранился на его последней фразе.
 	if str(_current.get("mark", "")).begins_with("alone/"):
@@ -69,6 +57,14 @@ func _present() -> void:
 	# на кого нажал игрок. Присутствующих не дублируем на заднем плане.
 	if _current.has("ask"):
 		_partner = routes.name_for(_current.ask)
+	if score != null:
+		var lead := _partner
+		if lead.is_empty():
+			for line in _current.get("lines", []):
+				if line[0] != "Бесцветный":
+					lead = line[0]
+					break
+		score.dialogue(_current.get("mark", ""),lead)
 	for pair in _current.get("lines", []):
 		var alias := ""
 		match pair[0]:

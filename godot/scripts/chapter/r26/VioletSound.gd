@@ -34,6 +34,10 @@ const BEDS := {
 }
 # Эти фразы звучат поверх идущей фоновой дорожки ровно один раз.
 const PHRASES := {
+	&"talk.colorless": ["res://audio/music/prologue/sea_salt_whitened_memory.tres", 0.4, 25.0, -6.0],
+	&"talk.kron": ["res://audio/music/blue_shadows_of_stained_glass.tres", 67.0, 97.4, -6.0],
+	&"talk.irvel": ["res://chapter/music/Moss and Mist.ogg", 2.0, 26.0, -6.0],
+	&"talk.varn": ["res://chapter/music/Sunlight on Limestone.ogg", 13.0, 40.1, -8.0],
 	&"violet.rahn": [M39, 37, 56, -4.0],
 	&"violet.reunion": [M39, 102, 116, -4.0],
 	&"violet.astarim": [M19, 88, 142, -5.5],
@@ -47,10 +51,10 @@ const RESULTS := {
 	"07": &"violet.victory", "08": &"violet.trade", "09": &"violet.discovery",
 	"11": &"violet.answer", "12": &"violet.discovery",
 }
-const ASTARIM := [
-	"S2.1/I4", "S2.1/I5", "S2.1/I6", "S2.1/K4", "S2.1/K5", "S2.1/K6",
-	"S2.1/V4", "S2.1/V5", "S2.1/V6",
-]
+const PEOPLE := {
+	"Рахн": &"violet.rahn", "Незнакомец": &"violet.rahn", "Крон": &"talk.kron",
+	"Варн": &"talk.varn", "Ирвель": &"talk.irvel",
+}
 
 var _state: Dictionary
 var _results: Dictionary
@@ -135,26 +139,20 @@ func accent(id: StringName) -> void:
 	_director.play_motif(id)
 
 
-func dialogue(mark: String) -> void:
+func dialogue(mark: String, who: String = "") -> void:
 	if _director == null: return
-	# Выбор следующего вопроса сам по себе не обрывает рассказ об Астариме.
-	if mark.is_empty(): return
-	var topic: StringName
-	match mark:
-		"S1.1/O1", "letter": topic = &"violet.rahn"
-		"0.2/P1": topic = &"violet.reunion"
-		_:
-			if mark in ASTARIM: topic = &"violet.astarim"
-	if topic == _topic: return
-	end_dialogue()
+	if mark == "table": return
+	# When the ship arrives a new encounter follows a soliloquy in the
+	# same queue. Other interjections never take the lead from the host.
+	if _topic != &"" and mark != "0.2/P1": return
+	if _director._motif_id in RESULTS.values() or _director._motif_id == &"violet.first_blue":
+		return
+	var topic: StringName = PEOPLE.get(who, &"talk.colorless")
+	if mark == "0.2/P1": topic = &"violet.reunion"
+	if mark.begins_with("alone/"): topic = &"talk.colorless"
 	_topic = topic
-	if topic != &"": accent(topic)
-
-
-func name_rahn() -> void:
-	if _director == null or _score != &"violet.ferry": return
-	_topic = &"rahn_dialogue"
-	_director.play_motif(_topic, 7.4)
+	if not _director.has_cue(topic): _director.register_runtime_cue(section(topic))
+	_director.play_motif(topic, -1.0, true)
 
 
 func end_dialogue() -> void:

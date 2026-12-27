@@ -1,0 +1,19 @@
+[remap]
+
+importer="oggvorbisstr"
+type="AudioStreamOggVorbis"
+uid="uid://cpmhgadlgsr2l"
+path="res://.godot/imported/Moss and Mist.ogg-a50b0317e799b767ff2e6b1ced54209f.oggvorbisstr"
+
+[deps]
+
+source_file="res://chapter/music/Moss and Mist.ogg"
+dest_files=["res://.godot/imported/Moss and Mist.ogg-a50b0317e799b767ff2e6b1ced54209f.oggvorbisstr"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

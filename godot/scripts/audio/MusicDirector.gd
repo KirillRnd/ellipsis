@@ -19,6 +19,7 @@ var _decks: Array[AudioStreamPlayer] = []
 var _fades: Dictionary[AudioStreamPlayer, Tween] = {}
 var _ends: Dictionary[AudioStreamPlayer, float] = {}
 var _motif_id: StringName
+var _repeat_motif := false
 
 
 func _ready() -> void:
@@ -65,7 +66,7 @@ func play_cue(cue_id: StringName, fade_override: float = -1.0) -> bool:
 
 ## Phrases run on their own playhead. The bed stays on its clock, even
 ## through a loop boundary underneath the phrase.
-func play_motif(cue_id: StringName, seconds := -1.0) -> void:
+func play_motif(cue_id: StringName, seconds := -1.0, repeat := false) -> void:
 	var cue: MusicCue = _cue_index.get(cue_id)
 	if cue == null or cue.stream == null or _active_player == null or _motif_id == cue_id:
 		return
@@ -73,6 +74,7 @@ func play_motif(cue_id: StringName, seconds := -1.0) -> void:
 	var end := start + seconds if seconds > 0 else cue.end_position_seconds
 	if end <= start: return
 	_motif_id = cue_id
+	_repeat_motif = repeat and seconds < 0 and end - start > 2.0 * RELEASE
 	_motif = _start(cue, start)
 	_ends[_motif] = end
 	_mix_to(_motif, cue.volume_db, cue.fade_seconds)
@@ -90,7 +92,15 @@ func end_motif(only: StringName = &"") -> void:
 func _process(_delta: float) -> void:
 	if _active_player == null: return
 	if _motif != null and _motif.get_playback_position() >= _ends[_motif] - RELEASE:
-		end_motif()
+		if _repeat_motif:
+			# One conversation owns its own loop. The room keeps its clock
+			# even across a long pause on the question list.
+			var solo: MusicCue = _cue_index[_motif_id]
+			var tail := clampf(_ends[_motif] - _motif.get_playback_position(),0.0,RELEASE)
+			_motif = _start(solo, _get_start_position(solo) + RELEASE - tail)
+			_mix_to(_motif,solo.volume_db,tail)
+		else:
+			end_motif()
 	var cue: MusicCue = _cue_index.get(_current_cue_id)
 	if cue == null or cue.end_position_seconds <= 0.0: return
 	var left := cue.end_position_seconds - _active_player.get_playback_position()
