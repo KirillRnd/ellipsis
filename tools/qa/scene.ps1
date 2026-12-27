@@ -11,7 +11,9 @@ param(
     [double]$Duration = 0.2, [double]$Timeout = 30,
     [string]$Engine = '', [switch]$MainMenu,
     [ValidateSet('gl_compatibility','forward_plus')][string]$Renderer = 'gl_compatibility',
-    [string]$Resolution = '1280x720'
+    [string]$Resolution = '1280x720',
+    [switch]$NoCapture, [ValidateRange(0,8)][double]$ClipSeconds = 0,
+    [ValidateRange(2,12)][int]$StopGraceSeconds = 2
 )
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -67,7 +69,7 @@ try {
                     $ids += 'r26:' + $screen.Name
                 }
             }
-            $ids += @('r26:d01/A5-clear','r26:z12-return')
+            $ids += 'r26:z12-return'
         }
     }
     if ($Command -in @('help','list')) {
@@ -76,6 +78,9 @@ try {
     }
     if ($Command -notin @('start','goto','click','hover','drag','key','action','wait','capture','status','checkpoint','restore','reply','stop','measure')) { throw 'Unknown command. Use help.' }
     if ($Timeout -le 0 -or $Timeout -gt 120) { throw 'Timeout must be >0 and <=120 seconds.' }
+    if ($ClipSeconds -gt 0 -and ($ClipSeconds -lt 0.25 -or $Command -notin @('click','hover','drag','key','action','wait'))) {
+        throw 'ClipSeconds requires 0.25..8 seconds on an input or wait command.'
+    }
     if ($Duration -lt 0 -or $Duration -gt 30) { throw 'Duration must be 0..30 seconds.' }
     if ($Command -in @('start','goto') -and $Scene -cnotin $ids) { throw "Unknown scene '$Scene'. Use list." }
     if ($Command -in @('checkpoint','restore','measure') -and $Name -notmatch '^[A-Za-z0-9_-]{1,48}$') { throw 'Checkpoint/measurement name: letters/digits/_/- only, 1..48 characters.' }
@@ -97,7 +102,7 @@ try {
         if (Test-Path -LiteralPath $dir) { throw 'Session already exists. Choose a new name; old results are retained.' }
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         foreach ($child in @('requests','responses','receipts','captures','checkpoints','profile','saves')) { New-Item -ItemType Directory -Path (Join-Path $dir $child) | Out-Null }
-        Write-Json (Join-Path $dir 'config.json') @{version=$version;session=$Session;scene=$Scene;language=$Language;preset=$Preset;resolution=$Resolution}
+        Write-Json (Join-Path $dir 'config.json') @{version=$version;session=$Session;scene=$Scene;language=$Language;preset=$Preset;resolution=$Resolution;capture_ready=(-not $NoCapture)}
         $arguments = "--path `"$(Join-Path $repo 'godot')`" --windowed --resolution $Resolution --log-file `"$(Join-Path $dir 'engine.log')`""
         if (-not $MainMenu) { $arguments += " --rendering-method $Renderer --script res://scripts/qa/ChapterSceneEntry.gd -- --qa-session `"$dir`"" }
         # A helper retains redirected streams for the entire session, after this CLI returns.
@@ -153,9 +158,11 @@ try {
         $responsePath = Join-Path $dir "responses/$RequestId.json"
         if (Test-Path -LiteralPath $requestPath) { throw 'Request ID already exists. Use reply to inspect it; no action resent.' }
         $request = @{id=$RequestId;command=$Command;scene=$Scene;preset=$Preset;x=$X;y=$Y;to_x=$ToX;to_y=$ToY;button=$Button;key=$Key;action=$Action;phase=$Phase;duration=$Duration;name=$Name;expires_unix=([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()/1000.0+$Timeout)}
+        $request.capture_frame = (-not $NoCapture)
+        $request.clip_seconds = $ClipSeconds
         Write-Json $requestPath $request
         Write-Verbose "RequestId=$RequestId"
-        $replyTimeout = if ($Command -in @('status','stop')) { [Math]::Min($Timeout,2.0) } else { $Timeout }
+        $replyTimeout = if ($Command -eq 'stop') { [Math]::Min($Timeout,[double]$StopGraceSeconds) } elseif ($Command -eq 'status') { [Math]::Min($Timeout,2.0) } else { $Timeout }
         try { $reply = Wait-Reply $responsePath $metadata $replyTimeout }
         catch {
             if ($Command -eq 'stop') {
@@ -175,7 +182,7 @@ try {
         }
         if ($Command -eq 'stop') {
             $forced = $false
-            if (-not $owned.WaitForExit(2000)) { $owned = Owned-Process $metadata; if ($null -ne $owned) { $owned.Kill(); if (-not $owned.WaitForExit(5000)) { throw 'Owned process did not exit after forced stop' }; $forced = $true } }
+            if (-not $owned.WaitForExit(1000 * $StopGraceSeconds)) { $owned = Owned-Process $metadata; if ($null -ne $owned) { $owned.Kill(); if (-not $owned.WaitForExit(5000)) { throw 'Owned process did not exit after forced stop' }; $forced = $true } }
             $reply | Add-Member -NotePropertyName stopped -NotePropertyValue $true
             $reply | Add-Member -NotePropertyName forced -NotePropertyValue $forced
             if ($forced) { $reply.ok = $true }

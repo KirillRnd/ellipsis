@@ -1,0 +1,215 @@
+{
+  "ui": {
+    "title": "Предметный интерфейс",
+    "samples": [
+      {
+        "title": "Предметная фактура интерфейса",
+        "approved": true,
+        "scene": "r26:port",
+        "compare": "Смените «Коралл» на «Ткань». Проследите рисунок материала от верхней планки до правой панели. На светлой основе подписи тёмные, на тёмной — светлые.",
+        "paths": [
+          "godot/assets/ui/materials/coral.png",
+          "godot/assets/ui/materials/tyre.png",
+          "godot/scripts/ui/HudSurface.gd"
+        ]
+      },
+      {
+        "title": "Рисунок Чертежа",
+        "approved": true,
+        "scene": "r26:vh",
+        "compare": "Откройте Чертёж через треугольник справа. Сверьте с листом в прологе (voyage:pair) рваный край, тень на подложке и совпадение центров приборов с чернильными кругами.",
+        "paths": [
+          "godot/assets/prologue/items/blueprint_sheet_alpha.png",
+          "godot/scripts/ui/DocumentSurface.gd"
+        ]
+      }
+    ]
+  },
+  "embedded": {
+    "title": "Встроенные предметы",
+    "samples": [
+      {
+        "title": "Клейма L1 в трюме казначейского судна",
+        "approved": true,
+        "scene": "r26:d01/hold",
+        "compare": "Найдите четыре клейма без подсказок. Сравните их наклон в ряду и положение на сундуках до и после волны. При зажигании рисунок остаётся на месте.",
+        "paths": [
+          "godot/assets/chapter/r26/hold.png",
+          "godot/scripts/chapter/r26/VioletCanvas.gd",
+          "godot/scripts/chapter/r26/VioletLocations.gd"
+        ]
+      },
+      {
+        "title": "Верстак и бронзовая плита в мастерской Крона",
+        "approved": true,
+        "scene": "r26:vh",
+        "compare": "Откройте стенд на столе (r26:z01) и плиту на стене (r26:z12). После каждого возврата сверьте положение деталей, стекла и состояние механизма на общем плане.",
+        "paths": [
+          "godot/assets/chapter/r26/workshop/studio.png",
+          "godot/scripts/chapter/r26/VioletWorkshop.gd"
+        ]
+      }
+    ]
+  },
+  "transitions": {
+    "title": "Переходы",
+    "samples": [
+      {
+        "title": "Портовая улица",
+        "approved": true,
+        "scene": "r26:port",
+        "compare": "Сначала без Tab проследите колею к складу, арку с раковиной, дорогу вправо к пристани и проход слева к Крону. Затем проверьте, где каждый путь принимает щелчок.",
+        "paths": [
+          "godot/assets/chapter/r26/markets/street.png",
+          "godot/scripts/chapter/r26/VioletMarket.gd"
+        ]
+      }
+    ]
+  },
+  "geometry": {
+    "title": "Геометрия",
+    "samples": [
+      {
+        "title": "Мастерская Крона",
+        "approved": true,
+        "scene": "r26:vh",
+        "compare": "Проследите переднюю кромку стола. Она перекрывает фигуры, а стенд опирается на столешницу. Сверьте границу видимой части каждого персонажа с подсветкой при наведении.",
+        "paths": [
+          "godot/assets/chapter/r26/workshop/studio.png",
+          "godot/scripts/chapter/r26/VioletWorkshop.gd"
+        ]
+      },
+      {
+        "title": "Весы Ладьи",
+        "approved": false,
+        "scene": "r26:z02",
+        "compare": "Сдвиньте бегунок. При наклоне коромысла сравните длину плеч от оси до подвесов. Центры чаш остаются под точками подвеса. Повторите сравнение на складе (r26:stores).",
+        "paths": [
+          "godot/assets/chapter/r26/scales/atlas.png",
+          "godot/scripts/chapter/r26/VioletScales.gd"
+        ]
+      }
+    ]
+  },
+  "receivers": {
+    "title": "Приёмники и резонаторы",
+    "samples": [
+      {
+        "title": "Бронзовая плита Крона",
+        "approved": true,
+        "scene": "r26:z12",
+        "compare": "Сравните оправы двух стёкол в покое. Проведите фиолетовую волну через левое стекло. При подъёме плиты свет остаётся внутри движущейся оправы.",
+        "paths": [
+          "godot/assets/chapter/r26/workshop/door.png",
+          "godot/scripts/chapter/r26/VioletPlate.gd",
+          "godot/scripts/chapter/r26/VioletWaves.gd"
+        ]
+      },
+      {
+        "title": "Фиолетовые резонаторы Ф1 и Ф2",
+        "approved": false,
+        "scene": "r26:ferry",
+        "compare": "Поставьте два прибора рядом. Сравните их с миниатюрами на правой панели по силуэту корпуса и положению кристалла. При залпе проверьте, откуда расходится каждая волна.",
+        "paths": [
+          "godot/assets/prologue/resonators/resonator_purple_tyrian_alpha_cropped.png",
+          "godot/assets/prologue/resonators/resonator_purple_lissajous_alpha_cropped.png",
+          "godot/scripts/resonance/ResonatorVisualCatalog.gd"
+        ]
+      }
+    ]
+  },
+  "feedback": {
+    "title": "Обратная связь",
+    "samples": [
+      {
+        "title": "Сборочный стенд Крона",
+        "approved": true,
+        "scene": "r26:z01",
+        "compare": "После сборки и первого разряда Ф/Ф медленно сдвиньте перемычку. По мере сближения рисок стекло слева светится ярче, мерный штырь справа поднимается выше.",
+        "paths": [
+          "godot/assets/chapter/r26/bench/tester.png",
+          "godot/assets/chapter/r26/bench/plunger.png",
+          "godot/scripts/chapter/r26/VioletBench.gd"
+        ]
+      },
+      {
+        "title": "Бронзовая плита Крона при возвращении с Синим",
+        "approved": true,
+        "scene": "r26:z12-return",
+        "compare": "Сравните одну волну с попаданием Ф и С в свои стёкла за один залп. Сначала под кромкой мелькает щель. При полном открытии видны неподвижная полка и вставка.",
+        "paths": [
+          "godot/assets/chapter/r26/workshop/alcove.png",
+          "godot/assets/chapter/r26/workshop/mirror.png",
+          "godot/scripts/chapter/r26/VioletPlate.gd"
+        ]
+      }
+    ]
+  },
+  "lighting": {
+    "title": "Освещение и цветовые гаммы",
+    "samples": [
+      {
+        "title": "Портовая улица",
+        "approved": true,
+        "scene": "r26:port",
+        "compare": "Сравните камень мостовой, дерево тележки и окрашенные ткани под навесами. Проверьте, сохраняется ли разница материалов в тени и где сосредоточен насыщенный цвет.",
+        "paths": [
+          "godot/assets/chapter/r26/markets/street.png",
+          "godot/assets/chapter/r26/markets/cart.png"
+        ]
+      },
+      {
+        "title": "Старая пристань после «Последней песни»",
+        "approved": false,
+        "scene": "r26:song",
+        "compare": "В комнате разработчика выберите «После решения». При одном ракурсе сравните тёплый свет на хоре в №11, холодный свет на снастях в №12 и закат над водой в №13.",
+        "paths": [
+          "godot/assets/chapter/r26/harbour/chorus.png",
+          "godot/assets/chapter/r26/harbour/sights.png",
+          "godot/assets/chapter/r26/harbour/fleet.png"
+        ]
+      }
+    ]
+  },
+  "characters": {
+    "title": "Персонажи",
+    "samples": [
+      {
+        "title": "Закрытый деревянный шлем Ирвеля",
+        "approved": true,
+        "scene": "r26:vh",
+        "compare": "Сравните Ирвеля слева за столом с портретом в разговоре. Лицо целиком закрыто. На обоих планах различимы две узкие прорези, пластины коры и веточки с листьями.",
+        "paths": [
+          "godot/assets/chapter/r26/company/irvel.png",
+          "godot/scripts/chapter/r26/VioletWorkshop.gd"
+        ]
+      }
+    ]
+  },
+  "typography": {
+    "title": "Типографика",
+    "samples": [
+      {
+        "title": "Разворот Журнала",
+        "approved": false,
+        "scene": "r26:port",
+        "compare": "Нажмите J и откройте «Дела». На правой странице сравните курсив названия места, полужирный заголовок и основной текст. Проверьте переносы у сгиба и нижнее поле.",
+        "paths": [
+          "godot/chapter/documents/journal.png",
+          "godot/scripts/chapter/ChapterJournal.gd",
+          "godot/scripts/ui/UiTypography.gd"
+        ]
+      },
+      {
+        "title": "Ведомость весовщика",
+        "approved": false,
+        "scene": "r26:z13",
+        "compare": "Сверьте номер на бирке с записью в правой таблице. После выбора строки проверьте выравнивание цифр в столбцах и читаемость записи рядом с галочкой.",
+        "paths": [
+          "godot/assets/chapter/r26/ledger.png",
+          "godot/scripts/chapter/r26/VioletLedger.gd"
+        ]
+      }
+    ]
+  }
+}

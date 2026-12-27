@@ -26,6 +26,10 @@ var capture_info: Dictionary = {}
 var _measuring := false
 var _measurement_last_usec := 0
 var _measurement_rows: Array[Dictionary] = []
+var _clip_started := 0
+var _clip_length := 0
+var _clip_times: Array[int] = []
+var _clip_error := ""
 
 func _on_draw() -> void:
 	draw_count += 1
@@ -93,8 +97,9 @@ func _boot() -> void:
 		_write("ready.json", {"ok":false,"error":error})
 		quit(2)
 		return
-	error = await _capture("ready")
-	_write("ready.json", _reply("start",error))
+	var capture_ready := bool(config.get("capture_ready",true))
+	if capture_ready: error = await _capture("ready")
+	_write("ready.json", _reply("start",error,"not_applicable",capture_ready))
 	busy = false
 	if not error.is_empty(): quit(2)
 
@@ -135,13 +140,24 @@ func _process(_delta: float) -> bool:
 func _dispatch(id: String, request: Dictionary) -> void:
 	var error := ""
 	var command := String(request.get("command",""))
+	var seconds_to_record := float(request.get("clip_seconds",0))
+	var recording := false
 	active_request = id
 	var action_state := "not_dispatched"
 	_trace("dispatch",{"command":command})
 	if request.get("id","") != id: error = "request ID mismatch"
 	elif float(request.get("expires_unix",0)) < Time.get_unix_time_from_system(): error = "request expired; no action dispatched"
+	elif seconds_to_record != 0 and (seconds_to_record < 0.25 or seconds_to_record > 8.0 or command not in ["click","hover","drag","key","action","wait"]):
+		error = "invalid QA clip"
 	else:
 		action_state = "dispatched_no_repeat"
+		if seconds_to_record > 0.0:
+			recording = true
+			_clip_length = roundi(seconds_to_record * 1000)
+			_clip_times.clear()
+			_clip_error = ""
+			_clip_started = Time.get_ticks_msec()
+			RenderingServer.frame_post_draw.connect(_clip_draw)
 		match command:
 			"goto": error = await _goto(String(request.get("scene","")),String(request.get("preset","entry")))
 			"click","hover","drag": error = await _pointer(command,request)
@@ -158,9 +174,19 @@ func _dispatch(id: String, request: Dictionary) -> void:
 		if error.is_empty(): action_state = "completed" if command != "capture" else "not_applicable"
 	_trace("action_finished",{"action_state":action_state,"action_error":error})
 	_write("receipts/"+id+".json",{"id":id,"state":action_state,"pid":OS.get_process_id(),"stage":"action_finished"})
-	var attempted_capture := error.is_empty()
+	var clip := {}
+	if recording:
+		while error.is_empty() and _clip_error.is_empty() and Time.get_ticks_msec() - _clip_started < _clip_length:
+			await process_frame
+		RenderingServer.frame_post_draw.disconnect(_clip_draw)
+		clip = {"times_ms":_clip_times.duplicate(),"length_ms":_clip_length}
+		if error.is_empty(): error = _clip_error
+		if error.is_empty() and _clip_times.size() < 2: error = "too few rendered frames for a clip"
+	var attempted_capture := error.is_empty() and bool(request.get("capture_frame",true))
 	if attempted_capture: error = await _capture(id)
-	_write("responses/"+id+".json",_reply(id,error,action_state,attempted_capture))
+	var response := _reply(id,error,action_state,attempted_capture)
+	if recording: response["clip"] = clip
+	_write("responses/"+id+".json",response)
 	_trace("response_written",{"error":error,"action_state":action_state})
 	active_request = ""
 	active_stage = "idle"
@@ -376,6 +402,23 @@ func _valid_name(name: String) -> bool:
 		if not character in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-": return false
 	return true
 
+# Only the QA entry point connects this callback, for one explicit action.
+# Time stamps describe real draws, including slow frames. No synthetic input,
+# forced redraws or changes to the game clock during recording.
+func _clip_draw() -> void:
+	var elapsed := Time.get_ticks_msec() - _clip_started
+	if elapsed >= _clip_length or not _clip_error.is_empty(): return
+	if not _clip_times.is_empty() and elapsed - _clip_times[-1] < 32: return
+	var image := root.get_texture().get_image()
+	if image == null or image.is_empty() or image.get_size() != _viewport_size():
+		_clip_error = "invalid QA viewport during recording"
+		return
+	var path := directory.path_join("captures").path_join("%s_%04d.jpg" % [active_request,_clip_times.size()])
+	if image.save_jpg(path, CAPTURE_JPEG_QUALITY) != OK:
+		_clip_error = "failed to save QA frame"
+		return
+	_clip_times.append(elapsed)
+
 func _capture(id: String) -> String:
 	capture_info = {"attempted":true,"fresh":false,"frame":"","timeout_msec":CAPTURE_TIMEOUT_MSEC}
 	var started := Time.get_ticks_msec()
@@ -586,6 +629,10 @@ func _status() -> Dictionary:
 
 func _reply(id: String, error: String, action_state: String = "not_applicable", attempted_capture: bool = true) -> Dictionary:
 	var state := _status()
+	var pointer := get_first_node_in_group("phase_cursor") as PhaseCursor
+	if pointer != null:
+		state["pointer"] = {"focused":pointer._focused,"opened":pointer._opened,
+			"side":String(pointer._side),"bearing":pointer._bearing}
 	state["last_successful_frame"] = frame_path
 	state["frame"] = String(capture_info.get("frame","")) if attempted_capture and error.is_empty() else ""
 	return {"id":id,"ok":error.is_empty(),"error":error,"action_state":action_state,"capture":capture_info.duplicate() if attempted_capture else {"attempted":false,"fresh":false,"frame":""},"status":state,"utc_unix":Time.get_unix_time_from_system()}

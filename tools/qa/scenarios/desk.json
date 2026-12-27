@@ -1,0 +1,7 @@
+[
+  {"cmd":"start", "scene":"voyage:home", "preset":"interactive", "expect":{"at":"home"}, "shot":"room"},
+  {"cmd":"hover", "x":938, "y":352, "expect":{"hover":"camp"}},
+  {"cmd":"hover", "x":380, "y":578, "clip":0.65, "expect":{"hover":"table","pointer.focused":true}},
+  {"cmd":"wait", "duration":0.4, "shot":"pointer"},
+  {"cmd":"click", "x":380, "y":578, "expect":{"at":"table"}, "shot":"detail"}
+]
