@@ -8,6 +8,8 @@ signal slots_changed
 const SAVE_PATH := "user://savegame.cfg"
 const SLOT_COUNT := 4
 const SAVE_VERSION := 3
+const R26 := preload("res://scripts/chapter/r26/ChapterR26.gd")
+const SAVE_MAPS := ["interface_documents", "tutorial_flags", "story_flags", "progress_values", "snapshots", "session"]
 const PROLOGUE_COMPLETION_UNITS := 14
 const TOTAL_COMPLETION_UNITS := 22
 const DEFAULT_SESSION := {
@@ -186,6 +188,13 @@ func reset_for_new_game(write_to_disk: bool = true) -> void:
 func create_slot(slot_index: int) -> Error:
 	if not _valid_slot(slot_index):
 		return ERR_INVALID_PARAMETER
+	# Explicit restarts may replace a supported profile, never an unreadable
+	# save or the only backup left by an interrupted file replacement.
+	var path := slot_save_path(slot_index)
+	if persistence_enabled and _slot_occupied(path):
+		var validation := _read_profile(ConfigFile.new(), path)
+		if validation != OK:
+			return validation
 	active_slot = slot_index
 	reset_for_new_game(false)
 	_dirty = true
@@ -247,11 +256,17 @@ func slot_metadata(slot_index: int) -> Dictionary:
 		"exists": false,
 		"completion_percent": 0,
 		"play_time_seconds": 0.0,
+		"error": OK,
 	}
 	if not _valid_slot(slot_index):
 		return empty
+	var path := slot_save_path(slot_index)
+	if not _slot_occupied(path):
+		return empty
+	empty.exists = true
 	var config := ConfigFile.new()
-	if config.load(slot_save_path(slot_index)) != OK:
+	empty.error = _read_profile(config, path, false)
+	if empty.error != OK:
 		return empty
 	var units := int(config.get_value("metadata", "completion_units", -1))
 	if units < 0:
@@ -259,6 +274,7 @@ func slot_metadata(slot_index: int) -> Dictionary:
 	return {
 		"slot_index": slot_index,
 		"exists": true,
+		"error": OK,
 		"completion_percent": roundi(100.0 * float(clampi(units, 0, TOTAL_COMPLETION_UNITS)) / float(TOTAL_COMPLETION_UNITS)),
 		"play_time_seconds": maxf(0.0, float(config.get_value("metadata", "play_time_seconds", 0.0))),
 	}
@@ -266,6 +282,10 @@ func slot_metadata(slot_index: int) -> Dictionary:
 
 func slot_save_path(slot_index: int) -> String:
 	return save_directory.path_join("savegame_%d.cfg" % slot_index)
+
+
+func _slot_occupied(path: String) -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
 
 func commit_scene() -> Error:
@@ -316,9 +336,7 @@ func load_from_disk(path: String = "") -> Error:
 			return ERR_UNCONFIGURED
 		target_path = slot_save_path(active_slot)
 	var config := ConfigFile.new()
-	var error := config.load(target_path)
-	if error == ERR_FILE_NOT_FOUND:
-		return error
+	var error := _read_profile(config, target_path)
 	if error != OK:
 		return error
 	restore({
@@ -333,6 +351,65 @@ func load_from_disk(path: String = "") -> Error:
 		"play_time_seconds": float(config.get_value("metadata", "play_time_seconds", 0.0)),
 	})
 	_dirty = false
+	return OK
+
+
+## Check the file before restore() publishes changes to the rest of the game.
+## Browsing the slots only reads the header. Opening one also validates the
+## chapter against its actual locations, facts, equipment and arena rules.
+func _read_profile(config: ConfigFile, path: String, check_world := true) -> Error:
+	var error := config.load(path)
+	if error != OK:
+		return error
+	var version = config.get_value("save", "version", 0)
+	if not version is int or version < 0:
+		return ERR_FILE_CORRUPT
+	if version > SAVE_VERSION:
+		return ERR_FILE_UNRECOGNIZED
+	# The original single-file format predates some sections and metadata.
+	var found := false
+	for key in SAVE_MAPS:
+		if not config.has_section_key("save", key):
+			if version == SAVE_VERSION:
+				return ERR_FILE_CORRUPT
+			continue
+		found = true
+		if not config.get_value("save", key) is Dictionary:
+			return ERR_FILE_CORRUPT
+	if not found:
+		return ERR_FILE_CORRUPT
+	for field in ["completion_units", "play_time_seconds"]:
+		if typeof(config.get_value("metadata", field, 0)) not in [TYPE_INT, TYPE_FLOAT]:
+			return ERR_FILE_CORRUPT
+	var session: Dictionary = config.get_value("save", "session", {})
+	for key in DEFAULT_SESSION:
+		if typeof(session.get(key, "")) not in [TYPE_STRING, TYPE_STRING_NAME]:
+			return ERR_FILE_CORRUPT
+	var snapshots: Dictionary = config.get_value("save", "snapshots", {})
+	for key in snapshots:
+		if not snapshots[key] is Dictionary:
+			return ERR_FILE_CORRUPT
+	if not snapshots.has(&"chapter1.r26"):
+		# The handoff from the prologue precedes the first autosave on shore.
+		if str(session.get("destination_id", "")) == "chapter_one" and snapshots.get(&"chapter1.adventure", {}).is_empty() \
+				and str(session.get("scene_id", "")) not in ["bank", "crash"]:
+			return ERR_FILE_CORRUPT
+		return OK
+	var chapter: Dictionary = snapshots[&"chapter1.r26"]
+	if not chapter.get("world") is Dictionary:
+		return ERR_FILE_CORRUPT
+	var schema = chapter.world.get("schema")
+	if typeof(schema) not in [TYPE_INT, TYPE_FLOAT]:
+		return ERR_FILE_CORRUPT
+	if schema != 1 and schema != R26.SAVE_VERSION:
+		return ERR_FILE_UNRECOGNIZED
+	if check_world:
+		var flags: Dictionary = config.get_value("save", "story_flags", {})
+		var world := R26.new()
+		if not world.load_data(R26.DATA, bool(flags.get(&"voyage.crash", false))):
+			return ERR_FILE_CANT_READ
+		if not world.restore_state(chapter.world):
+			return ERR_FILE_CORRUPT
 	return OK
 
 
@@ -386,10 +463,10 @@ func _save_config_atomic(config: ConfigFile, path: String) -> Error:
 func _migrate_legacy_save() -> void:
 	if save_directory != "user://" or not persistence_enabled:
 		return
-	if FileAccess.file_exists(slot_save_path(1)) or not FileAccess.file_exists(SAVE_PATH):
+	if _slot_occupied(slot_save_path(1)) or not FileAccess.file_exists(SAVE_PATH):
 		return
 	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+	if _read_profile(config, SAVE_PATH) != OK:
 		return
 	config.set_value("metadata", "completion_units", _legacy_completion_units(config))
 	config.set_value("metadata", "play_time_seconds", 0.0)

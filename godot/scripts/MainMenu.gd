@@ -13,6 +13,9 @@ const TEXT := {
 	"profiles": {"ru": "ВЫБОР ПРОФИЛЯ", "en": "SELECT PROFILE"},
 	"slot": {"ru": "СЛОТ", "en": "SLOT"},
 	"new_game": {"ru": "НОВАЯ ИГРА", "en": "NEW GAME"},
+	"save_unreadable": {"ru": "НЕ УДАЛОСЬ ПРОЧИТАТЬ", "en": "CANNOT READ SAVE"},
+	"save_failed": {"ru": "НЕ УДАЛОСЬ СОХРАНИТЬ", "en": "CANNOT CREATE SAVE"},
+	"save_version": {"ru": "НЕСОВМЕСТИМАЯ ВЕРСИЯ", "en": "INCOMPATIBLE VERSION"},
 	"delete": {"ru": "УДАЛИТЬ", "en": "DELETE"},
 	"delete_title": {"ru": "УДАЛИТЬ СОХРАНЕНИЕ?", "en": "DELETE SAVE?"},
 	"delete_prompt": {"ru": "Прогресс этого профиля будет удалён.", "en": "This profile's progress will be deleted."},
@@ -271,6 +274,13 @@ func _refresh_slots() -> void:
 		] if occupied else TEXT["new_game"][language]
 		_delete_buttons[slot_offset].text = TEXT["delete"][language]
 		_delete_buttons[slot_offset].visible = occupied
+		if metadata.error != OK:
+			_show_slot_error(slot_index, metadata.error)
+
+
+func _show_slot_error(slot_index: int, error: Error) -> void:
+	var key := "save_version" if error == ERR_FILE_UNRECOGNIZED else "save_unreadable"
+	_slot_details[slot_index - 1].text = TEXT[key][_language()]
 
 
 func _show_main_page() -> void:
@@ -291,12 +301,17 @@ func _show_profiles() -> void:
 
 
 func _select_slot(slot_index: int) -> void:
-	if not is_instance_valid(_progress):
+	if not is_instance_valid(_progress) or slot_index < 1 or slot_index > ProgressState.SLOT_COUNT:
 		return
 	var metadata := _progress.slot_metadata(slot_index)
-	var error := _progress.activate_slot(slot_index) if bool(metadata["exists"]) else _progress.create_slot(slot_index)
+	var error: Error = metadata.error
+	if error == OK:
+		error = _progress.activate_slot(slot_index) if metadata.exists else _progress.create_slot(slot_index)
 	if error != OK:
-		push_error("Could not open save slot %d: %s" % [slot_index, error_string(error)])
+		if metadata.exists:
+			_show_slot_error(slot_index, error)
+		else:
+			_slot_details[slot_index - 1].text = TEXT["save_failed"][_language()]
 		return
 	if _progress.session_location().get("destination_id")==&"chapter_one" and _progress.story_flag(&"prologue.completed"):
 		# Old saves keep the complete earlier campaign and its own rules.

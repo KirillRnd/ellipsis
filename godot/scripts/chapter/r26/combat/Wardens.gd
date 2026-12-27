@@ -128,8 +128,7 @@ func _impacts(unit: Dictionary) -> void:
 			strike(unit, hit)
 			if unit.hp <= 0:
 				unit.phase = "down"
-				game.remaining.erase(unit.id)
-				game.roster.erase(unit.id)
+				game.lose_warden(unit.id)
 				return
 		elif beat - unit.clang > .48:
 			unit.clang = beat

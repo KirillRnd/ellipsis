@@ -46,7 +46,7 @@ func _prepare_model(catalog: Dictionary) -> void:
 	var saved := progress.snapshot(CURRENT)
 	if not world.load_data(world.DATA, progress.story_flag(&"voyage.crash")):
 		push_error("Не удалось прочитать r26")
-	if saved.has("world") and not world.restore_state(saved.world):
+	if not saved.is_empty() and (not saved.get("world") is Dictionary or not world.restore_state(saved.world)):
 		_load_failed = true
 		push_error("Повреждено сохранение r26. Перезапись отключена.")
 	model = VioletState.new(catalog, art.items)
@@ -292,6 +292,8 @@ func begin_trial() -> void:
 	else: trial = Front.new()
 	for key in ["won","fallen","retried","withdrew"]:
 		trial.connect(key,_trial_event.bind(key),CONNECT_DEFERRED)
+	if world.screen.begins_with("d05/A"):
+		trial.connect("wardens_changed",save_game)
 	add_child(trial)
 	art_space.hide()
 	_update_modal()

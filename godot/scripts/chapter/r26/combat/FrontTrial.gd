@@ -1,6 +1,8 @@
 extends "res://scripts/chapter/r26/Leviathan.gd"
 
 ## Одна попытка. В мире сохраняются только итог и оставшиеся на мостах имена.
+signal wardens_changed
+
 const FrontField := preload("res://scripts/chapter/r26/combat/FrontField.gd")
 # Грузим живопись только для текущего подземелья.
 const BOARDS := {
@@ -43,6 +45,12 @@ func _create_field() -> Field:
 	return FrontField.new()
 
 
+func lose_warden(id: String) -> void:
+	remaining.erase(id)
+	roster.erase(id)
+	wardens_changed.emit()
+
+
 func _start() -> void:
 	remaining = roster.duplicate()
 	next_room = ""
@@ -53,6 +61,10 @@ func _start() -> void:
 		"d06/A5": next_room = "d06/nest"
 	hud.can_retreat = rules.retreat_mode != "none"
 	super._start()
+	var shade := ContactShadow.new()
+	shade.body = player.get_node("VisualRoot/Body")
+	shade.show_behind_parent = true
+	player.add_child(shade)
 
 
 func menu_action() -> String:
@@ -64,3 +76,25 @@ func menu_action() -> String:
 func _leave() -> void:
 	if not menu_action().is_empty():
 		super._leave()
+
+
+## У Бесцветного то же направление света, что у остальных фигур на поле.
+## Тень поворачивается с телом, в рывке учитывает смещение кадра у стены.
+class ContactShadow extends Node2D:
+	const Surf := preload("res://scripts/chapter/r26/SeaSprites.gd")
+	const DROP := Vector2(-.63, 1) * 4.5
+	var body: AnimatedSprite2D
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		if not body.is_visible_in_tree(): return
+		var pose: Transform2D = body.get_parent().transform * body.transform
+		var sheet := body.sprite_frames.get_frame_texture(body.animation, body.frame)
+		var corner := body.offset - sheet.get_size() * .5
+		Surf.glow(self, DROP, Vector2(112, 99), Color("171327", .71))
+		for offset in [Vector2(-2, -2), Vector2(2, 1), Vector2.ZERO]:
+			var shade := Color("170d16", .52 if offset == Vector2.ZERO else .19)
+			draw_set_transform_matrix(pose.translated(DROP + offset))
+			draw_texture(sheet, corner, shade)
