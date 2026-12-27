@@ -4,7 +4,7 @@ extends "res://scripts/chapter/ChapterState.gd"
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const NAMES := {
-	"Письмо":"Письмо",
+	"Письмо":"Письмо","Второй Синий":BLUE_TWO,"Рулевое весло":"Рулевое весло",
 	"Мерная полоска": "Мерная полоска", "Расписка": "Расписка", "Журнал": JOURNAL,
 	"Гирька Ладьи": "Гирька Ладьи", "Первый Синий": BLUE_ONE,
 	"Ребро · полоса": "Вставка Крона", "Ребро · отражение": "Вставка из ниши"
@@ -29,6 +29,9 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 	data.inventory["Расписка"].inspect = "Восьмая часть доли Раковины. Выдана Разносчику в счёт долга. На бумаге печать Раковины."
 	data.inventory["Гирька Ладьи"].inspect = "Одна мера. На донышке выбита ладья."
 	data.inventory[BLUE_ONE].label = "Первый Синий"
+	data.inventory[BLUE_TWO].label = "Второй Синий"
+	data.inventory[BLUE_TWO].inspect = "Снял с борта своей лодки. У него даже лопасти серебряные. Погляжу, что за стекло получится, если на Чертёж поставить оба."
+	data.inventory["Рулевое весло"] = {"label":"Рулевое весло","inspect":"Моё. С той же синей полосой, что у лодки. Примерю к корме."}
 	data.inventory[BLUE_ONE].inspect = "На эмали скол. В швах соль. На синем стекле остался след от оправы."
 	data.inventory["Вставка Крона"].inspect = "Собрал у Крона. Если поставить на ребро Чертежа, полоса резонанса у этой пары станет шире."
 	data.inventory["Вставка из ниши"].inspect = "Нашёл под бронзовой плитой. Волны обоих приборов на концах выбранного ребра один раз отражаются от края поля."
@@ -69,6 +72,7 @@ func refresh_world() -> void:
 		if item==JOURNAL and world.screen=="shore" and not heard.has("S1.1/P3") and not heard.has("gift/old"):
 			continue
 		if world.has_fact("item:"+item):
+			if item=="Рулевое весло" and world.has_fact("item:Лодка"): continue
 			s.bag.append(NAMES[item])
 			_add(s.collected,NAMES[item])
 	World.Gifts.inventory(world,s,data.inventory)

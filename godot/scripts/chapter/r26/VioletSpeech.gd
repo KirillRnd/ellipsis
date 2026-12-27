@@ -83,6 +83,9 @@ func _present() -> void:
 
 func _voice(who: String) -> StringName:
 	match who:
+		"Проводник","Хозяин дока": return &"irvel"
+		"Капитан": return &"violet"
+		"Служащий": return &"tiu"
 		"Церемониймейстер": return &"irvel"
 		"Кормчий у башни": return &"violet"
 		"Купец Ладьи": return &"orum"

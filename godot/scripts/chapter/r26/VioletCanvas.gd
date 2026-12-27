@@ -16,6 +16,7 @@ const VIOLET := Color("dfabff")
 var plate := preload("res://scripts/chapter/r26/VioletPlate.gd").new()
 var hoist := preload("res://scripts/chapter/r26/LilacHoist.gd").new()
 var approach := preload("res://scripts/chapter/r26/ApproachModel.gd").new()
+var wharf := preload("res://scripts/chapter/r26/OldWharf.gd").new()
 var bows := {}
 var bird_hits := {}
 var ceremony_at := -10.0
@@ -66,6 +67,7 @@ func show_room(next: Dictionary) -> void:
 	plate.reset()
 	hoist.enter(host)
 	approach.reset(host)
+	wharf.enter()
 	bows.clear()
 	bird_hits.clear()
 	ceremony_at = -10.0
@@ -115,6 +117,11 @@ func _process(delta: float) -> void:
 	if is_instance_valid(host.trial) or rm.is_empty(): return
 	if rm.id=="z06" and not host._paused_field:
 		approach.tick(host,delta)
+	if rm.id=="z27" and wharf.set_at>0:
+		queue_redraw()
+		if clock-wharf.set_at>1.3 and not host._paused_field:
+			wharf.set_at=-5.0
+			if not host.step("S2.2/N2"): host.tell("На месте. Теперь весло. Вон оно, у правой стойки.")
 	if rm.id=="song" and before-cork_at<2.2 and clock-cork_at>=2.2 and not host._paused_field and host.note.is_empty():
 		host.tell("Раз… Два… А на третьей-то как снесло вбок!")
 	if rm.id=="parade" and ceremony_at>0 and clock-ceremony_at>1.3 and not host.speech.visible:
@@ -128,6 +135,9 @@ func own_staging() -> bool:
 	return rm.id in ["crash","port","lev","stores","breakwater","shore","vh","song","d02/entry","z11","z19"]
 
 func paint_plate(image: Texture2D) -> void:
+	if rm.id=="z27":
+		draw_texture_rect_region(image,rect,Rect2(Vector2(134,12)*image.get_size()/rect.size,Vector2(864,486)*image.get_size()/rect.size))
+		return
 	if _landscape.visible and _landscape.texture == image: return
 	if rm.id in ["z11","z19"]:
 		Notes.detail(self,Notes.PORT_MARGIN,rect)

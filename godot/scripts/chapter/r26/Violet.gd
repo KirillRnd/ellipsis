@@ -26,6 +26,12 @@ var _drag_started_in_field := false
 var journal_gift := preload("res://scripts/chapter/r26/JournalGift.gd").new()
 
 func good(name_: String) -> Texture2D:
+	if name_ in ["Рулевое весло","Второй Синий Резонатор"]:
+		var sheet := preload("res://scripts/chapter/r26/OldWharf.gd")
+		var stamp := AtlasTexture.new()
+		stamp.atlas = load(Places.ROOT+sheet.PARTS+".png")
+		stamp.region = sheet.OAR if name_=="Рулевое весло" else sheet.BLUE
+		return stamp
 	var quest = world.Gifts.LABEL.find_key(name_)
 	if quest != null:
 		return preload("res://scripts/chapter/r26/KeepsakePage.gd").texture(quest)
