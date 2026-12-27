@@ -300,11 +300,148 @@ func _pressure() -> bool:
 	return true
 
 
+func _defense() -> bool:
+	world.new_game()
+	for n in range(1, 4):
+		_enter("d08/A%d" % n)
+		var b = trial.board
+		_check(not trial.hud.can_retreat and trial.menu_action().is_empty(), "Последний рубеж")
+		_check(b.troops.size() == n + 2, "Состав Красных")
+		var at := Vector2(586, 215 if n == 2 else 351)
+		driver.click(at, MOUSE_BUTTON_RIGHT)
+		for i in 560:
+			if not trial._active: break
+			if i == 22:
+				driver.click(at + Vector2(131, 0), MOUSE_BUTTON_RIGHT)
+				driver.mouse(at, MOUSE_BUTTON_LEFT, true)
+			if n == 2 and trial.player.position.y > 235:
+				driver.move(Vector2(452, 212))
+			else:
+				driver.move(Vector2(747, 218 if n == 2 else 350))
+			await process_frame
+		driver.release()
+		_check(driver.won and b.wounded_bits == b.wounded.size(), "Дозор перешёл за знак")
+		if driver.won: await _exit()
+	return true
+
+
+func _rally(gold: bool) -> bool:
+	world.new_game()
+	world._s.facts["fight:g" if gold else "fight:s"] = true
+	for n in range(4, 9):
+		if "midway" in OS.get_cmdline_user_args() and n not in [6, 7]: continue
+		_enter("d08/B8" if n == 8 else "d08/A%d" % n)
+		var b = trial.board
+		var aim := Vector2(681, 350)
+		var gold_seen := false
+		var blue_seen := false
+		var tick := 0
+		_check(b.golden == gold, "Сторона фронта")
+		for i in 1350:
+			if not trial._active or b.opened: break
+			if i % 28 == 0:
+				var front := Vector2(634, 352)
+				if not b.troops.is_empty():
+					for unit in b.troops:
+						if unit.hp > 0:
+							front = unit.p
+							break
+				var p := front + Vector2(-84 if tick % 2 == 0 else 81, -7)
+				if n == 7:
+					p.y = clampf(p.y, 262, 457)
+				if n == 8:
+					p = [Vector2(558, 287), Vector2(759, 326), Vector2(603, 425)][tick % 3]
+				if not b.can_place(p): p = front
+				driver.click(p, MOUSE_BUTTON_RIGHT)
+				tick += 1
+			if i % 14 == 1: driver.mouse(aim, MOUSE_BUTTON_LEFT, true)
+			if n == 6 and not gold:
+				driver.move(Vector2(729, 329))
+			elif n == 8:
+				driver.move(Vector2(336 + cos(trial.clock.beat()) * 109, 355 + sin(trial.clock.beat()) * 79))
+			for wave in trial.field._runtime.waves:
+				if wave.owner == &"ally" and wave.color_index == 1: blue_seen = true
+			if trial.field._snapshot.groups_by_type.has("gold_gold"): gold_seen = true
+			await process_frame
+		driver.release()
+		if b.opened and n == 5:
+			await _walk(Vector2(404, 352))
+			await _walk(Vector2(430, 469))
+		if b.opened or driver.won:
+			await _exit()
+		else:
+			print("Trouble ", trial.room, " ", gold, " infantry ", b.troops.map(func(u): return u.hp), " Rahn ", b.chief.get("hp",0), " phase ", b.break_at, " hp ", trial.player.hit_points, " beat ", trial.clock.beat())
+			_check(false, "Прорыв и выход")
+		_check(gold_seen == gold, "Участие фонарей")
+		_check(blue_seen == ("cron" in trial.rules.participants), "Участие Крона")
+		if n == 8: _check((b.chief.hp == 0) == gold, "Рахн сдаётся только в одиночной схватке")
+	return true
+
+
+func _gold() -> bool:
+	return await _rally(true)
+
+
+func _grey() -> bool:
+	return await _rally(false)
+
+
+func _obscura() -> bool:
+	for side in ["s", "g", "o"]:
+		world.new_game()
+		world._s.facts["fight:" + side] = true
+		_enter("d09/B1")
+		_check(not trial.hud.can_retreat and trial.menu_action().is_empty(), "Закрыты обе двери")
+		_check(trial.board.approach == side and trial.board.knight.side == &"enemy", "Своя встреча")
+		if side == "s":
+			driver.click(Vector2(632, 421), MOUSE_BUTTON_RIGHT)
+			for i in 1060:
+				if not trial._active: break
+				await process_frame
+			print("Standing target d09 ", trial.clock.elapsed_seconds, "s HP ", trial.player.hit_points)
+			_check(world.battle == "defeat" and trial.menu_action().is_empty(), "Неподвижный герой проиграл")
+			if world.battle == "defeat":
+				driver.key(KEY_R, true)
+				await process_frame
+				driver.release()
+				await process_frame
+				_check(trial._active and trial.player.hit_points == world.player_maximum() and trial.field.inlay._gold.is_empty(), "Повтор финала")
+		var b = trial.board
+		var high := 0
+		var active := false
+		var light := false
+		var lamps := {}
+		for i in 1100:
+			if not trial._active: break
+			var beat := trial.clock.beat()
+			var angle := beat * .68 + .11
+			driver.move(Vector2(585 + sin(angle) * 292, 354 + cos(angle) * 171))
+			if side == "g":
+				if i % 36 == 0:
+					driver.click(Vector2(b.knight.p) - Vector2(49, 28), MOUSE_BUTTON_RIGHT)
+				if i % 36 == 3:
+					driver.mouse(Vector2(540, 338), MOUSE_BUTTON_LEFT, true)
+			high = maxi(high, trial.field.inlay._gold.size())
+			for wave in trial.field._runtime.waves:
+				if wave.owner == &"enemy": lamps[wave.source_id] = true
+			if trial.field._snapshot.groups_by_type.has("gold_gold"): light = true
+			if b.halted and b.opening >= .94: active = true
+			await process_frame
+		driver.release()
+		print("Final ", side, " / shots ", b.knight.shots, " / tiles ", high, " / HP ", trial.player.hit_points, " / guarded ", b.shields, " / t ", trial.clock.elapsed_seconds)
+		_check(light and high >= 25 and lamps.size() == 2, "Два огня проявили пол")
+		_check(b.recalled == (side == "s"), "Поперечина")
+		_check(driver.won and active and b.opened and b.cron.distance_to(b.passage) > 133, "Крон остановил бой и открыл дверь")
+		if side == "g": _check(b.shields > 0, "Рыцарь принимает волны")
+		if driver.won: await _exit()
+	return true
+
+
 func _run() -> void:
 	root.get_node("SceneUI").hide()
 	root.add_child(snd)
 	if _check(world.load_data(), "Загрузка данных"):
-		for test in ["_siege", "_sluice", "_dredge", "_bridges", "_vault", "_well", "_pressure"]:
+		for test in ["_siege", "_sluice", "_dredge", "_bridges", "_vault", "_well", "_pressure", "_defense", "_gold", "_grey", "_obscura"]:
 			if not OS.get_cmdline_user_args().is_empty() and not test in OS.get_cmdline_user_args():
 				continue
 			_check(await call(test) == true, "Завершение " + test)

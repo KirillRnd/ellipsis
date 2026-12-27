@@ -45,6 +45,9 @@ var reefs := 0
 var passed := 0
 var current := 0.0
 var helm := 0.0
+var first_gate := 0
+var race_time_cs := 0
+var skiff: Texture2D
 
 
 func _ready() -> void:
@@ -87,7 +90,7 @@ func update_queue(field) -> void:
 	queue.visible = show_devices
 	for slot in slots:
 		slot.visible = show_devices
-	slots[1].visible = true
+	slots[1].visible = first_gate == 0
 
 
 func reset_attempt() -> void:
@@ -139,6 +142,10 @@ func _draw() -> void:
 	_line(title, 24, 30, 20, text, 514)
 	if show_devices:
 		Lens.draw(self, SceneUiContract.PLAYER_LENS_RECT, health, health_limit)
+	elif first_gate > 0:
+		var timer := "%d:%02d,%02d" % [floori(race_time_cs / 6000.0), floori(race_time_cs / 100.0) % 60, race_time_cs % 100]
+		_line(timer, 24, 63, 24, text, 158)
+		_line("Створы   %d / 21" % (first_gate - 1 + passed), 185, 61, 17, text, 233)
 	else:
 		_line("Корпус", 24, 60, 16, text, 80)
 		_hull()
@@ -186,8 +193,18 @@ func _hull() -> void:
 
 func _navigation(id: String, text: Color) -> void:
 	var heading := Color("5e3616") if id == "coral" else GOLD
-	_line("Румпель",1112,115,17,heading,148,true)
-	Surf.paint(self,Surf.RIG,Rect2(50,6,220,314),Vector2(1186,173),Vector2(68,96),Color.WHITE,helm)
+	if first_gate > 0:
+		_line("Курс",1112,115,17,heading,148,true)
+		Surf.paint(self,skiff,Rect2(Vector2.ZERO,skiff.get_size()),Vector2(1186,184),Vector2(42,105),Color.WHITE,helm)
+		_race_key(&"move_left", Vector2(1138,184))
+		_race_key(&"move_right", Vector2(1234,184))
+		_race_key(&"move_up", Vector2(1140,447))
+		_race_key(&"move_down", Vector2(1140,491))
+		_line("Гребок",1160,453,16,text,97)
+		_line("Тише",1160,497,16,text,97)
+	else:
+		_line("Румпель",1112,115,17,heading,148,true)
+		Surf.paint(self,Surf.RIG,Rect2(50,6,220,314),Vector2(1186,173),Vector2(68,96),Color.WHITE,helm)
 	Surface.divider(self, Vector2(1186, 266), id)
 	_line("Снос",1112,303,17,heading,148,true)
 	var angle := clampf(current/152.0,-1.0,1.0)*PI*.47
@@ -198,12 +215,24 @@ func _navigation(id: String, text: Color) -> void:
 	draw_set_transform(Vector2.ZERO)
 	if not sea_cue.is_empty(): _line(sea_cue,1112,399,13,text,148,true)
 	Surface.divider(self,Vector2(1186,538),id)
-	_line("Гряды",1112,575,17,heading,148,true)
+	_line("Створы" if first_gate > 0 else "Гряды",1112,575,17,heading,148,true)
 	for i in reefs:
 		var at := Vector2(1186 + (i-(reefs-1)*.5)*20,607)
 		var tint := Color.WHITE if i<passed else Color("403348")
 		Surf.paint(self,Surf.SIGNS,LAMP,at,Vector2(19,19),tint)
 		if i<passed: Surf.glow(self,at,Vector2(23,23),Color("ceffffa0"))
+
+
+func _race_key(action: StringName, p: Vector2) -> void:
+	var icon := InputPromptCatalog.texture_for_action(action)
+	if Input.is_action_pressed(action):
+		Surf.glow(self, p, Vector2.ONE * 62, GOLD)
+	if icon:
+		draw_texture_rect(icon, Rect2(p - Vector2.ONE * 16, Vector2.ONE * 32), false)
+	else:
+		var bindings := InputMap.action_get_events(action)
+		if not bindings.is_empty():
+			_line(bindings[0].as_text().get_slice(" (", 0), p.x - 18, p.y + 6, 14, PAPER, 36, true)
 
 
 func _button(rect: Rect2, caption: String) -> void:

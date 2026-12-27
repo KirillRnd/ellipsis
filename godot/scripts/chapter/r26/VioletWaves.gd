@@ -3,8 +3,10 @@ extends "res://scripts/chapter/ChapterWaves.gd"
 ## The membrane holds a genuine discharge for three beats, even across volleys.
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
+const InstrumentWaves := preload("res://scripts/chapter/r26/combat/InstrumentWaves.gd")
+const Inlay := preload("res://scripts/chapter/r26/combat/Inlay.gd")
 var targets: Dictionary
-var edges: Array
+var physics := InstrumentWaves.new(false)
 var screen := ""
 var engravings := false
 var results: Dictionary
@@ -17,7 +19,7 @@ var knot_seconds := {}
 const FACES := {"ferry.02":30.0,"o061":Places.KNOT_RADIUS,"o062":Places.KNOT_RADIUS,
 	"o133":49.0,"o136":48.0,"o137":48.0,"o139":32.0,"o140":32.0,
 	"o022":103.0,"o023":103.0,"o018.glass":72.0,"o150":91.0,"o161":42.0,
-	"o178":68.0,"windrose":66.0,"keel":70.0,"traffic":47.0}
+	"o178":68.0,"windrose":66.0,"keel":70.0,"traffic":47.0,"o156":78.0}
 
 func device_key(room_id: String) -> String:
 	return "breakwater/views" if room_id=="breakwater" and engravings else room_id
@@ -32,7 +34,37 @@ func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT
 	var field := adventure.resonance_field()
 	field.physical_pairs = true
 	field.instrument_scale = frame.size.x / SceneUiContract.VIEW_RECT.size.x
+	if field._runtime != physics:
+		field._runtime.finish_async_work()
+		field._runtime = physics
+		physics.glass = Inlay.new()
+		physics.glass.show_behind_parent = true
+		field.add_child(physics.glass)
 	super.restore(room,s,frame)
+
+func update_gear(s: Dictionary) -> void:
+	physics.configure(prepared_ids, s.amp, board)
+	if not ghost.is_empty() and not physics.applies(int(ghost.i), InstrumentWaves.COPY):
+		ghost = {}
+		remember(s)
+	_preview()
+
+func _preview() -> void:
+	physics.echo = {}
+	if ghost.is_empty(): return
+	ghost.c = prepared[ghost.i]
+	physics.echo = instruments[ghost.i].runtime_spec(-10 - int(ghost.i), ghost.p, 0.0, &"player")
+
+func place(p: Vector2, s: Dictionary) -> Variant:
+	var old := {}
+	if physics.applies(cursor, InstrumentWaves.COPY):
+		for ball in balls:
+			if ball.i == cursor: old = ball
+	var response: Variant = super.place(p,s)
+	if response is String and response.is_empty() and not old.is_empty():
+		ghost = old
+		_preview()
+	return response
 
 func cancel() -> void:
 	traces.clear()
@@ -69,18 +101,20 @@ func emitted(fronts: Array[Dictionary], model) -> void:
 		targets = {} if screen=="z12" else {"o014":Places.TARGETS.vh.o014}
 	if screen=="d01/gap" and model.world.has_fact("flag:membrane"):
 		targets = {}
-	edges = model.s.amp.duplicate()
-	# Keep the edge reflection and rendering from ChapterWaves. The physical
-	# fronts replace the distance-only trigger list in the earlier chapter.
-	super.emitted(fronts,model)
-	var shot: Dictionary = rays.back()
-	shot.hits.clear()
-	shot.index = fronts[0].volley_index
-	shot.struck = {}
-	shot.origins = {}
-	shot.ready = false
-	shot.birds = screen=="garden" and model.world.has_fact("flag:branches")
-	shot.fronts = fronts
+	# Образы за стеной и след переставленного прибора входят в тот же
+	# физический залп. Ни отдельного рисунка, ни заочного попадания.
+	if rays.is_empty():
+		contacts = 0
+		partial.clear()
+	rays.append({"source":fronts[0], "fronts":fronts, "index":fronts[0].volley_index,
+		"d":0.0, "sources":[], "native":physics.native_count, "struck":{}, "origins":{}, "ready":false,
+		"birds":screen=="garden" and model.world.has_fact("flag:branches")})
+	var refresh := not ghost.is_empty()
+	ghost = {}
+	if physics.exchange(adventure.resonance_field()):
+		refresh = true
+		_read_field()
+	if refresh: remember(model.s)
 
 func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
 	var token := id+kind
@@ -118,7 +152,7 @@ func _activation(shot: Dictionary, id: String, wave: Dictionary, due: Array) -> 
 		var origin: Vector2 = wave.origin
 		var distances := []
 		for row in targets.values(): distances.append(origin.distance_to(Vector2(row[0],row[1])))
-		if distances.max()-distances.min()<=18 and distances.max()<=R:
+		if distances.max()-distances.min()<=18 and distances.max()<=float(wave.get("effect_radius",R)):
 			if not shot.origins.has(wave.id): shot.origins[wave.id] = {}
 			shot.origins[wave.id][id] = true
 			if shot.origins[wave.id].size()==3: shot.ready = true
@@ -135,10 +169,10 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 		var wants: String = row[2]
 		if wants.length()==2:
 			for group in groups.get(wants,[]):
-				if group.first.volley_index!=shot.index or group.second.volley_index!=shot.index: continue
+				if maxi(group.first.volley_index,group.second.volley_index)!=shot.index: continue
 				var edge := _edge(group)
 				if edge<0: continue
-				var radius := float(FACES.get(id,17.0)) + (SNAP*.5 if edges[edge]=="Вставка Крона" else 0.0)
+				var radius := float(FACES.get(id,17.0))
 				if not Contact.pair_hits(group,at,radius,snap.simulation_age): continue
 				if id in ["o139","o140"]: birds += 1
 				_trigger(shot,id,"pair",due)
@@ -152,12 +186,6 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 				_trigger(shot,id,"partial",due)
 			else:
 				_activation(shot,id,wave,due)
-		if wants.length()==1:
-			for i in range(shot.native,shot.sources.size()):
-				var source: Dictionary = shot.sources[i]
-				if ("s" if source.c=="С" else "f")!=wants: continue
-				if absf(at.distance_to(source.p)-shot.d)<=float(FACES.get(id,11)):
-					_activation(shot,id,{"id":-i-1,"origin":source.p},due)
 	if screen=="z12" and shot.struck.has("o022wave") and shot.struck.has("o023wave"): shot.ready = true
 	# Обе груди должны действительно светиться в одном такте. Не склеиваем
 	# два последовательных попадания и не требуем разных пар приборов.
@@ -174,10 +202,18 @@ func advance(delta: float) -> Array:
 			knot_seconds[id] -= delta
 			if knot_seconds[id] <= 0.0: knot_seconds.erase(id)
 		_remember_arcs(adventure.resonance_field()._snapshot,delta)
-	if not rays.is_empty() and not (screen=="song" and results.has("song")):
+	for key in feedback.keys():
+		feedback[key] -= delta
+		if feedback[key] <= 0.0: feedback.erase(key)
+	if not rays.is_empty():
 		var snap: Dictionary = adventure.resonance_field()._snapshot
-		for shot in rays:
-			shot.d = float(shot.source.extent)
-			_touch(shot,snap,due)
-	due.append_array(super.advance(delta))
+		for shot in rays.duplicate():
+			if not (screen=="song" and results.has("song")):
+				_touch(shot,snap,due)
+			var active := false
+			for wave in shot.fronts:
+				if wave.age < wave.lifetime:
+					active = true
+					break
+			if not active: rays.erase(shot)
 	return due

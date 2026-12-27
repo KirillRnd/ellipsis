@@ -9,7 +9,8 @@ signal withdrew
 
 const Board := preload("res://scripts/chapter/r26/LeviathanView.gd")
 const DEFEAT := "Силы иссякли"
-const INSERTS := {"cron": "Вставка Крона", "niche": "Вставка из ниши", "garden": "Вставка из галереи"}
+const INSERTS := {"cron": "Вставка Крона", "niche": "Вставка из ниши", "garden": "Вставка из галереи",
+	"g": "Переплетение", "s": "Плотная спираль", "o": "Перекрестие"}
 
 var rules: Dictionary
 var _shoulder := 30

@@ -22,7 +22,7 @@ class BattleWaves extends EchoRuntime:
 func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
 	super.setup(vertices, amps, ids)
 	var waves := BattleWaves.new(false)
-	waves.returns = _runtime.returns
+	waves.configure(_blueprint_vertex_ids, amps, SceneUiContract.ARENA_RECT)
 	_runtime = waves
 	add_child(inlay)
 	inlay.show_behind_parent = true
@@ -38,7 +38,14 @@ func put(pointer: Vector2) -> bool:
 func _enemy_damage(amount: int) -> int:
 	if ground != null and ground.room == "d07/B6":
 		return 7 if amount == ENEMY_RESONANCE_DAMAGE else 4
+	if ground != null and ground.room == "d09/B1":
+		return 6 if amount == ENEMY_RESONANCE_DAMAGE else 3
 	return amount
+
+
+func clear_waves() -> void:
+	super.clear_waves()
+	inlay.clear_shapes()
 
 
 func launch(color: int, origin: Vector2, key: StringName, facing := 0.0, side := &"enemy",

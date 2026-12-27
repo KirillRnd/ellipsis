@@ -10,6 +10,8 @@ const BOARDS := {
 	"d05": "res://scripts/chapter/r26/combat/Wardens.gd",
 	"d06": "res://scripts/chapter/r26/combat/Vault.gd",
 	"d07": "res://scripts/chapter/r26/combat/Lightwell.gd",
+	"d08": "res://scripts/chapter/r26/combat/FrontLine.gd",
+	"d09": "res://scripts/chapter/r26/combat/Observatory.gd",
 }
 
 var roster: Array

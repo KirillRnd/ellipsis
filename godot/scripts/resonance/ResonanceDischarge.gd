@@ -46,7 +46,7 @@ static func arc(model: ResonanceRenderModel, group: Dictionary, path: PackedVect
 static func _past_radius(wave: Dictionary, delay: float) -> float:
 	var age := float(wave.age) - delay
 	# У отражённого фронта после разворота радиус убывает.
-	var time := minf(age, 2.0 * ResonanceRuntime.RADIAL_WAVE_LIFETIME - age)
+	var time := minf(age, 2.0 * float(wave.turnaround) - age) if wave.has("turnaround") else age
 	return time * ResonanceCatalog.CIRCLE_FRONT_SPEED * float(wave.distance_scale)
 
 

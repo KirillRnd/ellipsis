@@ -20,9 +20,20 @@ const PATCH := [
 static var _glass: Array[PackedVector2Array] = []
 static var _cracks: Array[PackedVector2Array] = []
 var _shapes := {}
+var _spent := {}
 var _time := 0.0
 var _holes := PackedVector3Array()
 var _gold := {}
+var capture_radius := 114.0
+var retention := 10.0
+var stone_floor: Callable
+
+
+func clear_shapes() -> void:
+	_gold.clear()
+	_shapes.clear()
+	_spent.clear()
+	hide()
 
 
 func _ready() -> void:
@@ -74,6 +85,9 @@ func _mask(snapshot: Dictionary) -> void:
 
 func update_shapes(groups: Dictionary, snapshot: Dictionary) -> void:
 	_time = snapshot.simulation_age / T
+	for key in _spent.keys():
+		if _time >= _spent[key]:
+			_spent.erase(key)
 	for kind in ["kk", "ss", "yy", "gold_gold"]:
 		for pair in groups.get(kind, []):
 			if pair.first.source_id == pair.second.source_id:
@@ -94,12 +108,20 @@ func update_shapes(groups: Dictionary, snapshot: Dictionary) -> void:
 				continue
 			var key: String = pair.resonance_key
 			if not _shapes.has(key):
+				# Волны могут ещё пересекаться после угасания вспышки.
+				# Новый раскол или веер требует хотя бы одного нового фронта.
+				if not kind == "ss":
+					if _spent.has(key):
+						continue
+					var left := minf(pair.first.lifetime - pair.first.age, pair.second.lifetime - pair.second.age)
+					_spent[key] = _time + left / T + .05
 				var s: Dictionary = pair.duplicate()
 				s.birth = _time
 				s.cells = []
 				s.origin = Vector2(pair.points[0]).lerp(pair.points.back(), .5)
 				s.angle = Vector2(pair.first.origin).angle_to_point(pair.second.origin) + PI * .5
 				s.kind = kind
+				s.surface_hit = contains
 				s.hostile = ResonanceRuntime.pair_side(pair) == &"enemy"
 				s.span = 0.0
 				s.rays = PackedVector2Array()
@@ -136,6 +158,8 @@ func _patch(s: Dictionary, glass: bool, elapsed: float) -> void:
 	s.fade = 1.0 - (smoothstep(.31, .58, elapsed) if glass else smoothstep(1.13, 1.42, age))
 	var extent := clampf(s.span / 105.0, .13, 2.15) if glass else 1.22
 	var size := Vector2(extent, .42 + .48 * smoothstep(0, .71, age) if glass else 1.10)
+	if glass and s.has("extra_width"):
+		size += Vector2(s.extra_width / 105.0, s.extra_width / 55.0)
 	if s.get("size", Vector2.ZERO) == size and age > .69:
 		return
 	s.size = size
@@ -238,14 +262,16 @@ func _gold_light(pair: Dictionary) -> void:
 		for i in _mosaic.size():
 			var tile := _mosaic[i]
 			var distance := Vector2(seed).distance_to(tile.center)
-			if distance > 114:
+			if distance > capture_radius:
 				continue
-			if _gold.has(i) and (_gold[i].key == key or _time - float(_gold[i].lit) < .96):
+			if stone_floor.is_valid() and not stone_floor.call(tile.center):
+				continue
+			if _gold.has(i) and (_gold[i].key == key or _time - float(_gold[i].lit) < 1.33):
 				continue
 			var shape := pair.duplicate()
 			shape.cells = [tile.poly]
 			shape.kind = "gold_gold"
-			_gold[i] = {"shape": shape, "key": key, "lit": _time + distance * .003,
+			_gold[i] = {"shape": shape, "key": key, "lit": _time + distance * .003, "laid": _gold.has(i),
 					"center": tile.center, "poly": tile.poly}
 
 
@@ -253,7 +279,7 @@ func _gold_step(snapshot: Dictionary) -> void:
 	for i in _gold.keys():
 		var tile: Dictionary = _gold[i]
 		var age := _time - float(tile.lit)
-		if age > 10:
+		if age > retention:
 			_gold.erase(i)
 			continue
 		tile.age = age
@@ -263,14 +289,15 @@ func _gold_step(snapshot: Dictionary) -> void:
 
 
 func _draw_tile(tile: Dictionary) -> void:
-	if tile.age < 0:
+	if tile.age < 0 and not tile.laid:
 		return
 	var edge: PackedVector2Array = tile.poly.duplicate()
 	edge.append(edge[0])
-	var fade := 1.0 - smoothstep(7, 10, tile.age)
-	if tile.age >= .74:
+	var fade := 1.0 - smoothstep(retention - 3.0, retention, tile.age)
+	if tile.age >= .74 or tile.laid:
 		var fill := Color("ffe89e") if tile.active else Color("c48c39")
-		fill.a = fade * (.97 if tile.active else .74)
+		fill.a = fade * (.97 if tile.active else .83)
 		draw_colored_polygon(tile.poly, fill)
 	draw_polyline(edge, Color(Color("714510"), fade), 3, true)
-	draw_polyline(edge, Color(Color("ffde89"), fade), 1.45, true)
+	var hot: bool = tile.age >= 0 and tile.age < .74
+	draw_polyline(edge, Color(Color("fff794" if hot else "ffde89"), fade), 2.3 if hot else 1.45, true)

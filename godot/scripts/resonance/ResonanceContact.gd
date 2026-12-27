@@ -64,6 +64,9 @@ static func _previous_cores(group: Dictionary) -> Array[Vector2]:
 static func pair_hits(group: Dictionary, point: Vector2, radius: float, phase: float) -> bool:
 	if ResonanceRuntime.pair_side(group).is_empty():
 		return false
+	if group.has("surface_hit"):
+		return group.surface_hit.call(group, point, radius)
+	radius += float(group.get("extra_width", 0.0))
 	var a := int(group.first.color_index)
 	var b := int(group.second.color_index)
 	if a == 0 and b == 0:
@@ -96,21 +99,33 @@ static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: f
 	if side.is_empty():
 		# Разные стороны не получают совместную атаку.
 		return
+	var extra := float(group.get("extra_width", 0.0))
 	if group.first.color_index == 0 and group.second.color_index == 0:
 		var path := _thread(group, phase)
 		group.contact_path = path
+		if extra > 0.0 and path.size() > 1:
+			model.draw_polyline(path, Color("d267ff", .38), (THREAD_RADIUS + extra) * 2.0, true)
+		if extra > 0.0:
+			for point in group.points:
+				model.draw_circle(point, THREAD_RADIUS + extra, Color("dc73ff", .42), true, -1.0, true)
 		Discharge.arc(model, group, path, THREAD_RADIUS, phase, zones, side == &"enemy")
 	else:
 		group.previous_cores = _previous_cores(group)
+		if extra > 0.0:
+			for point in group.points:
+				model.draw_circle(point, CORE_RADIUS + extra, Color("9addff", .55), true, -1.0, true)
 		Discharge.bolts(model, group, CORE_RADIUS, phase, zones, side == &"enemy")
 
 
 static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:
 	var groups: Dictionary = snapshot.get("groups_by_type", {})
-	if not groups.has("ff") and not groups.has("fs"):
+	var glass: Array = groups.get("ss", [])
+	var own_glass: bool = not glass.is_empty() and glass[0].has("surface_hit")
+	if not groups.has("ff") and not groups.has("fs") and not own_glass:
 		return DeveloperResonanceGeometry.build_snapshot(snapshot, arena)
 	var base := snapshot.duplicate()
 	base.groups_by_type = groups.duplicate()
+	if own_glass: base.groups_by_type.erase("ss")
 	var pairs := ResonanceRenderModel.new()
 	for kind in ["ff", "fs"]:
 		base.groups_by_type.erase(kind)
