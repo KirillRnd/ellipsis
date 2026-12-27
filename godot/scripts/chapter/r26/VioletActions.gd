@@ -66,6 +66,9 @@ func note(title: String) -> void:
 	host.tell(text)
 
 func drag(p: Vector2, released: bool) -> void:
+	if Places.Lands.region(host.active_id)==Places.Lands.Mill:
+		host.view.mill.drag(host,p,released)
+		return
 	if host.active_id=="z27":
 		host.view.wharf.drag(host,p,released)
 		return

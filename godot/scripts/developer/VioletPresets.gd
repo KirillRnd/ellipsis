@@ -18,6 +18,9 @@ const IDS := [
 	"hub","z25","z06","district","quay",
 	"pilots","z26","harbor","roads","wharf","z27","z28","strait",
 	"red","line","z41",
+	"river","z31","z32","z33","z07","d04/entry","d04/A1","d04/A2","d04/A3","d04/A4",
+	"d04/A5","d04/deck","d04/A6","d04/wall","d04/A7","d04/B8","d04/plate","d04/barge",
+	"d04/machine","d04/mill",
 	"war","z34","d05/entry","d05/A1","d05/A2","d05/A3","d05/A4",
 	"d05/light","z35","d05/dawn","d05/workers","z08","d05/helm","z36","d05/remains",
 	"d07/entry","d07/A1","d07/A2","d07/A3","d07/pane","z10","d07/talk","d07/B6","d07/still","z40",
@@ -194,6 +197,19 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		path += " >z25 S2.2/P1 >hub >z06"
 		if id=="z06": return path
 		path += " S2.2/M1 >hub S2.2/J0 >district"
+		if id=="z31": return path+" >z31"
+		if id=="river": return path+" >river"
+		if id=="z32": return path+" >river L4/P1 L4/O1 >z32"
+		if id.begins_with("d04/") or id in ["z07","z33"]:
+			var sluice := " >river L4/P1 pickup/o198 >d04/entry L4/P2 >z07 L4/K07 >d04/entry"
+			for i in range(1,6): sluice+=" >d04/A%d !"%i
+			sluice+=" >d04/deck"
+			if id in ["d04/barge","d04/machine","d04/mill","z33"] or (id=="d04/B8" and variant==1):
+				sluice+=" >red L4/G1 >z33 L4/G2 >red >d04/barge >d04/B8 ! >d04/machine pickup/o217 >d04/mill"
+			else: sluice+=" >d04/A6 ! >d04/wall L4/S1 >d04/A7 ! >d04/B8 ! >d04/plate"
+			for hop in sluice.split(" ",false):
+				path+=" "+hop
+				if hop==">"+id: return path
 		if id=="district": return path
 		if id=="quay": return path+" >quay"
 		var quay := path+" >quay"

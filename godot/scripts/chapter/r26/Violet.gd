@@ -263,6 +263,8 @@ func arena_exit(id: String) -> bool:
 
 func move(to: String) -> void:
 	if canvas.trip>=0 or is_instance_valid(trial): return
+	if active_id=="river" and to=="z32" and "L4/O1" in world.available_events():
+		world.resolve("L4/O1")
 	if active_id=="ferry" and to=="shore" and model.s.results.get("ferry","") in ["03","04"]:
 		super.move(to)
 		return

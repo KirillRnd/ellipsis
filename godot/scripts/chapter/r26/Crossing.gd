@@ -3,10 +3,10 @@ extends RefCounted
 const Stage := preload("res://scripts/chapter/r26/LocalStage.gd")
 const PLATES := {"red":"azure/red","line":"azure/line","z30":"azure/z30"}
 const PORTRAITS := {"Караульный":"azure/red_guard","Ветеран":"azure/veteran","Обозный":"azure/teamster"}
-const TARGETS := {}
+const TARGETS := {"red":{"o208":[886,213,"s"]}}
 const ROUTES := {
 	"red":{"quay":[16,55,186,258,"TL","К синему куполу",-42,[122,184]],
-		"z33":[713,413,225,160,"Z","Стопор у полозьев"],
+		"z33":[713,413,225,160,"Z","Крюк у полозьев"],
 		"d04/deck":[419,177,89,181,"T","По лестнице на верхнюю площадку",-4],
 		"d04/barge":[450,289,352,154,"TR","По сходням к барже",46]},
 	"line":{"pilots":[745,604,531,116,"B","К лоцманам",168],
@@ -17,6 +17,9 @@ const ROUTES := {
 }
 
 static func exit_at(id:String, to:String, w) -> Array:
+	if id=="red" and to=="z33" and (not w.has_fact("step:L4/G1") or w.has_fact("step:L4/G2") or w.has_fact("result:L4")): return []
+	if id=="red" and to=="d04/barge" and not w.has_fact("flag:water"): return [967,402,280,178,"T","Дать знак обозному у ворота",-12,[1111,482]]
+	if id=="red" and to=="d04/deck" and w.has_fact("flag:water"): return [1158,44,117,166,"TR","Верхняя дверь",37]
 	if id=="line" and to=="z30" and (w.has_fact("step:S2.3/G2") or w.has_fact("step:S2.3/S2")): return []
 	return ROUTES.get(id,{}).get(to,[])
 
@@ -81,7 +84,13 @@ static func _convoy(c) -> void:
 		c._box("o183",69,316,157,185)
 		c._box("o212",994,376,228,177)
 		Stage.person(c,"o209","Обозный","azure/teamster",Rect2(879,191,103,264))
-	c._round("o208",Vector2(390,187),32)
+	c._round("o208",Vector2(886,213),43)
+	var ring := 0
+	for mark in [Vector2(866,248),Vector2(1007,222),Vector2(1186,179)]:
+		if h.waves.feedback.has("o208"):
+			var age: float = 1.15-h.waves.feedback.o208-ring*.2
+			if age>=0 and age<.64: c._light(mark,Color("98ceff"),15,sin(age/.64*PI))
+		ring+=1
 	Stage.person(c,"o181","Караульный","azure/red_guard",Rect2(49,124,83,196) if wet else Rect2(206,176,154,363))
 	Stage.person(c,"o182","Ветеран","azure/veteran",Rect2(103,218,122,242) if wet else Rect2(508,186,188,372))
 
@@ -98,8 +107,8 @@ static func click(h,id:String,mode:String) -> void:
 		"o212": h.tell("До барабана не добраться, крюк попал между полозьями.")
 		_: h.tell("Отсюда видны оба берега сразу.")
 
-static func wave(_h,_id:String,_kind:String) -> void:
-	pass
+static func wave(h,id:String,_kind:String) -> void:
+	if id=="o208": h.snd.cue("look")
 
 static func use(_h,_id:String,_item:String) -> bool:
 	return false

@@ -56,7 +56,7 @@ static func contact(f,id:String,_item:String) -> Array:
 		"o182":
 			if "0.4/P2" in f.world.available_events(): return f._say("0.4/P2")
 			return f._say("convoy/seat" if f._done("0.4/P2") else "convoy/arrival")
-		"o209": return f._say("convoy/driver")
+		"o209": return f._say("L4/G1" if "L4/G1" in f.world.available_events() else "convoy/driver")
 		"o192": return f._say("bridge/map")
 		"o194": return f._say("bridge/prince")
 		"o281": return f._say("bridge/knight")

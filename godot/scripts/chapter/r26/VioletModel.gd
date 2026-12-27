@@ -4,6 +4,7 @@ extends "res://scripts/chapter/ChapterState.gd"
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const NAMES := {
+	"Лён":"Лён","Синий маяк":"Синий маяк",
 	"Центр · возврат волн":"Вставка Варна",
 	"Письмо":"Письмо","Второй Синий":BLUE_TWO,"Рулевое весло":"Рулевое весло",
 	"Ребро · повтор":"Вставка из галереи",
@@ -26,6 +27,10 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 		art.items[title] = Places.ROOT+"azure/link_"+path+".tres"
 		data.inventory[title] = {"label":title,"inspect":world.data.rewards["5"].descriptions[path]}
 	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
+	art.items["Лён"] = Places.ROOT+"azure/flax.png"
+	data.inventory["Лён"] = {"label":"Льняная прядь","inspect":"Прочная, с маслом. В самый раз, чтобы обмотать шток под крышкой."}
+	art.items["Синий маяк"] = Places.ROOT+"azure/beacon.png"
+	data.inventory["Синий маяк"] = {"label":"Синий маяк","inspect":"На оправе следы от поворотной опоры. Так вот что было на мельнице!"}
 	art.items["Вставка из галереи"] = Places.ROOT+"lilac/repeater.png"
 	art.items["Вставка Варна"] = Places.ROOT+"well/center.png"
 	data.inventory["Вставка Варна"] = {"label":"Сердцевина винтовки","inspect":"А вот и вторая волна. Доходит до предела, поворачивает и идёт обратно. Примерю эту штуку в центр Чертежа."}
@@ -83,6 +88,7 @@ func refresh_world() -> void:
 		if item==JOURNAL and world.screen=="shore" and not heard.has("S1.1/P3") and not heard.has("gift/old"):
 			continue
 		if world.has_fact("item:"+item):
+			if item=="Синий маяк" and world.recall("o219").has("heading"): continue
 			if item=="Рулевое весло" and world.has_fact("item:Лодка"): continue
 			s.bag.append(NAMES[item])
 			_add(s.collected,NAMES[item])
