@@ -91,6 +91,7 @@ func refresh() -> void:
 	if Places.PLATES.has(rm.id) or Places.Lands.region(rm.id): edges = null
 	var alternate := ""
 	match rm.id:
+		"line","red": alternate = Places.Lands.Crossing.plate(host)
 		"breakwater":
 			if engravings: base = Market.VOTIVE
 		"lev":
@@ -111,6 +112,7 @@ func refresh() -> void:
 	# The blank quay sits behind Rahn, the ferry, props and interactive effects.
 	var picture := Cast.empty_plate(self) if rm.id=="ferry" else base
 	_landscape.show_plate(picture)
+	if rm.id=="z27": _landscape.hide()
 	if _landscape.visible:
 		var area := frame_rect if rm.id in ["bank","ferry","song"] else rect
 		_landscape.frame(Rect2(area.position-position,area.size))

@@ -17,6 +17,7 @@ const IDS := [
 	"court","z05","garden","z21","races",
 	"hub","z25","z06","district","quay",
 	"pilots","z26","harbor","roads","wharf","z27","z28","strait",
+	"red","line",
 ]
 const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
@@ -176,6 +177,8 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		if id=="quay": return path+" >quay"
 		var quay := path+" >quay"
 		match id:
+			"line": return quay+" >pilots >z26 S2.2/E2 >pilots >line"
+			"red": return quay+" >pilots >z26 S2.2/E2 >pilots >line >pilots >quay >harbor S2.2/W2 >roads >harbor >wharf >z27 S2.2/N2 >wharf >z28 S2.2/N3 >wharf >strait >wharf >z28 S2.2/N4 >wharf >quay >red"
 			"pilots","harbor","wharf": return quay+" >"+id
 			"z26": return quay+" >pilots >z26"
 			"roads": return quay+" >harbor S2.2/W2 >roads"

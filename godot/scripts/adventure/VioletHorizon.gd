@@ -89,7 +89,22 @@ void fragment() {
 """
 
 static var _shader: Shader
+static var _coasts := {}
 var _lens := ShaderMaterial.new()
+
+static func _windows() -> Dictionary:
+	if not _coasts.is_empty(): return _coasts
+	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://chapter/horizons.json"))
+	for disc in atlas:
+		var y := 0
+		var ids: Array = atlas[disc].keys()
+		ids.sort()
+		for id in ids:
+			var plate: Dictionary = atlas[disc][id]
+			var height := int(plate.horizon)
+			_coasts[disc+"/"+id] = [Vector2(plate.pose[0],plate.pose[1]),Vector4(0,0,1280,height),Vector3(0,y,height)]
+			y += height+2
+	return _coasts
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -104,7 +119,11 @@ func frame(area: Rect2, opacity := 1.0) -> void:
 func show_plate(image: Texture2D) -> void:
 	var key := image.resource_path.get_file().get_basename()
 	var place: String = PLACE.get(key,key)
-	if not VIEWS.has(place):
+	var disc := image.resource_path.get_base_dir().get_file()
+	if key in ["line_clear","line_rahn","line_map"]: key="line"
+	if key in ["red_cleared","red_moored","red_flow"]: key="red"
+	var coast: Array = _windows().get(disc+"/"+key,[])
+	if not VIEWS.has(place) and coast.is_empty():
 		texture = null
 		hide()
 		return
@@ -114,11 +133,12 @@ func show_plate(image: Texture2D) -> void:
 			_shader = Shader.new()
 			_shader.code = COMPOSE
 		_lens.shader = _shader
-		_lens.set_shader_parameter("panorama", load(PANORAMA))
-		_lens.set_shader_parameter("masks", load(MASKS))
 		material = _lens
-	var window: Array = WINDOWS.get(key, WINDOWS[place])
-	var pose: Vector2 = VIEWS[place]
+	var base := PANORAMA.get_base_dir()+"/"+disc
+	_lens.set_shader_parameter("panorama",load(PANORAMA if coast.is_empty() else base+"_orbit.png"))
+	_lens.set_shader_parameter("masks",load(MASKS if coast.is_empty() else base+"_skyline.png"))
+	var window: Array = WINDOWS.get(key, WINDOWS[place]) if coast.is_empty() else coast.slice(1)
+	var pose: Vector2 = VIEWS[place] if coast.is_empty() else coast[0]
 	_lens.set_shader_parameter("camera", Orbit.camera(pose.x,pose.y))
 	_lens.set_shader_parameter("aperture", window[0])
 	_lens.set_shader_parameter("offset", window[1])

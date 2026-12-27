@@ -4,7 +4,8 @@ extends RefCounted
 const Lilac := preload("res://scripts/chapter/r26/Lilac.gd")
 const Azure := preload("res://scripts/chapter/r26/Azure.gd")
 const ROOT := "res://assets/chapter/r26/"
-const REGIONS := [Lilac,Azure]
+const Crossing := preload("res://scripts/chapter/r26/Crossing.gd")
+const REGIONS := [Lilac,Azure,Crossing]
 
 static func region(id: String) -> GDScript:
 	for area in REGIONS:

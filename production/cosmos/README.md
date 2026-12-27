@@ -62,3 +62,16 @@ node production/cosmos/skyline.cjs
 | [descent.png](../../godot/assets/prologue/flight/descent.png) | Только снижение. Сектор 60° × 35° с центром на азимуте −81,6583°. При смене цели проверьте `VIOLET_YAW` и проекцию в [PrologueSky](../../godot/scripts/adventure/PrologueSky.gd). |
 | [violet_orbit.png](../../godot/assets/chapter/r26/violet_orbit.png) | Вид из гавани. Поверхность и торцы родного диска скрыты. |
 | [skyline.png](../../godot/assets/chapter/r26/skyline.png) | Одноканальный атлас просветов. При перекладке прямоугольников синхронизируйте `WINDOWS` в [VioletHorizon](../../godot/scripts/adventure/VioletHorizon.gd). |
+
+### Камеры на Лиловом и Синем
+
+Ключ Blender `-- --chapter` после `-P production/cosmos/horizons.py` оставляет только две новые панорамы. Без него получаются все виды. Скрипт ставит наблюдателя на фактическую поверхность меша у берега и временно исключает из кадра только родной диск. Атмосфера, море и соседние диски остаются. Между съёмками возвращается исходная видимость объектов.
+
+Для нового вида укажите в [horizons.json](../../godot/chapter/horizons.json) имя основы, азимут и подъём в градусах, высоту дымки, контуры неба и вырезы под снасти. Запускайте из корня проекта.
+
+```powershell
+node production/cosmos/skyline.cjs build/cosmos/lilac_skyline.png lilac
+node production/cosmos/skyline.cjs build/cosmos/azure_skyline.png azure
+```
+
+Четыре готовые текстуры `{lilac,azure}_{skyline,orbit}.png` лежат в `godot/assets/chapter/r26/`. Карты просветов упакованы по алфавиту с двухпиксельным зазором. Новый просвет требует пересборки только одного атласа.

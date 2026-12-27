@@ -98,7 +98,7 @@ func draw(c) -> void:
 		Stage.person(c,"o167","Хозяин дока","azure/dockmaster",Rect2(933,219,166,342))
 		c._box("traffic",1145,238,70,71)
 		if w.recall("o167").has("map"):
-			c._words("I · II · III",Vector2(1148,285),16,Color("f6efcc"))
+			Stage.prop(c,"","azure/traffic",Rect2(1145,239,70,71))
 		if done and not c.exits.has("z28") and not lowered: c._box("o168",391,360,338,117)
 
 static func _deck(c) -> void:

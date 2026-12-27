@@ -118,17 +118,96 @@ func caravan() -> void:
 	await speak()
 	check(h.world.has_fact("point:E:g") and not h.world.has_fact("cross:E"),"записан в караван")
 	await back()
+	await door("line")
+	await capture("blue-masts")
+	check(h.world.has_fact("cross:E") and not h.world.has_fact("flag:ready"),"караван виден до приготовлений")
+	await door("pilots")
 	await door("quay")
+
+func take_second() -> void:
+	await read_comment()
+	await key(KEY_B)
+	var spare: Array = h.settings._blueprint_card_entries.filter(func(c):return c.entry.instance_id==&"player-blue-second")
+	if not check(spare.size()==1,"Синий рядом с чертежом"): return
+	await capture("blue-second")
+	await drag(spare[0].rect.get_center(),h.settings._blueprint_vertex_positions()[1],true)
+	await key(KEY_ESCAPE)
+	check(h.model.s.tri==["Ф","С","С"],"два Синих на чертеже "+str(h.model.s.tri))
+
+func imprint() -> void:
+	await door("z06")
+	await place(717,122)
+	await place(288,395)
+	await place(566,395)
+	await shoot()
+	await capture("blue-glass")
+	await read_comment()
+	check(h.world.has_fact("flag:imprint"),"след на стекле")
+
+func convoy(early:bool) -> void:
+	await key(KEY_J)
+	await capture("blue-three")
+	await key(KEY_ESCAPE)
+	if stopped: return
+	if not check(h.step("S2.2/P3"),"три крестика"): return
+	if not early: await take_second()
+	await door("red")
+	await capture("blue-red")
+	await click(287,295,"o181")
+	await speak()
+	await click(602,370,"o182")
+	await speak()
+	check(h.step("0.4/P2"),"обоз")
+	await door("quay")
+	await door("district")
+	await door("hub")
+	if early: await door("z06")
+	else: await imprint()
+	await click(1203,338,"o149")
+	await wait(46)
+	await speak()
+	check(h.step("0.4/K1"),"на следующее Сближение")
+	await back()
+	await door("district")
+	await door("quay")
+	await capture("blue-last")
+	await click(209,224,"o185")
+	await speak()
+	await door("district")
+	await door("hub")
+	await capture("blue-missing")
+	check(h.step("0.4.4/V0"),"Варна ждут")
+	await door("district")
+	check(h.step("0.4.4/P2"),"поручение")
+
+func three(order:String) -> void:
+	await launch("quay")
+	for letter in order:
+		if stopped: return
+		match letter:
+			"W": await cabin()
+			"N": await ferryboat()
+			"E": await caravan()
+		if letter=="N" and order.begins_with("N"):
+			await take_second()
+			await door("district")
+			await door("hub")
+			await imprint()
+			await back()
+			await door("district")
+			await door("quay")
+	if not stopped: await convoy(order.begins_with("N"))
+	print("Three ",order," ", h.active_id," ",h.model.s.tri)
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "routes" in args:
-		await launch("quay")
-		await cabin()
-		await ferryboat()
-		await caravan()
-		await key(KEY_J)
-		await capture("blue-three")
+		await three("WNE")
+	elif "orders" in args:
+		for order in ["EWN","ENW","NWE","NEW","WNE","WEN"]:
+			await three(order)
+			if stopped: break
+			await reset_session()
 	elif "crowbar" in args:
 		await launch("quay")
 		await ferryboat(true)

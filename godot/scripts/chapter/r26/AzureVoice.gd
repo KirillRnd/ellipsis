@@ -71,6 +71,8 @@ static func opening(f,id:String) -> Array:
 
 static func contact(f,id:String,_item:String) -> Array:
 	match id:
+		"o185": return f._say("convoy/last" if not f.heard("convoy/last") else "blue/kron")
+		"o186": return f._say("bridge/knight")
 		"o162": return f._say("S2.2/W1" if "S2.2/W1" in f.world.available_events() and not f._done("S2.2/W2") else "blue/papers")
 		"o163":
 			if f._done("S2.2/W4"): return f._say("blue/no-ship")

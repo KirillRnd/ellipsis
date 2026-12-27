@@ -9,7 +9,8 @@ const SUPPLEMENT := "res://chapter/violet_speech.json"
 const HOSTS := {"o009": "irvel", "o010": "varn", "o011": "kron"}
 const Lilac := preload("res://scripts/chapter/r26/LilacVoice.gd")
 const Azure := preload("res://scripts/chapter/r26/AzureVoice.gd")
-const VOICES := [Lilac,Azure]
+const Crossing := preload("res://scripts/chapter/r26/CrossingVoice.gd")
+const VOICES := [Lilac,Azure,Crossing]
 const Lands := preload("res://scripts/chapter/r26/Territories.gd")
 const FERRY := {"S1.1/O1": 2, "S1.1/O2": 3, "S1.1/O3": 6}
 const REPLIES := [
@@ -219,6 +220,10 @@ func resume(parts: Array) -> Array:
 
 
 func opening(room: String) -> Array:
+	if room in ["line","start","quay","district","hub"]:
+		var passage := Crossing.opening(self,room)
+		if not passage.is_empty(): return passage
+		if room=="line": return Azure.opening(self,room)
 	if Lands.region(room)==Lands.Lilac: return Lilac.opening(self,room)
 	if Lands.region(room)==Lands.Azure: return Azure.opening(self,room)
 	match room:

@@ -7,7 +7,17 @@ const http = require('node:http');
 const zlib = require('node:zlib');
 const {createHash} = require('node:crypto');
 const {chromium} = require('playwright');
-const windows = require('./skyline.json');
+const region = process.argv[3];
+const windows = region ? require('../../godot/chapter/horizons.json')[region] : require('./skyline.json');
+if (region) {
+  let y = 0;
+  for (const key of Object.keys(windows).sort()) {
+    const window = windows[key];
+    window.rect = [0, 0, 1280, window.horizon];
+    window.offset = [0, y];
+    y += window.horizon + 2;
+  }
+}
 const output = process.argv[2] || path.resolve(__dirname, '../../build/cosmos/skyline.png');
 
 // Draw a full-width mask before cropping. Divide by the filtered white
