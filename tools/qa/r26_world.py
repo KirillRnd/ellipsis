@@ -548,7 +548,7 @@ def build_events(w):
                 screens=[screen],
                 route=[screen],
                 when=all_of(SLUICE, "flag:water"),
-                auto=True,
+                auto=False,
                 journal="",
                 remove=[],
                 set=[item(name)],

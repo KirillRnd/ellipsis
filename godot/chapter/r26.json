@@ -1951,23 +1951,16 @@
             {
               "all": [
                 {
-                  "all": [
-                    {
-                      "not": {
-                        "any": [
-                          "fight:g",
-                          "fight:s",
-                          "fight:o"
-                        ]
-                      }
-                    },
-                    {
-                      "not": "visited:d08/A1"
-                    }
-                  ]
+                  "not": {
+                    "any": [
+                      "fight:g",
+                      "fight:s",
+                      "fight:o"
+                    ]
+                  }
                 },
                 {
-                  "not": "step:S1.3/O1"
+                  "not": "visited:d08/A1"
                 }
               ]
             }
@@ -2074,9 +2067,6 @@
               }
             },
             "step:S1.3/P1",
-            {
-              "not": "step:S1.3/O1"
-            },
             {
               "any": [
                 {
@@ -2844,7 +2834,40 @@
       {
         "to": "d05/workers",
         "kind": "walk",
-        "when": "step:L5/G2",
+        "when": {
+          "all": [
+            "step:L5/G1",
+            {
+              "not": {
+                "any": [
+                  "step:L5/S1",
+                  "step:L5/O1",
+                  "result:L5:s",
+                  "result:L5:o"
+                ]
+              }
+            }
+          ]
+        },
+        "set": []
+      },
+      {
+        "to": "d05/light",
+        "kind": "back",
+        "when": {
+          "all": [
+            "clear:d05/A4",
+            {
+              "not": {
+                "any": [
+                  "step:L5/S1",
+                  "step:L5/O1",
+                  "result:L5"
+                ]
+              }
+            }
+          ]
+        },
         "set": []
       }
     ],
@@ -2853,6 +2876,20 @@
         "to": "d05/dawn",
         "kind": "walk",
         "when": "step:L5/T1",
+        "set": []
+      },
+      {
+        "to": "d05/entry",
+        "kind": "back",
+        "when": {
+          "not": {
+            "any": [
+              "step:L5/S1",
+              "step:L5/O1",
+              "result:L5"
+            ]
+          }
+        },
         "set": []
       },
       {
@@ -2881,6 +2918,21 @@
         "to": "d05/workers",
         "kind": "walk",
         "when": "step:L5/G1",
+        "set": []
+      },
+      {
+        "to": "d05/entry",
+        "kind": "back",
+        "when": {
+          "not": {
+            "any": [
+              "step:L5/S1",
+              "step:L5/O1",
+              "result:L5:s",
+              "result:L5:o"
+            ]
+          }
+        },
         "set": []
       },
       {
@@ -2913,7 +2965,16 @@
       {
         "to": "d05/entry",
         "kind": "walk",
-        "when": "step:L5/G2",
+        "when": {
+          "not": {
+            "any": [
+              "step:L5/S1",
+              "step:L5/O1",
+              "result:L5:s",
+              "result:L5:o"
+            ]
+          }
+        },
         "set": []
       },
       {
@@ -3370,9 +3431,6 @@
                   "not": "visited:d08/A1"
                 }
               ]
-            },
-            {
-              "not": "step:S1.3/O1"
             }
           ]
         },
@@ -15904,7 +15962,7 @@
           "flag:water"
         ]
       },
-      "auto": true,
+      "auto": false,
       "journal": "",
       "remove": [],
       "set": [

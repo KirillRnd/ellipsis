@@ -1858,8 +1858,14 @@ def check_exits(w):
             inventory.add(token)
         if path == "o":
             p.seq("S1.3", "O1")
-            assert "d08/A9" in targets("start") and "d08/entry" not in targets("line")
-            p.seq("S1.3", "O2 O3 O4 23")
+            # Спросить о старте и взять вёсла можно ещё до первого гребка.
+            assert {"line", "d08/A9"} <= targets("start")
+            p.walk("d08/entry")
+            assert "d08/A1" in targets("d08/entry")
+            p.walk("start")
+            p.seq("S1.3", "O2")
+            assert p.fight == "o" and "d08/entry" not in targets("line")
+            p.seq("S1.3", "O3 O4 23")
         else:
             p.seq("S1.3", "A1 A2 A3")
             assert targets("d08/entry") == {"line"} and "start" not in targets("line")

@@ -28,6 +28,7 @@ WATER = "flag:water"
 DRY = without(WATER)
 L4_OPEN = without(either("step:L4/G5", "step:L4/S3", "step:L4/O4", "result:L4"))
 L5_OPEN = without(either("step:L5/S1", "step:L5/O1", "result:L5"))
+L5_BRIDGE = without(either("step:L5/S1", "step:L5/O1", "result:L5:s", "result:L5:o"))
 # S2 commits to the mould while still in the workshop. The player must still
 # be able to climb the ladder to A4, but can no longer continue to A5.
 L6_ACTIVE = without(either("step:L6/G2", "step:L6/S3", "step:L6/O2", "result:L6"))
@@ -123,11 +124,13 @@ EXITS = {
     ("d04/plate", "river"): "step:L4/S3",
     ("d04/machine", "river"): "step:L4/G5",
     ("d05/entry", "d05/A1"): L5_OPEN,
-    ("d05/entry", "d05/workers"): "step:L5/G2",
+    ("d05/entry", "d05/workers"): every("step:L5/G1", L5_BRIDGE),
+    ("d05/light", "d05/entry"): L5_OPEN,
+    ("d05/dawn", "d05/entry"): L5_BRIDGE,
     ("d05/light", "d05/dawn"): "step:L5/T1",
     ("d05/dawn", "d05/workers"): "step:L5/G1",
     ("d05/dawn", "d05/A4"): L5_OPEN,
-    ("d05/workers", "d05/entry"): "step:L5/G2",
+    ("d05/workers", "d05/entry"): L5_BRIDGE,
     ("d05/helm", "d05/entry"): L5_OPEN,
     ("d05/helm", "d05/remains"): "step:L5/S1",
     ("d06/entry", "d06/A1"): every(L6_OPEN, without("flag:ladder")),
@@ -152,15 +155,15 @@ EXITS = {
     ("line", "z30"): "step:0.4.4/P4",
     ("line", "pilots"): without("flag:ready"),
     ("start", "road"): without("flag:ready"),
-    ("start", "line"): either(without("flag:ready"), every(BEFORE_DEFENCE, without("step:S1.3/O1"))),
+    # Вёсла уже в руках. Оттолкнуться от берега и войти в А9 — отдельный шаг.
+    ("start", "line"): either(without("flag:ready"), BEFORE_DEFENCE),
     ("line", "d08/entry"): every(
         READY,
         UNDECIDED,
         "step:S1.3/P1",
-        without("step:S1.3/O1"),
         either(without("clear:d08/A3"), "step:S1.3/D1"),
     ),
-    ("d08/entry", "d08/A1"): every(READY, BEFORE_DEFENCE, without("step:S1.3/O1")),
+    ("d08/entry", "d08/A1"): every(READY, BEFORE_DEFENCE),
     ("start", "d08/A9"): every(READY, BEFORE_DEFENCE, "step:S1.3/O1"),
     ("d08/pause", "d08/A7"): either(every("fight:g", "step:S1.3/G4"), every("fight:s", "step:S1.3/S4")),
     ("d08/B8", "line"): every("fight:g", "clear:d08/B8"),
@@ -203,6 +206,8 @@ def conditions(world, a, b, t):
     if b == "d05/helm":
         return every(L5_OPEN, "step:L5/B2")
     if b == "d05/light":
+        if a == "d05/entry":
+            return every("clear:d05/A4", L5_OPEN)
         return L5_OPEN
     if {a, b} == {"glass", "d06/lift"}:
         return "flag:ladder"
