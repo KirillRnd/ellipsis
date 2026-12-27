@@ -120,8 +120,12 @@ func show_plate(image: Texture2D) -> void:
 	var key := image.resource_path.get_file().get_basename()
 	var place: String = PLACE.get(key,key)
 	var disc := image.resource_path.get_base_dir().get_file()
+	if disc=="vaults": disc="azure"
 	if key in ["line_clear","line_rahn","line_map"]: key="line"
 	if key in ["red_cleared","red_moored","red_flow"]: key="red"
+	if key in ["river_g","river_s","river_o"]: key="river"
+	if key in ["d08_again_g","d08_again_s"]: key="d08_again"
+	if key in ["d08_pause_g","d08_pause_s"]: key="d08_pause"
 	var coast: Array = _windows().get(disc+"/"+key,[])
 	if not VIEWS.has(place) and coast.is_empty():
 		texture = null
