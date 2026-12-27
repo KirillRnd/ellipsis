@@ -1,0 +1,72 @@
+extends "res://scripts/chapter/TrialField.gd"
+
+const Inlay := preload("res://scripts/chapter/r26/combat/Inlay.gd")
+const SPECIAL := ["kk", "ss", "yy", "gold_gold"]
+var ground
+var inlay := Inlay.new()
+
+
+class BattleWaves extends EchoRuntime:
+	func _front_extent(wave: Dictionary) -> float:
+		if wave.color_index == 4 and wave.age > DIRECTIONAL_WAVE_LIFETIME:
+			return maxf(0, wave.lifetime - wave.age) * ResonanceCatalog.LINE_FRONT_NORMAL_SPEED
+		return super._front_extent(wave)
+
+	func _advance_projections(groups: Dictionary, arena: Rect2) -> void:
+		# В обсерватории мозаика лежит на самом полу, а не едет вместе с фронтом.
+		var lab := groups.duplicate()
+		lab.erase("gold_gold")
+		super._advance_projections(lab, arena)
+
+
+func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
+	super.setup(vertices, amps, ids)
+	var waves := BattleWaves.new(false)
+	waves.returns = _runtime.returns
+	_runtime = waves
+	add_child(inlay)
+	inlay.show_behind_parent = true
+	configure_geometry({"arena_rect": SceneUiContract.ARENA_RECT})
+
+
+func put(pointer: Vector2) -> bool:
+	if ground != null and (not ground.can_place(pointer) or not ground.can_place(snap_placement_position(pointer))):
+		return false
+	return super.put(pointer)
+
+
+func launch(color: int, origin: Vector2, key: StringName, facing := 0.0, side := &"enemy",
+		cut := 0.0) -> void:
+	fire_external(color, origin, key, facing, side)
+	var front: Dictionary = _runtime.waves.back()
+	if color == 4:
+		front.lifetime = ResonanceRuntime.DIRECTIONAL_WAVE_LIFETIME * 2.0
+	if cut > 0.0:
+		front.gap_half_angle = cut
+	if _audio:
+		var sound: StringName = WAVE_AUDIO_EVENTS.get(ResonanceCatalog.color_spec(color).id, &"wave.launch.purple")
+		_audio.play_2d(sound, origin)
+
+
+func _rebuild_render_model() -> void:
+	# Фронты и Ф/Ф, Ф/С по-прежнему рисует общее поле. Живущие
+	# после расхождения волн фигуры имеют собственные фазы и память.
+	if not inlay.is_inside_tree():
+		super._rebuild_render_model()
+		return
+	var current: Dictionary = _snapshot.groups_by_type
+	var ordinary := current.duplicate()
+	for kind in SPECIAL:
+		ordinary.erase(kind)
+	var base := _snapshot.duplicate()
+	base.groups_by_type = ordinary
+	_render_commands = Contact.build_snapshot(base, arena_rect)
+	_snapshot = base.duplicate()
+	_snapshot.groups_by_type = ordinary.duplicate()
+	inlay.update_shapes(current, _snapshot)
+
+
+func _pair_contact(group: Dictionary, point: Vector2, radius: float, legacy_radius: float) -> bool:
+	if group.has("cells"):
+		return inlay.contains(group, point, radius)
+	return super._pair_contact(group, point, radius, legacy_radius)

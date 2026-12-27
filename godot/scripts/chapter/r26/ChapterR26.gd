@@ -21,6 +21,8 @@ var _states: Dictionary
 var _health := 0
 var screen: String:
 	get: return _s.get("screen", "")
+var previous_screen: String:
+	get: return _s.get("previous", "")
 var battle: String:
 	get: return _s.get("battle", "")
 var health: int:
@@ -155,6 +157,7 @@ func matches(condition: Variant) -> bool:
 
 
 func _enter(id: String) -> void:
+	_s.previous = screen
 	_s.screen = id
 	_s.facts["visited:" + id] = true
 	_s.battle = ""
@@ -564,6 +567,7 @@ func restore_state(state: Dictionary) -> bool:
 		return false
 	if state.get("screen") not in data.screens or not state.get("facts") is Array:
 		return false
+	if state.get("previous","") != "" and state.previous not in data.screens: return false
 	for field in ["blueprint", "local", "survivors", "times"]:
 		if not state.get(field) is Dictionary:
 			return false
