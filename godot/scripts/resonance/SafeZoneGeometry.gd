@@ -260,7 +260,7 @@ static func clip_polyline(
 			if collect_boundaries and initialized and visible != previous_visible:
 				var tangent := delta.normalized()
 				var safe_direction := tangent if previous_visible else -tangent
-				var safe_zone := _zone_at(from + safe_direction * 0.05, prepared)
+				var safe_zone := _boundary_zone(from, safe_direction, prepared)
 				boundaries.append({
 					"position": from,
 					"safe_direction": safe_direction,
@@ -365,7 +365,7 @@ static func clip_multiline(
 			var visible := not point_suppressed(midpoint, prepared)
 			if collect_boundaries and initialized and visible != previous_visible:
 				var safe_direction := tangent if previous_visible else -tangent
-				var safe_zone := _zone_at(from + safe_direction * 0.05, prepared)
+				var safe_zone := _boundary_zone(from, safe_direction, prepared)
 				boundaries.append({
 					"position": from,
 					"safe_direction": safe_direction,
@@ -420,6 +420,21 @@ static func _append_boundary_layer(result: Array[Dictionary], boundary: Dictiona
 		"antialiased": true,
 		"safe_zone_boundary": true,
 	})
+
+
+static func _boundary_zone(point: Vector2, direction: Vector2, prepared: Dictionary) -> Dictionary:
+	# При почти касательном пересечении скрытая хорда может быть короче
+	# 0,05 пикселя. Проба тогда уже снаружи. Сам переход видимости
+	# гарантирует наличие хотя бы одной зоны, берём ближайшую кромку.
+	var found := _zone_at(point + direction * .05, prepared)
+	if found.is_empty():
+		var distance := INF
+		for zone in prepared.zones:
+			var gap := absf(point.distance_to(zone.center) - float(zone.radius))
+			if gap < distance:
+				found = zone
+				distance = gap
+	return found
 
 
 static func _zone_at(point: Vector2, zone_source) -> Dictionary:

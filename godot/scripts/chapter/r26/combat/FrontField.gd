@@ -35,6 +35,12 @@ func put(pointer: Vector2) -> bool:
 	return super.put(pointer)
 
 
+func _enemy_damage(amount: int) -> int:
+	if ground != null and ground.room == "d07/B6":
+		return 7 if amount == ENEMY_RESONANCE_DAMAGE else 4
+	return amount
+
+
 func launch(color: int, origin: Vector2, key: StringName, facing := 0.0, side := &"enemy",
 		cut := 0.0) -> void:
 	fire_external(color, origin, key, facing, side)

@@ -8,6 +8,8 @@ const BOARDS := {
 	"d04": "res://scripts/chapter/r26/combat/Sluice.gd",
 	"d04/B8": "res://scripts/chapter/r26/combat/Dredge.gd",
 	"d05": "res://scripts/chapter/r26/combat/Wardens.gd",
+	"d06": "res://scripts/chapter/r26/combat/Vault.gd",
+	"d07": "res://scripts/chapter/r26/combat/Lightwell.gd",
 }
 
 var roster: Array
@@ -23,6 +25,11 @@ func setup(host, world) -> void:
 	facts = state.facts
 	previous_room = world.previous_screen
 	super.setup(host, world)
+	if rules.type == "quiet":
+		sound.disconnect(host.snd.cue)
+		sound.connect(func(key: String):
+			if key != "win":
+				host.snd.cue(key))
 
 
 func _create_board() -> Node2D:

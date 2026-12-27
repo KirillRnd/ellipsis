@@ -78,6 +78,10 @@ func update_shapes(groups: Dictionary, snapshot: Dictionary) -> void:
 		for pair in groups.get(kind, []):
 			if pair.first.source_id == pair.second.source_id:
 				continue
+			if kind == "yy":
+				var outward := ResonanceRuntime.DIRECTIONAL_WAVE_LIFETIME
+				if (float(pair.first.age) <= outward) == (float(pair.second.age) <= outward):
+					continue
 			var free := false
 			for p in pair.points:
 				if not Contact.suppressed(snapshot, p):

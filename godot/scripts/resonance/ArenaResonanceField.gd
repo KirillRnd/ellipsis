@@ -411,10 +411,14 @@ func _apply_player_damage() -> void:
 				damage = maxi(damage, ENEMY_RESONANCE_DAMAGE)
 	# Не включаем неуязвимость от одиночного фронта прежде, чем проверим дугу.
 	if damage > 0:
-		player.take_hit(damage)
+		player.take_hit(_enemy_damage(damage))
 	if danger != _last_danger_value:
 		_last_danger_value = danger
 		danger_changed.emit(danger)
+
+
+func _enemy_damage(amount: int) -> int:
+	return amount
 
 
 func _pair_contact(group: Dictionary, point: Vector2, radius: float, legacy_radius: float) -> bool:

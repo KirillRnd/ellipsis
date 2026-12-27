@@ -187,11 +187,124 @@ func _bridges() -> bool:
 	return true
 
 
+func _vault() -> bool:
+	world.new_game()
+	_enter("d06/A1")
+	driver.click(Vector2(577, 402), MOUSE_BUTTON_RIGHT)
+	await process_frame
+	_check(trial.field.placed_count() == 0, "Прибор над пустотой")
+	driver.key(KEY_D, true)
+	for i in 52: await process_frame
+	driver.release()
+	_check(trial.player.position.x < 480, "У края балки")
+	await _walk(Vector2(432, 277))
+	await _walk(Vector2(752, 277))
+	await _walk(Vector2(752, 370))
+	await _exit()
+	_enter("d06/A2")
+	await _walk(Vector2(481, 368))
+	for i in 49: await process_frame
+	_check(trial.player.position.x > 610, "Подъёмник перемещает Бесцветного")
+	await _exit()
+	_enter("d06/A3")
+	await _walk(Vector2(586, 468))
+	await _walk(Vector2(586, 244))
+	await _exit()
+	_enter("d06/A4")
+	await _walk(Vector2(209, 281))
+	await _walk(Vector2(856, 281))
+	await _walk(Vector2(856, 368))
+	await _exit()
+	_enter("d06/A5")
+	for p in [Vector2(812, 276), Vector2(905, 280), Vector2(854, 372)]:
+		driver.click(p, MOUSE_BUTTON_RIGHT)
+		for i in 19: await process_frame
+	driver.mouse(Vector2(875, 364), MOUSE_BUTTON_LEFT, true)
+	for i in 1020:
+		if not trial._active: break
+		await process_frame
+	driver.release()
+	_check(driver.won and trial.board.displaced > 0, "Хозяйка вернулась к гнезду")
+	if driver.won: await _exit()
+	return true
+
+
+func _well() -> bool:
+	world.new_game()
+	for n in range(1, 4):
+		_enter("d07/A%d" % n)
+		await _exit()
+		_check(trial.player.hit_points == world.player_maximum(), "Тихий проход")
+		_check(trial.field._runtime.waves.is_empty(), "Сбоящий прибор не стреляет")
+	_enter("d07/B6")
+	var aim := Vector2(561, 327)
+	var nodes := [Vector2(458, 276), Vector2(458, 465), Vector2(685, 369)]
+	for p in nodes:
+		driver.click(p, MOUSE_BUTTON_RIGHT)
+		for i in 18: await process_frame
+	var fan_seen := false
+	var returned := false
+	var distinct := true
+	driver.mouse(aim, MOUSE_BUTTON_LEFT, true)
+	for i in 2240:
+		if not trial._active: break
+		var beat := trial.clock.beat()
+		var mark := Vector2(363 + 118 * cos(beat * 1.21), 365 + 105 * sin(beat * 1.21))
+		driver.move(mark)
+		for wave in trial.field._runtime.waves:
+			if wave.color_index == 4 and wave.age > ResonanceRuntime.DIRECTIONAL_WAVE_LIFETIME:
+				returned = returned or wave.extent < wave.previous_extent
+		for fan in trial.field._snapshot.groups_by_type.get("yy", []):
+			fan_seen = true
+			distinct = distinct and fan.first.source_id != fan.second.source_id and fan.rays.size() == 26
+		await process_frame
+	driver.release()
+	_check(returned, "Возвратный конус идёт к точке выстрела")
+	_check(fan_seen and distinct, "Два разных выстрела дают веер из 13 сквозных лучей")
+	_check(driver.won, "Победа над Варном, осталось %d" % trial.board.guard.hp)
+	if driver.won: await _exit()
+	return true
+
+
+func _pressure() -> bool:
+	world.new_game()
+	_enter("d07/B6")
+	var total := 0
+	var danger := 0
+	var old := trial.player.hit_points
+	var spread := 0
+	driver.click(Vector2(433, 251), MOUSE_BUTTON_RIGHT)
+	await process_frame
+	for i in 1680:
+		if not trial._active:
+			break
+		await process_frame
+		if trial.field._snapshot.groups_by_type.has("yy"):
+			spread += 1
+		var damage := old - trial.player.hit_points
+		if damage > 0:
+			danger += 1
+			total += damage
+			old -= damage
+		if i % 300 == 299:
+			print("Standing target after ", (i + 1) / 30.0, " s: ", old, ", hits ", danger, ", fans ", spread)
+	print("Standing target: ", total, " HP in ", danger, " impacts / ", trial.clock.elapsed_seconds)
+	_check(not trial._active and not driver.won, "Неподвижный герой проиграл")
+	if world.battle == "defeat":
+		_check(trial.hud.can_retreat and not trial.menu_action().is_empty(), "В хаб после поражения")
+		driver.key(KEY_R, true)
+		await process_frame
+		driver.release()
+		await process_frame
+		_check(trial._active and trial.player.hit_points == world.player_maximum() and trial.field._runtime.waves.is_empty(), "Чистая повторная попытка")
+	return true
+
+
 func _run() -> void:
 	root.get_node("SceneUI").hide()
 	root.add_child(snd)
 	if _check(world.load_data(), "Загрузка данных"):
-		for test in ["_siege", "_sluice", "_dredge", "_bridges"]:
+		for test in ["_siege", "_sluice", "_dredge", "_bridges", "_vault", "_well", "_pressure"]:
 			if not OS.get_cmdline_user_args().is_empty() and not test in OS.get_cmdline_user_args():
 				continue
 			_check(await call(test) == true, "Завершение " + test)
