@@ -4,6 +4,7 @@ extends "res://scripts/chapter/ChapterState.gd"
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const NAMES := {
+	"Роза":"Роза","Осколки":"Осколки",
 	"Лён":"Лён","Синий маяк":"Синий маяк",
 	"Центр · возврат волн":"Вставка Варна",
 	"Письмо":"Письмо","Второй Синий":BLUE_TWO,"Рулевое весло":"Рулевое весло",
@@ -28,6 +29,10 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 		data.inventory[title] = {"label":title,"inspect":world.data.rewards["5"].descriptions[path]}
 	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
 	art.items["Лён"] = Places.ROOT+"azure/flax.png"
+	art.items["Роза"] = Places.ROOT+"vaults/rosette.png"
+	data.inventory["Роза"] = {"label":"Стеклянная роза","inspect":"Стекло тёплое, как ладонь. С краю заусенец. Ободок, кажется, размыкается."}
+	art.items["Осколки"] = Places.ROOT+"vaults/shards.png"
+	data.inventory["Осколки"] = {"label":"Сросшиеся осколки","inspect":"Одна дуга из целой пригоршни осколков. А швов почти не видать."}
 	data.inventory["Лён"] = {"label":"Льняная прядь","inspect":"Прочная, с маслом. В самый раз, чтобы обмотать шток под крышкой."}
 	art.items["Синий маяк"] = Places.ROOT+"azure/beacon.png"
 	data.inventory["Синий маяк"] = {"label":"Синий маяк","inspect":"На оправе следы от поворотной опоры. Так вот что было на мельнице!"}
@@ -75,6 +80,9 @@ func store_gear() -> void:
 
 func refresh_world() -> void:
 	s.room = world.screen
+	for tier in ["d06/A4","d06/A5"]:
+		if data.rooms.has(tier):
+			data.rooms[tier].kind="room" if world.cleared(tier) else "arena"
 	s.seen.clear()
 	s.cleared.clear()
 	for k in data.rooms:

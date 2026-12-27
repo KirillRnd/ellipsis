@@ -17,6 +17,7 @@ const KNOT_HOLD := 3.0 * Rules.METRONOME_PERIOD
 var knot_seconds := {}
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
 const FACES := {"ferry.02":30.0,"o061":Places.KNOT_RADIUS,"o062":Places.KNOT_RADIUS,
+	"o241":62.0,"o244":58.0,"o253.left":53.0,"o253.middle":53.0,"o253.right":53.0,"o256":76.0,
 	"o133":49.0,"o136":48.0,"o137":48.0,"o139":32.0,"o140":32.0,
 	"o223":57.0,"o224":57.0,"o233":77.0,"o233.edge":64.0,
 	"o159":73.0,"past":76.0,"o208":59.0,"o218":68.0,

@@ -3276,6 +3276,28 @@
     ],
     "d06/rose": [
       {
+        "to": "d06/A5",
+        "kind": "gate",
+        "when": {
+          "all": [
+            {
+              "not": {
+                "any": [
+                  "step:L6/G2",
+                  "step:L6/S3",
+                  "step:L6/O2",
+                  "result:L6"
+                ]
+              }
+            },
+            {
+              "not": "step:L6/S2"
+            }
+          ]
+        },
+        "set": []
+      },
+      {
         "to": "cat",
         "kind": "walk",
         "when": "step:L6/G3",

@@ -23,6 +23,8 @@ const IDS := [
 	"d04/machine","d04/mill",
 	"war","z34","d05/entry","d05/A1","d05/A2","d05/A3","d05/A4",
 	"d05/light","z35","d05/dawn","d05/workers","z08","d05/helm","z36","d05/remains",
+	"cat","glass","z09","z37","z38","z39","d06/entry","d06/A1","d06/A2","d06/A3","d06/lift",
+	"d06/A4","d06/A5","d06/nest","d06/outside","d06/down","d06/rose","d06/mould",
 	"d07/entry","d07/A1","d07/A2","d07/A3","d07/pane","z10","d07/talk","d07/B6","d07/still","z40",
 ]
 const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
@@ -197,6 +199,19 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		path += " >z25 S2.2/P1 >hub >z06"
 		if id=="z06": return path
 		path += " S2.2/M1 >hub S2.2/J0 >district"
+		if id in ["cat","glass","z09","z37","z38","z39"] or id.begins_with("d06/"):
+			if id=="d06/rose" or (id=="z38" and variant==2): path+=" >quay"+THREE+" >district"
+			if id=="cat": return path+" >cat"
+			if id=="glass" or id=="z37": return path+" >cat >glass"+(" >z37" if id=="z37" else "")
+			var walk := " >cat >d06/entry >d06/A1 ! >d06/A2 ! >d06/A3 ! >d06/lift L6/P2 >d06/A4 ! >d06/A5 ! >d06/nest >z09 L6/K09"
+			if id in ["d06/outside","d06/down"]: walk+=" >d06/nest >d06/outside L6/O1 L6/O2 >d06/down"
+			else:
+				walk+=" pickup/o250 >d06/nest >d06/A5 >d06/A4 >d06/lift >glass >z37 L6/K1 L6/M1 >glass >z38"
+				if id=="d06/rose": walk+=" L6/G1 >glass >d06/lift >d06/A4 >d06/A5 >d06/rose"
+				else: walk+=" L6/S1 >glass >z39 L6/S2 >glass >d06/lift >d06/A4 >d06/mould"
+			for hop in walk.split(" ",false):
+				path+=" "+hop
+				if hop==">"+id: return path
 		if id=="z31": return path+" >z31"
 		if id=="river": return path+" >river"
 		if id=="z32": return path+" >river L4/P1 L4/O1 >z32"

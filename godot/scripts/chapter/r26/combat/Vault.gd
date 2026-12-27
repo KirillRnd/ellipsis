@@ -17,6 +17,11 @@ const BIRD := [Rect2(18, 42, 673, 491), Rect2(709, 10, 521, 534),
 const PIER := Vector2(959, 370)
 const CRADLE := Vector2(146, 97)
 const PULLEYS := [Vector2(429, 205), Vector2(745, 520)]
+## Обратный путь к лебёдке показывает тот же настил, уже без боя.
+const BOARDS := [
+	Rect2(237,234,660,95), Rect2(235,403,664,94),
+	Rect2(129,211,190,310), Rect2(780,211,158,310), Rect2(890,300,152,132)
+]
 var platforms: Array[Rect2] = []
 var birds: Array[Dictionary] = []
 var hoist := Vector2(477, 367)
@@ -61,16 +66,14 @@ func setup() -> void:
 			_bird(Vector2(312, 208), false)
 			hud.instruction = "До окна с лестницей две балки. А птиц уже две."
 		"d06/A4", "d06/A5":
-			_rafter(Rect2(237, 234, 660, 95))
-			_rafter(Rect2(235, 403, 664, 94))
-			_platform(Vector2(224, 366), Vector2(190, 310))
-			_platform(Vector2(859, 366), Vector2(158, 310))
-			_platform(Vector2(966, 366), Vector2(152, 132))
+			for deck: Rect2 in BOARDS:
+				if deck.size.x > deck.size.y * 2: _rafter(deck)
+				else: _platform(deck.get_center(),deck.size)
 			if room == "d06/A4":
 				hud.instruction = "Волна приходит раньше груза. Успею пройти следом."
 			else:
 				_bird(Vector2(867, 277), true, true)
-				hud.instruction = "В гнезде яйца. Мне бы только оттеснить её от балок."
+				hud.instruction = "Вон откуда писк! Она ведь к гнезду рвётся."
 
 
 func _rafter(rect: Rect2) -> void:

@@ -8,7 +8,8 @@ const Crossing := preload("res://scripts/chapter/r26/Crossing.gd")
 const Well := preload("res://scripts/chapter/r26/Well.gd")
 const War := preload("res://scripts/chapter/r26/War.gd")
 const Mill := preload("res://scripts/chapter/r26/Mill.gd")
-const REGIONS := [Lilac,Azure,Crossing,Well,War,Mill]
+const Cathedral := preload("res://scripts/chapter/r26/Cathedral.gd")
+const REGIONS := [Lilac,Azure,Crossing,Well,War,Mill,Cathedral]
 
 static func region(id: String) -> GDScript:
 	for area in REGIONS:

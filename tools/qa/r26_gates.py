@@ -137,6 +137,7 @@ EXITS = {
     ("d06/lift", "d06/A4"): every("flag:ladder", L6_ACTIVE),
     ("d06/A4", "d06/A5"): L6_OPEN,
     ("d06/A5", "d06/rose"): every(L6_OPEN, "flag:arch", "step:L6/G1", "step:L6/M1"),
+    ("d06/rose", "d06/A5"): L6_OPEN,
     ("d06/A4", "d06/mould"): every(L6_ACTIVE, "step:L6/S2"),
     ("d06/outside", "d06/down"): "step:L6/O2",
     ("d06/outside", "d06/nest"): L6_OPEN,

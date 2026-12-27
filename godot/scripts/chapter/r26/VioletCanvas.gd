@@ -25,6 +25,7 @@ var ceremony_at := -10.0
 var violet_bench := preload("res://scripts/chapter/r26/VioletBench.gd").new()
 var paths := preload("res://scripts/chapter/r26/PathBench.gd").new()
 var war := preload("res://scripts/chapter/r26/WarStage.gd").new()
+var cathedral := preload("res://scripts/chapter/r26/CathedralStage.gd").new()
 var mill := preload("res://scripts/chapter/r26/MillPuzzles.gd").new()
 var well := preload("res://scripts/chapter/r26/WellGlass.gd").new()
 var ledger := preload("res://scripts/chapter/r26/VioletLedger.gd").new()
@@ -82,6 +83,7 @@ func show_room(next: Dictionary) -> void:
 	violet_bench.reset()
 	paths.reset()
 	war.enter(host)
+	cathedral.enter(host)
 	mill.enter(host)
 	well.enter(host)
 	scales.reset()
@@ -133,6 +135,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if is_instance_valid(host.trial) or rm.is_empty(): return
 	if Places.Lands.region(rm.id)==Places.Lands.War and not host._paused_field: war.tick(host,delta)
+	if Places.Lands.region(rm.id)==Places.Lands.Cathedral and not host._paused_field: cathedral.tick(host,delta)
 	if Places.Lands.region(rm.id)==Places.Lands.Mill and not host._paused_field: mill.tick(host,delta)
 	if Places.Lands.region(rm.id)==Places.Lands.Well and not host._paused_field: well.tick(host,delta)
 	if rm.id=="z06" and not host._paused_field:

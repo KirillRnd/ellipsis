@@ -155,7 +155,7 @@ func show_room(message: String, talk:=true) -> void:
 	_reaction_time = 0.0
 	_reaction = ""
 	var traversed := {}
-	while world.battle=="clear" and not traversed.has(world.screen):
+	while world.battle=="clear" and not traversed.has(world.screen) and world.screen not in ["d06/A4","d06/A5"]:
 		traversed[world.screen] = true
 		var to := _onward(world.screen,world.available_exits())
 		if to.is_empty() or not world.go(to): break
