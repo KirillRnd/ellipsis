@@ -90,12 +90,37 @@ static func _treasure(book, m) -> void:
 		book._entry(TASKS,w.data.quests.L1.title,"\n".join(lines),m.data.rooms[place].name)
 
 
+static func _passages(book, w, history: Dictionary) -> void:
+	if not w.has_fact("step:S2.2/J0"): return
+	var lines := [
+		["E","g","Караванный пролив","Сверить клеймо судна Астарима в книге рейсов у Проводников.","Меня взяли в караван. Поднимусь от лоцманов к мосту.","Мне оставили место в караване."],
+		["W","s","Внешняя гавань","Переговорить с капитаном у трапа. Судно идёт прямо на Лазурный.","Место за мной. Пора подняться по сходням.","Уговорил капитана взять меня на борт."],
+		["N","o","Старые пристани","Узкий пролив можно пройти на лодке. В доке одна висит на цепи.","Спущу свою лодку и выйду к дальнему берегу.","Снял себе лодку со стапеля."]]
+	for line in lines:
+		var ref: String = "S2.2/"+line[0]
+		var paid: bool = w.has_fact("step:"+ref+"2")
+		if paid: history[line[1]].append(line[2]+"\n"+line[5])
+		if w.has_fact("cross:"+line[0]):
+			_closed(book,"× "+line[2],w.data.events[ref+"4"].journal.trim_prefix("× "),"Лазурный диск")
+		else:
+			var text: String = line[4] if paid else line[3]
+			if line[0]=="N" and w.has_fact("visited:strait"): text = "Вернулся. Сниму Синий с борта, пока лодка у Старых пристаней."
+			book._entry(TASKS,line[2],text,"Путь на Лазурный")
+
 static func collect(book,m) -> void:
 	var w = m.world
 	if not w.has_fact("flag:journal"): return
 	var history := {"g":[], "s":[], "o":[]}
 	var current := "Доставить Карту Астарима Пеме Норбу в Таши-Ло."
-	if w.has_fact("step:S1.2/P3"):
+	if w.has_fact("step:S2.2/P3"):
+		current += "\n\nКрасные стоят на всех трёх дорогах. Пойду к их обозу вверх по набережной. Может быть, Рахн меня пропустит?"
+	elif w.has_fact("step:S2.2/J0"):
+		current += "\n\nЗа Синим — Лазурный. Из мастерской пойду мимо золотой рыбы и дальше на парус. С набережной видны все три пристани."
+	elif w.has_fact("step:S2.2/P1"):
+		current += "\n\nВ мастерской Тиу целый Эллипс на столе. Поверну рукоятку и сверюсь с Картой Учителя."
+	elif w.has_fact("visited:hub"):
+		current += "\n\nТиу записал меня дважды. Теперь моя очередь расписаться в его книге."
+	elif w.has_fact("step:S1.2/P3"):
 		current += "\n\nТеперь я по эту сторону стены. Вниз по улице, к башне с двумя окнами. Оттуда на Синий."
 	elif w.has_fact("step:S1.2/O1"):
 		current += "\n\nРахн сам поехал с белым флагом. От его шатра видно всё поле."
@@ -133,6 +158,9 @@ static func collect(book,m) -> void:
 	elif m.visited("shore"):
 		current += "\n\nПод латаным парусом мастерская. Рахн насчитал там троих Шлемоголовых. Спрошу у них."
 	book._entry(TASKS,"Поручение Астарима",current,"Таши-Ло","Журнал")
+	_passages(book,w,history)
+	if (w.has_fact("step:P3/P1") or w.has_fact("step:P3/H1")) and not w.has_fact("clear:d07/B6"):
+		book._entry(TASKS,"Световой колодец","Варн полез туда вместе со сменой. Вход под люком у шкафа Тиу.","Мастерская Тиу")
 	if w.has_fact("step:P1/T1"):
 		if w.has_fact("step:P1/R1"):
 			_closed(book,"Верстак Крона","Крон отдал мне усилитель. Я его сам собрал! Если вставить в кружок на ребре Чертежа, дуга возьмёт шире.",m.data.rooms.vh.name, "Вставка Крона")
@@ -157,6 +185,7 @@ static func collect(book,m) -> void:
 		if text!="": book._entry(TASKS,w.data.quests.L2.title,text,m.data.rooms.song.name)
 	for line in w.journal_entries():
 		var e: Dictionary = w.data.events[line.ref]
+		if line.ref.begins_with("S2.2/") and line.ref.right(1)=="4": continue
 		if line.ref in ["P1/T1","L1/P4","L1/P1","L2/P1","L2/G1"]: continue
 		# В №11 и №12 исход закрепляется на причале. Сам переход ещё впереди.
 		var text: String = line.text

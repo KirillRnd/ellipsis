@@ -2,8 +2,9 @@ extends RefCounted
 ## The next discs use the same presentation, focus pass and input dispatch
 ## as the harbour. Each place supplies a plate, physical exits and props.
 const Lilac := preload("res://scripts/chapter/r26/Lilac.gd")
+const Azure := preload("res://scripts/chapter/r26/Azure.gd")
 const ROOT := "res://assets/chapter/r26/"
-const REGIONS := [Lilac]
+const REGIONS := [Lilac,Azure]
 
 static func region(id: String) -> GDScript:
 	for area in REGIONS:

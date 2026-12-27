@@ -8,6 +8,8 @@ const Story := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const SUPPLEMENT := "res://chapter/violet_speech.json"
 const HOSTS := {"o009": "irvel", "o010": "varn", "o011": "kron"}
 const Lilac := preload("res://scripts/chapter/r26/LilacVoice.gd")
+const Azure := preload("res://scripts/chapter/r26/AzureVoice.gd")
+const VOICES := [Lilac,Azure]
 const Lands := preload("res://scripts/chapter/r26/Territories.gd")
 const FERRY := {"S1.1/O1": 2, "S1.1/O2": 3, "S1.1/O3": 6}
 const REPLIES := [
@@ -29,13 +31,17 @@ func _init(chapter: Dictionary, state: RefCounted, story: Story) -> void:
 	prompts = supplement.prompts
 	# Не подменять основной каталог реплик первой версии.
 	dialogs = dialogs.duplicate()
-	script_lines.merge(Lilac.LINES)
-	for id in HOSTS.keys() + ["o068"] + Lilac.PEOPLE.keys():
+	var people := HOSTS.keys() + ["o068"]
+	for book in VOICES:
+		script_lines.merge(book.LINES)
+		people.append_array(book.PEOPLE.keys())
+	for id in people:
 		dialogs[id] = {"lines": [[name_for(id), ""]]}
 
 
 func name_for(id: String) -> String:
-	if Lilac.PEOPLE.has(id): return Lilac.PEOPLE[id]
+	for book in VOICES:
+		if book.PEOPLE.has(id): return book.PEOPLE[id]
 	if id == "o068": return "Преемница"
 	return world.data.actors[HOSTS[id]].name
 
@@ -62,7 +68,8 @@ func _once(key: String) -> void:
 func mark(key: String) -> void:
 	# Факт выдачи, согласия или знакомства фиксируем после последней реплики,
 	# в том числе при Esc. Просмотр списка вопросов ничего не меняет.
-	if key in Lilac.ONCE: _once(key)
+	for book in VOICES:
+		if key in book.ONCE: _once(key)
 	if key=="silk/invite": world.mark("flag:invited")
 	if key.begins_with("keepsake/"):
 		if world.receive(key.get_slice("/",1)):
@@ -210,6 +217,7 @@ func resume(parts: Array) -> Array:
 
 func opening(room: String) -> Array:
 	if Lands.region(room)==Lands.Lilac: return Lilac.opening(self,room)
+	if Lands.region(room)==Lands.Azure: return Azure.opening(self,room)
 	match room:
 		"crash":
 			# В старых сохранениях эту сцену отмечала нижняя строка.
@@ -240,6 +248,8 @@ func opening(room: String) -> Array:
 
 
 func reaction(ref: String) -> Array:
+	for book in VOICES:
+		if ref in book.LINES and ref in book.ONCE and _done(ref): return _say(ref)
 	if ref not in REPLIES or not _done(ref): return []
 	if ref in BYPASS_ONLY and not world.has_fact("bypass:" + ref): return []
 	if ref in ["L1/08", "L1/09"]:
@@ -252,7 +262,8 @@ func contact(point: String, _number: String, _verb: String, _item: String) -> Ar
 		return _say("helm/"+_result("L2"))
 	if point not in world.visible_objects() and not (point=="o025" and world.screen=="port" and world.has_fact("result:L1")):
 		return []
-	if Lilac.PEOPLE.has(point): return Lilac.contact(self,point,_item)
+	for book in VOICES:
+		if book.PEOPLE.has(point): return book.contact(self,point,_item)
 	if HOSTS.has(point):
 		if not options(point).is_empty(): return [{"ask": point}]
 		return _say("idle/" + HOSTS[point])
@@ -328,7 +339,8 @@ func _choice(key: String, text: String) -> Dictionary:
 
 func options(id: String) -> Array:
 	var result := []
-	if Lilac.PEOPLE.has(id): return Lilac.options(self,id)
+	for book in VOICES:
+		if book.PEOPLE.has(id): return book.options(self,id)
 	if id == "o068":
 		if _ready_to_sing(): result.append(_choice("L2/G3", prompts["L2/G3"]))
 		return result
@@ -354,8 +366,9 @@ func is_resolution(_key: String) -> bool:
 
 
 func answer(key: String) -> Array:
-	if key in Lilac.LINES:
-		var talking := Lilac.PEOPLE.keys().any(func(person):
+	for book in VOICES:
+		if key not in book.LINES: continue
+		var talking: bool = book.PEOPLE.keys().any(func(person):
 			return person in world.visible_objects() and options(person).any(func(item):return item.key==key))
 		if not talking: return []
 		if key in ["silk/rank","silk/rank2"]: return _say(key)+[{"ask":"o095"}]

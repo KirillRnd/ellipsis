@@ -15,7 +15,7 @@ const KNOT_HOLD := 3.0 * Rules.METRONOME_PERIOD
 var knot_seconds := {}
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
 const FACES := {"ferry.02":30.0,"o061":Places.KNOT_RADIUS,"o062":Places.KNOT_RADIUS,
-	"o022":103.0,"o023":103.0,"o018.glass":72.0}
+	"o022":103.0,"o023":103.0,"o018.glass":72.0,"o150":91.0,"o161":42.0}
 
 func device_key(room_id: String) -> String:
 	return "breakwater/views" if room_id=="breakwater" and engravings else room_id

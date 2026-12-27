@@ -15,6 +15,7 @@ const BLUE := Color("6bc9ff")
 const VIOLET := Color("dfabff")
 var plate := preload("res://scripts/chapter/r26/VioletPlate.gd").new()
 var hoist := preload("res://scripts/chapter/r26/LilacHoist.gd").new()
+var approach := preload("res://scripts/chapter/r26/ApproachModel.gd").new()
 var bows := {}
 var bird_hits := {}
 var ceremony_at := -10.0
@@ -64,6 +65,7 @@ func show_room(next: Dictionary) -> void:
 	engravings = false
 	plate.reset()
 	hoist.enter(host)
+	approach.reset(host)
 	bows.clear()
 	bird_hits.clear()
 	ceremony_at = -10.0
@@ -111,6 +113,8 @@ func _process(delta: float) -> void:
 	var before := clock
 	super._process(delta)
 	if is_instance_valid(host.trial) or rm.is_empty(): return
+	if rm.id=="z06" and not host._paused_field:
+		approach.tick(host,delta)
 	if rm.id=="song" and before-cork_at<2.2 and clock-cork_at>=2.2 and not host._paused_field and host.note.is_empty():
 		host.tell("Раз… Два… А на третьей-то как снесло вбок!")
 	if rm.id=="parade" and ceremony_at>0 and clock-ceremony_at>1.3 and not host.speech.visible:
@@ -208,6 +212,7 @@ const PAPER := Workshop.PAPER
 
 func _prepare_exits() -> void:
 	super._prepare_exits()
+	if Places.Lands.region(rm.id)==Places.Lands.Azure: Places.Lands.Azure.fit(self)
 	Workshop.fit_routes(self)
 	Market.fit(self)
 	Harbour.fit_routes(self)

@@ -14,6 +14,7 @@ const IDS := [
 	"d02/A3", "beacon", "z18", "z19", "z12-return",
 	"camp","d03/entry","d03/A1","d03/A2","d03/A3","gates","z20",
 	"parade","market","z04","town","iout",
+	"hub","z25","z06","district","quay",
 ]
 const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
@@ -40,6 +41,7 @@ const SONG_S := "L2/S1 >z16 L2/K1 >song >z17 L2/S2 >song"
 const STORM := "L2/O1 >d02/entry >d02/A1"
 const BEACON := "0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1 +flag:glass 0.2/P2"
 const NAMES := {
+	"blue/guest":"hub", "blue/paths":"hub",
 	"silk/camp":"camp", "silk/gate":"gates",
 	"table": "vh", "S1.1/P3": "shore", "L2/P1": "song", "0.2/P1": "beacon",
 }
@@ -159,6 +161,14 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		path+=" >town"
 		if id=="town": return path
 		if id=="iout": return path+" >iout"
+		path += " >iout >hub"
+		if id=="hub": return path
+		if id=="z25": return path+" >z25"
+		path += " >z25 S2.2/P1 >hub >z06"
+		if id=="z06": return path
+		path += " S2.2/M1 >hub S2.2/J0 >district"
+		if id=="district": return path
+		if id=="quay": return path+" >quay"
 	return path + " 0.2/M1 >beacon @vh >z12" + (" P2/K1 P2/B1" if after else "")
 
 

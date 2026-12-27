@@ -61,15 +61,13 @@ try {
         if (Test-Path -LiteralPath $chapterData) {
             $ids += (Get-Content -LiteralPath $chapterData -Raw -Encoding UTF8 | ConvertFrom-Json).rooms.PSObject.Properties.Name
         }
-        $violetData = Join-Path $repo 'godot/chapter/r26.json'
+        $violetData = Join-Path $repo 'godot/scripts/developer/VioletPresets.gd'
         if (Test-Path -LiteralPath $violetData) {
-            $screens = (Get-Content -LiteralPath $violetData -Raw -Encoding UTF8 | ConvertFrom-Json).screens
-            foreach ($screen in $screens.PSObject.Properties) {
-                if ($screen.Value.disc -eq 0 -or $screen.Name -in @('beacon','z18','z19')) {
-                    $ids += 'r26:' + $screen.Name
-                }
+            $catalogue = Get-Content -LiteralPath $violetData -Raw -Encoding UTF8
+            $ready = [regex]::Match($catalogue, '(?s)const IDS\s*:=\s*\[([^\]]+)\]').Groups[1].Value
+            foreach ($entry in [regex]::Matches($ready, '"([^"]+)"')) {
+                $ids += 'r26:' + $entry.Groups[1].Value
             }
-            $ids += 'r26:z12-return'
         }
     }
     if ($Command -in @('help','list')) {

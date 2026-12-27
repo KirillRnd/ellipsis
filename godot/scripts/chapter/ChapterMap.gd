@@ -171,9 +171,12 @@ func _draw() -> void:
 		var notes: Array = model.world.map_notes()
 		Notes.marks(self, Rect2(Vector2.ZERO, Notes.PAPER.get_size()), sheet_rect,
 			"0.1/M1" in notes, "0.2/M1" in notes)
+		# Below the lighthouse in the left margin, clear of the drawing
+		# and of long place names. Crossed routes live in the Journal.
+		at.y = sheet_rect.position.y + sheet_rect.size.y*.507
 		for key in notes:
 			if key in ["0.1/M1", "0.2/M1"]: continue
-			at.y += 54
+			at.y += 57
 			draw_multiline_string(_ink_font, at, model.world.data.map_notes[key].title, HORIZONTAL_ALIGNMENT_LEFT, 146, 16, 3, INK)
 	for id in DISCS:
 		if id != current and id not in _tabs: continue

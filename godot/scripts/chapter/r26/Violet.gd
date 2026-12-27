@@ -129,13 +129,30 @@ func _volley_missed() -> void:
 		tell("Одной волной я зажгу только одно стекло. А если пустить между ними дугу?")
 		save_game()
 
+## Cleared rooms keep their shortcuts. Never bounce back to a cleared
+## neighbour just because its reverse edge precedes the forward one.
+func _onward(id: String, choices: Array, selected: String = "") -> String:
+	var order := [selected]
+	match id:
+		"d04/A7": order.append("d04/B8")
+		"d05/A2": order.append("d05/A3")
+		"d05/A3": order.append("d05/A4")
+		"d05/A4": order.append_array(["d05/helm","d05/light"])
+		"d06/A4": order.append_array(["d06/mould","d06/A5"])
+		"d06/A5": order.append_array(["d06/nest","d06/rose"])
+	for to in order:
+		if choices.any(func(e): return e.to == to): return to
+	return "" if choices.is_empty() else choices.front().to
+
 func show_room(message: String, talk:=true) -> void:
 	_single_glass = false
 	_reaction_time = 0.0
 	_reaction = ""
-	while world.battle=="clear":
-		var choices := world.available_exits()
-		if choices.is_empty() or not world.go(choices.front().to): break
+	var traversed := {}
+	while world.battle=="clear" and not traversed.has(world.screen):
+		traversed[world.screen] = true
+		var to := _onward(world.screen,world.available_exits())
+		if to.is_empty() or not world.go(to): break
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
 	state.refresh_world()
 	actions.reset()
@@ -223,11 +240,11 @@ func arena_exit(id: String) -> bool:
 	# show_room skips cleared arenas. Preview the first screen the player
 	# will actually see, even after retreating halfway through a series.
 	var skipped := 0
-	while id in model.s.cleared:
+	while id in model.s.cleared and world._s.survivors.get(id,[]).is_empty():
 		if skipped >= model.s.cleared.size(): return false
 		var choices: Array = world.data.exits.get(id, []).filter(func(edge): return world.matches(edge.when))
 		if choices.is_empty(): return false
-		id = choices.front().to
+		id = _onward(id,choices)
 		skipped += 1
 	return super.arena_exit(id)
 
@@ -276,7 +293,7 @@ func _trial_event(key: String) -> void:
 				_proceed("beacon")
 				return
 			if not world.win_arena(trial.remaining if trial is Front else []): return
-			_proceed("")
+			_proceed(_onward(world.screen,world.available_exits(),trial.next_room) if trial is Front else "")
 			return
 		"withdrew":
 			if world.retreat(): _proceed("")
