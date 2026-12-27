@@ -23,6 +23,7 @@ var bows := {}
 var bird_hits := {}
 var ceremony_at := -10.0
 var violet_bench := preload("res://scripts/chapter/r26/VioletBench.gd").new()
+var paths := preload("res://scripts/chapter/r26/PathBench.gd").new()
 var ledger := preload("res://scripts/chapter/r26/VioletLedger.gd").new()
 var scales := preload("res://scripts/chapter/r26/VioletScales.gd").new()
 var sight := preload("res://scripts/chapter/r26/VioletSight.gd").new()
@@ -76,6 +77,7 @@ func show_room(next: Dictionary) -> void:
 	bird_hits.clear()
 	ceremony_at = -10.0
 	violet_bench.reset()
+	paths.reset()
 	scales.reset()
 	sight.reset()
 	cork_at = -5
@@ -159,6 +161,7 @@ func paint_plate(image: Texture2D) -> void:
 func target_at(p: Vector2) -> String:
 	if not frame_rect.has_point(p): return ""
 	if rm.id=="z01": return violet_bench.hit(self,p)
+	if rm.id=="z41": return paths.hit(self,p)
 	if rm.id=="z12": return plate.hit(self,p)
 	if rm.id in ["z13","z14"]: return ledger.hit(self,p)
 	if rm.id in ["z02","z15"]: return scales.hit(self,p)

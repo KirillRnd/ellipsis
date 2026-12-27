@@ -3,6 +3,7 @@ extends RefCounted
 const Stage := preload("res://scripts/chapter/r26/LocalStage.gd")
 const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const PLATES := {
+	"z41":"azure/z41",
 	"pilots":"azure/pilots","z26":"azure/z26","harbor":"azure/harbor","roads":"azure/roads",
 	"wharf":"azure/wharf","z27":"azure/wharf","z28":"azure/z28","strait":"azure/strait",
 	"hub":"azure/hub","district":"azure/district","quay":"azure/quay",
@@ -10,7 +11,7 @@ const PLATES := {
 }
 const PORTRAITS := {"Тиу":"azure/tiu","Рыцарь Двух Фонарей":"azure/knight",
 	"Проводник":"azure/navigator","Хозяин дока":"azure/dockmaster","Капитан":"azure/captain","Служащий":"azure/clerk"}
-const TARGETS := {"z06":{"o150":[427,395,"ss"]},"quay":{"o161":[580,392,"s"]},
+const TARGETS := {"z06":{"o150":[427,395,"ss"]},"quay":{"o161":[580,392,"s"]},"z41":{"o156":[640,310,"ff"]},
 	"z26":{"windrose":[263,156,"f"],"o178":[261,334,"fs"],"keel":[265,518,"f"]},
 	"wharf":{"traffic":[1180,275,"ss"]}}
 const ROUTES := {
@@ -92,6 +93,9 @@ static func fit(c) -> void:
 		c.exits[key] = poly
 
 static func paint(c) -> void:
+	if c.rm.id=="z41":
+		c.paths.draw(c)
+		return
 	var w = c.host.world
 	match c.rm.id:
 		"z27","z28","strait","wharf": c.wharf.draw(c)
@@ -160,6 +164,9 @@ static func _book(c) -> void:
 	c._box("o263",704,218,429,264)
 
 static func click(h,id:String,mode:String) -> void:
+	if h.active_id=="z41":
+		h.view.paths.click(h,id)
+		return
 	if h.active_id in ["wharf","z27","z28","strait"]:
 		h.view.wharf.click(h,id,mode)
 		return
@@ -178,7 +185,8 @@ static func click(h,id:String,mode:String) -> void:
 		"o148":
 			if not h.complete("S2.2/P1",""): h.tell("Вот и моя первая подпись. У Крона разобрать легче.")
 		"o263":
-			if not h.complete("P3/P1",""): h.tell("Дважды расписался и оба раза наискось. Варн.")
+			if "P3/T1" in h.world.available_events(): h.speech._begin(h.voice.routes._say("P3/T1"))
+			elif not h.complete("P3/P1",""): h.tell("Дважды расписался и оба раза наискось. Варн.")
 		"o149","o149.knob": h.view.approach.begin(h)
 		"o150": h.tell("Стекло закреплено на оси. А берега искривляются совсем как на Карте Учителя.")
 		"o151": h.tell("Ещё чуть-чуть, и на тот берег упадёт первый луч.")
@@ -194,6 +202,7 @@ static func click(h,id:String,mode:String) -> void:
 		_: h.tell("Ничего не вышло.")
 
 static func wave(h, id:String, kind:String) -> void:
+	if id=="o156": h.view.paths.pulse(h,kind)
 	if id=="o150": h.view.approach.expose(h,kind)
 	if id=="o161": h.snd.cue("look")
 	if id=="o178" and kind=="pair" and not h.world.recall(id).has("visible"):

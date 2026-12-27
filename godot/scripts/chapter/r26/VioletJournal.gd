@@ -243,7 +243,7 @@ static func collect(book,m) -> void:
 			if Story.Gifts.available(w,id):
 				var donor: Array = Story.Gifts.DONORS[id]
 				var room: String = w.data.objects[donor[0]].screen
-				book._entry(TASKS,quest,text+"\n\n"+Story.Gifts.question(w,id),w.data.screens[room].title)
+				book._entry(TASKS,"За наградой · "+quest,text+"\n\n"+Story.Gifts.question(w,id),w.data.screens[room].title)
 			elif w.received(id):
 				_closed(book,quest,text+"\n\nНа память — "+Story.Gifts.LABEL[id].to_lower()+".",place,Story.Gifts.LABEL[id])
 			else:

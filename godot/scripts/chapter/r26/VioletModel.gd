@@ -4,6 +4,7 @@ extends "res://scripts/chapter/ChapterState.gd"
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const NAMES := {
+	"Центр · возврат волн":"Вставка Варна",
 	"Письмо":"Письмо","Второй Синий":BLUE_TWO,"Рулевое весло":"Рулевое весло",
 	"Ребро · повтор":"Вставка из галереи",
 	"Мерная полоска": "Мерная полоска", "Расписка": "Расписка", "Журнал": JOURNAL,
@@ -11,7 +12,8 @@ const NAMES := {
 	"Ребро · полоса": "Вставка Крона", "Ребро · отражение": "Вставка из ниши"
 }
 const OUTCOMES := {"S1.1":["ferry",3], "L1":["lev",7], "L2":["song",11]}
-const EDGES := {"": "", "cron": "Вставка Крона", "niche": "Вставка из ниши","garden":"Вставка из галереи"}
+const EDGES := {"": "", "cron": "Вставка Крона", "niche": "Вставка из ниши","garden":"Вставка из галереи",
+	"g":"Переплетение","s":"Плотная спираль","o":"Перекрестие"}
 var world: World
 
 func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
@@ -19,6 +21,10 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 	Places.prepare(data, art, world)
 	data.pairs = []
 	data.known_exits = world.data.known_exits
+	for path in World.PATHS:
+		var title: String = EDGES[path]
+		art.items[title] = Places.ROOT+"azure/link_"+path+".tres"
+		data.inventory[title] = {"label":title,"inspect":world.data.rewards["5"].descriptions[path]}
 	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
 	art.items["Вставка из галереи"] = Places.ROOT+"lilac/repeater.png"
 	data.inventory["Вставка из галереи"] = {"label":"Вставка соловьёв","inspect":"Если переставить прибор с этого ребра, первый залп прозвучит и со старого места. Достал из золотого плода."}
@@ -58,7 +64,7 @@ func presentation() -> Dictionary:
 func store_gear() -> void:
 	var vertices := gear.vertices().map(func(id):return str(id))
 	var edges: Array = s.amp.slice(0,3).map(func(label):return EDGES.find_key(label))
-	if not world.set_blueprint(vertices,edges,""): refresh_world()
+	if not world.set_blueprint(vertices,edges,"varn" if s.amp[3]=="Вставка Варна" else ""): refresh_world()
 
 func refresh_world() -> void:
 	s.room = world.screen
@@ -78,12 +84,16 @@ func refresh_world() -> void:
 			if item=="Рулевое весло" and world.has_fact("item:Лодка"): continue
 			s.bag.append(NAMES[item])
 			_add(s.collected,NAMES[item])
+	if world.has_fact("item:Путевой усилитель") and world.reward(5)!="":
+		var title: String = EDGES[world.reward(5)]
+		s.bag.append(title)
+		_add(s.collected,title)
 	World.Gifts.inventory(world,s,data.inventory)
 	var bp := world.blueprint()
 	s.vertex_ids = bp.vertices
 	s.tri = bp.vertices.map(func(id):return "С" if id in Equipment.BLUE else "Ф")
 	s.amp = bp.edges.map(func(id):return EDGES[id])
-	s.amp.append("")
+	s.amp.append("Вставка Варна" if bp.center=="varn" else "")
 	s.results.clear()
 	for q in OUTCOMES:
 		for i in 3:
@@ -95,7 +105,7 @@ func room() -> Dictionary:
 	return data.rooms[s.room]
 
 func is_blueprint_part(item: String) -> bool:
-	return item in Equipment.BLUE_ITEMS or item in Equipment.INSERTS
+	return item in Equipment.BLUE_ITEMS or item in Equipment.INSERTS or item in Equipment.PATH_INSERTS
 
 func visited(id: String) -> bool:
 	return world.has_fact("visited:"+id)

@@ -333,6 +333,7 @@ func _input(e: InputEvent) -> void:
 		if up: _drag_started_in_field = false
 		if up or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			if active_id=="z01": view.violet_bench.drag(self,pointer,up)
+			elif active_id=="z41": view.paths.drag(self,pointer,up)
 			else: actions.drag(pointer,up)
 	super._input(e)
 

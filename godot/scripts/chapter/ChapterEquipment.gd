@@ -6,11 +6,15 @@ const BLUE := [&"player-blue-first", &"player-blue-second"]
 const BLUE_ITEMS := ["Первый Синий Резонатор", "Второй Синий Резонатор"]
 const VARIANTS := [&"tyrian", &"lissajous", &"violet-sibling-3"]
 const INSERTS := ["Вставка Крона", "Вставка из ниши", "Вставка из галереи", "Вставка Варна"]
+const PATH_INSERTS := ["Переплетение", "Плотная спираль", "Перекрестие"]
 const EFFECTS := [
 	"Пара волн срабатывает и при небольшом опоздании одной из них.",
 	"Волны обоих резонаторов на этом ребре один раз отражаются от края поля.",
 	"Перенесённый прибор даёт ещё один залп с прежнего места.",
 	"Все волны достигают предела и идут обратно. Ритм сохраняется.",
+	"На двух других рёбрах действуют сразу обе их вставки.",
+	"Волны обоих приборов на ребре проходят на один шаг дальше.",
+	"Приборы на ребре после залпа меняются местами. Очередь прежняя.",
 ]
 
 var _s: Dictionary
@@ -49,8 +53,9 @@ func resonators() -> Array[Dictionary]:
 
 func modifiers() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for i in INSERTS.size():
-		var title: String = INSERTS[i]
+	var collection := INSERTS + PATH_INSERTS if _s.get("r26",false) else INSERTS
+	for i in collection.size():
+		var title: String = collection[i]
 		if title not in _s.bag:
 			continue
 		if _items.is_empty():
@@ -109,7 +114,7 @@ func restore() -> void:
 func _fits(title: String, slot: int, installed: Array) -> bool:
 	if title == "":
 		return true
-	return title in INSERTS and title in _s.bag and title not in installed \
+	return (title in INSERTS or (_s.get("r26",false) and title in PATH_INSERTS)) and title in _s.bag and title not in installed \
 		and (title == INSERTS[3]) == (slot == 3)
 
 

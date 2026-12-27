@@ -17,7 +17,7 @@ const IDS := [
 	"court","z05","garden","z21","races",
 	"hub","z25","z06","district","quay",
 	"pilots","z26","harbor","roads","wharf","z27","z28","strait",
-	"red","line",
+	"red","line","z41",
 ]
 const AFTER := ["ferry", "z01", "port", "lev", "stores", "breakwater", "d01/entry", "song", "beacon", "z12-return"]
 const FERRY := ["S1.1/G1", "S1.1/G1", "S1.1/S1", "S1.1/O1 S1.1/O2 S1.1/O3", "S1.1/S1"]
@@ -43,6 +43,7 @@ const SONG_G := "L2/G1 >port L2/G2 >song L2/G3 L2/G4"
 const SONG_S := "L2/S1 >z16 L2/K1 >song >z17 L2/S2 >song"
 const STORM := "L2/O1 >d02/entry >d02/A1"
 const BEACON := "0.2/K1 >z18 0.2/K2 >beacon 0.2/B1 0.2/R1 +flag:glass 0.2/P2"
+const THREE := " >pilots >z26 S2.2/E2 >pilots >line >pilots >quay >harbor S2.2/W2 >roads >harbor >wharf >z27 S2.2/N2 >wharf >z28 S2.2/N3 >wharf >strait >wharf >z28 S2.2/N4 >wharf >quay"
 const NAMES := {
 	"blue/guest":"hub", "blue/paths":"hub",
 	"silk/camp":"camp", "silk/gate":"gates",
@@ -117,6 +118,8 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 			2: return path + TOWNS.z15 + " L1/P11 >stores >z02 L1/08 >stores >lev"
 			3, 4: return path + TOWNS.z14 + " L1/P8 L1/P9 >lev >stores L1/09 >lev"
 		return path + HEART + " ! >d01/B6 ! >d01/entry >port >lev"
+	if id=="z41" and variant in [1,2,3]:
+		path = _sequence("lev",variant,true)+" >port"
 	path += " >song"
 	if id == "song" and not after: return path
 	if id == "z16": return path + " L2/S1 >z16"
@@ -178,7 +181,8 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		var quay := path+" >quay"
 		match id:
 			"line": return quay+" >pilots >z26 S2.2/E2 >pilots >line"
-			"red": return quay+" >pilots >z26 S2.2/E2 >pilots >line >pilots >quay >harbor S2.2/W2 >roads >harbor >wharf >z27 S2.2/N2 >wharf >z28 S2.2/N3 >wharf >strait >wharf >z28 S2.2/N4 >wharf >quay >red"
+			"red": return quay+THREE+" >red"
+			"z41": return (quay+THREE+" >district" if variant in [1,2,3] else path)+" >z41"
 			"pilots","harbor","wharf": return quay+" >"+id
 			"z26": return quay+" >pilots >z26"
 			"roads": return quay+" >harbor S2.2/W2 >roads"
