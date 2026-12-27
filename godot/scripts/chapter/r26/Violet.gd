@@ -182,13 +182,15 @@ func _volley_missed() -> void:
 
 ## Cleared rooms keep their shortcuts. Never bounce back to a cleared
 ## neighbour just because its reverse edge precedes the forward one.
-func _onward(id: String, choices: Array, selected: String = "") -> String:
+func _onward(id: String, choices: Array, selected: String = "", previous := "") -> String:
 	var order := [selected]
 	match id:
 		"d04/A7": order.append("d04/B8")
-		"d05/A2": order.append("d05/A3")
-		"d05/A3": order.append("d05/A4")
-		"d05/A4": order.append_array(["d05/helm","d05/light"])
+		"d05/A2": order.append("d05/A1" if previous=="d05/A3" else "d05/A3")
+		"d05/A3": order.append("d05/A2" if previous=="d05/A4" else "d05/A4")
+		"d05/A4":
+			if previous=="d05/dawn": order.append("d05/A3")
+			order.append_array(["d05/helm","d05/light"])
 		"d06/A4": order.append_array(["d06/mould","d06/A5"])
 		"d06/A5": order.append_array(["d06/nest","d06/rose"])
 	for to in order:
@@ -204,7 +206,7 @@ func show_room(message: String, talk:=true) -> void:
 	var traversed := {}
 	while world.battle=="clear" and not traversed.has(world.screen) and world.screen not in ["d06/A4","d06/A5"]:
 		traversed[world.screen] = true
-		var to := _onward(world.screen,world.available_exits())
+		var to := _onward(world.screen,world.available_exits(),"",world.previous_screen)
 		if to.is_empty() or not world.go(to): break
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
 	if world.screen=="garden" and "S1.2/U2" in world.available_events(): world.resolve("S1.2/U2")
@@ -312,11 +314,14 @@ func arena_exit(id: String) -> bool:
 	# show_room skips cleared arenas. Preview the first screen the player
 	# will actually see, even after retreating halfway through a series.
 	var skipped := 0
+	var previous := world.screen
 	while id in model.s.cleared and world._s.survivors.get(id,[]).is_empty():
 		if skipped >= model.s.cleared.size(): return false
 		var choices: Array = world.data.exits.get(id, []).filter(func(edge): return world.matches(edge.when))
 		if choices.is_empty(): return false
-		id = _onward(id,choices)
+		var next := _onward(id,choices,"",previous)
+		previous = id
+		id = next
 		skipped += 1
 	return super.arena_exit(id)
 
@@ -368,7 +373,11 @@ func begin_trial() -> void:
 
 func _trial_event(key: String) -> void:
 	if not is_instance_valid(trial): return
-	if world.screen.begins_with("d05/A"): world.record_wardens(trial.remaining)
+	if world.screen.begins_with("d05/A"):
+		world.record_wardens(trial.remaining)
+		if key in ["won","withdrew"] and world.backtrack_wardens(trial.next_room):
+			_proceed("")
+			return
 	match key:
 		"fallen": world.defeat()
 		"retried": world.retry()

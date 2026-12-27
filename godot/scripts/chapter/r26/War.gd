@@ -67,7 +67,7 @@ static func exit_at(id:String, to:String, w) -> Array:
 			if to=="d05/workers" and not work: return []
 		"d05/dawn":
 			if to=="d05/workers" and not recalled: return []
-			if to=="d05/A4" and w.cleared("d05/A4"): return []
+			if to=="d05/A4" and w.cleared("d05/A4") and not guards(w): return []
 		"d05/workers":
 			if to=="z08" and not w.has_fact("step:L5/G2") and not w.recall("o232").has("clear"): return []
 		"d05/helm":

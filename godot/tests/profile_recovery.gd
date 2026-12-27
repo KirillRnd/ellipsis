@@ -15,7 +15,7 @@ func _run() -> void:
 	create_timer(120).timeout.connect(func():
 		push_error("profile_recovery: не дождались перехода")
 		quit(1))
-	for test in [_old_profile, _rejected_profiles, _beacon, _wardens]:
+	for test in [_old_profile, _rejected_profiles, _beacon, _wardens, _bridges]:
 		_check(await test.call() == true, str(test))
 		if is_instance_valid(current_scene): unload_current_scene()
 		await _frames()
@@ -142,3 +142,74 @@ func _wardens() -> bool:
 	if progress.commit_for_exit() != OK or not await _load("d05/A1", "active"): return false
 	return _check(current_scene.trial.remaining == survivors and current_scene.trial.previous_room == "d05/entry"
 			and not current_scene.step("L5/A1"), "караул, сторона и незавершённый переход")
+
+
+func _left_bank() -> bool:
+	var trial = current_scene.trial
+	var driver := Driver.new(trial)
+	for i in 240:
+		if not is_instance_valid(trial) or not trial._active: break
+		driver.move(trial.board.ends[0])
+		await process_frame
+	driver.release()
+	await _frames(42)
+	return _check(not is_instance_valid(trial), "вышли на левый берег")
+
+
+func _bridges() -> bool:
+	# Отойти с начатого четвёртого моста, когда первые три пусты.
+	# Уход через вход не должен открыть короткий проход к ставням.
+	if not await _seed(3, "d05/A4"): return false
+	var going := Driver.new(current_scene.trial)
+	for i in 55:
+		if going.trial.player.position.x > 320: break
+		going.move(Vector2(350,366))
+		await process_frame
+	going.release()
+	if not await _left_bank() or not _at("d05/entry"): return false
+	if not _check(not current_scene.step("L5/A4") and not current_scene.canvas.exits.has("d05/light"),
+			"ставни закрыты до первого прохода"): return false
+	# Обратный путь начинается в сумерках. На втором и четвёртом
+	# мостах никто не остался. Оба прохода пропускаются без разворота.
+	for first in [true, false]:
+		var saved := Start.snapshot("d05/A1", 4)
+		var world := Start.World.new()
+		if not world.load_data() or not world.restore_state(saved.world): return false
+		var guard := world.survivors().slice(0, 1) if first else []
+		if not world.win_arena(guard) or not world.go("d05/A2") or not world.win_arena(): return false
+		if not world.go("d05/A3") or not world.win_arena(world.survivors()): return false
+		if not world.go("d05/A4") or not world.win_arena(): return false
+		if not world.go("d05/light") or not world.go("z35") or not world.resolve("L5/T1"): return false
+		if not world.go("d05/light") or not world.go("d05/dawn"): return false
+		saved.world = world.save_state()
+		saved.violet_heard["war/light"] = true
+		if progress.create_slot(3) != OK: return false
+		Start.prepare(progress,saved)
+		if progress.commit_scene() != OK or not await _load("d05/dawn"): return false
+		if not _check(current_scene.canvas.exits.has("d05/A4") and current_scene.arena_exit("d05/A4"),
+				"из сумерек за оставшимися караулами"): return false
+		await _click(Vector2(83,203))
+		if not _at("d05/A3", "active"): return false
+		if not _check(current_scene.trial.board.reverse, "с четвёртого на третий"): return false
+		if not await _left_bank(): return false
+		if first:
+			if not _at("d05/A1", "active") or not await _load("d05/A1", "active"): return false
+			var trial = current_scene.trial
+			if not _check(trial.board.reverse and trial.player.position.x > 900 and trial.remaining == guard,
+					"через пустой второй мост к первому справа после загрузки"): return false
+			var approach := Driver.new(trial)
+			# Первый латник держит верхнюю полосу. Выйти ему навстречу.
+			for i in 45:
+				if trial.player.position.y < 294: break
+				approach.move(Vector2(944,285))
+				await process_frame
+			approach.release()
+			for i in 300:
+				if trial.player.hit_points < trial.hud.health_limit: break
+				await process_frame
+			if not _check(trial.board.units[0].drive.x > 0 and trial.player.hit_points < trial.hud.health_limit,
+					"ответный удар справа, игрок %s, латник %s, ход %s, здоровье %d" %
+					[trial.player.position,trial.board.units[0].p,trial.board.units[0].drive,trial.player.hit_points]): return false
+			if not await _left_bank(): return false
+		if not _at("d05/entry"): return false
+	return true

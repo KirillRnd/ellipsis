@@ -105,9 +105,10 @@ func update_board(delta: float) -> void:
 	var x := player.position.x
 	left_start = left_start or x > 295
 	right_start = right_start or x < 824
-	if number > 1 and left_start and player.position.distance_to(ends[0]) < 43:
-		game.next_room = "d05/A%d" % (number - 1)
-		game.finish()
+	if (number > 1 or reverse) and left_start and player.position.distance_to(ends[0]) < 43:
+		if number > 1: game.next_room = "d05/A%d" % (number - 1)
+		if reverse and number > 1: game.finish()
+		else: game._leave()
 	elif right_start and player.position.distance_to(ends[1]) < 43:
 		if number == 4:
 			# Вход к застёжке откроется у хоста лишь после проверки обоих
@@ -266,7 +267,7 @@ func _draw() -> void:
 	draw_texture_rect(plate, AREA, false)
 	if number == 3: _old_watch()
 	light_exit(ends[1], Vector2.RIGHT)
-	if left_start and number > 1:
+	if left_start and (number > 1 or reverse):
 		light_exit(ends[0], Vector2.LEFT, .72)
 	for unit in units:
 		if unit.hp <= 0:

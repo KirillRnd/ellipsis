@@ -477,6 +477,21 @@ func record_wardens(remaining: Array) -> bool:
 	return true
 
 
+## Обратный выход к прежнему караулу не засчитывает новый мост.
+## Если весь путь к пролому уже свободен, действуют правила отступления.
+func backtrack_wardens(to: String) -> bool:
+	if not screen.begins_with("d05/A") or battle != "active":
+		return false
+	var previous := int(screen.right(1)) - 1
+	if previous < 1 or to != "d05/A%d" % previous:
+		return false
+	for i in range(previous, 0, -1):
+		if not cleared("d05/A%d" % i):
+			_enter(to)
+			return true
+	return retreat()
+
+
 func cleared(id: String) -> bool:
 	if not has_fact("clear:" + id): return false
 	if not id.begins_with("d05/A"): return true
