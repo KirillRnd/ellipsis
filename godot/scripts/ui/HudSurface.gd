@@ -6,6 +6,19 @@ const TEXTURES := {
 	"lapis": preload("res://assets/ui/materials/lapis.png"),
 	"chartres": preload("res://assets/ui/materials/chartres.png"),
 }
+const GARDEN := ["garden-g","garden-s","garden-o"]
+static var _samples := {}
+
+static func fabric(id: String) -> Texture2D:
+	if id not in GARDEN: return TEXTURES.get(id, TEXTURES.coral)
+	if not _samples.has(id):
+		var cut := AtlasTexture.new()
+		cut.atlas = load("res://assets/ui/materials/garden.png")
+		var size := cut.atlas.get_size()
+		cut.region = Rect2(0, GARDEN.find(id)*size.y/3+1, size.x, size.y/3-2)
+		cut.filter_clip = true
+		_samples[id] = cut
+	return _samples[id]
 const VIEW := SceneUiContract.VIEW_RECT
 const GLASS := Rect2(-758, -300, 2260, 1271)
 const LIGHT := Color("fff4d9")
@@ -63,7 +76,7 @@ static func caption(label: Label, id: String) -> void:
 
 
 static func paint(canvas: CanvasItem, id: String, window: Rect2, margins_only := false) -> void:
-	var tex: Texture2D = TEXTURES.get(id, TEXTURES.coral)
+	var tex := fabric(id)
 	var plane := GLASS if id == "chartres" else VIEW
 	# Keep UVs continuous across the four strips, leaving the underlying arena intact.
 	var regions := [VIEW]

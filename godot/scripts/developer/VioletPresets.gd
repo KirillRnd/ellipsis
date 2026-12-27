@@ -14,6 +14,7 @@ const IDS := [
 	"d02/A3", "beacon", "z18", "z19", "z12-return",
 	"camp","d03/entry","d03/A1","d03/A2","d03/A3","gates","z20",
 	"parade","market","z04","town","iout",
+	"court","z05","garden","z21","races",
 	"hub","z25","z06","district","quay",
 	"pilots","z26","harbor","roads","wharf","z27","z28","strait",
 ]
@@ -162,6 +163,9 @@ static func _sequence(id: String, variant: int, after: bool) -> String:
 		path+=" >town"
 		if id=="town": return path
 		if id=="iout": return path+" >iout"
+		if id in ["court","garden","races"]: return path+" >"+id
+		if id=="z21": return path+" >garden +flag:branch_left +flag:branch_right P4/W1 P4/W3 >z21"
+		if id=="z05": return path+" >races L3/P3 >town >garden L3/P2 >court >z05"
 		path += " >iout >hub"
 		if id=="hub": return path
 		if id=="z25": return path+" >z25"

@@ -17,6 +17,8 @@ var plate := preload("res://scripts/chapter/r26/VioletPlate.gd").new()
 var hoist := preload("res://scripts/chapter/r26/LilacHoist.gd").new()
 var approach := preload("res://scripts/chapter/r26/ApproachModel.gd").new()
 var wharf := preload("res://scripts/chapter/r26/OldWharf.gd").new()
+var court := preload("res://scripts/chapter/r26/Court.gd").new()
+var garden := preload("res://scripts/chapter/r26/Garden.gd").new()
 var bows := {}
 var bird_hits := {}
 var ceremony_at := -10.0
@@ -68,6 +70,8 @@ func show_room(next: Dictionary) -> void:
 	hoist.enter(host)
 	approach.reset(host)
 	wharf.enter()
+	court.reset()
+	garden.reset()
 	bows.clear()
 	bird_hits.clear()
 	ceremony_at = -10.0
@@ -117,6 +121,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(host.trial) or rm.is_empty(): return
 	if rm.id=="z06" and not host._paused_field:
 		approach.tick(host,delta)
+	if rm.id=="garden" and not host._paused_field: garden.tick(host)
+	if rm.id in ["court","garden","races","z21"]: queue_redraw()
 	if rm.id=="z27" and wharf.set_at>0:
 		queue_redraw()
 		if clock-wharf.set_at>1.3 and not host._paused_field:

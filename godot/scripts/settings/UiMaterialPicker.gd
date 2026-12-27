@@ -15,6 +15,9 @@ const MATERIALS := {
 	"tyre": ["Ткань", "Cloth", "Тирская ткань", "Tyrian cloth", "Фиолетовый диск", "Violet disc"],
 	"lapis": ["Лазурит", "Lapis", "Лазурит", "Lapis lazuli", "Лиловый диск", "Lilac disc"],
 	"chartres": ["Стекло", "Glass", "Шартрское стекло", "Chartres glass", "Синий диск", "Blue disc"],
+	"garden-g": ["Эмаль", "Enamel", "Перегородчатая эмаль", "Cloisonné", "Верхний сад", "Upper Garden"],
+	"garden-s": ["Металл", "Metal", "Узорчатый металл", "Engraved metal", "Верхний сад", "Upper Garden"],
+	"garden-o": ["Перламутр", "Pearl", "Перламутровая мозаика", "Pearl mosaic", "Верхний сад", "Upper Garden"],
 }
 
 var material_id := DEFAULT
@@ -101,6 +104,10 @@ func set_context(disc := "", seen: Array = [], rooms: Dictionary = {}) -> void:
 	_local = BY_DISC.get(disc, DEFAULT)
 	_unlocked = {DEFAULT: true}
 	_unlocked[_local] = true
+	if disc in BY_DISC:
+		var facts: Array = _progress.snapshot(&"chapter1.r26").get("world",{}).get("facts",[])
+		for id in Surface.GARDEN:
+			if "reward:3:"+id.right(1) in facts: _unlocked[id] = true
 	for room_id in seen:
 		var visited_disc: String = rooms.get(room_id, {}).get("disc", "")
 		if BY_DISC.has(visited_disc):
@@ -138,11 +145,21 @@ func refresh(language: String = _language) -> void:
 	_automatic.text = "По диску" if ru else "By disc"
 	_automatic.tooltip_text = "Менять при переходе на другой диск" if ru else "Switch when travelling to another disc"
 	_automatic.set_pressed_no_signal(automatic)
+	var five := Surface.GARDEN.any(func(id):return id in _unlocked)
+	var index := 0
 	for id in _buttons:
 		var button: Button = _buttons[id]
+		button.visible = id not in Surface.GARDEN or id in _unlocked
+		if not button.visible: continue
+		button.position.x = index*(99 if five else 125)
+		button.size.x = 94 if five else 115
+		index += 1
 		var swatch: TextureRect = button.get_node("Swatch")
 		var caption: Label = button.get_node("Caption")
 		var locked: Label = button.get_node("Locked")
+		swatch.size.x = button.size.x-10
+		locked.size.x = swatch.size.x
+		caption.size.x = button.size.x
 		var labels: Array = MATERIALS[id]
 		button.disabled = not _unlocked.has(id)
 		button.set_pressed_no_signal(not automatic and id == next)
@@ -153,7 +170,7 @@ func refresh(language: String = _language) -> void:
 			swatch.texture = null
 			button.tooltip_text = ("Посетите " if ru else "Visit ") + labels[4 + lang]
 		else:
-			swatch.texture = Surface.TEXTURES[id]
+			swatch.texture = Surface.fabric(id)
 			button.tooltip_text = labels[2 + lang] + " · " + labels[4 + lang]
 		caption.modulate = Color("bcaa90") if button.disabled else Color("ffe6b0") if id == next else Color.WHITE
 	if material_id != next:

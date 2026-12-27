@@ -5,12 +5,13 @@ const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const NAMES := {
 	"Письмо":"Письмо","Второй Синий":BLUE_TWO,"Рулевое весло":"Рулевое весло",
+	"Ребро · повтор":"Вставка из галереи",
 	"Мерная полоска": "Мерная полоска", "Расписка": "Расписка", "Журнал": JOURNAL,
 	"Гирька Ладьи": "Гирька Ладьи", "Первый Синий": BLUE_ONE,
 	"Ребро · полоса": "Вставка Крона", "Ребро · отражение": "Вставка из ниши"
 }
 const OUTCOMES := {"S1.1":["ferry",3], "L1":["lev",7], "L2":["song",11]}
-const EDGES := {"": "", "cron": "Вставка Крона", "niche": "Вставка из ниши"}
+const EDGES := {"": "", "cron": "Вставка Крона", "niche": "Вставка из ниши","garden":"Вставка из галереи"}
 var world: World
 
 func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
@@ -19,6 +20,8 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 	data.pairs = []
 	data.known_exits = world.data.known_exits
 	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
+	art.items["Вставка из галереи"] = Places.ROOT+"lilac/repeater.png"
+	data.inventory["Вставка из галереи"] = {"label":"Вставка соловьёв","inspect":"Если переставить прибор с этого ребра, первый залп прозвучит и со старого места. Достал из золотого плода."}
 	data.inventory["Письмо"] = {"label":"Письмо Рахна","inspect":"Ткань по краям прошита насквозь. А с обратной стороны печати — знак, как на шлеме Рахна."}
 	for key in ["Мерная полоска", "Расписка", "Гирька Ладьи"]:
 		var other: String = {"Мерная полоска":"Шкальная полоска","Расписка":"Расписка на долю","Гирька Ладьи":"Гирька с ладьёй"}[key]

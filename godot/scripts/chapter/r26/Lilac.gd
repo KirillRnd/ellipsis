@@ -2,16 +2,28 @@ extends RefCounted
 
 const Stage := preload("res://scripts/chapter/r26/LocalStage.gd")
 const PLATES := {
+	"races":"lilac/races","court":"lilac/court","garden":"lilac/garden","z05":"lilac/z05","z21":"lilac/z21",
 	"town":"lilac/town", "iout":"lilac/iout",
 	"market":"lilac/market", "z04":"lilac/z04", "parade":"lilac/parade",
 	"camp":"lilac/camp", "d03/entry":"lilac/entry", "d03/A1":"combat/siege01",
 	"d03/A2":"combat/siege02", "d03/A3":"combat/siege03", "gates":"lilac/gates", "z20":"lilac/z20",
 }
 const PORTRAITS := {"Начальник дозора":"lilac/guard","Церемониймейстер":"lilac/master",
+	"Старшая дочь":"lilac/daughter","Младший сын":"lilac/son",
 	"Орум":"lilac/orum","Писец":"lilac/scribe","Кормчий у башни":"lilac/helmsman"}
 const TARGETS := {"camp":{"telescope":[923,463,"s"]},
+	"garden":{"o133":[416,495,"fs"],"o136":[850,390,"f"],"o137":[1213,390,"f"],
+		"o139":[952,333,"fs"],"o140":[1112,333,"fs"]},
+	"races":{"o120":[216,228,"s"]},"court":{"o123":[119,512,"f"],"o124":[1030,383,"s"]},
 	"parade":{"o106":[280,458,"fs"],"o107":[460,438,"fs"],"o108":[640,418,"fs"]}}
 const ROUTES := {
+	"races":{"town":[250,611,728,109,"B","Спуститься на площадь",181]},
+	"garden":{"town":[520,613,611,105,"B","По лестнице на площадь",175],
+		"court":[552,175,195,322,"T","По ступеням к трону",0,[645,350]],
+		"z21":[972,230,123,128,"Z","Ажурный плод"]},
+	"court":{"town":[1043,483,226,79,"BR","Сойти на площадь",128],
+		"garden":[37,95,250,316,"TL","К мастерской в саду",-26,[178,316]],
+		"z05":[116,485,299,137,"Z","Стол у трона",0,[315,561]]},
 	"iout":{
 		"town":[1086,337,186,197,"TR","Наверх в город",40,[1193,438]],
 		"hub":[43,437,315,249,"TL","На корабль до Синего",24,[208,543]]},
@@ -45,6 +57,7 @@ const ROUTES := {
 }
 
 static func exit_at(id: String, to: String, w) -> Array:
+	if to=="z21" and not w.has_fact("step:P4/W3"): return []
 	if id=="market" and to=="z04" and not w.has_fact("step:S1.2/S1"): return []
 	if id=="camp":
 		if to=="d03/entry" and (w.has_fact("flag:field") or w.has_fact("step:S1.2/O1")): return []
@@ -54,6 +67,8 @@ static func exit_at(id: String, to: String, w) -> Array:
 static func paint(c) -> void:
 	var w = c.host.world
 	match c.rm.id:
+		"court","races","z05": c.court.paint(c)
+		"garden","z21": c.garden.paint(c)
 		"iout":
 			Stage.person(c,"o143","Кормчий у башни","lilac/helmsman",Rect2(190,212,125,221))
 			Stage.prop(c,"o144","lilac/locket",Rect2(925,548,94,90),2.)
@@ -65,7 +80,10 @@ static func paint(c) -> void:
 				Stage.person(c,"o114","Орум","lilac/orum",Rect2(406,270,112,262))
 			Stage.person(c,"o115","Писец","lilac/scribe",Rect2(738,297,85,231))
 			var queue := Rect2(161,366,225,230) if c.host.step("L3/17") else Rect2(895,352,227,239)
-			Stage.prop(c,"petitioners","lilac/queue",queue)
+			if not c.host.step("L3/18"): Stage.prop(c,"petitioners","lilac/queue",queue)
+			else:
+				for i in 2:
+					c.draw_texture_rect_region(Stage.image(c,"lilac/seals"),Rect2(851+102*i,332,58,58),Rect2(512,i*256,256,256))
 			c._box("o116",541,583,125,70)
 			Stage.prop(c,"","lilac/wax",Rect2(819,383,66,34))
 			c._box("o117",820,378,83,56)
@@ -106,6 +124,12 @@ static func paint(c) -> void:
 			c._box("awning",146,497,961,194)
 
 static func click(h, id:String, mode:String) -> void:
+	if h.active_id in ["races","court","z05"]:
+		h.view.court.click(h,id,mode)
+		return
+	if h.active_id in ["garden","z21"]:
+		h.view.garden.click(h,id,mode)
+		return
 	if h.active_id in ["market","z04"]:
 		h.view.hoist.click(h,id)
 		return
@@ -150,6 +174,12 @@ static func click(h, id:String, mode:String) -> void:
 		_: h.tell("Здесь ничего.")
 
 static func wave(h, id: String, kind: String) -> void:
+	if h.active_id in ["court","races"]:
+		h.view.court.wave(h,id)
+		return
+	if h.active_id=="garden":
+		h.view.garden.wave(h,id,kind)
+		return
 	if h.active_id=="parade" and kind=="pair":
 		h.view.bows[id] = h.view.clock
 		if not h.step("S1.2/G3") or h.step("S1.2/G4"): return

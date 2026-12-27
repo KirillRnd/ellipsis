@@ -160,6 +160,7 @@ func show_room(message: String, talk:=true) -> void:
 		var to := _onward(world.screen,world.available_exits())
 		if to.is_empty() or not world.go(to): break
 	if world.screen=="song" and "L1/X1" in world.available_events(): world.resolve("L1/X1")
+	if world.screen=="garden" and "S1.2/U2" in world.available_events(): world.resolve("S1.2/U2")
 	state.refresh_world()
 	actions.reset()
 	if world.screen=="d01/hold":
@@ -180,6 +181,9 @@ func _story_changed() -> void:
 	if not state.has("Журнал") and state.s.get("violet_heard",{}).has("S1.1/P3") and world.has_fact("item:Журнал"):
 		journal_gift.start()
 	sync()
+	if world.screen=="garden" and world.reward(3)!="":
+		save_game()
+		settings.set_ui_material_context("indigo",model.s.seen,model.data.rooms)
 
 func _announce_path(path: String) -> void:
 	if state.has("Журнал"):

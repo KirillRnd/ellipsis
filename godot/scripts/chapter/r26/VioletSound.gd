@@ -15,6 +15,8 @@ const M39 := "res://audio/music/rahn_dialogue.tres"
 # Источник, вход, конец с учётом наложения, дБ, возврат, наложение.
 # Вступления с тишиной в начале звучат полностью только в первый раз.
 const BEDS := {
+	&"lilac.court": [M33,149.5,211.0,-6.7,149.5,1.15],
+	&"lilac.garden": [M33,214.5,301.0,-7.2,214.5,1.32],
 	&"lilac.wall": [M33, 75.0, 149.4, -6.6, 75.0, 1.15],
 	&"lilac.square": [M33, 0.0, 63.0, -6.6, 1.0, 1.15],
 	&"lilac.siege": [M25, 16.0, 64.0, -6.0, 16.0, 1.1],
@@ -99,7 +101,9 @@ func _music_for(id: String, disc: String, kind: String) -> StringName:
 		"camp","d03/entry": return &"lilac.wall"
 		"iout": return &"violet.beacon"
 		"d03/A1","d03/A2","d03/A3": return &"lilac.siege"
-		"gates","z20","town","market","z04": return &"lilac.square"
+		"gates","z20","town","market","z04","races": return &"lilac.square"
+		"court","z05": return &"lilac.court"
+		"garden","z21": return &"lilac.garden"
 		"parade": return &"lilac.parade"
 		"crash", "bank", "ferry", "shore": return &"violet.ferry"
 		"vh":

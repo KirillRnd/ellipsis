@@ -90,6 +90,35 @@ static func _treasure(book, m) -> void:
 		book._entry(TASKS,w.data.quests.L1.title,"\n".join(lines),m.data.rooms[place].name)
 
 
+static func _court(book, w) -> void:
+	var topic := ""
+	if w.has_fact("step:L3/S2"):
+		topic = "Оба оттиска готовы. Над окнами канцелярий на площади я видел точно такие же знаки."
+	elif w.has_fact("step:L3/O1"):
+		topic = "Государь на месте. Осталось раздвинуть занавес и позвонить у трона."
+	elif w.has_fact("step:L3/G2"):
+		topic = "Если бы она видела просителей за спиной, могла бы принимать их прямо в мастерской."
+	elif w.has_fact("step:L3/G1"):
+		topic = "Личный приём можно вести на месте. Покажу эту строчку старшей дочери."
+	elif w.has_fact("step:L3/K2"):
+		topic = "Им обоим дороже всего свободное время. Отец уезжал и оставлял канцеляриям печати. Интересно, кто оставался на троне?"
+	elif w.has_fact("step:L3/K1"):
+		topic = "Распорядок длиннее зала, и я не нашёл ни одной свободной минуты. Вон Орум уже собрал их обоих."
+	elif w.has_fact("step:L3/P2") and w.has_fact("step:L3/P3"):
+		topic = "Оба хотят передать трон другому! Посмотрю на распорядок дня у трона."
+	elif w.has_fact("step:L3/P2"): topic = "Сестра готова отказаться от престола. А её брат, кажется, на ипподроме."
+	elif w.has_fact("step:L3/P3"): topic = "Брат намерен уступить престол сестре. Поищу её среди механических птиц в Верхнем саду."
+	elif w.has_fact("step:L3/P1"): topic = "Орум просил расспросить двоих. Сестра мастерит птиц в саду, брат на ипподроме. И обоим срочно понадобилось сменить веру."
+	if not topic.is_empty() and not w.has_fact("result:L3"):
+		book._entry(TASKS,"Пустой трон",topic,"Лиловый диск")
+	if w.has_fact("step:P4/K3"):
+		_closed(book,"Два соловья","Вставка из плода повторит первый залп с того места, где раньше стоял прибор.","Верхний сад","Вставка из галереи")
+	elif w.has_fact("step:P4/P1") or w.has_fact("step:P4/W1"):
+		var line := "Под золотой скорлупой вставка. Ветки с золотыми птицами поворачиваются."
+		if w.has_fact("step:P4/W1"): line = "Соловьи у самого плода. А если оба клюнут одновременно?"
+		if w.has_fact("step:P4/W3"): line = "Скорлупа раскрылась. Теперь можно забрать вставку."
+		book._entry(TASKS,"Два соловья",line,"Верхний сад")
+
 static func _passages(book, w, history: Dictionary) -> void:
 	if not w.has_fact("step:S2.2/J0"): return
 	var lines := [
@@ -159,6 +188,7 @@ static func collect(book,m) -> void:
 		current += "\n\nПод латаным парусом мастерская. Рахн насчитал там троих Шлемоголовых. Спрошу у них."
 	book._entry(TASKS,"Поручение Астарима",current,"Таши-Ло","Журнал")
 	_passages(book,w,history)
+	_court(book,w)
 	if (w.has_fact("step:P3/P1") or w.has_fact("step:P3/H1")) and not w.has_fact("clear:d07/B6"):
 		book._entry(TASKS,"Световой колодец","Варн полез туда вместе со сменой. Вход под люком у шкафа Тиу.","Мастерская Тиу")
 	if w.has_fact("step:P1/T1"):

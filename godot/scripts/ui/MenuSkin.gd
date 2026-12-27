@@ -39,7 +39,7 @@ static func paint(canvas: CanvasItem, bounds: Rect2, id: String, edge := 16.0, h
 	if minf(bounds.size.x, bounds.size.y) <= 2 * edge + 6:
 		return
 	var wood := bounds.grow(-edge)
-	var material: Texture2D = Surface.TEXTURES.get(id, Surface.TEXTURES.coral)
+	var material := Surface.fabric(id)
 	var sheet := Rect2(Vector2.ZERO, material.get_size())
 	var uv := bounds.size * sheet.size / Surface.VIEW.size
 	var center := sheet.get_center()

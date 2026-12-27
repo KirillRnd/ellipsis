@@ -15,6 +15,7 @@ const KNOT_HOLD := 3.0 * Rules.METRONOME_PERIOD
 var knot_seconds := {}
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
 const FACES := {"ferry.02":30.0,"o061":Places.KNOT_RADIUS,"o062":Places.KNOT_RADIUS,
+	"o133":49.0,"o136":48.0,"o137":48.0,"o139":32.0,"o140":32.0,
 	"o022":103.0,"o023":103.0,"o018.glass":72.0,"o150":91.0,"o161":42.0,
 	"o178":68.0,"windrose":66.0,"keel":70.0,"traffic":47.0}
 
@@ -78,6 +79,7 @@ func emitted(fronts: Array[Dictionary], model) -> void:
 	shot.struck = {}
 	shot.origins = {}
 	shot.ready = false
+	shot.birds = screen=="garden" and model.world.has_fact("flag:branches")
 	shot.fronts = fronts
 
 func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
@@ -124,7 +126,9 @@ func _activation(shot: Dictionary, id: String, wave: Dictionary, due: Array) -> 
 
 func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 	var groups: Dictionary = snap.get("groups_by_type",{})
+	var birds := 0
 	for id: String in targets:
+		if id in ["o139","o140"] and not shot.birds: continue
 		var row: Array = targets[id]
 		var at := Vector2(row[0],row[1])
 		if Contact.suppressed(snap,at): continue
@@ -136,6 +140,7 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 				if edge<0: continue
 				var radius := float(FACES.get(id,17.0)) + (SNAP*.5 if edges[edge]=="Вставка Крона" else 0.0)
 				if not Contact.pair_hits(group,at,radius,snap.simulation_age): continue
+				if id in ["o139","o140"]: birds += 1
 				_trigger(shot,id,"pair",due)
 				break
 			if shot.struck.has(id+"pair"): continue
@@ -154,6 +159,9 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 				if absf(at.distance_to(source.p)-shot.d)<=float(FACES.get(id,11)):
 					_activation(shot,id,{"id":-i-1,"origin":source.p},due)
 	if screen=="z12" and shot.struck.has("o022wave") and shot.struck.has("o023wave"): shot.ready = true
+	# Обе груди должны действительно светиться в одном такте. Не склеиваем
+	# два последовательных попадания и не требуем разных пар приборов.
+	if screen=="garden" and birds==2: shot.ready = true
 	if shot.ready and not shot.struck.has("simultaneous"):
 		shot.struck.simultaneous = true
 		due.append({"id":screen,"verb":"simultaneous"})

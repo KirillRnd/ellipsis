@@ -71,6 +71,8 @@ func mark(key: String) -> void:
 	for book in VOICES:
 		if key in book.ONCE: _once(key)
 	if key=="silk/invite": world.mark("flag:invited")
+	if key=="L3/P1": world.resolve("S1.2/U1")
+	if key in ["garden/g","garden/s","garden/o"]: world.claim(3,key.get_slice("/",1))
 	if key.begins_with("keepsake/"):
 		if world.receive(key.get_slice("/",1)):
 			_once(key)
@@ -131,6 +133,7 @@ func _table_lines(ref: String) -> Array:
 
 
 func _rows(key: String) -> Array:
+	if key=="L3/S1" and world.has_fact("bypass:L3/S1"): return script_lines["court/pry"]
 	if key == "keepsake/L1":
 		var rows: Array = script_lines[key].duplicate(true)
 		if world.lens_count() == 1: rows[-1][1] = "Да как родное. Осталось ещё одно. Спасибо!"
