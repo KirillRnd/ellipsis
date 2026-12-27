@@ -9,6 +9,8 @@ const Document := preload("res://scripts/ui/DocumentSurface.gd")
 const Type := preload("res://scripts/ui/UiTypography.gd")
 const BOOK := preload("res://chapter/documents/journal.png")
 const Violet := preload("res://scripts/chapter/r26/VioletJournal.gd")
+const Bead := preload("res://scripts/ui/UnreadBead.gd")
+const Reading := preload("res://scripts/adventure/AdventureReading.gd")
 
 enum { TASKS, EVIDENCE, NOTES, FINISHED, LAPSED, CHANGES }
 const TABS := ["Дела", "Свидетельства", "Заметки", "Завершено", "Минуло", "Перемены"]
@@ -86,6 +88,7 @@ const FIGURE_BOTTOM := 557
 const ROW_WIDTH := 398
 
 var sections: Array = []
+var reading: Reading
 var _labels := TABS
 var _violet := false
 var section := TASKS
@@ -146,7 +149,7 @@ func _entry(tab: int, title: String, text: String, place: String, art := "") -> 
 
 func _collect(m: RefCounted) -> void:
 	if _violet:
-		Violet.collect(self,m)
+		sections = Violet.entries(m)
 		return
 	var s: Dictionary = m.s
 	var rooms: Dictionary = m.data.rooms
@@ -311,6 +314,7 @@ func _select(tab: int, index: int) -> void:
 	section = tab
 	selected = clampi(index, 0, maxi(0, sections[section].size() - 1))
 	var entry := _entry_for_page()
+	if reading and _violet: reading.view_entry(section,entry)
 	var path: String = _item_art.get(entry.art, "")
 	_image = null if path.is_empty() else load(path) as Texture2D
 	_title = _wrap(entry.title, _bold, 28, PAGE_WIDTH)
@@ -517,6 +521,8 @@ func _tabs() -> void:
 		_text(_labels[i], tab.position + Vector2(5, 33), tab.size.x - 10, _bold if active else _roman, 19, Color("fff3d4"), true)
 		if active:
 			_diamond(tab.position + Vector2(tab.size.x*.5, 47), 5, GOLD)
+		if reading and _violet and sections[i].any(func(e): return reading.unread_entry(i,e)):
+			Bead.paint(self,tab.position+Vector2(tab.size.x-13,15))
 
 
 func _index() -> void:
@@ -526,6 +532,10 @@ func _index() -> void:
 	_rule(170, 184, PAGE_WIDTH)
 	if _violet and section==Violet.PATHS:
 		Violet.draw_scores(self,entries)
+		if reading:
+			for i in entries.size():
+				if reading.unread_entry(section,entries[i]):
+					Bead.paint(self,_row_rect(i).position+Vector2(12,56))
 		return
 	for i in PER_PAGE:
 		var row := _row_rect(i)
@@ -536,7 +546,9 @@ func _index() -> void:
 		var picked := idx == selected
 		if picked or _hover == "row/" + str(idx):
 			_box(row, Color("ae652a22") if picked else Color("aa774c1d"), 4)
-		if entries[idx].get("closed",false):
+		if reading and _violet and reading.unread_entry(section,entries[idx]):
+			Bead.paint(self,row.position+Vector2(12,27))
+		elif entries[idx].get("closed",false):
 			var check := row.position + Vector2(11,28)
 			draw_line(check+Vector2(-6,0),check+Vector2(-1,5),MUTED,2.4,true)
 			draw_line(check+Vector2(-1,5),check+Vector2(7,-7),MUTED,2.4,true)
@@ -550,6 +562,14 @@ func _index() -> void:
 	if entries.is_empty():
 		_text("Чистый лист", Vector2(170, 230), PAGE_WIDTH, _italic, 22, MUTED, true)
 	_folio(PREV, NEXT, 1 + floori(selected / float(PER_PAGE)), ceili(entries.size() / float(PER_PAGE)), _labels[section])
+	if reading and _violet and entries.size()>PER_PAGE:
+		# An unread mark on the active tab may point beyond the current leaf.
+		var before := entries.slice(0,_first())
+		var after := entries.slice(_first()+PER_PAGE)
+		if before.any(func(e): return reading.unread_entry(section,e)):
+			Bead.paint(self,PREV.get_center()+Vector2(-30,0))
+		if after.any(func(e): return reading.unread_entry(section,e)):
+			Bead.paint(self,NEXT.get_center()+Vector2(30,0))
 
 
 func _folio(prev: Rect2, next: Rect2, page: int, total: int, caption: String) -> void:

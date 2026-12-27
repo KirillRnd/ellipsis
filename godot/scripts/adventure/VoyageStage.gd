@@ -4,7 +4,6 @@ extends "res://scripts/adventure/AdventureStage.gd"
 const Plate := preload("res://scripts/adventure/VoyageCanvas.gd")
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const INSPECT := {
-	"bundle_sail": ["Сетка уже завязана. Осталось накинуть петлю на крюк крана на площадке.", "The net’s all tied up. Just slip the loop over the crane hook on the training ground."],
 	"handle": ["Квадрат на конце. На лебёдке у нас как раз такое гнездо.", "A square shank. Just like the one on our winch."],
 	"pin": ["Клин с одной стороны гладкий, с другой весь в зарубках.", "The wedge is smooth on one side and scored on the other."],
 	"part": ["А я-то думал, он намертво прибит к крану. Снизу два контакта.", "I thought it was nailed to the crane. Two contacts underneath."],
@@ -35,19 +34,20 @@ func _exit_tree() -> void:
 	if is_instance_valid(settings): settings.voyage_navigation = false
 	super._exit_tree()
 
-func deactivate() -> void:
+func deactivate(carry := false) -> void:
+	tell("")
 	set_process(false)
 	set_process_input(false)
 	if not overlay.is_empty(): close_page()
 	_reset_inspection()
 	settings.set_menu_button_visible(true)
 	active_id = ""
-	mode = ""
-	armed = ""
+	_carry_hand(carry)
 	hide()
 
 func enter(config: Dictionary, equipped: Array[ResonatorInstance]) -> void:
 	active_id = config.id
+	ui.reading.sync(self)
 	settings.set_menu_button_visible(false)
 	board.room = active_id
 	config.field_rect = SceneUiContract.VIEW_RECT
@@ -137,16 +137,12 @@ func _process(delta: float) -> void:
 		bag_lesson_pending = false
 		voyage._offer_lesson()
 	_update_modal()
+	_tick_note(delta)
 	var cursor := adventure.field_cursor()
 	if _paused_field:
 		_update_cursor(cursor)
 		return
-	_tick_note(delta)
 	_track_pointer(cursor)
-
-func _hover_label(id: String, _person: String) -> String:
-	var obj := adventure.item_by_id(id)
-	return obj.definition.label if is_instance_valid(obj) else ""
 
 func save_game() -> void:
 	var err: int = voyage._checkpoint()
@@ -166,6 +162,9 @@ func tool(key: String) -> void:
 	super.tool(key)
 
 func _use_item(id: String, item: String) -> bool:
+	if id=="astarim":
+		adventure.apply_item_interaction(id)
+		return false
 	return voyage.use_part(item,id)
 
 func _activate(id: String, p: Vector2) -> void:

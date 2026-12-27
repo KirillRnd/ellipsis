@@ -7,6 +7,13 @@ const LANDED := Rect2(1157, 202, 98, 65) # Adventure coordinates. Also used afte
 const EYE := Vector2(1209, 159)
 const BLOCK := Vector2(1209, 76)
 const AXIS := 1393.0
+const RECEIVER := Rect2(1040,204,84,46)
+const HIGH := Vector2(926,122)
+const HOOK := Vector2(926,207)
+const DROP := (HOOK.y-HIGH.y)*941.0/720.0
+const CATCH_TIME := .96
+const SLING := Rect2(848,206,156,139)
+const BUNDLE := Rect2(848,239,157,105)
 const VANISH := Vector2(960, 254)
 const LENS := 1900.0
 const PARKED := [
@@ -32,17 +39,23 @@ var _cos := 1.0
 var _layer: CanvasItem
 var _base: Texture2D
 
+func idle(progress: float) -> void:
+	_extend = DROP*clampf(progress,0,1)
+	eye = EYE + Vector2.DOWN*_extend
+
 func pose(t: float) -> void:
 	seconds = t
-	var out := smoothstep(.40, 1.50, t)
+	var out := smoothstep(.62, 1.53, t)
 	var back := smoothstep(2.12, 3.15, t)
 	var angle := PI * (out - back)
 	_sin = sin(angle)
 	_cos = cos(angle)
 	# The sling first trails the boom, then runs ahead as the turn brakes.
 	sway = .20 * sin(TAU * out) - .30 * sin(TAU * back)
-	_extend = -24.0 * smoothstep(.04, .40, t) + 97.0 * smoothstep(1.50, 1.99, t)
-	_extend -= 97.0 * smoothstep(2.04, 2.54, t) - 24.0 * smoothstep(2.76, 3.18, t)
+	# Start at the caught loop. Clear the rail before swinging over the ship.
+	_extend = lerpf(DROP,-20.0,smoothstep(.02,.62,t))
+	_extend += 49.0 * (smoothstep(1.53,1.99,t)-smoothstep(2.04,2.54,t))
+	_extend += 20.0 * smoothstep(2.76,3.18,t)
 	_block = _project(BLOCK, -11.5 * _sin)
 	zoom = _scale(BLOCK.x, 0)
 	eye = _block + Vector2(0, EYE.y - BLOCK.y + _extend).rotated(sway) * zoom

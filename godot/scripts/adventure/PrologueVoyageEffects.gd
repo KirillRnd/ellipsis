@@ -63,9 +63,9 @@ func advance_load(crane: Crane, time: float) -> void:
 	if release < 1:
 		var pivot := Vector2(item.current_rect().size.x * .5, 0)
 		var origin := item.current_rect().position + pivot
-		var offset := (crane.eye - Crane.EYE) * SceneUiContract.VIEW_RECT.size / Places.Camp.get_size()
+		var offset := crane.eye * SceneUiContract.VIEW_RECT.size / Places.Camp.get_size() - Crane.HOOK
 		item.rotation = crane.sway * .65
-		item.scale = Vector2.ONE * crane.zoom
+		item.scale = Vector2.ONE * crane.zoom * lerpf(1.0, .83, smoothstep(1.1, 1.85, time))
 		item.position = origin + offset - (pivot * item.scale).rotated(item.rotation)
 	item.modulate.a = 1.0 - smoothstep(.4, 1.0, release)
 	if release > 0:

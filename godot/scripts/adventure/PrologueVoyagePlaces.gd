@@ -4,10 +4,11 @@ const A1 := "res://assets/prologue/standing/a1/"
 const B2 := "res://assets/prologue/standing/b2/"
 const B3 := "res://assets/prologue/standing/b3/"
 const House := preload(A1 + "home.png")
+const Crane := preload("res://scripts/adventure/VoyageCrane.gd")
 const Camp := preload(B2 + "plate.png")
 const Deck := preload(B3 + "deck.png")
 const Solo := preload(B3 + "solo.png")
-const Bullseye := preload(B2+"bullseye.png")
+const RangeArt := preload("res://scripts/adventure/VoyageRange.gd")
 const Bonnet := preload(B2 + "bonnet.png")
 const Twin := preload("res://assets/prologue/standing/twin_receiver.png")
 const WINCH := "res://assets/prologue/standing/winch/"
@@ -31,9 +32,8 @@ const NAMES := {"home":["Хижина Астарима","Astyrim’s hut"], "cam
 	"ship":["Корабль","Ship"], "table":["Стол Астарима","Astyrim’s table"],
 	"solo":["Корабль","Ship"]}
 const DETAILS := {"table":"home"}
-const PARTS := {"handle":["Рукоять","Crank"],"pin":["Клин","Wedge"],"part":["Сдвоенный приёмник","Twin receiver"],
-	"bundle_sail":["Бинет в сетке","Bundled bonnet"]}
-const USED := {"part":"mount","handle":"turn","pin":"fix","bundle_sail":"hung"}
+const PARTS := {"handle":["Рукоять","Crank"],"pin":["Клин","Wedge"],"part":["Сдвоенный приёмник","Twin receiver"]}
+const USED := {"part":"mount","handle":"turn","pin":"fix"}
 var _items: Array[Dictionary] = []
 var _en := false
 var _d: Dictionary
@@ -47,7 +47,6 @@ static func crop(base: Texture2D, region: Rect2) -> AtlasTexture:
 
 static func prop(id: String) -> Texture2D:
 	match id:
-		"bundle_sail": return Bonnet
 		"part": return Twin
 		"handle": return Handle
 		"pin": return Wedge
@@ -131,12 +130,14 @@ func _home() -> void:
 	if not _d.has("a3"):
 		_add("packs","Два свёртка","Two packs",Rect2(788,300,202,182),preload(A1+"packs.png"),3)
 	if not released(_d):
-		_add("distant_sail","","",Rect2(1052,240,49,42),preload(B2+"cloth.png"),0,INF,false)
+		_add("distant_sail","","",Rect2(1054,244,44,28),crop(preload(B2+"cloth.png"),Rect2(56,55,222,144)),0,INF,false)
 		_add("chart","Карта Астарима","Astyrim’s map",Rect2(80,438,424,168),Notes.sheet(true),2)
 		_outline([92,480, 356,445, 489,535, 183,590])
 		_add("stones","Камень с подоконника","Windowsill stone",Rect2(85,434,58,54),Notes.stone(),3)
 		_add("astarim","Астарим","Astyrim",Rect2(112,114,488,374),preload(A1+"astarim.png"),7)
-	elif _d.has("hung") and not _d.has("cargo"):
+	if _d.has("fetching") and not _d.has("a3"):
+		_add("astarim","Астарим","Astyrim",Rect2(112,114,488,374),preload(A1+"astarim.png"),7)
+	if _d.has("hung") and not _d.has("cargo"):
 		_add("distant_load","","",Rect2(1061,242,28,29),preload(B2+"load.png"),0,INF,false)
 	elif _d.has("sail"):
 		_add("distant_raised","","",Rect2(1112,208,31,25),preload(B2+"sail.png"),0,INF,false)
@@ -154,67 +155,57 @@ func _camp() -> void:
 	_items.back().effects.pin = Vector2(1068,326)
 	_outline([959,370, 1148,260, 1279,254, 1279,494, 1185,454, 1119,373, 1047,405])
 	_add("crane","Кран","Crane",Rect2(912,23,210,248))
-	_outline([911,18, 1114,79, 1102,150, 1121,211, 1121,267, 1002,267, 979,162, 1039,146, 1006,100, 914,51])
-	_add("nets","Сети между арками","Nets between arches",Rect2(228,87,241,171))
+	_outline([911,18, 1114,79, 1102,150, 1121,211, 1102,267, 1002,267, 979,162, 1039,146, 1006,100, 914,51])
+	if released(_d):
+		_add("nets","Сети между арками","Nets between arches",Rect2(228,87,241,171))
+		_add("latch","","",Rect2(230,153,34,34),preload(B2+"glass.png"),5,INF,false)
+		if not _d.has("a1"):
+			_add("down","Спущенный бинет","Lowered bonnet",Rect2(255,221,207,39),null,6)
+	else:
+		_add("cloth","Бинет · добавочный парус","Bonnet · extra sail",Rect2(253,118,199,136),null,4)
+		_outline([253,118,452,129,452,236,255,254])
+		_add("glass","Фиолетовый приёмник","Violet receiver",Rect2(230,153,34,34),preload(B2+"glass.png"),6)
+		_outline([224,150,266,149,267,189,224,190])
 	if not _d.has("pin"):
 		_add("pin","Железный клин","Iron wedge",Rect2(126,377,92,61),Wedge,9)
-	if released(_d) and not _d.has("second"):
-		_add("astarim","Астарим","Astyrim",Rect2(192,126,130,271),preload(B2+"astarim.png"),7)
-	if not _d.has("a1"):
-		var screen := Rect2(576,124,256,222)
-		if not released(_d):
-			_add("cloth","Бинет · добавочный парус","Bonnet · extra sail",screen,preload(B2+"cloth.png"),6)
-			_add("glass","Фиолетовое стекло","Violet glass",Rect2(592,217,36,36),preload(B2+"glass.png"),7)
-			_outline([584,214, 637,214, 637,258, 584,258])
-		else:
-			var lowered := preload(B2+"down_broken.png") if _d.has("break") else preload(B2+"down.png")
-			_add("down","Спущенный бинет","Lowered bonnet",screen,lowered,6)
-	elif not _d.has("second"):
-		_add("second","Второй Фиолетовый","Second Violet",Rect2(373,225,85,115),ResonatorVisualCatalog.VIOLET_CORAL_TEXTURE,4)
+	var teacher := preload(B2+"astarim.png")
+	if _d.has("gift_pending"):
+		_add("astarim","Астарим","Astyrim",Rect2(657,143,122,254),teacher,7)
+		_items.back().effects.gift = true
+	elif released(_d) and not _d.has("a1"):
+		_add("astarim","Астарим","Astyrim",Rect2(180,154,115,239),teacher,7)
+	elif _d.has("second") and not _d.has("a2"):
+		_add("teacher_aboard","","",Rect2(1122,148,56,117),teacher,2,INF,false)
 	if not _d.has("part"):
-		_add("case","Сдвоенный приёмник","Twin receiver",Rect2(1040,204,84,46),CraneLenses,4)
-		_outline([1041,206,1124,204,1124,247,1041,251])
+		_add("case","Сдвоенный приёмник","Twin receiver",Crane.RECEIVER,CraneLenses,4)
+		_outline([1037,203,1125,201,1126,250,1038,253])
 	else:
-		_add("empty_crane","Гнездо приёмника","Receiver socket",Rect2(1040,204,84,46),CraneEmpty,4)
+		_add("empty_crane","Гнездо приёмника","Receiver socket",Crane.RECEIVER,CraneEmpty,4)
 		_items.back().effects.hint_owner = "crane"
 	if _d.has("sail"):
 		_add("raised","","",Rect2(1104,0,176,140),preload(B2+"sail.png"),1,INF,false)
-	if _d.has("a1") and not _d.has("bundle_sail"):
-		_add("bundle_sail","Бинет в сетке","Bundled bonnet",Rect2(493,207,168,112),Bonnet,4)
 	if _d.has("hung") and not _d.has("cargo"):
-		# The metal hook is already in the painting. Only suspend the ropes below it.
-		_add("load","Бинет на крюке","Bonnet on the hook",Rect2(859,122,134,119),
-				crop(preload(B2+"load.png"),Rect2(0,23,174,155)),2)
+		_add("load","Бинет на крюке","Bonnet on the hook",Crane.SLING,
+				crop(preload(B2+"load.png"),Rect2(0,23,174,155)),3)
+		_outline([924,207,933,207,973,242,981,278,969,298,898,311,872,301,870,263,879,246])
 	else:
-		_add("crane_hook","Крюк крана","Crane hook",Rect2(900,70,53,75),null,3)
-	if (_d.has("hung") or _d.has("cargo")) and not _d.has("a2"):
-		_add("distant_bonnet","","",preload("res://scripts/adventure/VoyageCrane.gd").LANDED,Bonnet,1,INF,false)
+		_add("crane_hook","Крюк крана","Crane hook",Rect2(897,65,58,87),null,5)
+		if _d.has("a1") and not _d.has("cargo"):
+			_add("netted","Бинет в сетке","Bonnet in the net",Crane.BUNDLE,Bonnet,4)
+	if _d.has("hung") and not _d.has("a2"):
+		_add("distant_bonnet","","",Crane.LANDED,Bonnet,3,INF,false)
 		_items.back().visible = _d.has("cargo")
-	# One firing line, three configurations. The back rail is well behind
-	# the sail, the bundled cargo and the player's near circle.
 	var ready := trial_ready(_d)
 	var trial := 3 if _d.has("a2") else (2 if _d.has("a1") else 1)
-	var label: String = ["Первое испытание","Второе испытание","Обломки с Дисков"][trial-1]
-	var english: String = ["First trial","Second trial","Debris from the Discs"][trial-1]
-	if _d.has("third"):
-		_add("splinters","","",Rect2(713,265,63,8),preload(B2+"tear.png"),1,INF,false)
-	elif _d.has("a1"):
+	var label: String = ["Первое испытание","Ответный огонь","Обломки с Дисков"][trial-1]
+	var english: String = ["First trial","Return fire","Debris from the Discs"][trial-1]
+	if not _d.has("third"):
 		var free := _d.has("a2")
-		var fixed := crop(ResonatorVisualCatalog.VIOLET_PLATFORM_TEXTURE, ResonatorVisualCatalog.FASTENED_PLATFORM_REGION)
 		_add("third" if free else "fixed_violet","Третий Фиолетовый" if free else "Фиолетовый у перил",
-			"Third Violet" if free else "Platform Violet",Rect2(718,220,53,51),fixed,5)
-		if not free:
-			for side in [-1,1]:
-				_add("sentinel_l" if side < 0 else "sentinel_r",
-					"Приёмник у перил","Training receiver",
-					Rect2(731 + side*70,253,44,48),prop("lamp"),4)
-	if not _d.has("a1"):
-		var targets := [preload(B2+"target0.png"),preload(B2+"target1.png")]
-		var stands := [Rect2(816,182,57,114),Rect2(882,179,56,108)]
-		if released(_d):
-			stands = [Rect2(430,218,58,116),Rect2(860,216,57,114)]
-		for i in stands.size():
-			_add("target%d"%i,"Мишень","Target",stands[i],targets[i],5-i)
+			"Third Violet" if free else "Platform Violet",RangeArt.FIXED,null,5)
+	for i in 2:
+		var pose := (RangeArt.Pose.LIVE if trial==2 else RangeArt.Pose.READY) if ready and trial<3 else RangeArt.Pose.DOWN
+		_add("target%d"%i,"Мишень","Target",RangeArt.bounds(i==1,pose),null,4)
 	# The projected centre is the entrance for all three trials. While the
 	# sail or crane needs a volley, only the near rim can be inspected.
 	if ready and not _d.has("a3"):
@@ -252,7 +243,7 @@ func _deck(solo: bool) -> void:
 			_add("packs","Оба свёртка","Both packs",Rect2(606,350,137,93),preload(B3+"packs.png"),3)
 		else:
 			_add("beds","Две койки","Two bunks",Rect2(618,349,310,83))
-		if _d.has("second"):
+		if _d.has("second") and (not _d.has("fetching") or _d.has("a3")):
 			_add("astarim","Астарим","Astyrim",Rect2(694,207,229,378),preload(B3+"astarim.png"),7)
 			_items.back().effects.shadow = preload(B3+"shadow.png")
 	else:

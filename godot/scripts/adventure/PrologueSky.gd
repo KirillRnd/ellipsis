@@ -37,6 +37,9 @@ void fragment() {
 }
 """
 
+const SHOWER := [[0,.395,.089,.054,1.2],[1,.564,.19,.096,-.53],[5,.609,.058,.072,.94],
+	[2,.423,.215,.044,.48],[4,.504,.007,.087,.3],[3,.647,.117,.029,2.4],[2,.377,.16,.018,1]]
+var _shower := false
 var _lens := ShaderMaterial.new()
 var _near := Node2D.new()
 var _view := ""
@@ -65,7 +68,8 @@ func _init() -> void:
 	hide()
 
 
-func look_from(id: String) -> void:
+func look_from(id: String, debris := false) -> void:
+	_shower = debris and id=="voyage_camp"
 	var place := id.trim_prefix("voyage_")
 	_view = DETAIL.get(place, place)
 	visible = BEARINGS.has(_view)
@@ -110,7 +114,7 @@ func _pose() -> void:
 func _draw_reefs() -> void:
 	if not ROCKS.has(_view): return
 	var cell := REEFS.get_size() / Vector2(3, 2)
-	var pieces: Array = ROCKS[_view]
+	var pieces: Array = ROCKS[_view] + SHOWER if _shower else ROCKS[_view]
 	for j in pieces.size():
 		var data: Array = pieces[j]
 		var id: int = data[0]

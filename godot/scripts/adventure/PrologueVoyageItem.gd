@@ -7,6 +7,7 @@ const BONNET := preload("res://assets/prologue/standing/b2/bonnet.png")
 const WINCH := "res://assets/prologue/standing/winch/"
 const COG := preload(WINCH + "cog.png")
 const HALYARD := preload("res://assets/prologue/standing/b3/hook.png")
+var drop := 0.0
 
 func _ready() -> void:
 	if definition.item_id in [&"chart", &"stones"]:
@@ -37,7 +38,35 @@ static func draw_device_shadow(layer: CanvasItem, rect: Rect2) -> void:
 		var extent := rect.size * Vector2(0.82 if x < 0.5 else 0.58, 0.124)
 		layer.draw_texture_rect(DECK_SHADOW, Rect2(origin - extent * Vector2(0.30, 0.47), extent), false)
 
+func _folded_bonnet(alpha: float) -> void:
+	var fabric := preload("res://assets/prologue/standing/b2/down.png")
+	var uv := PackedVector2Array([Vector2(55,186),Vector2(281,186),Vector2(280,240),Vector2(55,244)])
+	var shape := PackedVector2Array([Vector2.ZERO,Vector2(207,0),Vector2(207,36),Vector2(0,39)])
+	for i in uv.size(): uv[i] /= fabric.get_size()
+	var tint := Color(1,1,1,alpha)
+	draw_texture_rect(DECK_SHADOW,Rect2(-6,25,215,19),false,tint)
+	draw_colored_polygon(shape,tint,uv,fabric)
+
 func _draw() -> void:
+	if definition.item_id == &"down":
+		_folded_bonnet(1.0)
+		return
+	if definition.item_id == &"cloth":
+		# The top edge falls. The bottom gathers behind the folds at the foot of the arches.
+		var fabric := preload("res://assets/prologue/standing/b2/cloth.png")
+		var uv := PackedVector2Array([Vector2(53,39),Vector2(280,55),Vector2(280,207),Vector2(55,234)])
+		var shape := painted_shape()
+		for i in 2:
+			var edge := 3-i
+			shape[i] = shape[i].lerp(shape[edge],.78*drop)
+			uv[edge] = uv[edge].lerp(uv[i],.78*drop)
+		for i in uv.size(): uv[i] /= fabric.get_size()
+		draw_colored_polygon(shape,Color(1,1,1,1-smoothstep(.86,1,drop)),uv,fabric)
+		if drop > 0:
+			draw_set_transform(Vector2(2,103),0)
+			_folded_bonnet(smoothstep(0,.82,drop))
+			draw_set_transform(Vector2.ZERO)
+		return
 	if definition.item_id == &"winch":
 		_draw_winch(definition.effects.rig)
 		return
@@ -55,13 +84,8 @@ func _draw() -> void:
 		return
 	if definition.effects.has("shadow"):
 		draw_texture_rect(definition.effects.shadow, Rect2(25,311,349,90), false)
-	elif definition.item_id in [&"third",&"fixed_violet"]:
-		var size := current_rect().size
-		draw_texture_rect(DECK_SHADOW,Rect2(size * Vector2(-0.09,0.87), size * Vector2(1.2,0.18)),false)
 	elif definition.texture in ResonatorVisualCatalog.TRAINING_TEXTURES:
 		draw_device_shadow(self, painted_rect(definition.texture))
-	elif definition.item_id in [&"sentinel_l", &"sentinel_r"]:
-		draw_texture_rect(DECK_SHADOW, Rect2(-4,39,52,10), false)
 	elif definition.texture == BONNET:
 		var rect := painted_rect(BONNET)
 		draw_set_transform(rect.position + rect.size * Vector2(0.10, 0.88), -0.14)
@@ -69,7 +93,12 @@ func _draw() -> void:
 				rect.size * Vector2(1.30, 0.34)), false)
 		draw_set_transform(Vector2.ZERO)
 	if definition.texture != null:
+		if definition.item_id == &"latch":
+			draw_texture_rect(definition.texture,Rect2(Vector2.ZERO,current_rect().size),false,Color("968d94"))
+			return
 		super._draw()
+		if definition.effects.has("gift"):
+			draw_texture_rect(ResonatorVisualCatalog.VIOLET_CORAL_TEXTURE,Rect2(54,101,39,45),false)
 
 # The drum axle, hub and bracket stay still. Rotate the wheel in its own
 # plane first, then project its rim into the perspective of the painted deck.

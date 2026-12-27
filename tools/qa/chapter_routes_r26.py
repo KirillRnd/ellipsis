@@ -284,6 +284,8 @@ class Player:
         self.events = []
         self.flags = set()
         self.lit = set()
+        self.knots = {}
+        self.membrane_beat = 0
         self.results = {}
         self.seen = Counter()
         self.bag = set()
@@ -382,6 +384,8 @@ class Player:
         self.fast += 1
 
     def enter(self, s, how):
+        self.knots.clear()
+        self.membrane_beat = 0
         for fact in gates.effects(self.location, s, how):
             kind, key = fact.split(":", 1)
             if kind == "flag":
@@ -506,12 +510,13 @@ class Player:
         self.used_tools[name] += 1
         self.note(name)
 
-    def violet(self, *fronts):
+    def violet(self, *fronts, after=1):
         """One salvo. Each Ф maps the targets it reached to their arrival times.
 
         Equal times mean simultaneous contacts at the fixed game rhythm. The
         model consumes hits, not screen coordinates or simulated combat frames.
-        Only the stamps remember individual hits between calls.
+        Stamps remember hits permanently. Membrane contacts expire after three
+        beats. 'after' measures beats since the start of the preceding salvo.
         """
         assert 1 <= len(fronts) <= 3
         hits = defaultdict(lambda: defaultdict(set))
@@ -538,16 +543,23 @@ class Player:
             self.note("Весь ряд горит. Виден пролом" if ready else "В ряду ещё есть тёмные клейма")
             return ready
         if s == "d01/gap":
-            for contacts in hits.values():
-                a, b = contacts["left"], contacts["right"]
-                if min(len(a), len(b)) >= 2 and len(a | b) == 3:
+            self.membrane_beat += after
+            struck = set()
+            for at, contacts in sorted(hits.items()):
+                now = self.membrane_beat + at
+                self.knots = {side: until for side, until in self.knots.items() if until > now}
+                for side in ("left", "right"):
+                    if len(contacts[side]) >= 2 and side not in struck:
+                        self.knots[side] = now + 3
+                        struck.add(side)
+                if len(self.knots) == 2:
                     self.tool("Два Ф/Ф · мембрана")
                     self.flags.add("membrane")
                     self.note("Оба узла отпустили. Открыт ход в желудок")
                     return True
-            self.tool("Ф · у мембраны")
-            if any(len(ids) >= 2 for row in hits.values() for ids in row.values()):
-                self.note("Край мембраны вернулся на место")
+            self.tool("Ф/Ф · один узел" if struck else "Ф · у мембраны")
+            if struck:
+                self.note("Край мембраны отходит на три такта")
             return False
         if s == "song" and touched.intersection(EYES):
             self.tool("Ф · глаза гавани")
@@ -573,8 +585,10 @@ class Player:
         if ref == "L1/G1" and "membrane" not in self.flags:
             if self.o.get("trial"):
                 self.violet({"left": 1}, {"left": 1})
-                self.note("Поставить третий Ф. Один прибор общий для обеих пар")
-            if not self.violet({"left": 1, "right": 1}, {"left": 1}, {"right": 1}):
+                self.note("Успеть переставить приборы к другому узлу и дать второй залп")
+                if not self.violet({"right": 1}, {"right": 1}, after=2):
+                    raise ValueError(ref)
+            elif not self.violet({"left": 1, "right": 1}, {"left": 1}, {"right": 1}):
                 raise ValueError(ref)
         if ref == "L2/G4" and "eyes" not in self.flags:
             if not self.has("L2/G3"):
@@ -1446,14 +1460,19 @@ def check_violet(w):
     p.walk("d01/gap")
     p.walk("d01/hold")
     p.walk("d01/gap")
-    for fronts in [
-        ({"left": 1}, {"left": 1}),
-        ({"right": 1}, {"right": 1}),
-        ({"left": 1, "right": 2}, {"left": 1}, {"right": 2}),
-        ({"left": 1, "right": 1}, {"left": 1, "right": 1}),
-    ]:
-        assert not p.violet(*fronts)
-        assert not p.allow("d01/gap", "d01/A4", "gate")
+    left = ({"left": 1}, {"left": 1})
+    right = ({"right": 1}, {"right": 1})
+    assert not p.violet({"left": 1}, {"left": 2}) and not p.knots
+    assert not p.violet(*left) and not p.violet(*left)
+    assert not p.violet(*right, after=3) and set(p.knots) == {"right"}
+    assert not p.allow("d01/gap", "d01/A4", "gate")
+    p.walk("d01/hold")
+    p.walk("d01/gap")
+    assert not p.knots
+    assert not p.violet(*left) and p.violet(*right, after=2)
+    assert p.allow("d01/gap", "d01/A4", "gate")
+    p.flags.remove("membrane")
+    p.enter("d01/gap", "fixture")
     assert p.violet({"left": 1}, {"left": 1, "right": 1}, {"right": 1})
     p.walk("d01/A4")
     p.walk("d01/A5")
@@ -1784,12 +1803,16 @@ def check_exits(w):
             p.seq("L2", "11 C1 P3" if path == "g" else "12 C1 P3")
         else:
             p.seq("L2", "13 P3")
-        assert not {"camp", "z19"} & targets("beacon")
+        assert not {"camp", "z18", "z19"} & targets("beacon")
         assert not p.allow_map("beacon", "hub")
         p.travel("vh")
         assert targets("d02/entry") == {"song"}
         p.travel("beacon")
-        p.seq("0.2", "P1 K1 K2 B1 R1 P2 M1 P3")
+        p.seq("0.2", "P1")
+        assert "z18" not in targets("beacon")
+        p.seq("0.2", "K1")
+        assert "z18" in targets("beacon")
+        p.seq("0.2", "K2 B1 R1 P2 M1 P3")
         assert "d03/A1" not in targets("d03/entry")
         p.seq("S1.2", p.trace("S1.2", path))
         click("hub")
@@ -2130,7 +2153,7 @@ def experiment(w, seeds=36):
         [
             "Фиолетовый · четыре проверки на экранах",
             4,
-            "Восемь свободных откликов без продвижения. Клейма помнят касания. Узлы требуют двух одновременных Ф/Ф с общим прибором. Глаза реагируют до песни, после неё принимают одновременное попадание от одного или нескольких Ф.",
+            "Восемь свободных откликов без продвижения. Клейма помнят касания. Каждый узел держит Ф/Ф три такта. Можно переставить приборы и дать второй залп. Глаза реагируют до песни, после неё принимают одновременное попадание от одного или нескольких Ф.",
         ]
     )
     return dict(

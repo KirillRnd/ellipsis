@@ -175,7 +175,7 @@ func _topics() -> void:
 
 
 func _departure() -> void:
-	# На палубе проверяем настоящий залп, обращение к Астариму и выбор
+	# На палубе проверяем настоящий залп, автоматический разговор и выбор
 	# новой строки, не вызывая oath или обработчик завершения вручную.
 	var preview := root.get_node("ScenePreview")
 	var before := progress.serialize()
@@ -200,24 +200,35 @@ func _departure() -> void:
 	if not _check(deck.resonance_field().fire_volley() and volleys == [1, 3], "совместный залп"): return
 	for i in 200:
 		await process_frame
-		if current_scene.get("done").has("test") and not deck._input_suspended: break
-	if not _check(current_scene.get("done").has("test") and not deck._input_suspended, "проба удалась"): return
+		if current_scene.get("done").has("test") and talk.active(): break
+	if not _check(current_scene.get("done").has("test") and talk.snapshot().get("page") == "ready", "проба сразу открывает разговор"): return
+	_check(deck._input_suspended and talk._overlay._full_dialogue_text.begins_with("Ещё немного"), "реплика в диалоге")
 	var mentor := world.adventure.item_by_id(&"astarim")
-	if not _check(is_instance_valid(mentor) and mentor.is_visible_in_tree(), "Астарим на палубе"): return
-	_click(mentor.center_position())
-	await process_frame
+	if not _check(is_instance_valid(mentor) and not mentor.is_visible_in_tree(), "на палубе нет дубликата Астарима"): return
+	for i in 2:
+		if talk._overlay.is_typing(): _key(KEY_ENTER)
+		_key(KEY_ENTER)
 	if not _check(talk.active() and talk._overlay._answer_count == 3, "добавилась строка об отплытии"): return
+	_key(KEY_1)
+	for i in 2:
+		if talk._overlay.is_typing(): _key(KEY_ENTER)
+		_key(KEY_ENTER)
+	if not _check(talk.snapshot().page == "topics" and talk._overlay._answer_count == 6, "пять вопросов об Эллипсе перед отплытием"): return
+	_key(KEY_6)
+	if not _check(talk.snapshot().page == "main" and talk._overlay._answer_count == 3, "после вопросов снова можно отплыть"): return
 	_key(KEY_2)
 	await process_frame
 	_check(not talk.active() and not current_scene.get("done").has("oath"), "после отказа сходни на месте")
 	mentor = world.adventure.item_by_id(&"astarim")
+	_check(mentor.is_visible_in_tree(), "Астарим вернулся на палубу")
 	_click(mentor.center_position())
 	await process_frame
+	_check(talk.snapshot().page == "main", "начало разговора не повторяется")
 	_click(talk._overlay.answer_rect(2).get_center())
 	await process_frame
 	if not _check(talk.snapshot().get("kind") == "oath", "фраза открыла последний разговор"): return
 	var lines := talk._overlay._messages
-	_check(lines[0].text.ru == "Ну что, учитель, отправляемся?", "выбранная строка произносится")
+	_check(lines[0].text.ru == Dialogue.DEPART[0] and "отплываем" not in lines[0].text.ru, "выбранная строка произносится без повтора вопроса")
 	var ceremony: Array = PrologueFourRoomCatalog.story09_dialogue("prologue.astarim.battle.entry").messages
 	_check(lines.slice(-9) == ceremony, "все девять авторских реплик клятвы без изменений")
 	# Снимок создаёт сама сцена после реплики. Перезапускаем её через

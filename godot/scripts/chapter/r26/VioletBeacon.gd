@@ -35,6 +35,13 @@ static func signal_view(c) -> void:
 		c._box("o085.post",1010,473,133,156)
 		if c.host.actions.pulling:
 			_chain(c, Vector2(260,604), c.host.pointer.clamp(Vector2(32,284),Vector2(1220,690)))
+	elif c.clock-c.moored_at<1.2:
+		# The chain is now painted taut. The wash follows the hull to the quay.
+		var t: float = (c.clock-c.moored_at)/1.2
+		Sea.paint(c,Sea.SPRAY,Sea.RINGS,Vector2(551,564+39*t),Vector2(255+298*t,33+42*t),
+			Color(Color.WHITE,.8*sin(PI*t)))
+		Sea.paint(c,Sea.SPRAY,Sea.SPLASH,Vector2(565,572+29*t),Vector2(342+135*t,89),
+			Color(Color.WHITE,.9*sin(PI*sqrt(t))))
 	_lantern(c)
 	_post(c)
 	if not c.visible_speech():

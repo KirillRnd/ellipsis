@@ -555,6 +555,10 @@ func restore_state(state: Dictionary) -> bool:
 	if not _valid_checkpoint():
 		_s = before
 		return false
+	# Older saves could inspect the ballast before pulling in the beacon.
+	# Resume by the loose chain without granting the player a completed step.
+	if screen=="z18" and not has_fact("step:0.2/K1"):
+		_enter("beacon")
 	# Арена сохраняется на границе попытки, без летящих волн и долей урона.
 	_health = health_limit()
 	return true

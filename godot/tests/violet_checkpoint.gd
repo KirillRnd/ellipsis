@@ -76,7 +76,15 @@ func _key(k: Key) -> void:
 	await _frames()
 
 
+func _read_observation() -> void:
+	if not current_scene.inspecting(): return
+	if current_scene.aside.is_typing(): await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
+	_check(not current_scene.inspecting(), "прочитать реплику перед действием")
+
+
 func _click(p: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	await _read_observation()
 	await _screen_click(current_scene.art_space.to_global(p).round(),button)
 
 
@@ -124,14 +132,38 @@ func _hold() -> bool:
 	if not await _load("d01/hold"): return false
 	_check(current_scene.world.has_fact("mark:old1") and current_scene.world.has_fact("mark:old2"), "весь ряд горит")
 	await _click(Vector2(1072,188))
-	return _at("d01/gap")
+	if not _at("d01/gap"): return false
+	if current_scene.speech.visible: await _key(KEY_ESCAPE)
+	var h = current_scene
+	# Два Ф ставим у правого узла. Одна дуга не продлевает заряд с каждым кадром.
+	await _click(Vector2(632,202), MOUSE_BUTTON_RIGHT)
+	await _frames(13)
+	await _click(Vector2(750,202), MOUSE_BUTTON_RIGHT)
+	await _frames(13)
+	await _key(KEY_SPACE)
+	await _frames(30)
+	if not _check(h.waves.knot_seconds.has("o062") and not h.waves.knot_seconds.has("o061"), "горит только правый узел"): return false
+	await _frames(75)
+	if not _check(h.waves.knot_seconds.is_empty() and not h.step("L1/G1"), "через три такта узел отпустил"): return false
+	# Ещё один залп, затем перестановка обычными щелчками до истечения заряда.
+	await _key(KEY_SPACE)
+	for i in 45:
+		if h.waves.knot_seconds.has("o062"): break
+		await process_frame
+	await _click(Vector2(197,200), MOUSE_BUTTON_RIGHT)
+	await _frames(13)
+	await _click(Vector2(317,200), MOUSE_BUTTON_RIGHT)
+	await _frames(13)
+	if not _check(h.waves.knot_seconds.has("o062") and not h.step("L1/G1"), "перестановка сохранила первый заряд"): return false
+	await _key(KEY_SPACE)
+	await _frames(40)
+	return _check(h.step("L1/G1") and h.view.exits.has("d01/A4"), "следующий залп на другом узле открыл проход")
 
 
 func _back_through_mouth() -> bool:
 	await _click(Vector2(181,347))
 	if not await _load("d01/entry"): return false
 	if not _check(current_scene.canvas.target_at(Vector2(795,224)) == "d01/A1", "пасть открыта до развязки L1"): return false
-	_check(current_scene.ui.exit_label("d01/A1") == "В трюм через пасть", "подсказка ведёт в трюм")
 	_check(not current_scene.arena_exit("d01/A1"), "уже пройденная пасть показывает обычный переход в трюм")
 	await _click(Vector2(795,224))
 	if not _at("d01/hold"): return false
@@ -220,7 +252,10 @@ func _journal() -> bool:
 	_check(current_scene.speech.visible and not current_scene.model.has("Журнал"), "возобновление вручения Журнала")
 	_check(not current_scene.ui.has_node("PathPoint"), "до ухода Рахна уведомление скрыто")
 	await _key(KEY_ESCAPE)
-	_check(current_scene.model.has("Журнал") and current_scene.ui.has_node("PathPoint"), "уведомление при выходе через Esc")
+	await _frames(85)
+	_check(current_scene.journal_gift.is_active() and not current_scene.ui.has_node("PathPoint"),"Журнал до очка и при пропуске прощания")
+	await _key(KEY_ENTER)
+	_check(current_scene.model.has("Журнал") and current_scene.ui.has_node("PathPoint"), "уведомление после обучения")
 	if not await _load("shore"): return false
 	return _check(not current_scene.ui.has_node("PathPoint"), "при загрузке после прощания нет повтора")
 
@@ -281,6 +316,7 @@ func _port() -> bool:
 	for p in [Vector2(429,326), Vector2(830,326), Vector2(550,582), Vector2(342,620), Vector2(218,624)]:
 		await _click(p)
 	if not _check(current_scene.step("L1/K03"), "строп освобождён в трюме"): return false
+	await _read_observation()
 	await _key(KEY_ESCAPE)
 	if not _at("d01/hold"): return false
 	await _click(Vector2(1112,568))

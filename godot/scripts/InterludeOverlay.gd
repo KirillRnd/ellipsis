@@ -57,7 +57,10 @@ var _speaker: Label
 var _notice: Label
 var _dialogue: Label
 var _surface: Control
+var _input_rect: Rect2
 var _in_field := false
+var _observation := false
+var _shade: ColorRect
 var _counter: Label
 var _panel: Panel
 var _answers: Array[Label] = []
@@ -89,7 +92,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
-	if _active and scene_ui != null:
+	if _active and not _observation and scene_ui != null:
 		scene_ui.set_interlude(false)
 
 
@@ -110,6 +113,10 @@ func _process(delta: float) -> void:
 
 func show_interlude(config: Dictionary, language: String) -> void:
 	_language = language
+	_observation = config.get("observation", false)
+	_shade.visible = not _observation
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE if _observation else Control.MOUSE_FILTER_STOP
+	if _observation: set_process_input(false)
 	_messages = config.get("messages", [])
 	_message_index = clampi(int(config.get("start_index", 0)), 0, maxi(0, _messages.size() - 1))
 	_notice.text = _localize(config.get("notice", ""))
@@ -143,6 +150,9 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	if _in_field:
 		var frame := get_tree().get_first_node_in_group(Surface.FRAME_GROUP) as Surface
 		rect = frame.window if frame != null else SceneUiContract.STAGE_RECT
+	# An inset moves the artwork above controls, but the line still owns the full field.
+	_input_rect = rect
+	if _in_field:
 		rect.size.y -= float(config.get("bottom_inset", 0.0))
 		var side := rect.size.x * 0.5 - 32
 		for portrait in [_left, _right]:
@@ -153,13 +163,37 @@ func show_interlude(config: Dictionary, language: String) -> void:
 	_surface.position = rect.position
 	_surface.size = rect.size
 	_notice.size.x = minf(700, rect.size.x - _notice.position.x - 26)
-	if scene_ui != null:
+	if scene_ui != null and not _observation:
 		scene_ui.set_interlude(_active, _in_field)
 	if _active:
 		_show_message()
 	else:
 		finished.emit()
 
+
+# A one-line aside uses the same portrait, material, typewriter and phonemes.
+# Its owner keeps running the puzzle and owns dismissal, even with a bag open.
+func observe(text: String, language: String, bottom: float) -> void:
+	show_interlude({
+		"observation": true, "in_field": true, "bottom_inset": bottom,
+		"left": InterludeCatalog.COLORLESS, "portrait_crop_fraction": .64,
+		"messages": [{"text":text, "speaker":{"ru":"Бесцветный","en":"Colorless"},
+			"voice":"colorless","characters_per_second":38.0}]
+	},language)
+	_counter.hide()
+	_left.size = Vector2(214,221)
+	_left.position = Vector2(12,_surface.size.y-_left.size.y)
+	_speaker.size.x = 310
+	_speaker.add_theme_font_size_override("font_size",19)
+	var width := minf(670.0, _surface.size.x - 225)
+	var bounds := Vector2(width - 50, 90)
+	MenuSkin.Type.fit(_dialogue, bounds, 19, 15)
+	var height := clampf(_dialogue.get_line_count() * _dialogue.get_line_height() + 78, 105, 174)
+	_panel.size = Vector2(width,height)
+	_panel.position = Vector2(183,_surface.size.y-height-9)
+	_dialogue.position = Vector2(24,53)
+	_dialogue.size = Vector2(width-48,height-65)
+	_surface.modulate.a = 1.0
 
 func advance() -> void:
 	if not _active:
@@ -180,7 +214,7 @@ func finish() -> void:
 	_active = false
 	visible = false
 	var scene_ui := get_node_or_null("/root/SceneUI") as SceneUiRuntime
-	if scene_ui != null:
+	if scene_ui != null and not _observation:
 		scene_ui.set_interlude(false)
 	finished.emit()
 
@@ -214,7 +248,7 @@ func set_language(language: String) -> void:
 
 
 func contains_pointer(point: Vector2) -> bool:
-	return _surface.get_global_rect().has_point(point)
+	return _input_rect.has_point(point)
 
 
 func set_over_document(enabled: bool) -> void:
@@ -420,6 +454,7 @@ func _build_ui() -> void:
 	root.add_child(_background)
 
 	var shade := ColorRect.new()
+	_shade = shade
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.02, 0.025, 0.035, 0.16)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE

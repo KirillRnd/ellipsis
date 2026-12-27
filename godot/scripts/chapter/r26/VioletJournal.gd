@@ -16,6 +16,21 @@ const FOLLOW_UP := {
 }
 
 
+# The HUD and the open book use the same actual entries, including tasks that
+# move to the bottom of the list when completed.
+class Pages:
+	var sections := [[], [], []]
+
+	func _entry(tab: int, title: String, text: String, place: String, art := "") -> void:
+		sections[tab].append({"title":title, "text":text, "place":place, "art":art})
+
+
+static func entries(model) -> Array:
+	var pages := Pages.new()
+	collect(pages,model)
+	return pages.sections
+
+
 # Old saves may contain the wording that was current when the object was inspected.
 static func observation(title: String, results: Dictionary, fallback := "") -> String:
 	match title:

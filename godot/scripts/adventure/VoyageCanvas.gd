@@ -3,7 +3,12 @@ extends "res://scripts/chapter/ChapterCanvas.gd"
 ## The controller projects this entire group once, just as it does on Violet.
 const Piece := preload("res://scripts/adventure/PrologueVoyageItem.gd")
 const TrialPlaces := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
+const RangeArt := preload("res://scripts/adventure/VoyageRange.gd")
+var _range_layer := Node2D.new()
 var _rise := 1.0
+var _camp_pose := RangeArt.Pose.DOWN
+var _removed := false
+var _lever := 0.0
 var _items: Array[AdventureItem] = []
 var _people := {}
 var _owners := {}
@@ -11,11 +16,16 @@ var _markers := Node2D.new()
 var _sky := preload("res://scripts/adventure/PrologueSky.gd").new()
 const Crane := preload("res://scripts/adventure/VoyageCrane.gd")
 var delivery: Crane
+var _hoist := Crane.new()
+
 
 func bind(controller) -> void:
 	_bind_canvas(controller)
 	_sky.show_behind_parent = true
 	add_child(_sky)
+	add_child(_range_layer)
+	_range_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_range_layer.draw.connect(_draw_range)
 	focus.cursor_hints = true
 	_markers.z_index = 20
 	_markers.draw.connect(_draw_markers)
@@ -24,12 +34,23 @@ func bind(controller) -> void:
 func configure(config: Dictionary, field: Adventure) -> void:
 	frame_rect = SceneUiContract.VIEW_RECT
 	_rise = 1.0
+	_lever = 0.0
 	rect = frame_rect
 	position = frame_rect.position
 	size = frame_rect.size
 	base = config.background
 	delivery = null
-	_sky.look_from(config.id)
+	var d: Dictionary = host.voyage.done
+	_range_layer.visible = config.id=="voyage_camp"
+	if _range_layer.visible:
+		_hoist.idle(1.0 if d.has("hung") and not d.has("cargo") else 0.0)
+		_removed = d.has("third")
+		_camp_pose = RangeArt.Pose.DOWN
+		if not d.has("a2") and TrialPlaces.trial_ready(d):
+			_camp_pose = RangeArt.Pose.LIVE if d.has("a1") else RangeArt.Pose.READY
+			if not d.has("briefed") or d.has("delivery_pending"): _rise = 0.0
+		_range_layer.queue_redraw()
+	_sky.look_from(config.id,d.has("sail") and not d.has("a3"))
 	rm = {"id":config.id, "name":config.title, "routes":[], "items":config.items}
 	look_at = ""
 	contact = ""
@@ -55,6 +76,14 @@ func configure(config: Dictionary, field: Adventure) -> void:
 		exits[id] = PackedVector2Array([bounds.position, Vector2(bounds.end.x,bounds.position.y),
 			bounds.end, Vector2(bounds.position.x,bounds.end.y)])
 	refresh()
+
+func catch_net(progress: float) -> void:
+	_hoist.idle(smoothstep(0.0,.87,progress))
+	var bundle: AdventureItem = host.adventure.item_by_id(&"netted")
+	if is_instance_valid(bundle):
+		var taut := smoothstep(.83,1,progress)
+		bundle.position.y = Crane.BUNDLE.position.y - 7*taut
+	queue_redraw()
 
 func refresh() -> void:
 	_track_items()
@@ -90,8 +119,8 @@ func is_person(id: String) -> bool:
 	return _people.has(id)
 
 func _draw() -> void:
-	if delivery:
-		delivery.paint(self, base, rect.size)
+	if rm.id=="voyage_camp":
+		(delivery if delivery else _hoist).paint(self, base, rect.size)
 		paint_edges(frame_rect, edges)
 	elif base != null: paint_plate(base)
 	_markers.queue_redraw()
@@ -99,21 +128,35 @@ func _draw() -> void:
 func _show_bearing(to: String) -> bool:
 	return hint_points.has(to) and _owners.get(look_at,look_at) != to
 
+func pry(t: float) -> void:
+	_lever = clampf(t,0,1)
+	_range_layer.queue_redraw()
+
 func raise_targets(t: float) -> void:
-	# Swing each stand into position about its foot, then restore its exact
-	# authored transform before we allow hover or a click on the field.
-	_rise = clampf(t, 0.0, 1.0)
-	for id in [&"target0", &"target1"]:
-		var item: AdventureItem = host.adventure.item_by_id(id)
-		if not is_instance_valid(item): continue
-		var r := item.current_rect()
-		var foot := r.size * Vector2(.5, 1.0)
-		var second: bool = id == &"target1"
-		var lift := smoothstep(.1 if second else .0, .66 if second else .56, _rise)
-		item.rotation = (.46 if second else -.46) * (1.0 - lift)
-		item.scale.y = lerpf(.17, 1.0, lift)
-		item.position = r.position + foot - (foot * item.scale).rotated(item.rotation)
+	_rise = clampf(t,0,1)
+	_range_layer.queue_redraw()
 	_markers.queue_redraw()
+
+func _draw_range() -> void:
+	if _rise >= 1 or _camp_pose == RangeArt.Pose.DOWN:
+		RangeArt.paint(_range_layer,false,_camp_pose,_camp_pose,_removed)
+		if _lever > 0:
+			var turn := smoothstep(.3,.88,_lever)
+			var pos := Vector2(617,278).lerp(Vector2(633,265),smoothstep(0,.27,_lever))
+			_range_layer.draw_set_transform(pos,.32+turn*.28)
+			_range_layer.draw_texture_rect(preload("res://assets/items/steel_crossbar_interlude.png"),Rect2(-94,-13,102,120),false)
+			_range_layer.draw_set_transform(Vector2.ZERO)
+		return
+	var delay := .25 if _camp_pose == RangeArt.Pose.LIVE else 0.0
+	var left := smoothstep(delay,.50+delay,_rise)
+	var right := smoothstep(.19+delay,.69+delay,_rise)
+	RangeArt.paint(_range_layer,false,_camp_pose,_camp_pose,false,false,false,smoothstep(0,.25,_rise))
+	for side in [false,true]:
+		var up := right if side else left
+		if up>0 and up<1:
+			RangeArt.tip(_range_layer,false,side,1.0-up)
+		else:
+			RangeArt.target(_range_layer,false,side,_camp_pose if up>=1 else RangeArt.Pose.DOWN)
 
 func _ring_glint() -> void:
 	var circle := TrialPlaces.RING

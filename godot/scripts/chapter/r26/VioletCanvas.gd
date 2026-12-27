@@ -20,6 +20,7 @@ var scales := preload("res://scripts/chapter/r26/VioletScales.gd").new()
 var sight := preload("res://scripts/chapter/r26/VioletSight.gd").new()
 var cork_at := -5.0
 var opening_at := -5.0
+var moored_at := -5.0
 var _present := []
 var _spots := {}
 var engravings := false
@@ -63,6 +64,7 @@ func show_room(next: Dictionary) -> void:
 	sight.reset()
 	cork_at = -5
 	opening_at = -5
+	moored_at = -5
 	super.show_room(next)
 
 func refresh() -> void:
@@ -347,16 +349,15 @@ func _membrane() -> void:
 		draw_texture_rect(texture(Places.ROOT+"membrane.png"),rect,false,Color(Color.WHITE,1.0-progress))
 	for i in 2:
 		var id := "o061" if i==0 else "o062"
-		var level := float(host.waves.feedback.get(id,0))
-		if host.waves.partial.has(id): continue
-		strain[i] = smoothstep(0,.32,level)
+		var remaining := float(host.waves.knot_seconds.get(id,0.0))
+		strain[i] = smoothstep(.0,.25,remaining) * (1.0-progress)
 	if open or strain.max()>0.0:
 		var skin := texture(Places.ROOT+"membrane_open.png")
 		var boundary := PackedVector2Array()
 		var uv := PackedVector2Array()
 		for i in 54:
 			var radial := Vector2.from_angle(i*TAU/54)
-			var scale_x: float = 199*progress + 47*strain[0 if radial.x<0 else 1]
+			var scale_x: float = 199*progress + 77*strain[0 if radial.x<0 else 1]
 			var vertex := Vector2(474,203)+radial*Vector2(4+scale_x,122+progress*48)*(1.0+.037*sin(i*1.6+clock*3))
 			boundary.append(vertex)
 			uv.append(vertex/rect.size)
@@ -366,11 +367,14 @@ func _membrane() -> void:
 	for i in 2:
 		var id := "o061" if i==0 else "o062"
 		var p := point(Places.TARGETS[rm.id][id])
-		if not open: _round(id,p,24)
-		var level := float(host.waves.feedback.get(id,0))
-		var tug := Vector2(26 if i==0 else -26,0)*float(strain[i])
-		_light(p-tug,Color("a7ffeb"),11+absf(tug.x),.36+.2*sin(clock*3)+level*.38)
-		draw_line(p,p-tug,Color("e1ffedb9"),2.8,true)
+		if not open: _round(id,p,Places.KNOT_RADIUS)
+		# Three beats on the actual painted knot. A lone wave cannot light it.
+		var beats := float(host.waves.knot_seconds.get(id,0.0))/ResonatorGameplayRules.METRONOME_PERIOD
+		var pulse := .5+.5*cos(TAU*beats)
+		Surf.glow(self,p,Vector2.ONE*56,Color("a7ffeb",.27+.11*sin(clock*3)))
+		if strain[i]>0.0:
+			Surf.glow(self,p,Vector2.ONE*(100+21*beats),Color("c777ff",strain[i]*(.73+.26*pulse)))
+			Surf.glow(self,p,Vector2.ONE*86,Color("fff0ff",strain[i]*(.75+.23*pulse)))
 
 func _map_sheet() -> void:
 	Notes.marks(self, Notes.PORT_MARGIN, rect, host.step("0.1/M1") and not visible_speech(), host.step("0.2/M1"))

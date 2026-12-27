@@ -1,6 +1,7 @@
 extends Control
 
 const Surface := preload("res://scripts/ui/HudSurface.gd")
+const Bead := preload("res://scripts/ui/UnreadBead.gd")
 const MenuSkin := preload("res://scripts/ui/MenuSkin.gd")
 
 const INK := MenuSkin.INK
@@ -40,6 +41,8 @@ const ACTIONS := {
 }
 
 var host
+var reading := preload("res://scripts/adventure/AdventureReading.gd").new()
+var _item_beads := {}
 var layer: Control
 var selection := ""
 var page := 0
@@ -150,24 +153,6 @@ func location(id: String) -> String:
 	if host.model.s.get("r26",false): return host.model.data.rooms[id].name
 	return TITLES.get(id,host.model.data.rooms[id].name)
 
-func exit_label(id: String) -> String:
-	if host.model.room().kind=="zoom": return "Отойти"
-	if id=="secret": return "Бронзовая плита в нише"
-	if host.active_id=="secret" and not host.model.did("slab"): return "Верхний шов"
-	if id=="sea": return "Выйти в море"
-	if id=="d01/A1" and "d01/A3" in host.model.s.cleared: return "В трюм через пасть"
-	for door in host.model.room().routes:
-		if door.to==id and id not in host.model.s.seen:
-			return door.get("landmark",location(id))
-	return host.model.data.get("known_exits",{}).get(host.active_id,{}).get(id,location(id))
-
-func hover_label(id: String, person: String) -> String:
-	if id.is_empty(): return ""
-	if id in host.canvas.exits: return exit_label(id)
-	# Portrait keys also drive sprite outlines. Only change the printed name.
-	if not person.is_empty() and id not in ["o030","o034","o068"]: return person
-	return object_label(host.model._point(id))
-
 func object_label(x: Dictionary) -> String:
 	if x.id=="secret.02" and not host.model.did("niche"): return "Щель под кромкой"
 	if x.id=="camp.03" and host.model.taken(x.name): return "Пустое гнездо"
@@ -184,7 +169,7 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or host.settings.is_open() or _path_notices.is_empty(): return
 	var notice := get_node_or_null("PathPoint") as Label
 	if notice==null: return
-	notice.visible = not host.in_dialogue() and host.overlay=="" and not host.waiting_for_reaction()
+	notice.visible = not host.in_dialogue() and not host.inspecting() and host.overlay=="" and not host.waiting_for_reaction()
 	if not notice.visible: return
 	_notice_room = host.active_id
 	_notice_left -= delta
@@ -229,7 +214,7 @@ func redraw_hud() -> void:
 		notice.add_theme_constant_override("outline_size",5)
 		notice.add_theme_color_override("font_shadow_color",Color("1a0d19ac"))
 		notice.add_theme_constant_override("shadow_offset_y",3)
-		notice.visible = not host.in_dialogue() and not host.waiting_for_reaction()
+		notice.visible = not host.in_dialogue() and not host.inspecting() and not host.waiting_for_reaction()
 		_animate_notice(notice)
 
 func _back_arrow(leave: Button) -> void:
@@ -237,10 +222,6 @@ func _back_arrow(leave: Button) -> void:
 	var chevron := PackedVector2Array([Vector2(16,y-3),Vector2(24,y+4),Vector2(32,y-3)])
 	leave.draw_polyline(chevron, Color("281908"), 6, true)
 	leave.draw_polyline(chevron, LIGHT if leave.is_hovered() else GOLD, 3, true)
-
-func message(value: String) -> void:
-	if is_instance_valid(host.scene_ui):
-		host.scene_ui.set_context(value)
 
 func new_page(title: String, width:=950, height:=600) -> Control:
 	clear(layer)
@@ -305,20 +286,26 @@ func point_menu(x: Dictionary) -> void:
 			text(b,Rect2(15,0,w-70,40),row[0],14,LIGHT,true)
 
 func bag() -> void:
+	if host.inspecting(): host.tell("")
+	_item_beads.clear()
 	var contents: Dictionary = host.inventory()
 	var items: Array = contents.items
 	var root := new_page(_tr("Сумка     ·     %d","Bag     ·     %d") % items.size())
 	if items.is_empty():
 		return
-	if not selection in items:
-		selection = items[0]
 	var pages := ceili(items.size()/16.0)
 	page = clampi(page,0,pages-1)
+	if items.find(selection) not in range(page*16,(page+1)*16):
+		selection = items[page*16]
 	for i in mini(16,items.size()-page*16):
 		var id: String = items[page*16+i]
 		var b := item_button(root,Rect2(26+(i%4)*121,82+floori(i/4.0)*112,114,106),pick.bind(id),id==selection)
 		image(b,Rect2(14,3,86,60),host.good(id))
 		text(b,Rect2(4,62,106,43),contents.entries.get(id,{}).get("label",id),12,LIGHT,true)
+		if reading.unread_item(id):
+			Bead.attach(b,Vector2(101,13))
+			_item_beads[id] = b.get_node("Unread")
+			_item_beads[id].show()
 	if pages>1:
 		button(root,Rect2(28,541,66,38),"←",change_page.bind(-1))
 		text(root,Rect2(98,540,317,38),"%d / %d"%[page+1,pages],15,SOFT,true)
@@ -327,11 +314,13 @@ func bag() -> void:
 	recess(root,Rect2(526,80,395,159))
 	image(root,Rect2(618,84,210,151),host.good(selection))
 	text(root,Rect2(526,245,395,54),inv.get("label",selection),22,GOLD,true)
-	text(root,Rect2(532,303,382,100),inv.get("inspect",""),16,LIGHT)
+	var observation: String = inv.get("inspect","")
+	if not observation.is_empty() and not host.in_dialogue():
+		button(root,Rect2(532,309,384,44),_tr("Осмотреть","Examine"),host.inspect_good.bind(observation))
 	if host.in_dialogue():
 		return
 	if host.is_blueprint_part(selection):
-		button(root,Rect2(532,520,384,47),"Открыть Чертёж",host.document.bind("plan"),"primary")
+		button(root,Rect2(532,520,384,47),"Открыть Чертёж",_item_blueprint,"primary")
 		return
 	if not combining.is_empty():
 		text(root,Rect2(532,420,382,80),"Выберите второй предмет для «"+combining+"».",16,GOLD)
@@ -341,6 +330,15 @@ func bag() -> void:
 	button(root,Rect2(532,520,384,47),_tr("Взять в руку","Take in hand"),host.arm_item.bind(selection),"primary")
 
 var combining := ""
+
+func item_viewed(id: String) -> void:
+	reading.view_item(id)
+	if is_instance_valid(_item_beads.get(id)):
+		_item_beads[id].hide()
+
+func _item_blueprint() -> void:
+	item_viewed(selection)
+	host.document("plan")
 
 func combine(item: String) -> void:
 	combining = item
@@ -354,6 +352,8 @@ func pick(item: String) -> void:
 	if combining!="":
 		var first := combining
 		combining = ""
+		item_viewed(first)
+		item_viewed(item)
 		for i in host.model.data.pairs.size():
 			var pair: Dictionary = host.model.data.pairs[i]
 			if first!=item and first in [pair.a,pair.b] and item in [pair.a,pair.b]:

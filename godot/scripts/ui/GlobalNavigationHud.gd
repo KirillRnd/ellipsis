@@ -6,6 +6,7 @@ const MAP_SCROLL_TEXTURE := preload("res://assets/prologue/items/rolled_map_scro
 const DOCUMENT_ICON_MAX_WIDTH := 128
 const ALPHA_MASK_GLOW_SCRIPT := preload("res://scripts/ui/AlphaMaskGlow.gd")
 const MAGNIFIER := preload("res://assets/ui/magnifier.png")
+const Bead := preload("res://scripts/ui/UnreadBead.gd")
 const DOCUMENT_ACTIONS := {&"open_bag":"bag", &"open_journal":"book", &"open_map":"map", &"open_blueprint":"plan"}
 
 var menu_button: Button
@@ -61,23 +62,50 @@ func add_chapter_items(bag: Texture2D, journal: Texture2D) -> void:
 	magnifier.hide()
 	root.add_child(journal_button)
 	root.add_child(bag_button)
+	Bead.attach(journal_button,Vector2(59,10))
+	Bead.attach(bag_button,Vector2(70,10))
 	bag_button.hide()
 	journal_button.hide()
 
 
+func set_unread(bag: bool, journal: bool) -> void:
+	bag_button.get_node("Unread").visible = bag
+	journal_button.get_node("Unread").visible = journal
+
+
+func show_journal_pickup() -> Tween:
+	return _pickup(journal_button, journal_button.icon, SceneUiContract.STAGE_RECT.get_center(), true)
+
+
+func show_journal_art(shown: bool) -> void:
+	# Keep the caption as a landing target. Never show two copies of the book.
+	for part in ["ScrollArtwork","AlphaMaskGlow","ScrollSilhouetteShadow","Unread"]:
+		journal_button.get_node(part).self_modulate = Color.WHITE if shown else Color.TRANSPARENT
+
+
 func show_bag_pickup(texture: Texture2D, origin: Vector2) -> Tween:
-	if not bag_button.is_visible_in_tree() or texture == null: return null
-	var art := bag_button.get_node("ScrollArtwork") as TextureRect
+	return _pickup(bag_button, texture, origin, false)
+
+
+func _pickup(button: Button, texture: Texture2D, origin: Vector2, journal: bool) -> Tween:
+	if not button.is_visible_in_tree() or texture == null: return null
+	var art := button.get_node("ScrollArtwork") as TextureRect
 	var icon := Sprite2D.new()
-	icon.name = "BagPickup"
+	icon.name = "JournalPickup" if journal else "BagPickup"
 	icon.texture = texture
-	bag_button.add_child(icon)
+	button.add_child(icon)
 	icon.global_position = origin
-	icon.scale = Vector2.ONE * (82.0 / maxf(texture.get_width(), texture.get_height()))
-	var tween := bag_button.create_tween()
-	tween.tween_property(icon, "position", art.get_rect().get_center(), 0.4).set_trans(Tween.TRANS_SINE)
-	tween.parallel().tween_property(icon, "scale", icon.scale * 0.32, 0.4)
+	icon.scale = Vector2.ONE * ((148.0 if journal else 82.0) / maxf(texture.get_width(), texture.get_height()))
+	var tween := button.create_tween()
+	if journal:
+		show_journal_art(false)
+		tween.tween_interval(.24)
+	var duration := .62 if journal else .4
+	var target := art.size/texture.get_size() if journal else icon.scale * .32
+	tween.tween_property(icon, "position", art.get_rect().get_center(), duration).set_trans(Tween.TRANS_SINE)
+	tween.parallel().tween_property(icon, "scale", target, duration).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(icon.queue_free)
+	if journal: tween.tween_callback(show_journal_art.bind(true))
 	tween.tween_property(art, "self_modulate", Color(1.9,1.7,1.4), 0.06)
 	tween.tween_property(art, "self_modulate", Color.WHITE, 0.18)
 	return tween

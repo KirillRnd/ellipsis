@@ -2,6 +2,9 @@ class_name TutorialDiagram
 extends Control
 
 const PLAYER_TEXTURE := preload("res://assets/actors/colorless/colorless_idle_sheet.png")
+const MOVE_TEXTURE := preload("res://assets/actors/colorless/colorless_move_sheet.png")
+# Same six-step cycle as Player.tscn and PlayerController.ANIMATION_BEATS.
+const MOVE_FRAMES := [0,1,0,2,3,2]
 const RESONATOR_TEXTURE := preload("res://assets/actors/resonator_crystal_base.png")
 const CROSSBAR_TEXTURE := preload("res://assets/items/kovyryalka_driven.png")
 const PICKUP_CRYSTAL_TEXTURE := preload("res://assets/items/pickup_white_glow.png")
@@ -15,11 +18,10 @@ const MOUSE_LEFT := preload("res://assets/ui/input_prompts/mouse_left.png")
 const MOUSE_RIGHT := preload("res://assets/ui/input_prompts/mouse_right.png")
 const INPUT_PROMPTS := preload("res://scripts/ui/InputPromptCatalog.gd")
 const VoyagePlaces := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
+const RangeArt := preload("res://scripts/adventure/VoyageRange.gd")
 const Focus := preload("res://scripts/adventure/AdventureFocus.gd")
 const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
 const SKIN := preload("res://scripts/ui/MenuSkin.gd")
-const CLOTH := preload("res://assets/prologue/standing/b2/cloth.png")
-const GLASS := preload("res://assets/prologue/standing/b2/glass.png")
 
 const RED := Color(1.0, 0.06, 0.13)
 const BLUE := Color(0.24, 0.72, 1.0)
@@ -34,6 +36,8 @@ const SAFE_GAP_JAMB_DEPTH := 28.0
 const Debris := preload("res://scripts/adventure/VoyageDebris.gd")
 const DEMO_SCALE := .45
 const DEMO_SIZE := SceneUiContract.VIEW_RECT.size * DEMO_SCALE
+const PRACTICE_CENTER := Vector2(448, 172)
+const LIVE_TARGET := Vector2(464, 165)
 
 var english := false
 var diagram_kind := ""
@@ -44,17 +48,25 @@ var _demo: Control
 var _wide: Node2D
 var _detail: Node2D
 var _pointer: Node2D
+var _hoist := VoyagePlaces.Crane.new()
+var _ground: Node2D
+var _bag_part := ""
+var _glass := Rect2()
 
 
-func set_diagram_kind(kind: String) -> void:
+func set_diagram_kind(kind: String, part := "") -> void:
 	diagram_kind = kind
+	_bag_part = part if part in VoyagePlaces.PARTS else "handle"
 	_clock = 0.0
-	set_process(kind in ["voyage_movement", "voyage_inspect", "voyage_ring"])
+	set_process(kind in ["voyage_movement", "voyage_inspect", "voyage_ring", "voyage_hook"])
 	if is_instance_valid(_demo):
 		_demo.hide()
 		_demo.queue_free()
 		_demo = null
-	if kind in ["voyage_inspect", "voyage_ring"]: _build_demo()
+	if kind in ["voyage_inspect", "voyage_ring", "voyage_receiver", "voyage_hook", "voyage_bag"]:
+		_build_demo()
+	elif kind in ["voyage_targets", "voyage_crossbar"]:
+		_build_targets()
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if kind.begins_with("voyage_") else TEXTURE_FILTER_PARENT_NODE
 	uses_runtime_geometry = false
 	uses_resonator_visual_catalog = false
@@ -82,8 +94,6 @@ func _draw() -> void:
 			_draw_voyage_bag()
 		"voyage_resonator":
 			_draw_voyage_resonator()
-		"voyage_receiver":
-			_draw_voyage_receiver()
 		"voyage_targets":
 			_draw_voyage_targets()
 		"voyage_crossbar":
@@ -123,20 +133,44 @@ func _build_demo() -> void:
 	_demo.position = (size - DEMO_SIZE) * .5
 	_demo.clip_contents = true
 	add_child(_demo)
+	if diagram_kind == "voyage_bag":
+		# A crop of the actual drum, pawl and empty socket on the ship.
+		_demo.position = Vector2(525, 69)
+		_demo.size = Vector2(171, 124)
+		_wide = _miniature("ship", {"a2":true})
+		_wide.position = _demo.size * .5 - Vector2(473,395) * DEMO_SCALE
+		return
 	var table := diagram_kind == "voyage_inspect"
 	var place := "home" if table else "camp"
 	var sky := preload("res://scripts/adventure/PrologueSky.gd").new()
 	sky.scale = Vector2.ONE * DEMO_SCALE
 	_demo.add_child(sky)
 	sky.look_from(place)
-	_wide = _miniature(place, {} if table else {"first":true,"glass":true,"briefed":true})
-	if table:
+	var ready := {"first":true, "glass":true, "briefed":true}
+	if diagram_kind == "voyage_hook":
+		ready.a1 = true
+		ready.second = true
+		_wide = _miniature(place, ready)
+		ready.hung = true
+		_detail = _miniature(place, ready)
+		# Keep the crane and the bundle in the frame throughout the drop.
+		for view in [_wide, _detail]:
+			view.scale = Vector2.ONE * 1.8
+			view.position = -Vector2(566, 0) * DEMO_SCALE * 1.8
+	elif diagram_kind == "voyage_receiver":
+		_wide = _miniature(place, {"first":true})
+		_wide.scale = Vector2.ONE * 1.75
+		_wide.position = -Vector2(0, 83) * DEMO_SCALE * 1.75
+	elif table:
+		_wide = _miniature("home", {})
 		_detail = _miniature("table", {})
 		# The close-up must cover all the props in the wide shot as it fades in.
 		_detail.z_index = 10
+	else:
+		_wide = _miniature(place, ready)
 	_pointer = Node2D.new()
 	_pointer.z_index = 24
-	_pointer.draw.connect(_draw_pointer)
+	_pointer.draw.connect(_draw_voyage_receiver if diagram_kind == "voyage_receiver" else _draw_pointer)
 	_demo.add_child(_pointer)
 	_pose_demo()
 
@@ -145,21 +179,38 @@ func _miniature(place: String, done: Dictionary) -> Node2D:
 	var scene := VoyagePlaces.new().make(place, done, english)
 	var layer := Node2D.new()
 	_demo.add_child(layer)
-	var plate := Sprite2D.new()
-	plate.centered = false
-	plate.texture = scene.background
-	plate.scale = DEMO_SIZE / plate.texture.get_size()
-	layer.add_child(plate)
+	if place == "camp":
+		var ground := Node2D.new()
+		ground.scale = Vector2.ONE * DEMO_SCALE
+		if not done.has("hung"): _ground = ground
+		ground.draw.connect(_draw_camp.bind(ground, done.has("hung")))
+		layer.add_child(ground)
+	else:
+		var plate := Sprite2D.new()
+		plate.centered = false
+		plate.texture = scene.background
+		plate.scale = DEMO_SIZE / plate.texture.get_size()
+		layer.add_child(plate)
 	var props := Node2D.new()
 	props.scale = Vector2.ONE * DEMO_SCALE
 	layer.add_child(props)
 	for prop in scene.items:
-		if not prop.texture: continue
+		if not prop.get("visible", true): continue
+		if prop.id == "glass": _glass = prop.rect
+		if not prop.texture and prop.id not in ["cloth", "down", "winch"]: continue
 		var item := VoyagePlaces.Spot.new()
 		item.configure(AdventureItemDefinition.from_dict(prop), &"default", false)
 		item.set_process(false)
 		props.add_child(item)
 	return layer
+
+
+func _draw_camp(ground: Node2D, caught: bool) -> void:
+	var drop := smoothstep(1.55, 1.55 + VoyagePlaces.Crane.CATCH_TIME, _clock)
+	_hoist.idle(1.0 if caught else (drop if diagram_kind == "voyage_hook" else 0.0))
+	_hoist.paint(ground, VoyagePlaces.Camp, SceneUiContract.VIEW_RECT.size)
+	var pose := RangeArt.Pose.READY if diagram_kind == "voyage_ring" else RangeArt.Pose.DOWN
+	RangeArt.paint(ground, false, pose, pose)
 
 
 func _pose_demo() -> void:
@@ -171,10 +222,21 @@ func _pose_demo() -> void:
 		_wide.visible = dissolve < 1.0
 		_detail.modulate.a = dissolve
 		_detail.visible = dissolve > 0.0
+	elif diagram_kind == "voyage_hook":
+		_detail.visible = _clock >= 1.55 + VoyagePlaces.Crane.CATCH_TIME
+		_wide.visible = not _detail.visible
+		if _wide.visible: _ground.queue_redraw()
 	_pointer.queue_redraw()
 
 
 func _draw_pointer() -> void:
+	if diagram_kind == "voyage_hook":
+		if _clock > 1.55: return
+		var hook := _wide.transform * (VoyagePlaces.Crane.HIGH * DEMO_SCALE)
+		var hand := Vector2(90, 225).lerp(hook, smoothstep(.25, 1.1, _clock))
+		if _clock < .95: Focus.draw_hint_point(_pointer, hook, 1)
+		PhaseCursor.draw_example(_pointer, hand, &"open" if _clock >= .95 else &"", (_clock - .95) / .16)
+		return
 	var table := diagram_kind == "voyage_inspect"
 	var destination := Vector2(480,570) if table else VoyagePlaces.RING.get_center()
 	var origin := Vector2(870,360) if table else Vector2(955,570)
@@ -205,23 +267,21 @@ func _draw_voyage_bag() -> void:
 	_draw_prompt(hud.bag_button.icon, Rect2(6, 74, 164, 120))
 	draw_string(face, Vector2(0, 226), "BAG" if english else "СУМКА", HORIZONTAL_ALIGNMENT_CENTER, 176, 21, SKIN.GOLD)
 	_draw_arrow(Vector2(182, 136), Vector2(232, 136), SKIN.GOLD)
-	_draw_prompt(VoyagePlaces.Bonnet, Rect2(258, 69, 184, 124))
-	draw_string(face, Vector2(234, 226), VoyagePlaces.PARTS.bundle_sail[int(english)], HORIZONTAL_ALIGNMENT_CENTER, 232, 22, SKIN.GOLD)
+	_draw_prompt(VoyagePlaces.prop(_bag_part), Rect2(258, 69, 184, 124))
+	draw_string(face, Vector2(224, 226), VoyagePlaces.PARTS[_bag_part][int(english)], HORIZONTAL_ALIGNMENT_CENTER, 252, 21, SKIN.GOLD)
 	SKIN.Plate.paint(self, Rect2(245, 241, 210, 45))
 	draw_string(SKIN.Type.face(700), Vector2(245, 271), "Take in hand" if english else "Взять в руку", HORIZONTAL_ALIGNMENT_CENTER, 210, 20, SKIN.PAPER)
 	_draw_arrow(Vector2(465, 136), Vector2(515, 136), SKIN.GOLD)
-	# Same brass hook, including the end of the crane arm, as on the field.
-	var uv := VoyagePlaces.Camp.get_size() / SceneUiContract.VIEW_RECT.size
-	draw_texture_rect_region(VoyagePlaces.Camp, Rect2(533, 25, 148, 166), Rect2(Vector2(846, 9) * uv, Vector2(155, 174) * uv))
-	draw_string(face, Vector2(511, 226), "Crane hook" if english else "Крюк крана", HORIZONTAL_ALIGNMENT_CENTER, 188, 21, SKIN.GOLD)
+	draw_string(face, Vector2(516, 226), "Winch" if english else "Лебёдка", HORIZONTAL_ALIGNMENT_CENTER, 188, 21, SKIN.GOLD)
 
 
 func _draw_voyage_controls() -> void:
 	# A fixed UI click stays on the left button. Combat actions follow bindings.
 	match diagram_kind:
-		"voyage_inspect", "voyage_ring":
+		"voyage_inspect", "voyage_ring", "voyage_hook":
 			_command(148, &"show_hotspots", null, "Подсветить", "Highlight")
 			if diagram_kind == "voyage_ring": _command(547, &"", MOUSE_LEFT, "Войти в круг", "Enter ring")
+			elif diagram_kind == "voyage_hook": _command(547, &"", MOUSE_LEFT, "Опустить крюк", "Lower hook")
 			else: _command(547, &"", MOUSE_LEFT, "Подойти", "Step closer")
 		"voyage_bag":
 			_command(148, &"open_bag", null, "Открыть Сумку", "Open bag")
@@ -272,7 +332,15 @@ func _draw_debris_run() -> void:
 		draw_texture_rect_region(Debris.SKY, Rect2(rock - extent * 0.5, extent), uv, Color(Color.WHITE, alpha))
 	if t > 0.60 and t < 0.95:
 		_draw_crossbar_sprite(Vector2(537, lerpf(20,114,smoothstep(0.6,0.82,t))), 67)
-	_draw_player(path)
+	# Follow the tangent of the dodge, just as the actor faces the movement
+	# vector in the Arena. Come to a stop beside the recovered tool.
+	var facing := Vector2(441, -120 - 73 * PI * cos(PI*t))
+	draw_set_transform(path, facing.angle() + PI * .5)
+	if t < 1.0:
+		var frame: int = MOVE_FRAMES[int(_clock * MOVE_FRAMES.size() / ResonatorGameplayRules.T) % MOVE_FRAMES.size()]
+		draw_texture_rect_region(MOVE_TEXTURE, Rect2(-52,-52,104,104), Rect2(256*frame,0,256,256))
+	else: _draw_player(Vector2.ZERO)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_lever() -> void:
@@ -285,7 +353,7 @@ func _draw_lever() -> void:
 
 # A still of an actual volley. Set the observation time by the desired radius,
 # leaving the speed, collision envelope and allegiance rules in the runtime.
-func _draw_voyage_wave(origins: Array[Vector2], radius: float, opposed := false) -> void:
+func _draw_voyage_wave(origins: Array[Vector2], radius: float, opposed := false, layer: CanvasItem = null) -> void:
 	var sources: Array[Dictionary] = []
 	for i in origins.size():
 		var source := _runtime_source(i + 1, 0, origins[i])
@@ -294,7 +362,8 @@ func _draw_voyage_wave(origins: Array[Vector2], radius: float, opposed := false)
 		else:
 			source.effect_radius = ResonatorGameplayRules.TRAINING_VIOLET_RADIUS
 		sources.append(source)
-	_draw_runtime_resonance(sources, radius / ResonanceCatalog.CIRCLE_FRONT_SPEED, Rect2(Vector2.ZERO, size))
+	var bounds := Rect2(Vector2.ZERO, size if layer == null else _demo.size)
+	_draw_runtime_resonance(sources, radius / ResonanceCatalog.CIRCLE_FRONT_SPEED, bounds, layer)
 
 
 func _draw_voyage_resonator() -> void:
@@ -307,44 +376,54 @@ func _draw_voyage_resonator() -> void:
 
 
 func _draw_voyage_receiver() -> void:
-	# Preserve the post and the position of its lens from the camp painting.
-	var post := Rect2(336, 54, 256, 222)
-	var lens := Rect2(post.position + Vector2(16, 93), Vector2(36, 36))
-	var source := Vector2(232, 165)
-	draw_texture_rect(CLOTH, post, false)
-	_draw_voyage_wave([source], source.distance_to(lens.get_center()))
-	_draw_resonator_sprite(source, 0, &"homemade")
-	draw_texture_rect(GLASS, lens, false, Color(1.45, 1.15, 1.9))
-	_draw_arrow(source + Vector2(45, 0), lens.get_center() - Vector2(28, 0), SKIN.GOLD)
+	var lens := _wide.transform * (_glass.get_center() * DEMO_SCALE)
+	# One homemade wave reaches the lens from the open deck below the arch.
+	var source := _wide.transform * (Vector2(336, 288) * DEMO_SCALE)
+	_draw_voyage_wave([source], source.distance_to(lens), false, _pointer)
+	_draw_resonator_sprite(source, 0, &"homemade", _pointer)
+	RangeArt.Glow.glow(_pointer, lens, Vector2(54, 54), Color(.91,.67,1,.92))
+	var direction := source.direction_to(lens)
+	_draw_arrow(source + direction * 45, lens - direction * 22, SKIN.GOLD, _pointer)
+
+
+func _build_targets() -> void:
+	_demo = Control.new()
+	_demo.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_demo)
+	var live := diagram_kind == "voyage_crossbar"
+	for side in [-1, 1]:
+		if live and side < 0: continue
+		var right: bool = side > 0
+		var center := LIVE_TARGET if live else PRACTICE_CENTER + Vector2(148 * side, -26)
+		var target := Node2D.new()
+		# Position the whole drawing, including the glow, by its hinge.
+		target.position = center + Vector2(0, 71) - RangeArt.ARENA_FEET[int(right)]
+		var pose := RangeArt.Pose.LIVE if live else RangeArt.Pose.READY
+		target.draw.connect(RangeArt.target.bind(target, true, right, pose))
+		_demo.add_child(target)
 
 
 func _draw_voyage_targets() -> void:
-	var source := Vector2(448, 172)
 	_movement_keys(Vector2(23,102),55)
-	_draw_voyage_wave([source], 136.0)
-	_draw_resonator_sprite(source, 0, &"homemade")
-	for side in [-1, 1]:
-		var target := source + Vector2(148 * side, -26)
-		_draw_prompt(VoyagePlaces.Bullseye, Rect2(target - Vector2(40, 40), Vector2(80, 80)))
-	_draw_player(source + Vector2(0, 94))
+	_draw_voyage_wave([PRACTICE_CENTER], 136.0)
+	_draw_resonator_sprite(PRACTICE_CENTER, 0, &"homemade")
+	_draw_player(PRACTICE_CENTER + Vector2(0, 94))
 
 
 func _draw_voyage_crossbar() -> void:
 	var source := Vector2(236, 165)
-	var lamp := Vector2(464, 165)
-	_draw_voyage_wave([source, lamp], 151.0, true)
+	_draw_voyage_wave([source, LIVE_TARGET], 151.0, true)
 	_draw_resonator_sprite(source, 0, &"homemade")
-	_draw_prompt(VoyagePlaces.prop("lamp"), Rect2(lamp - Vector2(34, 37), Vector2(68, 74)))
 
 
 func _draw_voyage_arc() -> void:
-	var left := Vector2(228, 165)
-	var right := Vector2(472, 165)
-	# The lower loop of the working discharge crosses both lenses.
-	draw_texture_rect(VoyagePlaces.Twin, Rect2(277, 172, 146, 63), false)
-	_draw_voyage_wave([left, right], 147.0)
-	_draw_resonator_sprite(left, 0, &"homemade")
-	_draw_resonator_sprite(right, 0, &"coral")
+	# Match the working shot on deck. The discharge spans the two lenses horizontally.
+	var below := Vector2(350, 237)
+	var above := Vector2(350, 93)
+	draw_texture_rect(VoyagePlaces.CraneLenses, Rect2(291, 133, 118, 64), false)
+	_draw_voyage_wave([below, above], 89.0)
+	_draw_resonator_sprite(below, 0, &"homemade")
+	_draw_resonator_sprite(above, 0, &"coral")
 
 
 func _draw_voyage_trio() -> void:
@@ -409,16 +488,16 @@ func _runtime_source(source_id: int, color_index: int, origin: Vector2, angle: f
 
 
 func _draw_runtime_resonance(sources: Array[Dictionary], age: float,
-		diagram_arena := Rect2(120.0, 28.0, 460.0, 286.0)) -> void:
+		diagram_arena := Rect2(120.0, 28.0, 460.0, 286.0), layer: CanvasItem = null) -> void:
 	var runtime := ResonanceRuntime.new()
 	runtime.fire_volley(sources, false, age)
 	runtime.rebuild_snapshot(diagram_arena)
-	_draw_runtime_snapshot(runtime, diagram_arena)
+	_draw_runtime_snapshot(runtime, diagram_arena, layer)
 
 
-func _draw_runtime_snapshot(runtime: ResonanceRuntime, diagram_arena: Rect2) -> void:
+func _draw_runtime_snapshot(runtime: ResonanceRuntime, diagram_arena: Rect2, layer: CanvasItem = null) -> void:
 	uses_runtime_geometry = true
-	DeveloperResonanceRenderer.draw(self, Contact.build_snapshot(runtime.snapshot(), diagram_arena))
+	DeveloperResonanceRenderer.draw(layer if layer != null else self, Contact.build_snapshot(runtime.snapshot(), diagram_arena))
 	runtime.finish_async_work()
 
 
@@ -523,12 +602,13 @@ func _draw_player(center: Vector2) -> void:
 	)
 
 
-func _draw_resonator_sprite(center: Vector2, color_index: int = 0, variant: StringName = &"standard") -> void:
+func _draw_resonator_sprite(center: Vector2, color_index: int = 0, variant: StringName = &"standard", layer: CanvasItem = null) -> void:
 	uses_resonator_visual_catalog = true
 	var instance := ResonatorInstance.new(&"tutorial-resonator", color_index, variant, ResonatorInstance.OwnershipState.PLACED)
 	var texture := ResonatorVisualCatalog.texture_for_instance(instance)
 	if texture != null:
-		draw_texture_rect(texture, ResonatorVisualCatalog.rect_for_keypoint_span(texture, center, 68.0), false)
+		var canvas: CanvasItem = self if layer == null else layer
+		canvas.draw_texture_rect(texture, ResonatorVisualCatalog.rect_for_keypoint_span(texture, center, 68.0), false)
 
 
 func _draw_crossbar_sprite(center: Vector2, height: float) -> void:
@@ -707,11 +787,12 @@ func _draw_resonance_node(center: Vector2, resonance_type: String) -> void:
 	draw_line(center + Vector2(0, -16), center + Vector2(0, 16), line, 2.0, true)
 
 
-func _draw_arrow(from: Vector2, to: Vector2, color: Color) -> void:
-	draw_line(from, to, color, 3.0, true)
+func _draw_arrow(from: Vector2, to: Vector2, color: Color, layer: CanvasItem = null) -> void:
+	var canvas: CanvasItem = self if layer == null else layer
+	canvas.draw_line(from, to, color, 3.0, true)
 	var direction := (to - from).normalized()
 	var tangent := Vector2(-direction.y, direction.x)
-	draw_colored_polygon(
+	canvas.draw_colored_polygon(
 		PackedVector2Array([
 			to,
 			to - direction * 17.0 + tangent * 8.0,

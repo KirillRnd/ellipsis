@@ -8,6 +8,8 @@ const Voyage := preload("res://scenes/PrologueVoyage.tscn")
 const T := GameplayMetronome.T
 const Rules := preload("res://scripts/resonance/ResonatorGameplayRules.gd")
 const Debris := preload("res://scripts/adventure/VoyageDebris.gd")
+const RangeArt := preload("res://scripts/adventure/VoyageRange.gd")
+const CENTRES := [Vector2(480, 256), Vector2(800, 256)]
 const TRIAL_LESSONS := ["targets", "crossbar", "movement"]
 const TRIAL_COUNTS := [2, 2, 0]
 
@@ -34,7 +36,8 @@ func _run() -> void:
 	)
 	for i in range(1, 4):
 		battle = "a%d" % i
-		if await _open(i):
+		if await _open(i, i == 2):
+			if i == 2: await _return_fire()
 			if i == 3: await _miss_tool()
 			await _retreat()
 		await _close()
@@ -64,14 +67,18 @@ func _finish_audio() -> void:
 		await process_frame
 
 
-func _open(number: int) -> bool:
-	Presets.prepare(progress, Presets.snapshot("voyage:" + battle))
+func _open(number: int, removed_early := false) -> bool:
+	var saved := Presets.snapshot("voyage:" + battle)
+	if removed_early: saved.done.part = true
+	Presets.prepare(progress, saved)
 	await _start_scene()
 	if not _check(game._arena_active and game._battle_number == number, "battle is active"):
 		return false
 	if number <= TRIAL_LESSONS.size():
 		await _confirm_lesson(TRIAL_LESSONS[number - 1])
 		_check_trial_art(number)
+		if number == 2:
+			_check(game._voyage_part_taken() == removed_early, "both crane states allow the second trial")
 	else:
 		_check(not game._tutorial_overlay.is_active(), "no interruption during the duel")
 	_check(game._retreat_button.visible == (number < 4), "retreat only on the training platform")
@@ -85,6 +92,17 @@ func _open(number: int) -> bool:
 
 func _check_trial_art(number: int) -> void:
 	_check(not game._exit_gate.visible and not game.arena._draw_guides, "training deck without gate or grid")
+	_check(is_instance_valid(game._third_mount) and game._third_mount.is_visible_in_tree()
+			and game._third_mount not in game.resonance_field._targets, "fixed Violet is scenery on all three decks")
+	_check(game._voyage_part_taken() == game.done.has("part"), "crane socket follows the detachable receiver")
+	if not _check(game._trial_boards.size() == 2, "both hinged shields stay on the deck"): return
+	var pose: int = [RangeArt.Pose.READY, RangeArt.Pose.LIVE, RangeArt.Pose.DOWN][number - 1]
+	for side in 2:
+		var board = game._trial_boards[side]
+		_check(board.is_visible_in_tree() and board.pose == pose and board.right == (side == 1),
+				"correct target pose and orientation")
+		if number == 3:
+			_check(board.get_parent() == game._third_mount and board.tilt == 1.0, "folded beneath the debris")
 	var visible_targets: Array[PrologueTrainingTarget] = []
 	for node in game.arena.get_children():
 		if node is PrologueTrainingTarget and node.is_visible_in_tree():
@@ -95,24 +113,53 @@ func _check_trial_art(number: int) -> void:
 		var target := state.node as PrologueTrainingTarget
 		_check(target in visible_targets and target in game.resonance_field._targets, "visible damageable target")
 		visible_targets.erase(target)
-		var face := target._sprite
-		_check(face.is_visible_in_tree() and face.get_rect().size.y * face.scale.y >= 80.0, "readable size")
-		if number == 2:
-			var glass := face.texture as AtlasTexture
-			var expected := Presets.Places.prop("lamp") as AtlasTexture
-			_check(glass != null and glass.atlas == expected.atlas and glass.region == expected.region, "receiver glass")
-		else:
-			_check(face.texture == Presets.Places.Bullseye, "round bullseye")
+		var side := CENTRES.find(target.position)
+		if _check(side >= 0, "emission centre on the painted rings"):
+			var board = game._trial_boards[side]
+			_check(board.get_parent() == target._sprite and board.to_global(CENTRES[side]).is_equal_approx(target.global_position),
+					"the live shield inherits its own source's feedback")
+		_check(target.hit_points == (3 if number == 1 else 9), "trial health unchanged")
 	_check(visible_targets.is_empty(), "no additional target behind a source")
 	_check(is_instance_valid(game._drift) == (number == 3), "only the third trial has passing debris")
-	_check(is_instance_valid(game._third_mount) == (number == 2), "third Violet only on the second platform")
-	if is_instance_valid(game._third_mount):
-		var item := game._third_mount.get_child(0) as Sprite2D
-		_check(item.is_visible_in_tree() and item not in game.resonance_field._targets, "third instrument is scenery")
-		_check(item.texture == ResonatorVisualCatalog.VIOLET_PLATFORM_TEXTURE and item.region_enabled
-				and item.region_rect == ResonatorVisualCatalog.FASTENED_PLATFORM_REGION
-				and item.region_rect.end.y <= 942 and item.region_rect.position.x > 0
-				and item.region_rect.end.x < item.texture.get_width(), "mounted instrument hides torn ends and nails")
+
+
+func _return_fire() -> void:
+	var east: Dictionary = game._enemy_source_states[0]
+	var west: Dictionary = game._enemy_source_states[1]
+	_check(east.node.position == CENTRES[1] and west.node.position == CENTRES[0]
+			and east.next_beat == 2.0 and west.next_beat == 5.0, "staggered return fire")
+	var field := game.resonance_field as ArenaResonanceField
+	await _until(func(): return field._snapshot.groups_by_type.has("ff"), 12.0 * T)
+	if not _check(field._snapshot.groups_by_type.has("ff"), "the two enemy fronts still resonate"): return
+	_check(field._render_commands.any(func(cmd): return cmd.get("visual_role") == &"hostile_teeth"),
+			"enemy fronts carry hatching")
+	for centre in CENTRES:
+		_check(field._snapshot.waves.any(func(w): return w.owner == &"enemy" and w.origin == centre),
+				"wave originates at each shield")
+	# Before the player's first volley the two targets must emit full circles.
+	# Check collision geometry too, so no invisible sector grants free passage.
+	for wave in field._snapshot.waves:
+		if wave.owner != &"enemy": continue
+		var whole := true
+		for i in 32:
+			var point: Vector2 = wave.origin + Vector2.from_angle(TAU * i / 32.0) * wave.extent
+			if not Rules.point_in_wave_effect_zone(point,wave) or not DeveloperWaveGeometry.front_intersects_circle(wave,point,1.0):
+				whole = false
+				break
+		_check(whole,"unopposed wave is a complete circle")
+	# Straddle just the left target. The right one must keep firing on its own.
+	for at in [Vector2(402, 256), Vector2(558, 256)]: await _place(at)
+	Input.action_press("resonator_volley")
+	await _until(func(): return not west.node.active, 14.0 * T)
+	Input.action_release("resonator_volley")
+	var last_volley: int = game._enemy_volley_index
+	await create_timer(1.5 * T).timeout
+	var recent: Array = field._snapshot.waves.filter(func(w): return w.owner == &"enemy" and w.age < T)
+	_check(game._enemy_volley_index > last_volley and not recent.is_empty()
+			and recent.all(func(w): return w.origin == CENTRES[1]) and not game._arena_exit_open,
+			"only the standing target fires")
+	_check(game._trial_boards[0].pose == RangeArt.Pose.DOWN and game._trial_boards[0].tilt == 1.0
+			and game._trial_boards[1].pose == RangeArt.Pose.LIVE, "only the right supply line remains live")
 
 
 func _confirm_lesson(key: String) -> void:
@@ -283,6 +330,8 @@ func _trial(number: int) -> void:
 	if number == 1:
 		await _until(func(): return not game._arena_target.active, 12.0 * T)
 		_check(not game._arena_target.active and game._enemy_source_states[1].node.active, "one hit area, one board down")
+		_check(game._trial_boards[0].pose == RangeArt.Pose.DOWN and game._trial_boards[1].pose == RangeArt.Pose.READY,
+				"the left shield folds independently")
 		_check(not game._arena_exit_open and game._enemy_volley_index == 0, "the second board remains passive")
 		await _place(positions[1])
 		_check(game.resonance_field.placed_count() == 1, "same Violet moved to second board")
@@ -291,8 +340,12 @@ func _trial(number: int) -> void:
 	if not _check(game._arena_exit_open and game._all_enemy_sources_down(), "player volleys defeat all sources"):
 		return
 	_check(hits.size() == expected, "each source loses HP and triggers impact feedback")
-	if number == 2:
-		_check(game._third_mount.is_visible_in_tree() and not game.done.has("third"), "leave the instrument for Adventure")
+	await create_timer(PrologueTrainingTarget.DEFEAT_FADE + 0.1).timeout
+	for board in game._trial_boards:
+		_check(board.pose == RangeArt.Pose.DOWN and board.tilt == 1.0
+				and board.get_parent() == game._third_mount and board.is_visible_in_tree(),
+				"both shields remain folded after defeat feedback")
+	_check(game._third_mount.is_visible_in_tree() and not game.done.has("third"), "leave the instrument for Adventure")
 	await _return_to_camp(number)
 
 
@@ -309,14 +362,18 @@ func _return_to_camp(number: int) -> void:
 	_check(saved.at == "camp" and saved.done.has(battle), "exit records victory and returns to camp")
 	_check(not game._retreat_button.is_visible_in_tree(), "camp has no combat controls")
 	if number == 3:
+		_check(game._fading <= 0 and not is_instance_valid(game.adventure.item_by_id("astarim")),
+				"the return from the arena cuts straight to the portrait without a walking sprite")
 		_check(game.talk.active() and game.talk.snapshot().get("kind") == "found",
 				"Astyrim recognises the find back in camp")
-	if number == 1:
+	if number in [1,2]:
 		await _close()
 		progress.restore(before_return, false)
 		await _start_scene()
 		_check(game.at == "camp" and game.done.has(battle) and not game._arena_active,
 				"reload after victory but before the camera returns retains the win")
+		if number == 2:
+			_check(game.talk.snapshot().get("kind") == "winch", "reload keeps Astyrim's message from the ship")
 
 
 func _duel() -> void:

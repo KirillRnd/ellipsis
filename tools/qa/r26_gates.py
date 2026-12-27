@@ -98,6 +98,7 @@ EXITS = {
     ("d02/entry", "vout"): every(either("result:L2:g", "result:L2:s"), without("visited:beacon")),
     ("vout", "beacon"): "step:L2/C1",
     ("d02/A3", "beacon"): every("clear:d02/A3", SONG_OPEN),
+    ("beacon", "z18"): "step:0.2/K1",
     ("beacon", "z19"): "flag:signal",
     ("beacon", "camp"): every("flag:signal", "step:0.2/M1"),
     ("d03/entry", "d03/A1"): every(

@@ -1,6 +1,6 @@
 extends "res://scripts/chapter/ChapterWaves.gd"
 ## Receivers sample the same front and arc that were shown by Adventure.
-## A missed partial activation lasts one shot, never one visit.
+## The membrane holds a genuine discharge for three beats, even across volleys.
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
 const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
 var targets: Dictionary
@@ -11,13 +11,19 @@ var results: Dictionary
 var last_volley := -1
 var traces := {}
 const HOLD := Rules.METRONOME_PERIOD
+const KNOT_HOLD := 3.0 * Rules.METRONOME_PERIOD
+var knot_seconds := {}
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
-const FACES := {"ferry.02":30.0,"o061":26.0,"o062":26.0,"o022":103.0,"o023":103.0,"o018.glass":72.0}
+const FACES := {"ferry.02":30.0,"o061":Places.KNOT_RADIUS,"o062":Places.KNOT_RADIUS,
+	"o022":103.0,"o023":103.0,"o018.glass":72.0}
 
 func device_key(room_id: String) -> String:
 	return "breakwater/views" if room_id=="breakwater" and engravings else room_id
 
 func restore(room: Dictionary, s: Dictionary, frame := SceneUiContract.VIEW_RECT) -> void:
+	# The charge belongs to the tissue, not to the devices. Recalling the
+	# instruments in place is allowed. Leaving the room resets the puzzle.
+	knot_seconds.clear()
 	screen = room.id
 	results = s.results
 	targets = Places.TARGETS.get(device_key(screen),{})
@@ -59,6 +65,8 @@ func emitted(fronts: Array[Dictionary], model) -> void:
 	# even on the first volley after loading the room from a save.
 	if screen in ["z12","vh"] and model.world.has_fact("step:P2/K1"):
 		targets = {} if screen=="z12" else {"o014":Places.TARGETS.vh.o014}
+	if screen=="d01/gap" and model.world.has_fact("flag:membrane"):
+		targets = {}
 	edges = model.s.amp.duplicate()
 	# Keep the edge reflection and rendering from ChapterWaves. The physical
 	# fronts replace the distance-only trigger list in the earlier chapter.
@@ -67,7 +75,6 @@ func emitted(fronts: Array[Dictionary], model) -> void:
 	shot.hits.clear()
 	shot.index = fronts[0].volley_index
 	shot.struck = {}
-	shot.pairs = {}
 	shot.origins = {}
 	shot.ready = false
 	shot.fronts = fronts
@@ -77,14 +84,20 @@ func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
 	if shot.struck.has(token): return
 	shot.struck[token] = true
 	if kind=="partial":
-		if shot.struck.has(id+"pair"): return
+		if shot.struck.has(id+"pair") or knot_seconds.has(id): return
 		partial[id] = true
 		feedback[id] = 1.28 if id=="ferry.02" else .42
 		if id=="ferry.02" and not results.has("ferry") and shot.native==1:
 			due.append({"id":id,"verb":"partial","volley":shot.index})
 	else:
 		partial.erase(id)
-		feedback[id] = 1.15
+		if screen=="d01/gap":
+			# One pulse per knot and volley. The moving thread must not keep
+			# renewing a single hit every frame, nor must its afterimage count.
+			knot_seconds[id] = KNOT_HOLD
+			shot.ready = knot_seconds.has("o061") and knot_seconds.has("o062")
+		else:
+			feedback[id] = 1.15
 		contacts += 1
 		due.append({"id":id,"verb":kind,"volley":shot.index})
 	receiver_touched.emit(id,kind)
@@ -123,19 +136,7 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 				var radius := float(FACES.get(id,17.0)) + (SNAP*.5 if edges[edge]=="Вставка Крона" else 0.0)
 				if not Contact.pair_hits(group,at,radius,snap.simulation_age): continue
 				_trigger(shot,id,"pair",due)
-				if screen=="d01/gap":
-					# Both knots must be live. Different edges of three devices
-					# necessarily have one real source in common.
-					var other := "o062" if id=="o061" else "o061"
-					if not shot.pairs.has(id): shot.pairs[id] = {}
-					shot.pairs[id][edge] = shot.d
-					# The tissue holds tension for one beat after the last
-					# contact. No change to the speed or life of either wave.
-					feedback[id] = 1.15
-					partial.erase(id)
-					for side in shot.pairs.get(other,{}):
-						if side!=edge and absf(shot.pairs[other][side]-shot.d)<=HOLD*SPEED:
-							shot.ready = true
+				break
 			if shot.struck.has(id+"pair"): continue
 		for wave in snap.get("waves",[]):
 			if wave.volley_index!=shot.index or wave.owner!=&"player": continue
@@ -155,10 +156,15 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 	if shot.ready and not shot.struck.has("simultaneous"):
 		shot.struck.simultaneous = true
 		due.append({"id":screen,"verb":"simultaneous"})
+		if screen=="d01/gap": targets = {}
 
 func advance(delta: float) -> Array:
 	var due := []
-	if screen=="d01/gap": _remember_arcs(adventure.resonance_field()._snapshot,delta)
+	if screen=="d01/gap":
+		for id in knot_seconds.keys():
+			knot_seconds[id] -= delta
+			if knot_seconds[id] <= 0.0: knot_seconds.erase(id)
+		_remember_arcs(adventure.resonance_field()._snapshot,delta)
 	if not rays.is_empty() and not (screen=="song" and results.has("song")):
 		var snap: Dictionary = adventure.resonance_field()._snapshot
 		for shot in rays:

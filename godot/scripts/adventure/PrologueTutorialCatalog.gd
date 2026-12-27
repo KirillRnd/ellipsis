@@ -5,6 +5,12 @@ extends RefCounted
 # A saved four-room lesson concerned different instruments. Keep its IDs
 # separate from the current voyage and tie each card to the playable situation.
 static func for_voyage(place: String, done: Dictionary) -> Dictionary:
+	var part := str(done.get("bag_lesson", ""))
+	if part in ["handle", "pin", "part"]:
+		var bag := _lesson("bag", "СУМКА", "Деталь пригодится на корабле. Откройте Сумку, выберите деталь и нажмите «Взять в руку». Затем нажмите на лебёдку.",
+			"BAG", "You’ll need this part aboard the ship. Open your Bag, select the part and choose “Take in hand”. Then click the winch.")
+		bag.part = part
+		return bag
 	match place:
 		"home":
 			if not done.has("intro") or done.has("first") or done.has("left"): return {}
@@ -15,9 +21,6 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 			return _lesson("resonator", "ПЕРВЫЙ РЕЗОНАТОР", "Попробуйте на столе. Чтобы выстрелить, укажите на свободное место.",
 				"YOUR FIRST RESONATOR", "Try it on the table. Aim at an empty spot to fire.")
 		"camp":
-			if done.has("bundle_sail") and not done.has("hung") and not done.has("turn") and not done.has("fix") and not done.has("mount"):
-				return _lesson("bag", "СУМКА", "Выберите бинет в Сумке и возьмите его в руку. Нажмите на крюк крана.",
-					"BAG", "Select the bonnet in your bag and take it in hand. Click the crane hook.")
 			if done.has("a3"):
 				if not done.has("third"):
 					return _lesson("pry", "КОВЫРЯЛКА", "У дальних перил подденьте Фиолетовый, привинченный к помосту.",
@@ -26,7 +29,10 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 					return _lesson("trio", "ТРИ ФИОЛЕТОВЫХ", "Следующая установка перенесёт первый прибор. Очередь видна на Чертеже.",
 						"THREE VIOLETS", "The next placement moves the first instrument. Your Blueprint shows the order.")
 				return {}
-			if done.has("hung") and done.has("second") and not done.has("cargo"):
+			if done.has("second") and not done.has("cargo"):
+				if not done.has("hung"):
+					return _lesson("hook", "КРЮК КРАНА", "Нажмите на крюк над бинетом. Крюк опустится и подцепит петлю сетки.",
+						"CRANE HOOK", "Click the hook above the bonnet. It will drop and catch the loop of the net.")
 				return _lesson("arc", "РЕЗОНАНС Ф/Ф", "Поставьте два Фиолетовых так, чтобы дуга прошла через оба стекла сдвоенного приёмника.",
 					"VIOLET RESONANCE", "Position two Violets so the arc between their waves passes through both lenses.")
 			if done.has("a1"): return {}
@@ -35,14 +41,14 @@ static func for_voyage(place: String, done: Dictionary) -> Dictionary:
 				return _lesson("ring", "ВХОД НА АРЕНУ", "Стрелка с красным кольцом и загнутыми краями ведёт на Арену. Нажмите в центре учебного круга, чтобы начать испытание.",
 					"ENTERING THE ARENA", "An arrow with a red ring and curved tips leads to an Arena. Click the centre of the training ring to start your trial.")
 			if not done.has("first"): return {}
-			return _lesson("receiver", "ФИОЛЕТОВЫЕ ПРИЁМНИКИ", "Направьте волну на стекло левой стойки. Когда оно загорится, бинет опустится.",
-				"VIOLET RECEIVERS", "Reach the glass on the left post with a wave. When it lights up, the bonnet drops.")
+			return _lesson("receiver", "ФИОЛЕТОВЫЕ ПРИЁМНИКИ", "Поставьте Фиолетовый у левой арки и дайте залп. Когда волна дойдёт до стекла, бинет опустится.",
+				"VIOLET RECEIVERS", "Place the Violet by the left arch and fire. When the wave reaches the glass, the bonnet drops.")
 		"a1":
-			return _lesson("targets", "ДВЕ МИШЕНИ", "Сбейте обе мишени волнами. Если волна не достаёт, подойдите и переставьте прибор.",
-				"TWO TARGETS", "Hit both targets with waves. Move closer and reposition the Violet if a wave falls short.")
+			return _lesson("targets", "ДВЕ МИШЕНИ", "Сбейте обе мишени волнами. Если волна не достаёт, переставьте Фиолетовый ближе к мишени.",
+				"TWO TARGETS", "Knock down both targets with waves. If a wave falls short, place the Violet closer to the target.")
 		"a2":
-			return _lesson("crossbar", "ВСТРЕЧНЫЕ ВОЛНЫ", "У вражеских волн и дуг тёмные зубцы. Ваша волна пробивает в ней брешь.",
-				"OPPOSING WAVES", "Hostile waves and arcs have dark spines. Your wave opens a gap where the two meet.")
+			return _lesson("crossbar", "ОТВЕТНЫЙ ОГОНЬ", "Сбейте обе мишени. Каждая стреляет, пока стоит. Встречные волны отмечены штрихами. Ваш залп пробивает в них брешь.",
+				"RETURN FIRE", "Knock down both targets. Each one fires until it falls. Look for hatching on incoming waves. Your volley opens a gap in them.")
 		"a3":
 			if done.has("crossbar"): return {}
 			return _lesson("movement", "ОБЛОМКИ С ДИСКОВ", "Уворачивайтесь от обломков. Чтобы подобрать находку, подойдите к ней.",

@@ -26,6 +26,7 @@ var deferred_hits := []
 var focus_id := ""
 var last_speech := {}
 var arrival_pending := false
+var receiving_document := false
 
 func _ready() -> void:
 	progress = get_node("/root/Progress")
@@ -108,8 +109,7 @@ func show_room(message: String, talk:=true) -> void:
 	var room := model.room()
 	settings.set_ui_material_context(room.disc, model.s.seen, model.data.rooms)
 	active_id = room.id
-	mode = ""
-	armed = ""
+	_carry_hand(room.kind!="arena" and room.id!="vout")
 	arrival_pending = false
 	deferred_hits.clear()
 	# All hand-placed layers, exits, wave receivers and saved instruments use
@@ -137,7 +137,7 @@ func _room_hud() -> void:
 func _update_modal() -> void:
 	var in_trial := is_instance_valid(trial)
 	var modal := (overlay!="" and overlay!="point") or in_trial
-	var paused_field := modal or overlay=="point" or speech.visible or settings.is_open() or canvas.trip>=0 or trial_pending
+	var paused_field := modal or overlay=="point" or speech.visible or settings.is_open() or canvas.trip>=0 or trial_pending or receiving_document
 	_pause_field(paused_field)
 	adventure.resonance_field().set_process(not paused_field)
 	adventure.visible = not paused_field
@@ -146,11 +146,11 @@ func _update_modal() -> void:
 	_show_controls(show_hud, model.has("Журнал"))
 
 func sync() -> void:
+	ui.reading.sync(self, model)
 	if active_id==model.s.room:
 		if waves.prepared!=model.s.tri or waves.prepared_ids!=model.gear.vertices():
 			waves.restore(model.room(), model.s, canvas.frame_rect)
 			_room_hud()
-			ui.message(note)
 		waves.update_gear(model.s)
 		canvas.refresh()
 		ui.redraw_hud()
@@ -177,7 +177,7 @@ func save_game() -> void:
 	save_problem = "" if err==OK else "Не удалось записать профиль. "+error_string(err)
 	if err!=OK:
 		push_error(save_problem)
-		ui.message(save_problem)
+		tell(save_problem)
 
 func _story_changed() -> void:
 	if model.s.room!=active_id: arrival_pending=true
@@ -231,6 +231,7 @@ func _open_document(key: String) -> void:
 	match key:
 		"book":
 			var book := Book.new()
+			book.reading = ui.reading
 			pages.add_child(book)
 			book.closed.connect(close_page)
 			book.sound.connect(snd.cue)
@@ -250,6 +251,7 @@ func mix(i: int) -> void:
 	sync()
 
 func _emitted(fronts: Array[Dictionary]) -> void:
+	if inspecting(): tell("")
 	waves.emitted(fronts,model)
 	canvas.queue_redraw()
 
@@ -344,6 +346,7 @@ func move(to: String) -> void:
 		tell(reason)
 		return
 	if active_id=="ferry" and to=="shore" and model.s.results.get("ferry","") in ["03","04"]:
+		_carry_hand(false)
 		waves.cancel()
 		canvas.arrival = 1.0
 		canvas.trip = 0.0
@@ -411,8 +414,8 @@ func _process(delta: float) -> void:
 	if speech.visible:
 		if last_speech!=model.s.get("speech",{}): save_game()
 		return
-	if _paused_field: return
 	_tick_note(delta)
+	if _paused_field: return
 	var active := not waves.rays.is_empty()
 	var fading := not waves.feedback.is_empty()
 	deferred_hits.append_array(waves.advance(delta))

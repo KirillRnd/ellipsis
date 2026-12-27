@@ -53,8 +53,15 @@ func mouse(p: Vector2, down: bool, button:=MOUSE_BUTTON_LEFT) -> void:
 	e.button_index = button
 	root.push_input(e,true)
 
+func read_comment() -> void:
+	if stopped or not h.inspecting(): return
+	if h.aside.is_typing(): await key(KEY_ENTER)
+	await key(KEY_ENTER)
+	check(not h.inspecting(),"read the observation before acting")
+
 func key(k: Key) -> void:
 	if stopped: return
+	if k in [KEY_SPACE, KEY_E, KEY_ESCAPE]: await read_comment()
 	for down in [true,false]:
 		var e := InputEventKey.new()
 		e.pressed = down
@@ -65,6 +72,10 @@ func key(k: Key) -> void:
 
 func tap(pos: Vector2, button:=MOUSE_BUTTON_LEFT) -> void:
 	if stopped: return
+	await read_comment()
+	await press_release(pos,button)
+
+func press_release(pos: Vector2, button:=MOUSE_BUTTON_LEFT) -> void:
 	mouse(pos,true,button)
 	mouse(pos,false,button)
 	await wait()
@@ -77,6 +88,10 @@ func click(x: float, y: float, target:="") -> void:
 
 func drag(from: Vector2, to: Vector2, screen:=false) -> void:
 	if stopped: return
+	await read_comment()
+	await drag_input(from,to,screen)
+
+func drag_input(from: Vector2, to: Vector2, screen:=false) -> void:
 	if not screen:
 		from = h.art_space.to_global(from)
 		to = h.art_space.to_global(to)
@@ -213,13 +228,13 @@ func start(route: String) -> void:
 			await key(KEY_SPACE)
 			await wait(40)
 			check(h.waves.partial.has("ferry.02") and h.waves.feedback.has("ferry.02") and not h.step("S1.1/G1"),"одна волна освещает стекло, не запускает паром")
-			check(h.note.contains("стекло"),"отклик при касании, а не только после затухания")
+			check(not h.inspecting(),"видимый отклик стекла без дублирующей реплики")
 			await capture("drive-one")
 			await wait(48)
 			check("дугу" in h.note,"после затухания первой волны Бесцветный предлагает дугу")
 			await key(KEY_SPACE)
 			await wait(88)
-			check(h.note=="Загорелось одно стекло.","при повторе только отклик стекла")
+			check(not h.inspecting() and h.waves.partial.has("ferry.02"),"при повторе только отклик стекла")
 			await place(787,566)
 			await key(KEY_SPACE)
 			for i in 90:
@@ -263,6 +278,13 @@ func start(route: String) -> void:
 		check(h.speech.visible and not h.ui.has_node("PathPoint"), "пока говорит Рахн надписи нет")
 		await speak()
 	if not check(h.active_id=="shore" and h.model.s.bag.count("Журнал")==1,"Рахн вручил Журнал за помощь"): return
+	for frame in 100:
+		if h.journal_gift.is_active(): break
+		await process_frame
+	check(h.journal_gift.is_active() and not h.ui.has_node("PathPoint"), "сначала урок о Журнале")
+	await capture("gift-"+route)
+	await key(KEY_ENTER)
+	await wait(3)
 	var point := h.ui.get_node_or_null("PathPoint") as Label
 	var path: String = {"g":"Золотой", "s":"Серый", "o":"Другой"}[route]
 	check(point != null and point.is_visible_in_tree() and point.text == path + " путь  +1", "видно начисление " + path)
@@ -313,6 +335,10 @@ func start(route: String) -> void:
 	await click(135,557,"o015")
 	if route=="g":
 		await capture("stand")
+		check(h.inspecting() and not h.step("P1/K1"),"the pickup comment is on screen at the bench")
+		await drag_input(Vector2(624,550),Vector2(640,310))
+		check(not h.aside.is_typing() and not h.step("P1/K1"),"the comment takes the drag over the bench")
+		await read_comment()
 		await drag(Vector2(624,550),Vector2(640,310))
 		await click(348,550)
 		await drag(Vector2(348,550),Vector2(493,310))
@@ -451,6 +477,16 @@ func treasure(route: String, by_hand:=false) -> void:
 		check(music.get_current_cue_id() == &"violet.breach", "пульс у пролома")
 		await capture("gap-back")
 		check(not h.canvas.exits.has("z03") and not h.canvas.exits.has("stores"),"у мембраны нет стропа")
+		# The first comment about the heartbeat is printed over the way back.
+		var line := Vector2(384,409)
+		check(h.aside.is_typing() and h.aside._dialogue.get_global_rect().has_point(h.art_space.to_global(line)),
+				"the heartbeat line overlaps the exit")
+		check(h.canvas.target_at(line)=="d01/hold","the way back lies beneath the line")
+		await press_release(h.art_space.to_global(line))
+		check(h.active_id=="d01/gap" and h.inspecting() and h.aside._dialogue.visible_characters==-1,
+				"one press reveals the whole comment before leaving")
+		await press_release(h.art_space.to_global(line))
+		check(h.active_id=="d01/gap" and not h.inspecting(),"closing the comment does not enter the hold")
 		await door("d01/hold",Vector2(384,409))
 	if route=="g":
 		await door("d01/gap",Vector2(1127,185))
@@ -462,6 +498,7 @@ func treasure(route: String, by_hand:=false) -> void:
 		await shoot(80)
 		await capture("one-knot")
 		check(not h.step("L1/G1"),"one knot")
+		check(h.waves.knot_seconds.has("o061") and not h.waves.knot_seconds.has("o062"),"светится только левый узел")
 		check(not h.waves.traces.is_empty(),"у плёнки видно, где прошёл первый разряд")
 		await place(743,390)
 		await shoot(82)
@@ -766,7 +803,18 @@ func sea(route: String) -> void:
 
 func light(late:=false) -> void:
 	await capture("light")
-	await drag(Vector2(250,622),Vector2(1072,532))
+	var hatch := Vector2(525,458)
+	check(not h.canvas.exits.has("z18") and h.canvas.target_at(hatch)!="z18","балласт ещё далеко")
+	if late:
+		await click(250,622,"o085")
+		check(h.actions.pulling and h.inspecting(),"picking up the chain starts a comment")
+		await press_release(h.art_space.to_global(Vector2(1072,532)))
+		check(h.actions.pulling and not h.step("0.2/K1"),"releasing over the post while reading cannot secure the chain")
+		await click(1072,532,"o085.post")
+	else:
+		await drag(Vector2(250,622),Vector2(1072,532))
+	await speak()
+	check(h.step("0.2/K1") and h.canvas.exits.has("z18") and h.canvas.target_at(hatch)=="z18","цепь на тумбе, балласт доступен")
 	await door("z18")
 	if late:
 		await key(KEY_E)

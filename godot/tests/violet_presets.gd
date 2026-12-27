@@ -173,8 +173,7 @@ func _inspect(id: String) -> void:
 		await _hover(h.art_space.to_global(Vector2(p[0],p[1])))
 		_check(c.look_at==p[2],id+" hover "+str(p)+" got "+c.look_at)
 		if p[2] in ["o030","o034","o068"]:
-			var label := {"o030":"Купец дома Раковины","o034":"Купец дома Ладьи","o068":"Преемница"}
-			_check(h.ui.hover_label(c.look_at,c.contact)==label[p[2]],"подпись НПС "+id)
+			_check(not c.contact.is_empty() and not h.inspecting(),"наведение узнаёт НПС без подписи "+id)
 		if p[2] not in c.exits:
 			var person: bool = c.is_person(p[2])
 			_check(c.focus.covers(p[2])==person,id+" NPC outline "+str(p))
@@ -225,6 +224,13 @@ func _inspect(id: String) -> void:
 		for j in 17: await process_frame
 		await _capture("micro-"+receiver)
 		for j in 18: await process_frame
+		await _read_observation()
+
+func _read_observation() -> void:
+	if not current_scene.inspecting(): return
+	if current_scene.aside.is_typing(): await _key(KEY_ENTER)
+	await _key(KEY_ENTER)
+	_check(not current_scene.inspecting(),"прочитать комментарий перед следующим действием")
 
 func _click(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	var p: Vector2 = current_scene.art_space.to_global(at)
@@ -281,6 +287,8 @@ func _harbour(id: String) -> void:
 		_check(h.speech._face("Преемница") == c.Harbour.HELM, "портрет Преемницы на корабле у руля")
 		await _click(Vector2(1154,311))
 		_check(h.active_id==id and "за ящиками" in h.note,"осмотр с корабля без отплытия")
+		await _read_observation()
+		_check(not h.inspecting() and h.active_id==id,"закрытие монолога оставляет на корабле")
 		await _click(Vector2(51,258))
 		if not _check(h.active_id=="song" and c.base.resource_path.ends_with("/cast_off.png"),"пристань со снятым швартовом"): return
 		_pier_walk(c)

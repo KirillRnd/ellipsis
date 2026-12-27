@@ -69,7 +69,7 @@ const PROFILES := {
 	},
 	SceneType.ADVENTURE: {
 		"show_scene_id": true, "show_player_health": false,
-		"show_context": true, "show_ability": true,
+		"show_context": false, "show_ability": true,
 	},
 	SceneType.ARENA: {
 		"show_scene_id": true, "show_player_health": true,

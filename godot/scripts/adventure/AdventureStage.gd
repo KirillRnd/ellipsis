@@ -20,8 +20,7 @@ var pages := Control.new()
 var note := ""
 const NOTE_FADE := 0.38
 var _note_left := 0.0
-var _reading_note := false
-var _navigation_hover := ""
+var aside := InterludeOverlay.new()
 var _inspect_key := false
 var _inspect_button := false
 var mode := ""
@@ -35,7 +34,6 @@ var progress: ProgressState
 var settings: SettingsMenu
 var active_id := ""
 var pointer := Vector2(-1,-1)
-var last_action_pointer := Vector2(-1,-1)
 var save_problem := ""
 var adventure: Adventure
 
@@ -84,6 +82,8 @@ func _mount_field(field: Adventure, chest: Texture2D, journal: Texture2D) -> voi
 	pages.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(pages)
 	ui.layer = pages
+	aside.name = "Observation"
+	add_child(aside)
 
 func _fit_field() -> void:
 	var previous := art_space.to_global(pointer)
@@ -96,6 +96,7 @@ func _pause_field(value: bool) -> void:
 		_paused_field = value
 		if not armed.is_empty(): _sync_hand_cursor()
 		if value:
+			tell("")
 			adventure.set_volley_down(false)
 			_reset_inspection()
 			canvas.look_at = ""
@@ -115,24 +116,42 @@ func _exit_tree() -> void:
 		settings.chapter_inspect.disconnect(_magnifier)
 		settings.chapter_navigation_requested.disconnect(document)
 
+func inspecting() -> bool:
+	return aside.is_active()
+
 func tell(value: String) -> void:
-	last_action_pointer = pointer
+	if value.is_empty():
+		note = ""
+		_note_left = 0.0
+		aside.finish()
+		return
+	if in_dialogue() or (overlay!="" and overlay!="bag") or is_instance_valid(trial): return
+	if value==note and inspecting():
+		if aside.is_typing(): aside.advance()
+		return
 	note = value
-	_note_left = clampf(1.3 + value.length() / 15.0, 3.0, 9.0) + NOTE_FADE if not value.is_empty() else 0.0
-	_reading_note = not value.is_empty()
-	ui.message(note)
+	_note_left = clampf(2.4 + value.length() / 14.0, 3.2, 13.0) + NOTE_FADE
+	var inset := SceneUiContract.DETAIL_BACK.size.y if is_detail() else 0.0
+	if overlay=="bag": inset = 85.0
+	aside.observe(value,settings.current_language,inset)
+
+func inspect_good(text: String) -> void:
+	if overlay=="bag" and not in_dialogue():
+		ui.item_viewed(ui.selection)
+		tell(text)
 
 func _tick_note(delta: float) -> void:
-	if _note_left<=0.0: return
+	if not inspecting(): return
+	if not hud_active() or in_dialogue() or settings.is_open():
+		tell("")
+		return
 	_note_left = maxf(0.0, _note_left-delta)
-	if _reading_note and _note_left<NOTE_FADE:
-		scene_ui.set_context_opacity(smoothstep(0.0,NOTE_FADE,_note_left))
-	if _note_left<=0.0:
-		note = ""
-		if _reading_note: ui.message("")
-		_reading_note = false
+	if _note_left<NOTE_FADE:
+		aside._surface.modulate.a = smoothstep(0.0,NOTE_FADE,_note_left)
+	if _note_left<=0.0: tell("")
 
 func close_page() -> void:
+	if overlay!="": tell("")
 	if overlay=="menu":
 		art_space.process_mode = Node.PROCESS_MODE_INHERIT
 		if is_instance_valid(trial): trial.set_menu_open(false)
@@ -143,9 +162,6 @@ func close_page() -> void:
 	_reset_inspection()
 	canvas.look_at = ""
 	canvas.queue_redraw()
-	ui.message(note)
-	_reading_note = not note.is_empty()
-	_navigation_hover = ""
 	_update_modal()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
@@ -196,11 +212,19 @@ func return_to_menu() -> void:
 	get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 
 func arm_item(item: String) -> void:
+	ui.item_viewed(item)
 	close_page()
 	armed = item
 	mode = "use"
-	tell(_item_label(item))
+	tell("")
 	ui.redraw_hud()
+
+func _carry_hand(allowed: bool) -> void:
+	# A room change can consume the held item, e.g. when installing it.
+	if not allowed or armed.is_empty() or armed not in inventory().items:
+		armed = ""
+	mode = "" if armed.is_empty() else "use"
+	_sync_hand_cursor()
 
 func _sync_hand_cursor() -> void:
 	if not is_inside_tree(): return
@@ -222,7 +246,7 @@ func place(p: Vector2) -> void:
 
 func tool(key: String) -> void:
 	if key=="pry" and not adventure._crossbar_available: return
-	if in_dialogue() or is_instance_valid(trial) or canvas.trip>=0: return
+	if inspecting() or in_dialogue() or is_instance_valid(trial) or canvas.trip>=0: return
 	close_page()
 	armed = ""
 	if key=="fire":
@@ -237,12 +261,6 @@ func tool(key: String) -> void:
 func waiting_for_reaction() -> bool:
 	return false
 
-
-func _item_label(id: String) -> String:
-	return inventory().entries.get(id,{}).get("label",id)
-
-func _hover_label(id: String, person: String) -> String:
-	return ui.hover_label(id, person)
 
 func _cursor_target(id: String) -> String:
 	return id
@@ -262,7 +280,7 @@ func _update_cursor(cursor: PhaseCursor, hover := "") -> void:
 		cursor.set_field_focus(true, &"back")
 		return
 	hover = _cursor_target(hover)
-	if hover in canvas.exits and (mode != "use" or canvas.cursor_hints):
+	if hover in canvas.exits:
 		for route in canvas.rm.routes:
 			if route.to == hover and route.side != "Z":
 				var side := &"arena" if arena_exit(hover) else StringName(route.side)
@@ -277,23 +295,10 @@ func _track_pointer(cursor: PhaseCursor) -> void:
 	var hover := "" if over_return else canvas.target_at(pointer)
 	_update_cursor(cursor, hover)
 	var contact := canvas.contact_name(pointer, hover)
-	var show_note := pointer.distance_to(last_action_pointer)<6
-	# Hiding a clicked object's outline also needs a redraw when the
-	# pointer leaves it for empty water instead of another object.
-	var left_action := not show_note and last_action_pointer!=Vector2(-1,-1)
-	if left_action: last_action_pointer = Vector2(-1,-1)
-	var nav := settings.navigation_caption()
-	if left_action or hover!=canvas.look_at or contact!=canvas.contact or nav!=_navigation_hover:
-		_navigation_hover = nav
+	if hover!=canvas.look_at or contact!=canvas.contact:
 		canvas.look_at=hover
 		canvas.contact=contact
 		canvas.queue_redraw()
-		var desc := _hover_label(hover, contact)
-		if hover!="" and hover not in canvas.exits:
-			if mode=="pry": desc="Ковырялка    ·    "+desc
-			if mode=="use": desc=_item_label(armed)+"    ·    "+desc
-		_reading_note = nav.is_empty() and (hover.is_empty() or show_note)
-		ui.message(nav if not nav.is_empty() else (note if _reading_note else desc))
 
 func _magnifier(held: bool) -> void:
 	_inspect_button = held and not _paused_field
@@ -316,6 +321,9 @@ func _input(e: InputEvent) -> void:
 	if is_node_ready() and (e.is_action_released("resonator_volley") or (e is InputEventKey and not e.pressed and e.keycode==KEY_SPACE)):
 		adventure.set_volley_down(false)
 	if not is_node_ready() or settings.is_open():
+		return
+	if inspecting() and _note_input(e):
+		get_viewport().set_input_as_handled()
 		return
 	var escape: bool = e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE
 	if is_instance_valid(trial) or canvas.trip>=0:
@@ -365,12 +373,33 @@ func _input(e: InputEvent) -> void:
 		else: return
 		get_viewport().set_input_as_handled()
 
+func _note_input(e: InputEvent) -> bool:
+	# Resolve the press before hit testing, including the press that closes the line.
+	var advance := false
+	var skip := false
+	if e is InputEventMouseButton and e.pressed:
+		if not aside.contains_pointer(aside.transform.affine_inverse() * e.position): return false
+		advance = e.button_index == MOUSE_BUTTON_LEFT
+		skip = e.button_index == MOUSE_BUTTON_RIGHT
+	elif e is InputEventKey and e.pressed and not e.echo:
+		advance = e.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+		skip = e.keycode == KEY_ESCAPE
+	if not advance and not skip:
+		return e.is_action_pressed("place_resonator") or e.is_action_pressed("resonator_volley") or e.is_action_pressed("crossbar")
+	if advance and aside.is_typing(): aside.advance()
+	else: tell("")
+	return true
+
 func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 	var id := canvas.target_at(p)
-	if e.button_index==MOUSE_BUTTON_LEFT and mode=="use":
-		# A miss is still an attempt with the held item. Don't follow an
-		# exit, fire a volley or start the target's default action instead.
-		if not id.is_empty() and id not in canvas.exits and _use_item(id,armed):
+	var destination := _cursor_target(id)
+	if e.button_index==MOUSE_BUTTON_LEFT and destination in canvas.exits:
+		adventure.deselect_prying_tool()
+		if mode=="pry": mode = ""
+		move(destination)
+	elif e.button_index==MOUSE_BUTTON_LEFT and mode=="use":
+		# A miss never fires a volley or starts the default action.
+		if not id.is_empty() and _use_item(id,armed):
 			mode = ""
 			armed = ""
 			ui.redraw_hud()
@@ -378,11 +407,6 @@ func _field_click(e: InputEventMouseButton, p: Vector2) -> void:
 		place(p)
 	elif e.is_action_pressed("crossbar"):
 		tool("pry")
-	elif e.button_index==MOUSE_BUTTON_LEFT and id in canvas.exits:
-		adventure.deselect_prying_tool()
-		mode = ""
-		armed = ""
-		move(id)
 	elif e.button_index==MOUSE_BUTTON_LEFT and id!="":
 		_activate(id,p)
 	elif mode!="" and e.button_index==MOUSE_BUTTON_LEFT:

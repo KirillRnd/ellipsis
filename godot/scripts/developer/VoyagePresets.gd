@@ -6,7 +6,7 @@ const SCENE := "res://scenes/PrologueVoyage.tscn"
 const KEY := &"prologue.voyage"
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const STEPS := [
-	"intro", "first", "left", "glass", "briefed", "a1", "second", "bundle_sail", "hung", "cargo", "part", "a2",
+	"intro", "first", "left", "glass", "briefed", "a1", "second", "hung", "cargo", "part", "a2",
 	"handle", "pin", "turn", "mount", "fix", "taut", "sail", "crossbar", "a3", "third", "test",
 	"oath", "won", "loss", "bundle", "replace", "loose", "solo", "course",
 ]
@@ -18,7 +18,7 @@ const ENTRIES := {
 	"a1": ["А–01", "Две мишени", "Two targets", "arena", "a1", "briefed"],
 	"boom": ["П–02", "Площадка · погрузка бинета", "Training ground · loading the bonnet", "place", "camp", "second"],
 	"ship": ["П–03", "Корабль", "Ship", "place", "ship", "cargo"],
-	"a2": ["А–02", "Два приёмника", "Two receivers", "arena", "a2", "cargo"],
+	"a2": ["А–02", "Ответный огонь", "Return fire", "arena", "a2", "cargo"],
 	"winch": ["П–03", "Корабль · сборка лебёдки", "Ship · fitting the winch", "place", "ship", "pin"],
 	"a3": ["А–03", "Обломки с Дисков", "Debris from the Discs", "arena", "a3", "sail"],
 	"third": ["П–02", "Площадка · третий Фиолетовый", "Training ground · the third Violet", "place", "camp", "a3"],

@@ -21,6 +21,8 @@ var _load_failed := false
 var _reaction_time := 0.0
 var _reaction := ""
 var _single_glass := false
+var _drag_started_in_field := false
+var journal_gift := preload("res://scripts/chapter/r26/JournalGift.gd").new()
 
 func _prepare_model(catalog: Dictionary) -> void:
 	canvas = Deck.new()
@@ -49,6 +51,7 @@ func _prepare_model(catalog: Dictionary) -> void:
 	voice.leave_to.connect(move)
 	voice.afterthought.connect(tell)
 	actions.host = self
+	add_child(journal_gift)
 
 func step(ref: String) -> bool:
 	return world.has_fact("step:"+ref)
@@ -98,7 +101,13 @@ func eyes_flashing() -> bool:
 	return _reaction=="L2/G4"
 
 func waiting_for_reaction() -> bool:
-	return _reaction_time>0.0
+	return _reaction_time>0.0 or receiving_document
+
+func document(key: String) -> void:
+	if receiving_document:
+		if key=="menu": settings.open_settings()
+		return
+	super.document(key)
 
 func _first_thought(key: String) -> bool:
 	if not model.s.has("thoughts"): model.s.thoughts = {}
@@ -138,14 +147,9 @@ func show_room(message: String, talk:=true) -> void:
 	if world.screen=="vout": begin_trial()
 
 func _story_changed() -> void:
-	var had_journal := state.has("Журнал")
+	if not state.has("Журнал") and state.s.get("violet_heard",{}).has("S1.1/P3") and world.has_fact("item:Журнал"):
+		journal_gift.start()
 	sync()
-	# Первое очко уже учтено у парома. Даже после загрузки в середине
-	# вручения показываем его только после последней реплики Рахна.
-	if not had_journal and state.has("Журнал"):
-		for path in world.PATHS:
-			if world.has_fact("result:S1.1:" + path):
-				voice.finished.connect(_announce_path.bind(path), CONNECT_ONE_SHOT)
 
 func _announce_path(path: String) -> void:
 	if state.has("Журнал"):
@@ -177,7 +181,7 @@ func save_game() -> void:
 	save_problem = "" if err==OK else "Не удалось записать профиль. "+error_string(err)
 	if err!=OK:
 		push_error(save_problem)
-		ui.message(save_problem)
+		tell(save_problem)
 
 func is_detail() -> bool:
 	return (is_instance_valid(view) and view.engravings) or super.is_detail()
@@ -281,14 +285,17 @@ func _proceed(to: String) -> void:
 	show_room("")
 
 func _input(e: InputEvent) -> void:
-	if is_node_ready() and not _paused_field and actions.pulling and e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
+	if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+		_drag_started_in_field = false
+	if is_node_ready() and not _paused_field and not inspecting() and actions.pulling and e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
 		actions.pulling = false
 		tell("Выпустил цепь.")
 		get_viewport().set_input_as_handled()
 		return
-	if is_node_ready() and not _paused_field and e is InputEventMouse:
+	if _drag_started_in_field and not _paused_field and e is InputEventMouse:
 		pointer = art_space.to_local(e.position)
 		var up: bool = e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_LEFT
+		if up: _drag_started_in_field = false
 		if up or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			if active_id=="z01": view.violet_bench.drag(self,pointer,up)
 			else: actions.drag(pointer,up)
@@ -296,11 +303,21 @@ func _input(e: InputEvent) -> void:
 
 func _use_item(id: String, item: String) -> bool:
 	var before := active_id
-	var applied := actions.use_item(Places.object_key(id),id,item)
+	var key := Places.object_key(id)
+	# Handing over the receipt is an interaction of its own. Otherwise the
+	# conversation occupies the hand only for the duration of the dialogue.
+	if world.data.objects.get(key,{}).get("kind")=="npc" and not (key=="o034" and item=="Расписка"):
+		speech.start(key)
+		sync()
+		return false
+	var applied := actions.use_item(key,id,item)
 	if applied and active_id==before: sync()
 	return applied
 
 func _activate(id: String, p: Vector2) -> void:
+	# Picking up a chain can itself start a line. Only that original gesture
+	# may finish the drag. A press used to read the line never starts one.
+	_drag_started_in_field = true
 	if mode=="pry": adventure.resonance_field().deploy_prying_tool(p)
 	var person := canvas.contact_name(p,id)
 	var key := Places.object_key(id)

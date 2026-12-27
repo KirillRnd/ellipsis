@@ -39,7 +39,7 @@ func show_card(config: Dictionary, language: String) -> void:
 	_config = config
 	_language = language
 	_refresh_text()
-	_diagram.set_diagram_kind(config.get("diagram", ""))
+	_diagram.set_diagram_kind(config.get("diagram", ""), config.get("part", ""))
 	_tree_was_paused = get_tree().paused
 	get_tree().paused = true
 	_active = true
@@ -140,6 +140,7 @@ func _refresh_text() -> void:
 		body = body.replace(token, key)
 	_body.text = body
 	_diagram.english = _language == "en"
+	_diagram.queue_redraw()
 	var trio := _tutorial_id == "prologue.arena.trio"
 	var movement := bool(_config.get("movement_lesson", false))
 	if movement:

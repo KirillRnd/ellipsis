@@ -94,6 +94,9 @@ func held(central: bool) -> bool:
 	click(host.art_space.to_global(Vector2(909,496)))
 	await create_timer(.16).timeout
 	check(shots.size()==4,"inspecting an object never fires")
+	if host.aside.is_typing(): key(KEY_ENTER)
+	if host.inspecting(): key(KEY_ENTER)
+	check(not host.inspecting() and shots.size()==4,"reading the observation never fires")
 	mouse(space,MOUSE_BUTTON_LEFT,true)
 	key(KEY_B)
 	await process_frame
@@ -255,6 +258,9 @@ func inspect_port_prop(at: Vector2, id: String) -> void:
 	await process_frame
 	check(not host.speech.visible and host.overlay == "", id + " inspection opens no dialogue or menu")
 	check(host.note == host.model._point(id).look and id in host.model.s.saw, id + " inspection reports what was seen")
+	if host.aside.is_typing(): key(KEY_ENTER)
+	key(KEY_ENTER)
+	check(not host.inspecting(),"read the observation before addressing the person")
 
 func conversation_controls() -> void:
 	host = CHAPTER.instantiate()
@@ -337,9 +343,15 @@ func conversation_controls() -> void:
 	check(host.speech.visible, "conversation at the scales")
 	var back: Button = host.ui.get_node("LeaveDetail")
 	check(not host.speech._overlay._panel.get_global_rect().intersects(back.get_global_rect()),"answers clear of return")
-	click(back.get_global_rect().get_center())
+	var back_position := back.get_global_rect().get_center()
+	click(back_position)
 	await process_frame
-	check(host.active_id=="stores", "leave the scales while talking")
+	check(host.active_id=="zoom-02", "the conversation takes the click over the scales exit")
+	if host.speech.visible: key(KEY_ESCAPE)
+	await process_frame
+	click(back_position)
+	await process_frame
+	check(host.active_id=="stores", "leave the scales after the conversation")
 	host.queue_free()
 	await process_frame
 

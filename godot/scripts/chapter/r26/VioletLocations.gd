@@ -69,6 +69,7 @@ const ROUTES := {
 	"d02/entry":Harbour.STERN,
 	"beacon":{"z18":[281,380,557,155,"Z","Балластные отсеки"],"z19":[1014,0,156,138,"Z","Свериться с Картой"]},
 }
+const KNOT_RADIUS := 50.0
 const TARGETS := {
 	"ferry":{"ferry.02":[667,588,"ff"]},
 	"vh":{"o014":[604,542,"f"],"o013":[791,152,"f"]},
@@ -78,7 +79,7 @@ const TARGETS := {
 	"stores":Market.TARGETS_QUAY,
 	"breakwater":{"o044":[205,445,"f"]},"breakwater/views":{"o044":[640,231,"f"]},
 	"d01/hold":{"o058.0":[684,401,"f"],"o058.1":[818,407,"f"],"o058.2":[971,414,"f"],"o058.3":[1145,419,"f"]},
-	"d01/gap":{"o061":[260,202,"ff"],"o062":[692,204,"ff"]},
+	"d01/gap":{"o061":[257,200,"ff"],"o062":[691,202,"ff"]},
 	"song":Harbour.TARGETS,
 	"beacon":{"o088":[937,302,"s"],"o089":[833,302,"fs"]},
 }
@@ -114,8 +115,8 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 		elif room.kind == "arena":
 			art.backgrounds[id] = art.backgrounds.sea if id.begins_with("d02/") else ROOT+"leviathan.png"
 		if (PLATES.has(id) and not LEGACY_FRAME.has(id)) or room.kind=="arena" or id in ["crash","z11","z19"]:
-			# The two knots are 432 field units apart. Keep the entire painting
-			# in the same fixed window and leave room for their shared source.
+			# Preserve the membrane's field coordinates and its shared-source
+			# solution without changing the size of the Adventure window.
 			room.art = [0,0,800,450] if id=="d01/gap" else [0,0,1280,720]
 			room.size = [1672,941]
 		room.original = {}

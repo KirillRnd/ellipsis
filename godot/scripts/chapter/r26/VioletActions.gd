@@ -76,8 +76,9 @@ func drag(p: Vector2, released: bool) -> void:
 
 func _secure() -> void:
 	pulling = false
-	host.complete("0.2/K1","Цепь на тумбе. Ближний отсек теперь у самых досок.")
-	host.snd.cue("latch")
+	if host.complete("0.2/K1","Цепь на тумбе. Теперь и до клапанов дотянусь."):
+		host.view.moored_at = host.view.clock
+		host.snd.cue("latch")
 
 func use_item(key: String, id: String, item: String) -> bool:
 	if host.world.screen=="z02": return host.view.scales.use_item(host,id,item)
@@ -168,7 +169,8 @@ func click(key: String, id: String, mode: String) -> void:
 			elif w.recall("o092").get("full",false): host.tell("Сначала надо слить воду с той стороны.")
 			else: host.complete("0.2/K2","Фонарь наклонился ко мне и лёг на доски.")
 		"o086":
-			if not host.complete("0.2/B1","Под крышкой Синий. В швах кристаллы соли."): host.tell("Слишком высоко. Если бы удалось накренить поплавок…")
+			if not host.step("0.2/K1"): host.tell("До фонаря не дотянуться. А вот до цепи…")
+			elif not host.complete("0.2/B1","Под крышкой Синий. В швах кристаллы соли."): host.tell("Слишком высоко. Если бы удалось накренить поплавок…")
 		"o087": host.complete("0.2/R1","Круги на воде погасли. Кого бы мне на Чертеже заменить Синим?")
 		"o094":
 			if id!="o094.1": host.tell("Другая крыша. У ответившей башни два окна.")
@@ -213,29 +215,25 @@ func wave(id: String, kind: String) -> void:
 	if kind=="simultaneous":
 		match id:
 			"z12": host.complete("P2/K1","Плита поднялась до упора.")
-			"d01/gap": host.complete("L1/G1","Края плёнки разошлись.")
+			"d01/gap": host.complete("L1/G1","")
 			"song":
-				if not host.complete("L2/G4","Открылись все три глаза!"): host.tell("Все три разом! А на берегу даже не обернулись.")
+				if not host.complete("L2/G4",""): host.tell("Все три разом! А на берегу даже не обернулись.")
 		return
 	if id in ["o018","o018.glass"]: host.view.violet_bench.flash(host,id)
 	if id in ["o022","o023"]: host.view.plate.flash(host,id)
 	match id:
 		"ferry.02":
-			if kind=="partial":
-				host.tell("Загорелось одно стекло.")
-			elif not host.step("S1.1/J1"):
+			# The glass lights on contact. One hint follows the first failed volley.
+			if kind=="partial": return
+			if not host.step("S1.1/J1"):
 				host.tell("Я ведь ему сейчас руки покалечу. Надо предупредить.")
 			elif not host.step("S1.1/G1"):
-				host.complete("S1.1/G1","Оба стекла горят.")
-		"o018.glass":
-			if not host.step("P1/K2"): host.tell("Стекло вспыхнуло.")
+				host.complete("S1.1/G1","")
 		"o018":
 			if host.step("P1/F2"): return
 			if not host.complete("P1/F1","На корпусе зажглись две риски."):
 				if not host.complete("P1/F2","Одна яркая полоса."): host.tell("Риски не совпадают." if host.step("P1/K2") else "Разряд прошёл по стенду.")
 		"o022": host.complete("P2/F1","Под плитой на миг открылась щель.")
-		"o061","o062":
-			if not host.step("L1/G1"): host.tell("Один край отошёл. Второй держит.")
 		"o088":
 			if w.mark("flag:glass"):
 				host.tell("Пятно света качается на стене.")
@@ -258,7 +256,9 @@ func wave(id: String, kind: String) -> void:
 				if w.mark(Places.MARKS[int(id.get_slice(".",1))]):
 					if host.step("L1/P2"):
 						host.view.opening_at = host.view.clock
-					host.tell("В переборке пролом! И бирку на стропе теперь видно." if host.step("L1/P2") else "Клеймо не гаснет.")
+						host.tell("В переборке пролом! И бирку на стропе теперь видно.")
+					elif host._first_thought("brand"):
+						host.tell("Клеймо не гаснет.")
 					host.sync()
 
 func _light_post() -> void:

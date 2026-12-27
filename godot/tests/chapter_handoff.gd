@@ -188,7 +188,13 @@ func _walk_to_bench() -> void:
 	_check(not current_scene.ui.has_node("PathPoint"), "Рахн ещё не попрощался")
 	if not await _listen(): return
 	_check(current_scene.model.s.bag.count("Журнал")==1, "Журнал получен один раз после переправы")
-	_check(current_scene.ui.has_node("PathPoint"), "первое очко видно после полного разговора")
+	var gift = current_scene.journal_gift
+	for frame in 200:
+		if gift.is_active() and gift._input_armed: break
+		await process_frame
+	if not _check(gift.is_active() and not current_scene.ui.has_node("PathPoint"), "Рахн ушёл, появился урок Журнала"): return
+	await _click(gift._panel.get_global_rect().get_center())
+	_check(not gift.is_active() and current_scene.ui.has_node("PathPoint"), "первое очко видно после урока")
 	await _art_click(Vector2(873,214))
 	if not _check(current_scene.active_id=="vh", "entered workshop"): return
 	if not await _listen(): return

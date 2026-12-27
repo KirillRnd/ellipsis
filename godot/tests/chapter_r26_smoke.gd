@@ -173,7 +173,15 @@ func _journey() -> bool:
 		return false
 	_check(game.health == 3 and game.damage(2) and game.health == 1, "две пробоины")
 	_check(game.damage(1) and game.has_fact("battle:defeat") and game.retry() and game.health == 3, "третья пробоина и новый участок")
-	if not _walk("! >d02/A2 ! >d02/A3 ! >beacon L2/13 L2/P3 0.2/P1 0.2/K1 >z18 0.2/K2 >beacon"):
+	if not _walk("! >d02/A2 ! >d02/A3 ! >beacon L2/13 L2/P3 0.2/P1"):
+		return false
+	_check(not game.go("z18"), "до цепи нельзя дотянуться до балласта")
+	var unmoored := game.save_state()
+	unmoored.screen = "z18"
+	unmoored.facts.append("visited:z18")
+	_check(game.restore_state(unmoored) and game.screen=="beacon" and not game.go("z18"),
+		"старое сохранение у балласта возвращает к свободной цепи")
+	if not _walk("0.2/K1 >z18 0.2/K2 >beacon"):
 		return false
 	_check(not game.mark("flag:glass"), "пост до получения Синего")
 	if not _walk("0.2/B1 0.2/R1 +flag:glass 0.2/P2 >z19 0.2/M1 >beacon"):
