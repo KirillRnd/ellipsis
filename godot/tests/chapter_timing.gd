@@ -75,6 +75,8 @@ class Probe:
 			if field is Front and not field.cutouts._boundaries.is_empty():
 				row.commands += 1
 				row.rims = field.cutouts._boundaries.size()
+			if field is Front and field.streaks.visible:
+				row.commands += 1
 			row.effects = {}
 			for kind in snap.groups_by_type:
 				row.effects[kind] = snap.groups_by_type[kind].size()

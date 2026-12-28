@@ -2,10 +2,12 @@ extends "res://scripts/chapter/TrialField.gd"
 
 const Inlay := preload("res://scripts/chapter/r26/combat/Inlay.gd")
 const Mask := preload("res://scripts/chapter/r26/combat/FrontMask.gd")
+const Volley := preload("res://scripts/chapter/r26/combat/VolleyBatch.gd")
 const SPECIAL := ["kk", "ss", "yy", "gold_gold"]
 var ground
 var inlay := Inlay.new()
 var cutouts := Mask.new()
+var streaks := Volley.new()
 var pixel_mask := true
 
 
@@ -28,6 +30,7 @@ func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
 	waves.configure(_blueprint_vertex_ids, amps, SceneUiContract.ARENA_RECT)
 	_runtime = waves
 	add_child(inlay)
+	add_child(streaks)
 	add_child(cutouts)
 	inlay.show_behind_parent = true
 	configure_geometry({"arena_rect": SceneUiContract.ARENA_RECT})
@@ -49,6 +52,7 @@ func _enemy_damage(amount: int) -> int:
 
 func clear_waves() -> void:
 	super.clear_waves()
+	streaks.hide()
 	inlay.clear_shapes()
 	if cutouts.is_inside_tree(): cutouts.prepare([])
 
@@ -79,6 +83,11 @@ func _rebuild_render_model() -> void:
 	var base := _snapshot.duplicate()
 	base.groups_by_type = ordinary
 	var mask := pixel_mask and cutouts.is_inside_tree() and cutouts.prepare(base.safe_zones)
+	if mask and streaks.bake(ordinary.get("fs",[]),float(base.simulation_age),base.safe_zones,cutouts):
+		base.groups_by_type = ordinary.duplicate()
+		base.groups_by_type.erase("fs")
+	else:
+		streaks.hide()
 	_render_commands = Contact.build_snapshot(base, arena_rect, cutouts.mark if mask else Callable())
 	_snapshot = base.duplicate()
 	_snapshot.groups_by_type = ordinary.duplicate()

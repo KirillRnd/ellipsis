@@ -138,6 +138,37 @@ func _beacon(color: int) -> void:
 	field.free()
 
 
+func _barrage() -> void:
+	# В трёх парах приборов получается девять Ф/С. Сравниваем
+	# касания при общем буфере с прежними раздельными следами.
+	var old := _field()
+	var current := _field()
+	old.pixel_mask = false
+	for field in [old,current]:
+		for i in 3:
+			field.launch(0,Vector2(504,300+40*i),StringName("v%d"%i),0.,&"ally")
+			field.launch(1,Vector2(668,300+40*i),StringName("b%d"%i),0.,&"ally")
+		field._process(T*1.6)
+		field.deploy_prying_tool(Vector2(587,232),false)
+		field._process(T/60.)
+	_check(current.streaks.visible and not old.streaks.visible, "На поле девять дружественных прострелов")
+	var visible := false
+	for x in range(411,768,19):
+		for y in range(212,476,21):
+			var p := Vector2(x,y)
+			var a := {}
+			var b := {}
+			var original := old.impact(p,11.,a)
+			var packed := current.impact(p,11.,b)
+			visible = visible or packed>0
+			_check(original==packed and a==b, "След не меняет попадание в %s" % p)
+	_check(visible, "На поле прошёл урон")
+	current.clear_waves()
+	_check(not current.streaks.visible, "Очистка следов")
+	current.free()
+	old.free()
+
+
 func _fracture() -> void:
 	var field := _field()
 	var center := Vector2(557, 343)
@@ -200,6 +231,7 @@ func _run() -> void:
 	_front_cache()
 	_beacon(0)
 	_beacon(1)
+	_barrage()
 	_fracture()
 	_mosaic()
 	print("Front contact: %d checks, %d failed" % [checks, failed])
