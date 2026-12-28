@@ -6,7 +6,6 @@ extends SceneTree
 const Game := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Fight := preload("res://scripts/chapter/r26/Leviathan.gd")
 const InputTest := preload("res://tests/chapter_trial_input.gd")
-const HP := 30
 var world := Game.new()
 var snd := preload("res://scripts/chapter/ChapterSound.gd").new()
 var trial: Fight
@@ -163,8 +162,10 @@ func _test() -> bool:
 		return false
 	_setup()
 	await _tap(KEY_R)
-	_check(world.battle == "active" and trial.player.hit_points == HP and trial.field.placed_count() == 0,
-			"чистый повтор")
+	_check(world.battle == "active" and trial.field.placed_count() == 0, "чистый повтор")
+	_check(world.health_limit() == Game.Gifts.START_HP and world.health == world.health_limit()
+			and trial.player.hit_points == world.health and trial.hud.health_limit == world.health,
+			"после повтора здоровье совпадает с наплечником без собранной линзы")
 	if not await _play(false):
 		return false
 	_check(world.go("d01/entry"), "вынесло на отмель")
