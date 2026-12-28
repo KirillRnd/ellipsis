@@ -137,12 +137,15 @@ class Replay:
                 e for e in table[self.s] if e["to"] == dest and e["kind"] == kind and self.valid(e["when"])
             ]
             assert len(edges) == 1, (self.s, dest, kind, "missing or ambiguous exit")
-            self.apply(edges[0])
+            if (self.s,dest) != ("start","d08/A9"):
+                self.apply(edges[0])
         self.s = dest
         self.facts.add("visited:" + dest)
 
     def points(self, path):
-        return sum(f.startswith(("result:", "point:")) and f.endswith(":" + path) for f in self.facts)
+        pending = sum(q.startswith("L") and locks[path] in self.facts and "result:" + q not in self.facts
+                      for q, locks in self.d["commitments"].items())
+        return pending + sum(f.startswith(("result:", "point:")) and f.endswith(":" + path) for f in self.facts)
 
     def claim(self, tier, path):
         row = self.d["rewards"][str(tier)]
@@ -164,6 +167,11 @@ class Replay:
         empty_posts = set()
         for i, (dest, kind, refs, _) in enumerate(trace.events):
             self.move(dest, kind)
+            if dest == "d08/A9":
+                # The trace continues into the actual race. Until the first
+                # stroke the player can still step ashore without committing.
+                assert "fight:o" not in self.facts
+                self.facts.add(self.d["commitments"]["S1.3"]["o"])
             self.lost = i in trace.defeats
             if self.lost:
                 assert self.arenas[dest]["defeat"] == "retry"

@@ -11,8 +11,10 @@ import argparse, hashlib, html, json, random, re, subprocess
 
 if __package__:
     from . import r26_gates as gates
+    from .r26_world import LOCKS
 else:
     import r26_gates as gates
+    from r26_world import LOCKS
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT / "docs"
@@ -296,6 +298,7 @@ class Player:
         self.cleared = set()
         self.visited_items = set()
         self.score = Counter()
+        self.decisions = {}
         self.rewards = {}
         self.location = ""
         self.recent = ""
@@ -971,10 +974,17 @@ class Player:
             return
         self.seen_refs.add(ref)
         self.effects(ref)
+        if k.startswith("L") and k in LOCKS and key in LOCKS[k] and k not in self.decisions:
+            path = "gso"[LOCKS[k].index(key)]
+            self.decisions[k] = path
+            self.score[path] += 1
         if ref in w.ends:
             assert k not in self.results, (ref, self.results)
             self.results[k] = w.ends[ref]
-            self.score[w.ends[ref]] += 1
+            if k not in self.decisions:
+                self.score[w.ends[ref]] += 1
+            else:
+                assert self.decisions[k] == w.ends[ref], ref
         if ref.startswith("S2.1/I"):
             self.reward(1)
         if self.location == "garden" and "browse" in self.flags:
@@ -1584,7 +1594,7 @@ def check_indigo(w):
     p.seen_refs.update(("L3/G1", "L3/G2"))
     p.action("L3/G3")
     assert "audience" in p.flags and sum(p.used_tools.values()) == 1
-    assert not p.score and "fruit" not in p.flags
+    assert p.score == {"g": 1} and "L3" not in p.results and "fruit" not in p.flags
     p.action("L3/17")
     assert p.score == {"g": 1}
 

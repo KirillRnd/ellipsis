@@ -16,6 +16,7 @@ var data: Dictionary
 var _s: Dictionary
 var _known: Dictionary
 var _by_screen: Dictionary
+var _local_points := {}
 var _objects: Dictionary
 var _states: Dictionary
 var _health := 0
@@ -33,7 +34,7 @@ func load_data(path := DATA, from_flight := false) -> bool:
 	var parsed = _read_json(path)
 	if not parsed is Dictionary or parsed.get("schema") != 1:
 		return false
-	for section in ["screens", "exits", "map_exits", "events", "states", "objects", "actors", "dialogue",
+	for section in ["screens", "exits", "map_exits", "events", "states", "objects", "actors", "dialogue", "commitments",
 			"equipment", "observations", "combat", "rewards", "map_notes", "tasks"]:
 		if not parsed.get(section) is Dictionary:
 			return false
@@ -89,6 +90,11 @@ func _index() -> void:
 	_objects = {}
 	_states = {}
 	_known = {AMPLIFIER: true}
+	_local_points.clear()
+	for id: String in data.commitments:
+		if id.begins_with("L"):
+			for path: String in PATHS:
+				_local_points[data.commitments[id][path]] = path
 	for id in data.screens:
 		_by_screen[id] = []
 		_objects[id] = []
@@ -279,7 +285,10 @@ func available_bypasses() -> Array:
 
 
 func _complete(ref: String) -> void:
-	_s.facts["step:" + ref] = true
+	var key := "step:" + ref
+	_s.facts[key] = true
+	if _local_points.has(key):
+		path_point_awarded.emit(_local_points[key])
 	_apply(data.events[ref], has_fact("bypass:" + ref))
 
 
@@ -364,12 +373,19 @@ func journal_entries() -> Array:
 	return entries
 
 
-static func _point_path(key: String) -> String:
+# Выбор, завершение дела и подарок могут приходиться на три разных
+# посещения. У старых профилей учитываем и исход без записи о действии.
+func _point_path(key: String) -> String:
+	if _local_points.has(key):
+		return _local_points[key]
 	if not (key.begins_with("point:") or key.begins_with("result:")):
 		return ""
 	if key.get_slice_count(":") != 3:
 		return ""
 	var path := key.get_slice(":", 2)
+	var quest := key.get_slice(":", 1)
+	if quest.begins_with("L") and has_fact(data.commitments.get(quest, {}).get(path, "")):
+		return ""
 	return path if path in PATHS else ""
 
 

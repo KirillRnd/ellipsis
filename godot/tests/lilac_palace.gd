@@ -43,6 +43,7 @@ func decide(route:String) -> void:
 		await capture("court-audience")
 		await door("garden")
 	else:
+		var before_seals: int = h.world.score("s")
 		await door("z05")
 		await click(102,513,"o127")
 		await read_comment()
@@ -53,6 +54,8 @@ func decide(route:String) -> void:
 			for i in [0,3,3,2,1,1]:
 				await click(676+125*i,537,"o130."+str(i))
 			await read_comment()
+			check(h.step("L3/S2") and h.world.score("s")==before_seals+1 and not h.world.received("L3"),
+					"решение с печатями учтено до возвращения на площадь")
 			await capture("court-seals")
 		await back()
 		if route=="s":
@@ -71,6 +74,7 @@ func decide(route:String) -> void:
 			await capture("court-one")
 			await click(849,343,"o118")
 			await speak()
+			check(h.world.score("s")==before_seals+1,"раздать оттиски без второго очка")
 			await capture("court-halls")
 			await door("garden")
 		else:

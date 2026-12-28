@@ -390,8 +390,17 @@ func _cathedral() -> bool:
 	if not _walk(">d06/A5 >d06/A4 >d06/lift >glass >z37 L6/M1 >glass >z38"):
 		return false
 	var arch := game.save_state()
-	if not _walk("L6/S1 >glass >z39 L6/S2 >glass >d06/lift >d06/A4 >d06/mould L6/S3 >cat L6/32"):
+	var before_order := game.score("s")
+	awards.clear()
+	if not _walk("L6/S1 >glass >z39 L6/S2"):
 		return false
+	_check(game.score("s")==before_order+1 and awards==["s"] and not game.has_fact("result:L6"),
+			"за образцы уже есть очко, но до окончания дела ещё нужна форма")
+	_check(game.restore_state(game.save_state()) and game.score("s")==before_order+1,
+			"очки до завершения сохраняются")
+	if not _walk(">glass >d06/lift >d06/A4 >d06/mould L6/S3 >cat L6/32"):
+		return false
+	_check(game.score("s")==before_order+1 and awards==["s"], "достройка и загрузка не удваивают очко")
 	if not game.restore_state(arch):
 		return false
 	return _walk("L6/G1 >glass >d06/lift >d06/A4 >d06/A5 >d06/rose L6/G2 L6/G3 >cat L6/31")

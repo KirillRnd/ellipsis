@@ -134,7 +134,37 @@ func set_completion_units(completed_units: int) -> void:
 
 
 func completion_percent() -> int:
-	return roundi(100.0 * float(_completion_units) / float(TOTAL_COMPLETION_UNITS))
+	return _story_percent(_completion_units, _snapshots)
+
+
+# Старые слоты хранят 14 единиц пролога и 8 единиц главы. Оставляем
+# этот формат на диске. В игре и списке профилей показываем путь по
+# основному сюжету. Возврат по Карте и пропущенные дела его не уменьшают.
+static func _story_percent(units: int, snapshots: Dictionary) -> int:
+	if snapshots.has(&"chapter1.r26"):
+		if units >= TOTAL_COMPLETION_UNITS:
+			return 100
+		var facts = snapshots[&"chapter1.r26"].get("world", {}).get("facts", [])
+		if not facts is Array:
+			return 0
+		for mark in [["clear:d09/B1", 98], ["visited:d09/entry", 94], ["result:S1.3", 91],
+				["visited:d08/A1", 88], ["fight:o", 88], ["flag:ready", 85]]:
+			if mark[0] in facts:
+				return mark[1]
+		if "visited:hub" in facts:
+			var blue := 65 if "step:S2.2/J1" in facts else 60
+			for road in ["cross:W", "cross:N", "cross:E"]:
+				if road in facts: blue += 5
+			return blue
+		for mark in [["visited:town", 55], ["visited:gates", 51], ["visited:camp", 46],
+				["visited:beacon", 42], ["visited:d02/entry", 37], ["visited:vh", 30],
+				["visited:shore", 25]]:
+			if mark[0] in facts:
+				return mark[1]
+		return 20
+	if snapshots.has(&"prologue.voyage"):
+		return roundi(20.0 * clampi(units, 0, PROLOGUE_COMPLETION_UNITS) / PROLOGUE_COMPLETION_UNITS)
+	return roundi(100.0 * clampi(units, 0, TOTAL_COMPLETION_UNITS) / TOTAL_COMPLETION_UNITS)
 
 
 func play_time_seconds() -> float:
@@ -275,7 +305,7 @@ func slot_metadata(slot_index: int) -> Dictionary:
 		"slot_index": slot_index,
 		"exists": true,
 		"error": OK,
-		"completion_percent": roundi(100.0 * float(clampi(units, 0, TOTAL_COMPLETION_UNITS)) / float(TOTAL_COMPLETION_UNITS)),
+		"completion_percent": _story_percent(units, config.get_value("save", "snapshots", {})),
 		"play_time_seconds": maxf(0.0, float(config.get_value("metadata", "play_time_seconds", 0.0))),
 	}
 

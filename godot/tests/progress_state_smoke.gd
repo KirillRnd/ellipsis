@@ -10,6 +10,18 @@ func _init() -> void:
 func _run() -> void:
 	var progress := root.get_node("Progress") as ProgressState
 	var saved_progress := progress.serialize()
+	var visits := []
+	var story := {&"chapter1.r26": {"world": {"facts": visits}}}
+	var previous := ProgressState._story_percent(13, {&"prologue.voyage":{}})
+	for mark in ["visited:ferry","visited:shore","visited:vh","visited:d02/entry","visited:beacon",
+			"visited:camp","visited:town","visited:hub","step:S2.2/J1","cross:E","cross:W","cross:N",
+			"flag:ready","fight:o","result:S1.3","visited:d09/entry","clear:d09/B1"]:
+		visits.append(mark)
+		var percent := ProgressState._story_percent(17, story)
+		_expect(percent>previous and percent<100, "продвижение по сюжету "+mark)
+		previous=percent
+		if mark=="visited:beacon": _expect(percent==42, "впереди ещё два диска")
+	_expect(ProgressState._story_percent(22,story)==100, "до титров")
 	progress.persistence_enabled = false
 	progress.reset_for_new_game(false)
 	_expect(not progress.is_blueprint_unlocked(), "new progression starts without Blueprint access")

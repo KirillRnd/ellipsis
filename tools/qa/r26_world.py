@@ -131,7 +131,7 @@ LOCKS = {
     "L4": ("G5", "S3", "O4"),
     "L5": ("28", "S1", "O1"),
     "L6": ("G2", "S2", "O2"),
-    "S1.3": ("fight:g", "fight:s", "O1"),
+    "S1.3": ("fight:g", "fight:s", "fight:o"),
 }
 VIOLET = ["player-violet-tyrian", "player-violet-lissajous", "player-violet-third"]
 EQUIPMENT = {

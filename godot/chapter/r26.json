@@ -5393,7 +5393,7 @@
     "S1.3": {
       "g": "fight:g",
       "s": "fight:s",
-      "o": "step:S1.3/O1"
+      "o": "fight:o"
     }
   },
   "map_notes": {

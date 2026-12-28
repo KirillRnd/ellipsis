@@ -343,6 +343,13 @@ static func collect(book,m) -> void:
 	book.sections[TASKS] = tasks.filter(func(t):return not t.has("closed")) + tasks.filter(func(t):return t.has("closed"))
 	for i in w.PATHS.size():
 		var path: String = w.PATHS[i]
+		# До завершения дела уже видны решение и очко. Подарок ещё у хозяина.
+		for id: String in w.data.commitments:
+			if not id.begins_with("L") or w.has_fact("result:"+id): continue
+			var lock: String = w.data.commitments[id][path]
+			if w.has_fact(lock):
+				var ref := lock.trim_prefix("step:")
+				history[path].append(w.data.quests[id].title+"\n"+w.data.events[ref].title)
 		var decisions: String = "\n\n".join(history[path])
 		book._entry(PATHS,Story.PATH_NAMES[path]+" путь",decisions,"" if decisions.is_empty() else "Мои решения")
 		book.sections[PATHS][-1].score = w.score(path)
