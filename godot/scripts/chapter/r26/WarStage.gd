@@ -359,7 +359,7 @@ func _morning(c) -> void:
 			c.draw_texture_rect(sprite,body,false)
 			c.focus.offer(id,sprite,body,0,"down"+str(i+1),who)
 	if War.guards(h.world) and not h.world.recall("o231").has("order"):
-		c._box("o231",988,106,187,209)
+		c.inspect_passage("o231","d05/workers")
 		if h.step("L5/G1"):
 			Surf.glow(c,Vector2(1138,178),Vector2(148,185),Color(amber,.38+.13*sin(time*3)))
 

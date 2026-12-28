@@ -42,26 +42,14 @@ static func plate(h) -> String:
 			if h.step("S2.3/P1"): return "azure/d09_open"
 	return ""
 
-static func fit(c) -> void:
-	match c.rm.id:
-		"turn": _path(c,"return",[136,716,779,703,1172,685,953,454,1006,375,852,341,854,418,413,531])
-		"bridge":
-			if c.exits.has("d09/entry"):
-				_path(c,"d09/entry",[997,484,994,102,1094,25,1216,5,1253,126,1254,539,989,555])
-		"d08/entry":
-			if c.exits.has("d08/A1"):
-				_path(c,"d08/A1",[391,235,733,220,651,347,774,453,602,536,404,434,276,367])
-			if c.exits.has("d08/A4"):
-				_path(c,"d08/A4",[455,234,605,168,760,213,821,462,903,574,384,591,454,470])
-		"d08/pause":
-			if c.exits.has("d08/A7"):
-				_path(c,"d08/A7",[466,279,593,224,738,214,854,241,764,409,699,540,458,548])
-
-static func _path(c,id:String,points:Array) -> void:
-	var outline:=PackedVector2Array()
-	for i in range(0,points.size(),2):
-		outline.append(Vector2(points[i],points[i+1]))
-	c.exits[id]=outline
+const CUTS := {
+	"turn":{"return":[136,716,779,703,1172,685,953,454,1006,375,852,341,854,418,413,531]},
+	"bridge":{"d09/entry":[997,484,994,102,1094,25,1216,5,1253,126,1254,539,989,555]},
+	"d08/entry":{
+		"d08/A1":[391,235,733,220,651,347,774,453,602,536,404,434,276,367],
+		"d08/A4":[455,234,605,168,760,213,821,462,903,574,384,591,454,470]},
+	"d08/pause":{"d08/A7":[466,279,593,224,738,214,854,241,764,409,699,540,458,548]}
+}
 
 static func paint(c) -> void:
 	var h = c.host

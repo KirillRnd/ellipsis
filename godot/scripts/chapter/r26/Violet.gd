@@ -426,6 +426,9 @@ func _input(e: InputEvent) -> void:
 	super._input(e)
 
 func _use_item(id: String, item: String) -> bool:
+	if view.observations.has(id):
+		tell("Сюда не подойдёт.")
+		return false
 	var before := active_id
 	var key := Places.object_key(id)
 	# Handing over the receipt is an interaction of its own. Otherwise the
@@ -439,6 +442,9 @@ func _use_item(id: String, item: String) -> bool:
 	return applied
 
 func _activate(id: String, p: Vector2) -> void:
+	if view.observations.has(id):
+		tell(view.observations[id].text)
+		return
 	# Picking up a chain can itself start a line. Only that original gesture
 	# may finish the drag. A press used to read the line never starts one.
 	_drag_started_in_field = true

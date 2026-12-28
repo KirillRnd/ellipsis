@@ -4,6 +4,7 @@ extends CanvasLayer
 const PrologueEntry := preload("res://scripts/developer/ProloguePresets.gd")
 const VoyageEntry := preload("res://scripts/developer/VoyagePresets.gd")
 const VioletEntry := preload("res://scripts/developer/VioletPresets.gd")
+const Checkpoints := preload("res://scripts/developer/ChapterCheckpoints.gd")
 const LAB := "res://scenes/DeveloperRoom.tscn"
 const CHAPTER := "res://scenes/Chapter.tscn"
 const PROLOGUE := "res://scenes/PrologueFourRooms.tscn"
@@ -50,7 +51,11 @@ func launch(options: Dictionary) -> bool:
 	var id := str(options.get("id",""))
 	var index := PrologueEntry.IDS.find(id)
 	var state := {}
-	if id.begins_with("voyage:"):
+	if id.begins_with("save:"):
+		state = Checkpoints.read(id)
+		if state.is_empty(): return false
+		options = {"id": id, "group": "saves", "mode": "entry"}
+	elif id.begins_with("voyage:"):
 		state = VoyageEntry.snapshot(id, options.get("mode", "entry"))
 		if state.is_empty(): return false
 	elif id.begins_with("r26:"):
@@ -66,6 +71,7 @@ func launch(options: Dictionary) -> bool:
 			_presets = load("res://scripts/developer/ChapterPresets.gd").new()
 		state = _presets.snapshot(id, int(options.get("variant",0)), options.get("mode") == "after")
 		if state.is_empty(): return false
+	var restarting := active
 	if not active:
 		_before = progress.serialize()
 		_previous_slot = progress.active_slot
@@ -75,24 +81,30 @@ func launch(options: Dictionary) -> bool:
 	selection = options.duplicate(true)
 	active = true
 	_busy = true
-	_open.call_deferred(index, state.duplicate(true))
+	_open.call_deferred(index, state.duplicate(true), restarting)
 	return true
 
 
-func _open(index: int, state: Dictionary) -> void:
+func _open(index: int, state: Dictionary, restarting: bool) -> void:
 	_reset_overlay()
 	var voyage := str(selection.id).begins_with("voyage:")
-	var violet := str(selection.id).begins_with("r26:")
+	var checkpoint := Checkpoints.ROWS.has(selection.id)
+	var violet := checkpoint or str(selection.id).begins_with("r26:")
 	var path := PROLOGUE if index >= 0 else (VioletEntry.SCENE if violet else CHAPTER)
 	if voyage: path = VoyageEntry.SCENE
 	var error := get_tree().change_scene_to_file(path)
 	if error != OK:
-		_restore()
+		if restarting:
+			_busy = false
+		else:
+			_restore()
 		return
 	if index >= 0:
 		PrologueEntry.prepare(progress, index)
 	elif voyage:
 		VoyageEntry.prepare(progress, state)
+	elif checkpoint:
+		progress.restore(state, false)
 	elif violet:
 		VioletEntry.prepare(progress, state)
 	else:
@@ -145,7 +157,10 @@ func _switch(leave: bool) -> void:
 
 func _return_to_lab() -> void:
 	_reset_overlay()
-	get_tree().change_scene_to_file(LAB)
+	if get_tree().change_scene_to_file(LAB) != OK:
+		_busy = false
+		_back = false
+		return
 	_restore()
 
 

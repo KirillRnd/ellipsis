@@ -101,7 +101,7 @@ static func _convoy(c) -> void:
 	var wet: bool = h.step("L4/G3") or h.step("L4/24")
 	if not wet and not h.step("L4/G2"):
 		c._box("o183",69,316,157,185)
-		c._box("o212",994,376,228,177)
+		c.inspect_passage("o212","d04/barge")
 		Stage.person(c,"o209","Обозный","azure/teamster",Rect2(879,191,103,264))
 	c._round("o208",Vector2(886,213),43)
 	var ring := 0

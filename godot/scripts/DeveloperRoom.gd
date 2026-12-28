@@ -86,6 +86,7 @@ var _settings_button: Button
 var _back_button: Button
 var _preset_menu: MenuButton
 var _catalog_button: Button
+var _checkpoints_button: Button
 var _catalog: SceneCatalog
 var _catalog_layer: CanvasLayer
 var _ability_hud: AbilityHud
@@ -104,7 +105,7 @@ var _color_buttons: Array[Button] = []
 
 
 func _ready() -> void:
-	_scene_ui().configure(SceneUiContract.SceneType.DEVELOPER, "DEV.1", "КОМНАТА РАЗРАБОТЧИКА")
+	_scene_ui().configure(SceneUiContract.SceneType.DEVELOPER, "DEV.1", "ЛАБОРАТОРИЯ")
 	_settings = get_node_or_null("/root/Settings")
 	if is_instance_valid(_settings):
 		_settings.set_menu_button_visible(false)
@@ -135,7 +136,7 @@ func _exit_tree() -> void:
 	_runtime.finish_async_work()
 
 
-func _open_catalog() -> void:
+func _open_catalog(checkpoints := false) -> void:
 	if is_instance_valid(_catalog) or _settings_open(): return
 	_cancel_place_input()
 	_advance_volley_input(false)
@@ -151,7 +152,10 @@ func _open_catalog() -> void:
 	_catalog.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_catalog.dismissed.connect(_close_catalog)
 	_catalog_layer.add_child(_catalog)
-	_catalog.open(get_node("/root/ScenePreview").selection)
+	var saved: Dictionary = get_node("/root/ScenePreview").selection
+	if checkpoints and saved.get("group") != "saves":
+		saved = {"group": "saves"}
+	_catalog.open(saved)
 
 
 func _close_catalog() -> void:
@@ -207,9 +211,9 @@ func _reset_cascade_metronome(immediate: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if _settings_open():
 		return
-	if event is InputEventKey and event.keycode == KEY_F6 and event.pressed and not event.echo:
+	if event is InputEventKey and event.keycode in [KEY_F6, KEY_F7] and event.pressed and not event.echo:
 		get_viewport().set_input_as_handled()
-		_open_catalog()
+		_open_catalog(event.keycode == KEY_F7)
 		return
 	if event is InputEventMouseMotion:
 		_update_cursor_from_pointer(event.position)
@@ -786,6 +790,10 @@ func _build_ui() -> void:
 	_catalog_button.name = "SceneCatalogButton"
 	MenuSkin.button(_catalog_button, "primary")
 	add_child(_catalog_button)
+	_checkpoints_button = _button(Vector2(944, 18), Vector2(174, 42), _open_catalog.bind(true))
+	_checkpoints_button.name = "CheckpointsButton"
+	MenuSkin.button(_checkpoints_button, "primary")
+	add_child(_checkpoints_button)
 	_preset_menu = MenuButton.new()
 	_preset_menu.name = "ResonancePresetMenu"
 	_preset_menu.position = SceneUiContract.DEVELOPER_PRESET_RECT.position
@@ -871,6 +879,7 @@ func _refresh_text() -> void:
 	_cascade_button.text = ("КАСКАД: ВКЛ" if _cascade_enabled else "КАСКАД: ВЫКЛ") if russian else ("CASCADE: ON" if _cascade_enabled else "CASCADE: OFF")
 	_mode_button.text = ("РЕЖИМ: ИГРА" if russian else "MODE: GAMEPLAY") if _gameplay_mode else ("РЕЖИМ: ЛАБ" if russian else "MODE: LAB")
 	_catalog_button.text = "Сцены  ·  F6" if russian else "Scenes  ·  F6"
+	_checkpoints_button.text = "Сохранения  ·  F7" if russian else "Checkpoints  ·  F7"
 	_refresh_preset_menu()
 	if _gameplay_mode:
 		_scene_ui().set_context(

@@ -154,11 +154,14 @@ func _prepare_exits() -> void:
 	var back: String = host.detail_return()
 	for door in rm.routes:
 		if door.to == back: continue # Only the permanent tab handles this return.
-		var hit := box(door.hit)
-		var polygon := PackedVector2Array()
-		for v in door.polygon:
-			polygon.append(hit.position+point(v)*hit.size/100.0)
-		exits[door.to] = polygon
+		exits[door.to] = _exit_polygon(door)
+
+func _exit_polygon(door: Dictionary) -> PackedVector2Array:
+	var hit := box(door.hit)
+	var polygon := PackedVector2Array()
+	for v in door.polygon:
+		polygon.append(hit.position+point(v)*hit.size/100.0)
+	return polygon
 
 func refresh() -> void:
 	var s: Dictionary = host.model.s

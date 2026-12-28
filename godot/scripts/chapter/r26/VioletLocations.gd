@@ -138,6 +138,23 @@ static func prepare(data: Dictionary, art: Dictionary, world) -> void:
 static func map_on_table(world) -> bool:
 	return world.has_fact("step:S2.1/K1") and not world.has_fact("step:0.1/M1") and world.actor_present("kron")
 
+static func _door(to: String, coords: Array) -> Dictionary:
+	var route := {"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":coords[5],
+		"pin":coords[7] if coords.size()>7 else [coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
+		"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]}
+	if coords.size()>6: route.angle = coords[6]
+	return route
+
+# Read the painting's geometry even when the story has no outgoing edge yet.
+# A look must never become a valid destination for walking or pathfinding.
+static func passage(room: Dictionary, to: String, world) -> Dictionary:
+	var area := Lands.region(room.id)
+	var coords: Array = Lands.route(room.id,to,world) if area else ROUTES.get(room.id,{}).get(to,[])
+	if coords.is_empty() and area:
+		coords = area.ROUTES.get(room.id,{}).get(to,[])
+	if coords.is_empty(): return room.original.get(to,{})
+	return _door(to,coords)
+
 static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 	room.routes = []
 	var id: String = room.id
@@ -155,13 +172,10 @@ static func refresh(room: Dictionary, world, results: Dictionary) -> void:
 		if coords.is_empty():
 			if room.kind == "arena" or id=="vout": continue
 			coords = [500,640,170,60,"B","Отойти"]
-		var title: String = "Карта на столе" if to=="z11" and map_on_table(world) else coords[5]
-		if to=="z12" and world.has_fact("step:P2/K1"): title = "Открытая ниша"
-		var route := {"to":to,"hit":coords.slice(0,4),"side":coords[4],"landmark":title,
-			"pin":coords[7] if coords.size()>7 else [coords[0]+coords[2]*.5,coords[1]+coords[3]*.5],
-			"polygon":[[10,0],[90,0],[100,25],[100,75],[90,100],[10,100],[0,75],[0,25]]}
+		var route := _door(to,coords)
+		if to=="z11" and map_on_table(world): route.landmark = "Карта на столе"
+		if to=="z12" and world.has_fact("step:P2/K1"): route.landmark = "Открытая ниша"
 		if id=="beacon" and to=="z18":
 			if world.has_fact("step:0.2/K2"): route.pin = [520,480]
 			elif world.recall("o092").get("full",false): route.pin = [415,464]
-		if coords.size()>6: route.angle = coords[6]
 		room.routes.append(route)

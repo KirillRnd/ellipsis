@@ -6,6 +6,7 @@ const VioletBeacon := preload("res://scripts/chapter/r26/VioletBeacon.gd")
 const Harbour := preload("res://scripts/chapter/r26/VioletHarbour.gd")
 const Workshop := preload("res://scripts/chapter/r26/VioletWorkshop.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
+const Passages := preload("res://scripts/chapter/r26/ClosedPassages.gd")
 const Horizon := preload("res://scripts/adventure/VioletHorizon.gd")
 const Type := preload("res://scripts/ui/UiTypography.gd")
 const Notes := preload("res://scripts/documents/AstarimNotes.gd")
@@ -37,6 +38,7 @@ var opening_at := -5.0
 var moored_at := -5.0
 var _present := []
 var _spots := {}
+var observations := {}
 var engravings := false
 var _landscape := Horizon.new()
 var _arrival := Horizon.new()
@@ -63,6 +65,10 @@ func paint_focus() -> void:
 		if target_at(anchor) == item.id:
 			hint_points[item.id] = anchor
 	if _spots.has("sea"): focus.hint_shape("sea", _spots.sea)
+	for id in observations:
+		var pin: Vector2 = observations[id].pin
+		if target_at(pin) == id: hint_points[id] = pin
+		else: focus.hint_shape(id, observations[id].shape)
 	_find_hint_points()
 	if host.model.s.results.has("ferry"):
 		hint_points.erase("ferry.05")
@@ -199,8 +205,13 @@ func target_at(p: Vector2) -> String:
 			return "d01/hold"
 		for to in exits:
 			if Geometry2D.is_point_in_polygon(p,exits[to]): return to
-		return ""
-	return super.target_at(p)
+	else:
+		var hit := super.target_at(p)
+		if not hit.is_empty(): return hit
+	# People, usable objects and every real exit keep their usual priority.
+	for key in observations:
+		if Geometry2D.is_point_in_polygon(p,observations[key].shape): return key
+	return ""
 
 func contact_name(p: Vector2, id: String) -> String:
 	if id.begins_with("o"):
@@ -254,16 +265,41 @@ func _seal(index: int, p: Vector2, size_: float, active: bool) -> void:
 
 const PAPER := Workshop.PAPER
 
+func _exit_polygon(door: Dictionary) -> PackedVector2Array:
+	var cuts: Dictionary = Places.Lands.Azure.CUTS.get(rm.id,Places.Lands.Last.CUTS.get(rm.id,{}))
+	if not cuts.has(door.to): return super._exit_polygon(door)
+	var xy: Array = cuts[door.to]
+	var shape := PackedVector2Array()
+	for i in range(0,xy.size(),2):
+		shape.append(Vector2(xy[i],xy[i+1]))
+	return shape
+
+func _approach(to: String) -> Dictionary:
+	var door := Places.passage(rm,to,host.world)
+	assert(not door.is_empty(), "Missing passage from " + rm.id + " to " + to)
+	return {"shape":_exit_polygon(door), "pin":point(door.pin)}
+
+# Some blocked passages already have an authored reaction or a working mechanism.
+func inspect_passage(id: String, to: String) -> void:
+	var site := _approach(to)
+	_spot(id,site.shape)
+	if hint and target_at(site.pin)==id: hint_points[id] = site.pin
+
 func _prepare_exits() -> void:
 	super._prepare_exits()
-	if Places.Lands.region(rm.id)==Places.Lands.Azure: Places.Lands.Azure.fit(self)
-	if Places.Lands.region(rm.id)==Places.Lands.Last: Places.Lands.Last.fit(self)
 	Workshop.fit_routes(self)
 	Market.fit(self)
 	Harbour.fit_routes(self)
 	if rm.id=="d01/hold" and exits.has("d01/entry"):
 		exits["d01/entry"] = PackedVector2Array([Vector2(45,291),Vector2(91,211),Vector2(194,197),
 			Vector2(257,231),Vector2(288,297),Vector2(218,352),Vector2(173,390),Vector2(111,339)])
+	observations.clear()
+	var views := Passages.visible_at(host, exits)
+	for to in views:
+		if exits.has(to): continue
+		var site := _approach(to)
+		site.text = views[to]
+		observations["look/"+to] = site
 
 func paint_workshop() -> void:
 	if rm.id=="vh": Workshop.crew(self)

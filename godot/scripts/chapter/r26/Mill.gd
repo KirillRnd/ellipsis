@@ -84,7 +84,7 @@ static func _gallery(c) -> void:
 	if h.world.has_fact("flag:deck"):
 		var door := "d04_door_wet" if h.world.has_fact("flag:water") else "d04_door"
 		Stage.prop(c,"","azure/"+door,Rect2(1038.086,126.249,222.775,260.149))
-	else: c._box("o297",1084,186,149,189)
+	else: c.inspect_passage("o297","d04/deck")
 	if h.step("L4/K07"): Stage.prop(c,"","azure/d04_sealed",Rect2(764.019,489.692,276.364,208.119))
 	if not h.world.has_fact("clear:d04/A1"):
 		var phase: float = c.clock / GameplayMetronome.T

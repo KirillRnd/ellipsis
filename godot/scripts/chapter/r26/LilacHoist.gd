@@ -61,7 +61,7 @@ func market(c) -> void:
 		Stage.prop(c,"march","lilac/march",Rect2(443,25,334,123))
 	Stage.prop(c,"merchants","lilac/merchants",Rect2(744,397,222,164))
 	if not c.exits.has("town"):
-		c._contour("lower_street",[530,342,733,342,750,476,671,567,456,559])
+		c.inspect_passage("lower_street","town")
 	Stage.prop(c,"","lilac/hoist",Rect2(119,359,280,154))
 	part(c,"drum",Rect2(164,379,99,99), Vector2(213.5,428.5),wheel)
 	Stage.prop(c,"","lilac/tab",Rect2(204,461,19,39))

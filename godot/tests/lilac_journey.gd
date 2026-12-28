@@ -26,6 +26,16 @@ func entrance() -> void:
 	if h.step("P2/M1") and not h.step("P2/B1"):
 		check(h.step("P2/X1"),"поход к шатру без напоминания о нише")
 	await capture("camp-offer")
+	await click(968,467,"telescope")
+	if stopped: return
+	var label: Label = h.aside._dialogue
+	var box: Rect2 = h.aside._panel.get_global_rect()
+	await wait(114)
+	check(h.inspecting() and not h.aside.is_typing() and label.text.ends_with("полмили!"), "конец реплики у трубы")
+	check(label.get_line_count() >= 2 and label.get_line_count() <= label.get_visible_line_count()
+		and h.aside._panel.get_global_rect()==box, "все строки видимы без изменения рамки")
+	await capture("camp-telescope")
+	await read_comment()
 	await door("d03/entry")
 	check(not h.canvas.exits.has("d03/A1"),"не идти без письма")
 	await door("camp")
@@ -95,6 +105,7 @@ func parade() -> void:
 	await speak()
 	check(h.step("S1.2/G2") and not h.world.has_fact("item:Письмо"),"передать письмо церемониймейстеру")
 	await door("parade")
+	await inspect_passage("town",Vector2(1080,470))
 	await capture("procession-before")
 	await click(260,185,"o105")
 	await click(587,224,"o105.right")
@@ -104,11 +115,34 @@ func parade() -> void:
 	await place(470,528)
 	await shoot(126)
 	check(h.step("S1.2/14"),"поклон трёх птиц за один залп")
+	check(h.canvas.target_at(Vector2(1080,470))=="town" and h.canvas.observations.is_empty(),"осмотр арки сменился проходом")
 	await capture("procession-after")
+
+func inspect_passage(to:String, at:Vector2) -> void:
+	if stopped: return
+	await read_comment()
+	var before: Dictionary = h.world.save_state()
+	var point := "look/"+to
+	check(not h.canvas.exits.has(to) and h.canvas.target_at(at)==point,"осмотр до перехода "+to)
+	if stopped: return
+	var motion := InputEventMouseMotion.new()
+	motion.position = h.art_space.to_global(at)
+	motion.global_position = motion.position
+	root.push_input(motion,true)
+	await wait(9)
+	var cursor: PhaseCursor = h.adventure.field_cursor()
+	check(cursor._opened and not cursor._needle.visible,"курсор осмотра "+to)
+	await click(at.x,at.y,point)
+	await key(KEY_ENTER)
+	check(h.inspecting() and not h.aside.is_typing() and h.note!="","первый щелчок раскрывает реплику "+to)
+	check(h.world.save_state()==before,"осмотр не меняет мир "+to)
+	await capture("look-"+h.active_id)
+	await read_comment()
 
 func bridge() -> void:
 	await door("market")
 	check(not h.canvas.exits.has("z04"),"ворот за тканью")
+	check(h.canvas.target_at(Vector2(640,431))=="lower_street","до открытия под мостом")
 	await capture("market-before")
 	await click(232,380,"o109")
 	await wait(25)

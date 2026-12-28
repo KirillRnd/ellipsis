@@ -51,6 +51,7 @@ func visit() -> void:
 
 func cabin() -> void:
 	await door("harbor")
+	check(h.canvas.target_at(Vector2(645,465))=="o165","сходни до найма")
 	await capture("blue-harbor")
 	await click(990,418,"o163")
 	await speak("S2.2/W2")
@@ -87,6 +88,7 @@ func ferryboat(broken:=false) -> void:
 	await speak()
 	check(h.world.has_fact("point:N:o") and h.world.has_fact("bypass:S2.2/N2")==broken,"самостоятельный спуск")
 	await back()
+	await inspect_passage("strait",Vector2(552,221))
 	await capture("blue-wharf-oar")
 	await door("z28")
 	await capture("blue-vessel")
@@ -108,6 +110,7 @@ func ferryboat(broken:=false) -> void:
 
 func caravan() -> void:
 	await door("pilots")
+	await inspect_passage("line",Vector2(1150,302))
 	await capture("blue-pilot")
 	await door("z26")
 	await capture("blue-book")

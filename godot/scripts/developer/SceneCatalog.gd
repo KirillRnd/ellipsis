@@ -10,12 +10,14 @@ const IDS := preload("res://scripts/developer/ProloguePresets.gd").IDS
 const Voyage := preload("res://scripts/developer/VoyagePresets.gd")
 const Presets := preload("res://scripts/developer/ChapterPresets.gd")
 const Violet := preload("res://scripts/developer/VioletPresets.gd")
+const Checkpoints := preload("res://scripts/developer/ChapterCheckpoints.gd")
 const PAGE_SIZE := 10
-const GROUPS := ["voyage", "r26", "prologue", "violet", "indigo", "blue", "arena", "zoom", "docs"]
+const GROUPS := ["voyage", "r26", "saves", "prologue", "violet", "indigo", "blue", "arena", "zoom", "docs"]
 const GROUP_NAMES := {
 	"voyage": ["Пролог · r26", "Prologue · r26"],
 	"prologue": ["Пролог · 1.1–4.4", "Prologue · 1.1–4.4"],
 	"r26": ["Глава I · r26", "Chapter I · r26"],
+	"saves": ["Сохранения", "Checkpoints"],
 	"violet": ["Фиолетовый", "Violet"],
 	"indigo": ["Лиловый", "Lilac"],
 	"blue": ["Синий", "Blue"],
@@ -54,6 +56,9 @@ var _picture: TextureRect
 var _route_label: Label
 var _route_controls := Control.new()
 var _notice: Label
+var _checkpoint_note: Label
+var _mode_hint: Label
+var _route_hint: Label
 var _group := "voyage"
 var _index := 0
 var _mode := "entry"
@@ -73,7 +78,7 @@ func _ready() -> void:
 func open(saved: Dictionary) -> void:
 	_group = str(saved.get("group", "docs" if not str(saved.get("document", "")).is_empty() else "voyage"))
 	if not saved.has("group") and _group == "voyage":
-		for disc in ["prologue", "r26", "violet", "indigo", "blue"]:
+		for disc in ["prologue", "r26", "saves", "violet", "indigo", "blue"]:
 			for scene in _sections[disc]:
 				if scene.id == saved.get("id", ""): _group = disc
 	if _group not in GROUPS: _group = "voyage"
@@ -94,6 +99,7 @@ func _read_scenes() -> void:
 		_sections[key] = []
 	_sections.voyage = Voyage.catalogue(_en)
 	_sections.r26 = Violet.catalogue()
+	_sections.saves = Checkpoints.catalogue(_en)
 	for i in IDS.size():
 		var id: String = IDS[i]
 		var title := PrologueFourRoomCatalog.room_title(i)
@@ -178,12 +184,12 @@ func _build() -> void:
 	_caption = _label(Rect2(808, 95, 344, 34), "", 15, true, true)
 	for i in GROUPS.size():
 		var key: String = GROUPS[i]
-		var y := 137 + i * 41 + (8 if i >= 6 else 0)
+		var y := 137 + i * 41
 		var b := _button("Group_" + key, Rect2(38, y, 246, 37), GROUP_NAMES[key][int(_en)], _group_change.bind(key), "quiet", true)
 		_label(Rect2(196, 0, 42, 37), str(_sections[key].size()), 14, false, true, b)
 		_tabs[key] = b
-	_label(Rect2(51, 518, 226, 32), "1 – 3    Entry mode" if _en else "1 – 3    Режим входа", 14)
-	_label(Rect2(51, 550, 226, 32), "Tab      Route" if _en else "Tab      Путь", 14)
+	_mode_hint = _label(Rect2(51, 548, 226, 25), "", 14)
+	_route_hint = _label(Rect2(51, 573, 226, 25), "Tab      Route" if _en else "Tab      Путь", 14)
 	for i in PAGE_SIZE:
 		var b := _button("Scene%d" % i, Rect2(304, 137 + i * 41, 478, 37), "", _row.bind(i), "quiet", true)
 		b.add_theme_font_size_override("font_size", 15)
@@ -203,6 +209,7 @@ func _build() -> void:
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(_picture)
+	_checkpoint_note = _label(Rect2(807, 326, 339, 152), "", 16, false, true)
 	for i in MODES.size():
 		var key: String = MODES[i]
 		var caption: String = MODES_EN[i] if _en else MODES_RU[i]
@@ -228,6 +235,7 @@ func _selected(button: Button, active: bool) -> void:
 
 
 func _thumbnail(scene: Dictionary) -> Texture2D:
+	if scene.disc == "saves": return Violet.thumbnail("r26:" + scene.room, _art.backgrounds)
 	if scene.disc == "voyage": return Voyage.thumbnail(scene.id)
 	if scene.disc == "r26": return Violet.thumbnail(scene.id, _art.backgrounds)
 	match scene.get("document", ""):
@@ -267,8 +275,23 @@ func _refresh() -> void:
 	_page_label.text = "%d / %d" % [page + 1, ceili(float(scenes.size()) / PAGE_SIZE)]
 	var scene: Dictionary = scenes[_index]
 	_picture.texture = _thumbnail(scene)
+	var saved := _group == "saves"
+	_checkpoint_note.visible = saved
+	_route_controls.visible = scene.disc not in ["voyage", "prologue", "saves"]
+	_route_hint.visible = _route_controls.visible
+	for key in _modes:
+		_modes[key].visible = not saved
+	_prev.visible = not saved
+	_next.visible = not saved
+	_page_label.visible = not saved
+	_notice.text = ""
+	if saved:
+		_mode_hint.text = "1 – 4    Checkpoint" if _en else "1 – 4    Сохранение"
+		_caption.text = ("Chapter I   ·   " if _en else "Глава I   ·   ") + scene.code
+		_checkpoint_note.text = scene.note + ("\n\nF5 reloads this checkpoint." if _en else "\n\nF5 вернёт к этой точке.")
+		return
+	_mode_hint.text = "1 – 3    Entry mode" if _en else "1 – 3    Режим входа"
 	_caption.text = "%s   ·   %s" % [GROUP_NAMES[scene.disc][int(_en)], KINDS[scene.kind][int(_en)]]
-	_route_controls.visible = scene.disc not in ["voyage", "prologue"]
 	_route_label.text = ROUTES_EN[_variant] if _en else ROUTES_RU[_variant]
 	_modes.entry.disabled = _group == "docs"
 	if _group == "voyage":
@@ -280,7 +303,6 @@ func _refresh() -> void:
 	if _modes[_mode].disabled: _mode = "action"
 	for key in _modes:
 		_selected(_modes[key], key == _mode)
-	_notice.text = ""
 	if scene.id == "sea" and _mode == "after":
 		_notice.text = "After the crossing" if _en else "На берегу после морского пути"
 
@@ -303,6 +325,7 @@ func _move(delta: int) -> void:
 
 
 func _page(direction: int) -> void:
+	if _group == "saves": return
 	_move(direction * PAGE_SIZE)
 
 
@@ -334,8 +357,12 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not event.pressed: return
 	if event.echo and event.keycode not in [KEY_UP, KEY_DOWN]: return
+	if _group == "saves" and event.keycode in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		_row(event.keycode - KEY_1)
+		return
 	match event.keycode:
 		KEY_ESCAPE, KEY_F6: dismissed.emit()
+		KEY_F7: _group_change("saves")
 		KEY_UP: _move(-1)
 		KEY_DOWN: _move(1)
 		KEY_PAGEUP: _page(-1)

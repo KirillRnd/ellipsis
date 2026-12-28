@@ -567,7 +567,7 @@ func _voyage() -> void:
 	_absent(["astarim"])
 	_points({"home":Vector2(115,155),
 		"pin":Vector2(171,408),"glass":Vector2(247,170),"cloth":Vector2(354,182),
-		"case":Vector2(1082,227),"crane_hook":Vector2(926,122),"ship":Vector2(1072,315),"range":Vector2(630,634)})
+		"case":Vector2(1082,227),"crane_hook":Vector2(926,122),"ship":Vector2(1072,315),"range":Vector2(630,462)})
 	_check(not game.stage.canvas.exits.has("range"),"no trial exit behind raised sail")
 	await _read_note(game.stage)
 	await _hit("home")

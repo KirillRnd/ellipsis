@@ -83,14 +83,6 @@ static func exit_at(id:String, to:String, w) -> Array:
 	if id=="hub" and to=="d07/entry" and w.has_fact("flag:pane"): return []
 	return ROUTES.get(id,{}).get(to,[])
 
-static func fit(c) -> void:
-	var cuts: Dictionary = CUTS.get(c.rm.id,{})
-	for key in cuts:
-		if not c.exits.has(key): continue
-		var poly := PackedVector2Array()
-		for i in range(0,cuts[key].size(),2): poly.append(Vector2(cuts[key][i],cuts[key][i+1]))
-		c.exits[key] = poly
-
 static func paint(c) -> void:
 	if c.rm.id=="z41":
 		c.paths.draw(c)
@@ -113,7 +105,7 @@ static func paint(c) -> void:
 			Stage.person(c,"o162","Служащий","azure/clerk",Rect2(267,201,138,356))
 			Stage.person(c,"o163","Капитан","azure/captain",Rect2(920,250,176,355))
 			if w.has_fact("cross:W"): Stage.prop(c,"refund","azure/refund",Rect2(374,202,298,397))
-			if not c.exits.has("roads"): c._contour("o165",[490,235,570,244,860,563,605,571])
+			if not c.exits.has("roads"): c.inspect_passage("o165","roads")
 		"roads": c._box("o166",402,44,352,251)
 		"hub":
 			var front := PackedVector2Array(DESK)

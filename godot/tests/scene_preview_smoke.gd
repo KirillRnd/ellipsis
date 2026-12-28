@@ -56,6 +56,9 @@ func _run() -> void:
 	var hash_before := FileAccess.get_sha256(progress.slot_save_path(1))
 	change_scene_to_file(preview.LAB)
 	await _frames()
+	if await _checkpoints() != true: _check(false, "all checkpoints opened")
+	_check(progress.persistence_enabled and progress.serialize()==before and progress.active_slot==0, "checkpoint profile restored")
+	_check(FileAccess.get_sha256(progress.slot_save_path(1))==hash_before,"checkpoint session never wrote to slot")
 	await _key(KEY_F6)
 	_check(current_scene.find_child("SceneCatalog",true,false)!=null,"open catalogue")
 	if await _exercise() != true: _check(false, "all steps finished")
@@ -72,6 +75,35 @@ func _run() -> void:
 		await process_frame
 	print("scene_preview_smoke: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)
+
+
+func _checkpoints() -> bool:
+	_check(not preview.launch({"id":"save:unknown"}), "unknown save refused")
+	await _key(KEY_F7)
+	for i in 4:
+		var pick = current_scene.find_child("SceneCatalog",true,false)
+		if not pick or pick._group!="saves": return false
+		await _key([KEY_1,KEY_2,KEY_3,KEY_4][i])
+		await _key(KEY_TAB)
+		_check(pick._index==i and not pick._modes.entry.visible and not pick._route_controls.visible, "fixed profile %d"%i)
+		await _key(KEY_ENTER)
+		if not preview.active or preview._busy: return false
+		_check(progress.active_slot==0 and not progress.persistence_enabled,"disposable checkpoint session")
+		_check(current_scene.active_id==["beacon","hub","hub","line"][i], "profile location %d"%i)
+		var world = current_scene.world
+		_check(world.save_state().gifts.size()==[2,2,6,6][i], "earned gifts %d"%i)
+		_check(world.has_fact("flag:varn")== (i==3) and world.has_fact("flag:ready")== (i==3), "before and after well")
+		_check(progress.story_flag(&"prologue.completed") and progress.story_flag(&"voyage.crash"),"full history")
+		progress.set_story_flag(&"qa.checkpoint.changed")
+		progress.commit_scene()
+		await _key(KEY_F5)
+		_check(preview.active and not progress.story_flag(&"qa.checkpoint.changed"),"F5 discards changes")
+		_check(current_scene.world.save_state().gifts.size()==[2,2,6,6][i], "F5 restores gifts")
+		await _key(KEY_F6)
+		pick = current_scene.find_child("SceneCatalog",true,false)
+		if not pick or pick._group!="saves" or pick._index!=i: return false
+	await _key(KEY_ESCAPE)
+	return not preview.active
 
 
 func _exercise() -> bool:

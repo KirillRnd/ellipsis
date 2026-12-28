@@ -206,18 +206,19 @@ func _camp() -> void:
 	for i in 2:
 		var pose := (RangeArt.Pose.LIVE if trial==2 else RangeArt.Pose.READY) if ready and trial<3 else RangeArt.Pose.DOWN
 		_add("target%d"%i,"Мишень","Target",RangeArt.bounds(i==1,pose),null,4)
-	# The projected centre is the entrance for all three trials. While the
-	# sail or crane needs a volley, only the near rim can be inspected.
-	if ready and not _d.has("a3"):
+	# Keep the approach centred on the ring. While using the crane or sail,
+	# the boards on either side of the centre are needed for firing volleys.
+	if not _d.has("a3") and not ready:
+		_add("range","Учебный круг","Training ring",Rect2(510,406,240,112))
+		_outline([510,462, 544,423, 630,406, 716,423, 750,462, 716,501, 630,518, 544,501])
+		return
+	if not _d.has("a3"):
 		_add("range","Учебный круг · "+label,"Training ring · "+english,RING,null,1,RING_BEARING)
 		_outline([350,458, 382,407, 474,366, 614,350, 764,366, 873,408, 910,464,
 				878,517, 782,558, 638,574, 496,558, 388,517])
 		return
 	var rim := Rect2(330,554,597,146)
-	if not _d.has("a3"):
-		_add("range","Учебный круг","Training ring",rim)
-	else:
-		_add("floor","Помост","Empty platform",rim)
+	_add("floor","Помост","Empty platform",rim)
 	_outline([330,565, 445,583, 656,597, 796,583, 927,554, 924,605, 810,666, 644,700, 479,675, 346,619])
 
 func _deck(solo: bool) -> void:

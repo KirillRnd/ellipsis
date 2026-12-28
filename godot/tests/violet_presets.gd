@@ -122,6 +122,9 @@ func _inspect_tab(id: String) -> void:
 		for point in c.hint_points:
 			_check(c.target_at(c.hint_points[point]) == point, id+" clickable marker "+point)
 			_check(not c.focus.covers(point), id+" Tab alone must not outline "+point)
+		for point in c.observations:
+			_check(c.hint_points.has(point), id+" missing inspection on Tab "+point)
+			_check(not c.exits.has(point.trim_prefix("look/")), id+" open and closed at once "+point)
 		for route in c.rm.routes:
 			if route.to in c.exits:
 				_check(c.hint_points.has(route.to) == (route.side == "Z"), id+" circle or arrow "+route.to)

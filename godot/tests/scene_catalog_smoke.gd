@@ -54,6 +54,12 @@ func _run() -> void:
 
 
 func _browse(lang: String) -> bool:
+	await _click(current_scene.get_node("CheckpointsButton"))
+	var saves := current_scene.find_child("SceneCatalog", true, false) as Catalog
+	_check(saves._group == "saves" and saves._sections.saves.size()==4, "four developer checkpoints")
+	await _click(saves._rows[2])
+	_check(saves._index==2 and saves._checkpoint_note.visible and saves._checkpoint_note.size.x<=340,"checkpoint description")
+	await _key(KEY_ESCAPE)
 	await _click(current_scene.get_node("SceneCatalogButton"))
 	var pick := current_scene.find_child("SceneCatalog", true, false) as Catalog
 	_check(not current_scene.can_process() and pick.can_process(), "laboratory suspended")
