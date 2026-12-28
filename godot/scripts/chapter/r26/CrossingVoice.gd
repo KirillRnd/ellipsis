@@ -64,13 +64,14 @@ static func contact(f,id:String,_item:String) -> Array:
 		"o209": return f._say("L4/G1" if "L4/G1" in f.world.available_events() else "convoy/driver")
 		"o192":
 			if f._done("S2.3/G2"): return f._say("lens/leave")
+			if f._done("S2.3/G1"): return f._say("post/ink")
 			if f._done("S1.3/21"): return f._say("post/weight")
 			if f._done("S1.3/A3"): return f._say("post/stay" if f._done("S1.3/D1") else "post/sign")
 			return f._say("bridge/map")
 		"o194": return f._say("bridge/prince")
 		"o281":
 			if f._done("S2.3/G1"): return f._say("post/bar")
-			if f._done("S1.3/21"): return f._say("post/weight")
+			if f._done("S1.3/21"): return f._say("post/terms")
 			return f._say("bridge/knight")
 	return []
 

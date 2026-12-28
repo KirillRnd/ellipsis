@@ -35,9 +35,9 @@ const ROUTES := {
 	"hub":{
 		"war":[88,78,148,355,"TL","Под знамёна двух домов",-26,[178,320]],
 		"district":[1043,60,225,373,"TR","К золотой рыбе",38,[1162,314]],
-		"d07/entry":[816,292,184,147,"B","Спуститься в Световой колодец",157,[897,401]],
-		"d07/pane":[816,292,184,147,"B","К стеклу над колодцем",157,[897,401]],
-		"d07/still":[816,292,184,147,"B","В зал под колодцем",157,[897,401]],
+		"d07/entry":[816,292,184,147,"B","Спуститься в Световой колодец",157,[942,423]],
+		"d07/pane":[816,292,184,147,"B","К стеклу над колодцем",157,[942,423]],
+		"d07/still":[816,292,184,147,"B","В зал под колодцем",157,[942,423]],
 		"z25":[72,501,407,125,"Z","Книга Тиу"],
 		"z06":[822,452,422,161,"Z","Модель Сближения"]},
 	"district":{
@@ -120,7 +120,7 @@ static func paint(c) -> void:
 			var party: bool = "o186" in c._present
 			if party: Stage.person(c,"o186","Рыцарь Двух Фонарей","azure/knight",Rect2(420,74,306,459),Vector2.ZERO,front)
 			if "o271" in c._present:
-				Stage.person(c,"o271","Крон","company/kron",Rect2(615,79,-326,489) if party else Rect2(580,78,-352,528),Vector2.ZERO,front)
+				Stage.person(c,"o271","Крон","company/kron",Rect2(615,79,-326,489) if party else Rect2(543,78,-352,528),Vector2.ZERO,front)
 			Stage.person(c,"o146","Тиу","azure/tiu",Rect2(264,122,292,438) if party else Rect2(316,123,302,453),Vector2.ZERO,front)
 			if c.host.step("S2.2/M1"):
 				Notes.on_desk(c,PackedVector2Array(OPEN),Notes.sheet(),Color("efe1b9"))

@@ -75,10 +75,21 @@ func race() -> void:
 	await click(730,336,"o283")
 	await speak()
 	await capture("blue-lights")
+	if "revisit" in OS.get_cmdline_user_args():
+		await click(730,336,"o283")
+		if not check(h.speech.visible and h.speech._current.get("mark")=="oars/grip",
+				"до требования Рыцаря Крон продолжает о весле"): return
+		await speak()
+		if not check(not h.step("S2.3/O2"),"Крон не запускает разговор Рыцаря"): return
 	await click(1098,196,"o284")
 	await speak()
 	await capture("blue-turn")
 	check(h.step("S2.3/O2"),"поперечина на воде")
+	if "revisit" in OS.get_cmdline_user_args():
+		await click(730,336,"o283")
+		if not check(h.speech.visible and h.speech._current.get("mark")=="oars/stairs",
+				"после требования Рыцаря Крон указывает на лестницу"): return
+		await speak()
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()

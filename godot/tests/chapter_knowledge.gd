@@ -76,5 +76,16 @@ func _initialize() -> void:
 	_check(_marks("o221") == ["L5/G3"], "знакомство уже состоялось")
 	world._s.facts["step:L5/G3"] = true
 	_check("поручиться" in _war_note(), "согласие потомков")
+	_scene("start", ["fight:o", "result:S1.3:o", "step:S1.3/23", "step:S2.3/O1"])
+	_check(_marks("o283") == ["oars/grip"], "снова заговорили с Кроном до требования Рыцаря")
+	world._s.facts["step:S2.3/O2"] = true
+	_check(_marks("o283") == ["oars/stairs"] and _marks("o284") == ["oars/lights"],
+			"после требования Рыцаря каждый продолжает свой разговор")
+	_scene("line", ["fight:g", "step:0.4.4/P4", "result:S1.3:g", "step:S1.3/21"])
+	_check(_marks("o192")==["post/weight"] and _marks("o281")==["post/terms"],
+			"Крон просит помочь с картой, Рыцарь говорит о договоре")
+	world._s.facts["step:S2.3/G1"] = true
+	_check(_marks("o192")==["post/ink"] and _marks("o281")==["post/bar"],
+			"Крон уже пишет, Рыцарь видит сталь")
 	print("chapter_knowledge: failures=", failures)
 	quit(1 if failures else 0)
