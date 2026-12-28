@@ -48,6 +48,25 @@ func _message(message: Dictionary, language := "ru") -> void:
 		_check(not overlay._counter.visible, "No navigation hints below the answers")
 
 
+func _observations() -> void:
+	var tube := "Та самая башня, с которой мне ответили. И ведь с воды до неё было каких-нибудь полмили!"
+	for inset in [0.0, SceneUiContract.DETAIL_BACK.size.y, 85.0]:
+		for sample in [["ru", tube], ["en", "That tower!"], ["ru", (tube + "\n").repeat(3) + tube]]:
+			overlay.observe(sample[1], sample[0], inset)
+			var panel := overlay._panel.get_global_rect()
+			var label := overlay._dialogue
+			var lines := label.get_line_count()
+			_check(overlay.is_typing() and label.visible_characters == 0, "Start with a blank line")
+			_check(overlay._surface.get_global_rect().encloses(panel), "Observation outside the field")
+			overlay.advance()
+			_check(overlay.is_active() and not overlay.is_typing(), "First click reveals the line")
+			_check(label.visible_characters == -1 and label.text == sample[1], "Entire observation")
+			_check(label.get_line_count() == lines and overlay._panel.get_global_rect() == panel, "Wrapping changed while speaking")
+			_check(panel.encloses(label.get_global_rect()), "Text outside the observation")
+			_fits(label)
+			overlay.advance()
+
+
 func _run() -> void:
 	root.add_child(overlay)
 	var hud := root.get_node("SceneUI") as SceneUiRuntime
@@ -73,6 +92,7 @@ func _run() -> void:
 		for row in rows:
 			_message({"speaker": row[0], "text": row[1]})
 	overlay.finish()
+	_observations()
 	var ui := ChapterInterface.new()
 	root.add_child(ui)
 	var card := ui.panel(ui, Rect2(0, 0, 497, 270), 11, 54)
