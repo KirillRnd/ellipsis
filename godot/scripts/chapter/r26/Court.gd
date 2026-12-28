@@ -9,8 +9,10 @@ var moving_at := -5.0
 var touched_at := -5.0
 var opened_at := -5.0
 var selected := -1
+var fresh := false
 
 func reset() -> void:
+	fresh = false
 	moving_at = -5
 	touched_at = -5
 	opened_at = -5
@@ -97,9 +99,10 @@ func _chest(c) -> void:
 	Stage.prop(c,"","lilac/case_open",Rect2(606,87,498,367))
 	var seals := Stage.image(c,"lilac/seals")
 	if h.step("L3/S2"):
-		for i in 2:
-			c.draw_texture_rect_region(seals,Rect2(701+i*222,496,121,121),Rect2(512,i*256,256,256))
-		c._box("impressions",693,476,370,145)
+		if fresh:
+			for i in 2:
+				c.draw_texture_rect_region(seals,Rect2(701+i*222,496,121,121),Rect2(512,i*256,256,256))
+			c._box("impressions",693,476,370,145)
 		return
 	for i in 4:
 		var number: int = ORDER[i]
@@ -119,7 +122,7 @@ func click(h,id:String,mode:String) -> void:
 	match id:
 		"o120": h.tell("Лучшая ложа на всём ипподроме. И ни одной лошади туда не затащишь.")
 		"o122": h.tell("Да он здесь прямо ногтями выскреб маленький корабль.")
-		"o123": h.tell("Оба паруса поднялись! Осталось вырезать руль. Что ж он не закончил?" if w.recall("o123").has("sails") else "С одного борта даже поручни выточены. А второй сорок лет стоит недостроенный.")
+		"o123": h.tell("Оба паруса поднялись! Осталось вырезать руль. Что ж он не закончил?" if w.recall("o123").has("sails") else "С одного борта даже поручни выточены. А второй так и не достроили.")
 		"o124.cover": h.tell("Снизу колёса торчат. А по полу след до самого трона.")
 		"o124":
 			if mode=="pry" and h.complete("L3/O1",""):
@@ -138,7 +141,9 @@ func click(h,id:String,mode:String) -> void:
 			else: h.tell("Этим звонком начинают приём. Открыли бы сперва занавес.")
 		"o126":
 			if not h.complete("L3/K1",""):
-				h.tell("Распорядок государя. Интересно, кто из них больше любит вставать в четыре утра?" if not h.step("L3/P2") else "Младшему бы это показать. Он на ипподроме?")
+				if h.step("L3/P2"): h.tell("Младшему бы это показать. Он на ипподроме?")
+				elif h.step("L3/P3"): h.tell("В четыре утра уже на ногах. А сестра его во сколько встаёт?")
+				else: h.tell("«Распорядок дня государя». В четыре утра! Я бы уже на первой строчке заснул.")
 		"o127":
 			if not h.complete("L3/G1","Лично выслушивать горожан. На месте! А если этим местом будет её мастерская?"):
 				h.tell("Столько дел за день я и придумать бы не смог.")
@@ -168,7 +173,9 @@ func _pair(h,i:int) -> void:
 		selected = -1
 		h.snd.cue("blocked")
 	h.world.remember("o130",m)
-	if m.printed.size()==2: h.complete("L3/S2","Звезда в одну канцелярию, якорь в другую. Возьму оттиски с собой на площадь.")
+	if m.printed.size()==2:
+		fresh = true
+		h.complete("L3/S2","Звезда в одну канцелярию, якорь в другую. Возьму оттиски с собой на площадь.")
 
 func wave(h,id:String) -> void:
 	var w = h.world

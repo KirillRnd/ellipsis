@@ -17,10 +17,12 @@ const KNOT_HOLD := 3.0 * Rules.METRONOME_PERIOD
 var knot_seconds := {}
 # A receiver is as wide as its glass. Two windows on the ferry share a drive.
 const FACES := {"ferry.02":30.0,"o061":Places.KNOT_RADIUS,"o062":Places.KNOT_RADIUS,
-	"o241":62.0,"o244":58.0,"o253.left":53.0,"o253.middle":53.0,"o253.right":53.0,"o256":76.0,
-	"o133":49.0,"o136":48.0,"o137":48.0,"o139":32.0,"o140":32.0,
+	"telescope":22.0,"regalia":43.0,"upper_road":41.0,"loop":17.0,"o116":32.0,"o145":27.0,
+	"o190":32.0,"race_marks":17.0,"square":19.0,"star":15.0,
 	"o223":57.0,"o224":57.0,"o233":77.0,"o233.edge":64.0,
+	"o241":62.0,"o244":58.0,"o253.left":53.0,"o253.middle":53.0,"o253.right":53.0,"o256":76.0,
 	"o159":73.0,"past":76.0,"o208":59.0,"o218":68.0,
+	"o133":49.0,"o136":48.0,"o137":48.0,"o139":32.0,"o140":32.0,
 	"o022":103.0,"o023":103.0,"o018.glass":72.0,"o150":91.0,"o161":42.0,
 	"o178":68.0,"windrose":66.0,"keel":70.0,"traffic":47.0,"o156":78.0}
 
@@ -129,6 +131,9 @@ func _trigger(shot: Dictionary, id: String, kind: String, due: Array) -> void:
 		feedback[id] = 1.28 if id=="ferry.02" else .42
 		if id=="ferry.02" and not results.has("ferry") and shot.native==1:
 			due.append({"id":id,"verb":"partial","volley":shot.index})
+		elif id=="o150":
+			# Одна Синяя очерчивает берег. Только С/С оставляет отпечаток.
+			due.append({"id":id,"verb":"partial","volley":shot.index})
 	else:
 		partial.erase(id)
 		if screen=="d01/gap":
@@ -183,9 +188,15 @@ func _touch(shot: Dictionary, snap: Dictionary, due: Array) -> void:
 			if shot.struck.has(id+"pair"): continue
 		for wave in snap.get("waves",[]):
 			if wave.volley_index!=shot.index or wave.owner!=&"player": continue
-			if ("s" if wave.color_index==1 else "f") not in wants: continue
+			var color := "s" if wave.color_index==1 else "f"
+			if wants!="*" and color not in wants: continue
 			if not DeveloperWaveGeometry.front_intersects_circle(wave,at,float(FACES.get(id,11))): continue
 			if wants.length()==2:
+				# Два стекла на груди видят свой цвет независимо. Приход двух
+				# отдельных фронтов не заменяет Ф/С и не даёт поклон.
+				if screen=="parade" and not shot.struck.has(id+color):
+					shot.struck[id+color] = true
+					feedback[id+color] = .86
 				_trigger(shot,id,"partial",due)
 			else:
 				_activation(shot,id,wave,due)

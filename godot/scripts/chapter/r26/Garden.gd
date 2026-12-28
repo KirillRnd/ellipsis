@@ -96,7 +96,10 @@ func click(h,id:String,mode:String) -> void:
 	if id.begins_with("o134."):
 		var path := id.get_slice(".",1)
 		if w.score(path)>=3 and w.reward(3)=="":
-			h.voice.start("o134")
+			if w.actor_present("daughter"):
+				h.voice.start("o134")
+			else:
+				h.tell("Я бы вот это взял. Спрошу, когда она из дворца вернётся.")
 		else: h.tell(w.data.rewards["3"].descriptions[path])
 		return
 	match id:

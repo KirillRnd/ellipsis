@@ -60,14 +60,22 @@ func market(c) -> void:
 	if h.step("S1.2/S4"):
 		Stage.prop(c,"march","lilac/march",Rect2(443,25,334,123))
 	Stage.prop(c,"merchants","lilac/merchants",Rect2(744,397,222,164))
+	if not c.exits.has("town"):
+		c._contour("lower_street",[530,342,733,342,750,476,671,567,456,559])
 	Stage.prop(c,"","lilac/hoist",Rect2(119,359,280,154))
 	part(c,"drum",Rect2(164,379,99,99), Vector2(213.5,428.5),wheel)
 	Stage.prop(c,"","lilac/tab",Rect2(204,461,19,39))
 	Stage.prop(c,"","lilac/pulley",Rect2(276,355,41,40))
 	var hooked: bool = h.step("S1.2/K04")
-	cord(c,Vector2(314,373),Vector2(338,433) if hooked else Vector2(314,427),6)
-	if hooked: part(c,"eye",Rect2(334,430,14,25),Vector2(341,442),-.40)
-	else: Stage.prop(c,"","lilac/eye",Rect2(306,423,16,29))
+	var pivot := Vector2(314,373)
+	if hooked:
+		cord(c,pivot,Vector2(338,433),6)
+		part(c,"eye",Rect2(334,430,14,25),Vector2(341,442),-.40)
+	else:
+		var left: float = h.waves.feedback.get("loop",0.0)
+		var sway := .19*sin(4*PI*(1-left/1.15))*left/1.15
+		cord(c,pivot,pivot+Vector2(0,54).rotated(sway),6)
+		part(c,"eye",Rect2(306,423,16,29),pivot,sway)
 	Stage.prop(c,"","lilac/hook",Rect2(279,404,15,15))
 	Stage.prop(c,"","lilac/pin",Rect2(207,461,13,16) if h.step("S1.2/S2") else Rect2(280,404,13,43))
 	Stage.prop(c,"","lilac/bracket",Rect2(339,435,45,33))
@@ -144,6 +152,11 @@ func click(h, id:String) -> void:
 				elif w.has_fact("flag:span_down"): h.tell("Пролёт лёг ровно. Теперь дозор пропустит их над лавками.")
 				else: h.tell("Груз тянет цепь. А с другого конца барабан ходит вхолостую.")
 			"span": h.tell("Оба конца одной улицы. А под ней ещё одна, с лавками.")
+			"lower_street":
+				if w.has_fact("flag:span_down"):
+					h.tell("Теперь и снизу можно пройти. Надо позвать дозор, пока лавочники не подняли мост.")
+				else:
+					h.tell("Через рынок и я пройду, и ещё человек пять. А весь их обоз… Ну да, для него тут вторая улица. Над головами.")
 			"march": h.tell("Шумят, как на той стороне стены. Только теперь у меня с потолка сыплется штукатурка.")
 			"merchants": h.tell("Ни один не смотрит вверх. Отсюда турнир плохо виден, что ли?")
 		return

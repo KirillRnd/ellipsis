@@ -3,6 +3,7 @@ extends "res://scripts/chapter/ChapterState.gd"
 ## The only authority for movement, inventory and story outcomes is ChapterR26.
 const World := preload("res://scripts/chapter/r26/ChapterR26.gd")
 const Places := preload("res://scripts/chapter/r26/VioletLocations.gd")
+const WAX := preload("res://scripts/chapter/r26/Lilac.gd").WAX
 const NAMES := {
 	"Роза":"Роза","Осколки":"Осколки",
 	"Лён":"Лён","Синий маяк":"Синий маяк",
@@ -29,6 +30,9 @@ func prepare(state: World, art: Dictionary, snapshot: Dictionary) -> void:
 		art.items[title] = Places.ROOT+"azure/link_"+path+".tres"
 		data.inventory[title] = {"label":title,"inspect":world.data.rewards["5"].descriptions[path]}
 	art.items["Письмо"] = Places.ROOT+"lilac/letter.png"
+	for i in 2:
+		art.items[WAX[i]] = Places.ROOT+"lilac/"+["star","anchor"][i]+".tres"
+		data.inventory[WAX[i]] = {"label":WAX[i],"inspect":"Звезда о восьми лучах. Точь-в-точь как на площади." if i==0 else "Кто бы мог подумать, что вторая канцелярия ведает ещё и морем."}
 	art.items["Лён"] = Places.ROOT+"azure/flax.png"
 	art.items["Роза"] = Places.ROOT+"vaults/rosette.png"
 	data.inventory["Роза"] = {"label":"Стеклянная роза","inspect":"Стекло тёплое, как ладонь. С краю заусенец. Ободок, кажется, размыкается."}
@@ -101,12 +105,20 @@ func refresh_world() -> void:
 		if world.has_fact("item:"+item):
 			if item=="Синий маяк" and world.recall("o219").has("heading"): continue
 			if item=="Рулевое весло" and world.has_fact("item:Лодка"): continue
+			if item=="Мерная полоска" and world.recall("o049").get("rule",false): continue
+			if item=="Гирька Ладьи" and world.recall("o049").get("weight",false): continue
 			s.bag.append(NAMES[item])
 			_add(s.collected,NAMES[item])
 	if world.has_fact("item:Путевой усилитель") and world.reward(5)!="":
 		var title: String = EDGES[world.reward(5)]
 		s.bag.append(title)
 		_add(s.collected,title)
+	if world.has_fact("step:L3/S2") and not world.has_fact("step:L3/18"):
+		var given: Dictionary = world.recall("o118")
+		for i in 2:
+			if not given.has(str(i)):
+				s.bag.append(WAX[i])
+				_add(s.collected,WAX[i])
 	World.Gifts.inventory(world,s,data.inventory)
 	var bp := world.blueprint()
 	s.vertex_ids = bp.vertices

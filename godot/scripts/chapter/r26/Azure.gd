@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Stage := preload("res://scripts/chapter/r26/LocalStage.gd")
+const Sea := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const Notes := preload("res://scripts/documents/AstarimNotes.gd")
 const PLATES := {
 	"z41":"azure/z41",
@@ -79,9 +80,7 @@ static func exit_at(id:String, to:String, w) -> Array:
 		if to=="z27" and w.has_fact("step:S2.2/N2"): return []
 		if to=="z28" and w.has_fact("cross:N"): return []
 	if id=="pilots" and to=="line" and not w.has_fact("step:S2.2/E2"): return []
-	if id=="hub":
-		if to=="d07/entry" and w.has_fact("flag:pane"): return []
-		if to=="z06" and not w.has_fact("step:S2.2/P1"): return []
+	if id=="hub" and to=="d07/entry" and w.has_fact("flag:pane"): return []
 	return ROUTES.get(id,{}).get(to,[])
 
 static func fit(c) -> void:
@@ -121,15 +120,15 @@ static func paint(c) -> void:
 			var party: bool = "o186" in c._present
 			if party: Stage.person(c,"o186","Рыцарь Двух Фонарей","azure/knight",Rect2(420,74,306,459),Vector2.ZERO,front)
 			if "o271" in c._present:
-				Stage.person(c,"o271","Крон","company/kron",Rect2(556,79,-334,501) if party else Rect2(460,78,-352,528),Vector2.ZERO,front)
+				Stage.person(c,"o271","Крон","company/kron",Rect2(615,79,-326,489) if party else Rect2(580,78,-352,528),Vector2.ZERO,front)
 			Stage.person(c,"o146","Тиу","azure/tiu",Rect2(264,122,292,438) if party else Rect2(316,123,302,453),Vector2.ZERO,front)
 			if c.host.step("S2.2/M1"):
 				Notes.on_desk(c,PackedVector2Array(OPEN),Notes.sheet(),Color("efe1b9"))
 				c._spot("o152",PackedVector2Array(OPEN))
-			if not c.host.step("S2.2/P1"): c._box("model",819,464,411,151)
 			c._box("o147",348,88,56,89)
-			c._box("cups",125,445,118,62)
-			if not c.host.step("P3/H1"): c._box("o264",811,336,174,101)
+			c._box("o187" if "o187" in c._present else "cups",125,445,118,62)
+			if not c.host.step("P3/H1") and not c.host.world.has_fact("flag:pane"):
+				c._contour("o264",[924,296,994,286,967,419,899,398])
 		"z25": _book(c)
 		"z06": c.approach.draw(c)
 		"district":
@@ -140,9 +139,15 @@ static func paint(c) -> void:
 			if w.has_fact("step:L4/24"): Stage.prop(c,"","azure/quay_mill",Rect2(84.98,406.29,111,144.61))
 			c._box("o184",518,86,299,129)
 			c._box("o161",513,347,109,91)
-			if c.host.waves.feedback.has("o161"):
-				for p in [Vector2(362,166),Vector2(720,215),Vector2(1124,166)]: c._light(p,Color("79dcff"),19)
-			if "o185" in c._present: Stage.person(c,"o185","Крон","company/kron",Rect2(120,85,208,312))
+			var pulse: float = c.host.waves.feedback.get("o161",0.0)
+			if pulse>0:
+				# Стекло у западного причала, башня за доком и шпиль Проводников.
+				var lights := [Vector2(371,392),Vector2(594,219),Vector2(1146,132)]
+				for i in 3:
+					var shine := sin(PI*clampf((1.15-pulse-.18*i)/.79,0,1))
+					Sea.glow(c,lights[i],Vector2(98,86),Color("71d5ff",shine))
+					Sea.glow(c,lights[i],Vector2(42,27),Color("eeffff",shine))
+			if "o185" in c._present: Stage.person(c,"o185","Крон","company/kron",Rect2(137,134,176,264))
 
 static func _book(c) -> void:
 	var h = c.host
@@ -189,15 +194,21 @@ static func click(h,id:String,mode:String) -> void:
 			elif not h.complete("P3/P1",""): h.tell("Дважды расписался и оба раза наискось. Варн.")
 		"o149","o149.knob": h.view.approach.begin(h)
 		"o150": h.tell("Стекло закреплено на оси. А берега искривляются совсем как на Карте Учителя.")
-		"o151": h.tell("Ещё чуть-чуть, и на тот берег упадёт первый луч.")
-		"model": h.tell("Ух ты. Сколько тут всего вертится! Сначала впишу себя, а то Крон так и простоит тут до вечера.")
+		"o151": h.tell("Тиу даже три окошка над мостом вырезал. А Поток вон где, у правой башни.")
 		"o147": h.tell("Одна ячейка прозрачная. А за ней воробей. Эй, ты оттуда на меня смотришь?")
 		"o152": h.tell("Вон этот изгиб у Учителя повторяется трижды. Один раз у Караванного пролива, потом у Внешней гавани и ещё у Старых пристаней.")
 		"cups": h.tell("У одной чашки дрожит ручка. Это ещё что за стук под полом?")
+		"o187":
+			if h.step("P3/T1"): h.tell("В книге уже зачеркнул. А чашку так и оставил.")
+			elif h.step("P3/B6"): h.tell("Тиу всё-таки налил ему чаю. Сейчас скажу. Сейчас.")
+			elif h.world.has_fact("flag:pane"): h.tell("Варн внизу. А здесь, у окна, его чай. Даже не тронут.")
+			else: h.tell("Одну чашку Тиу поставил у самого окна. Выбрал бы Варн это место? Отсюда все крыши как на ладони.")
 		"o264": h.complete("P3/H1","Два удара. Слышал я уже где-то… Из колодца.")
 		"o153": h.tell("Узнаю, вон где подставка для Чертежа стояла. Как у Крона.")
 		"o158": h.tell("Как пить дать, эта рыба стоила больше, чем весь дом под ней.")
-		"o161": h.tell("Вон три пристани. Корабль уже грузится. А с лодки ещё даже верёвки не сняли.")
+		"o161":
+			if h.step("S2.2/N2"): h.tell("Вон три пристани. С моей отсюда и сейчас всю дорогу видно. Красных только башня закрывает.")
+			else: h.tell("Вон три пристани. Корабль уже грузится. А с лодки ещё даже верёвки не сняли.")
 		"o184": h.tell("На Лазурном я отсюда вижу отдельные дома. Ничего себе, как близко!")
 		_: h.tell("Ничего не вышло.")
 

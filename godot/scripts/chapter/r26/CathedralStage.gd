@@ -79,7 +79,9 @@ func click(h,id:String,mode:String) -> void:
 			if id=="o243": h.tell("В шнурке вот тут узел. А в зеркале ровно на его месте острие арки.")
 		"z37": flowers.click(h,id,mode)
 		"z38": model.click(h,id)
-		"d06/entry": h.tell("Вон он, цветок! А мастер где? Неужели это та крапинка, что только что сдвинулась?")
+		"d06/entry":
+			if id=="rope": h.tell("Конец заделан в кольцо. Привяжусь, хватит как раз до середины. А там что?")
+			else: h.tell("Вон он, цветок! А мастер где? Неужели это та крапинка, что только что сдвинулась?")
 		"d06/lift":
 			if id=="o248.fastener": h.tell("Крепления лесов проходят сквозь камень. А гайки-то снаружи.")
 			if id=="o248.pulley": h.tell("Один груз идёт вниз, другой как раз поднимается. И оба над самым проходом.")
@@ -122,6 +124,7 @@ func _entry(c) -> void:
 	if c.exits.has("d06/A1"):
 		c.exits["d06/A1"] = PackedVector2Array([Vector2(270,390),Vector2(1242,245),Vector2(1247,369),Vector2(281,500)])
 	c._box("o299",492,148,280,149)
+	c._contour("rope",[18,584,93,546,199,570,282,658,213,719,0,719])
 	var second := fposmod(time,5.1)
 	var wing := Rect2(18,42,673,491) if floori(time*8)%2==0 else Rect2(709,10,521,534)
 	var swoop := Vector2(1027,23).lerp(Vector2(358,749),second*.42)

@@ -210,6 +210,9 @@ func _move(options: Array, to: String, kind: String) -> bool:
 	var found := options.filter(func(e): return e.to == to and (kind.is_empty() or e.kind == kind))
 	if found.size() != 1:
 		return false
+	# Уйти от маяка к шатру и есть «отложить». Никакой подсказки о нише.
+	if screen=="beacon" and to=="camp" and has_fact("step:P2/M1") and not has_fact("step:P2/B1"):
+		resolve("P2/X1")
 	# Вид с воды ещё не означает, что игрок оттолкнулся. Эффект этого ребра
 	# сохраняем с первым гребком. Загрузка на старте опирается на тот же факт.
 	if to != "d08/A9" or screen != "start":

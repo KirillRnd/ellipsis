@@ -37,7 +37,7 @@ def scene_dialogues(events):
     add(
         "0.4.4/P2",
         "kron",
-        ("action", "kron knight", True, False),
+        ("action", "kron knight player", True, False),
         ("consequence", "knight player kron", True, False),
     )
     add(

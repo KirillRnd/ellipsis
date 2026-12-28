@@ -3,6 +3,7 @@ extends RefCounted
 ## Одна механика в двух масштабах. Координаты тросов, лодки и обоих
 ## противовесов хранятся в плоскости общего вида старого дока.
 const Stage := preload("res://scripts/chapter/r26/LocalStage.gd")
+const Sea := preload("res://scripts/chapter/r26/SeaSprites.gd")
 const FACTOR := 1280.0/864.0
 const CLOSE := Transform2D(Vector2(FACTOR,0),Vector2(0,FACTOR),Vector2(-134,-12)*FACTOR)
 const BOAT := Rect2(36,98,1695,401)
@@ -63,17 +64,17 @@ func draw(c) -> void:
 	var height := lerpf(260,419,travel)
 	var turn := (356-y0+y1-267)*.027
 	if not lowered:
-		var b := t*Transform2D(angle,Vector2(557,height))
+		var b := t*Transform2D(angle,Vector2(568,height))
 		part(c,b,PARTS,BOAT,Vector2.ZERO,Vector2(318,76))
 		part(c,b,PARTS,BLUE,Vector2(52,-25),Vector2(34,37))
 	elif not c.host.step("S2.2/N4") and not detail:
 		part(c,t,PARTS,BOAT,Vector2(560,436),Vector2(212,51),.045)
 		part(c,t,PARTS,BLUE,Vector2(606,417),Vector2(22,25))
 	if not lowered:
-		cord(c,t,Vector2(514,111),Vector2(454,height+34-104*sin(angle)))
-		if not broken: cord(c,t,Vector2(603,111),Vector2(665,height+34+106*sin(angle)))
+		cord(c,t,Vector2(514,111),Vector2(465,height+32-104*sin(angle)))
+		if not broken: cord(c,t,Vector2(603,111),Vector2(676,height+32+106*sin(angle)))
 	if not broken and not lowered:
-		part(c,t,RIG,RELEASE,Vector2(656,height+7+100*sin(angle)),Vector2(29,31),-.21)
+		part(c,t,RIG,RELEASE,Vector2(667,height+7+100*sin(angle)),Vector2(29,31),-.21)
 	part(c,t,RIG,CAP,Vector2(808,173),Vector2(111,113),turn)
 	var route := [Vector2(774,y0-32),Vector2(751,243),Vector2(773,211),Vector2(803,257),Vector2(824,255),Vector2(829,y1-34)]
 	if fixed:
@@ -88,7 +89,7 @@ func draw(c) -> void:
 		c._box("o171",t.origin.x+873*t.x.x,t.origin.y+160*t.y.y,46*t.x.x,318*t.y.y)
 	if detail:
 		if done: return
-		c._round("o170",t*Vector2(656,height+7+100*sin(angle)),40)
+		c._round("o170",t*Vector2(667,height+7+100*sin(angle)),40)
 		if fixed:
 			for i in 2:
 				c._box("o169."+["aft","fore"][i],(750+i*55-134)*FACTOR,209*FACTOR,53*FACTOR,182*FACTOR)
@@ -97,6 +98,11 @@ func draw(c) -> void:
 	else:
 		Stage.person(c,"o167","Хозяин дока","azure/dockmaster",Rect2(933,219,166,342))
 		c._box("traffic",1145,238,70,71)
+		var glow: float = c.host.waves.feedback.get("traffic",0.0)
+		if glow>0:
+			var faint: bool = c.host.waves.partial.has("traffic")
+			var power := sin(PI*glow/(.42 if faint else 1.15))
+			Sea.glow(c,Vector2(1181,274),Vector2(101,101),Color("8ee9ff",power*(.48 if faint else .9)))
 		if w.recall("o167").has("map"):
 			Stage.prop(c,"","azure/traffic",Rect2(1145,239,70,71))
 		if done and not c.exits.has("z28") and not lowered: c._box("o168",391,360,338,117)

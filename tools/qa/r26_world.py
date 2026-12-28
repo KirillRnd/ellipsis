@@ -377,7 +377,7 @@ def build_events(w):
     chain("L3", "P3")
     chain("L3", "K1 K2", steps("L3/P2 L3/P3"))
     rules["L3/X1"] = "result:L3"
-    auto("L3", "17 18 19 X1")
+    auto("L3", "17 19 X1")
     chain("P4", "P1")
     chain("P4", "W1 K1 K2")
     chain("P4", "W2", "flag:branches")

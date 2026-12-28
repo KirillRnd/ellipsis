@@ -98,5 +98,7 @@ static func options(f,id:String) -> Array:
 		else: choices.append(f._choice("blue/docks","Как мне попасть к пристаням?"))
 		choices.append(f._choice("blue/time","Когда можно пройти между дисками?"))
 		choices.append(f._choice("blue/tiu","А если раскрутить её изо всех сил?"))
-		if f._done("P3/P1") or f._done("P3/H1"): choices.append(f._choice("blue/well","Где искать Варна?"))
+		if not f.world.has_fact("flag:pane"):
+			if f._done("P3/P1"): choices.append(f._choice("blue/well","Где искать Варна?"))
+			elif f._done("P3/H1"): choices.append(f._choice("blue/well","Кто там стучит?"))
 	return choices

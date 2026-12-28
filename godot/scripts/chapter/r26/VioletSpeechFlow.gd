@@ -123,7 +123,8 @@ func _ready_to_sing() -> bool:
 
 func _table_lines(ref: String) -> Array:
 	var result := []
-	for line in world.dialogue_lines(ref):
+	# Вопрос у моря звучит лишь у того, кто вернулся к Тиу после колодца.
+	for line in world.dialogue_lines(ref,ref=="S2.4/K1"):
 		var who: String = world.data.actors[line.speaker].name
 		var text: String = line.text
 		# Вопрос о верстаке доступен и до представления учителя.

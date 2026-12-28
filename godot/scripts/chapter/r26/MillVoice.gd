@@ -31,6 +31,10 @@ const LINES := {
 	"mill/flax":[["Хозяин мастерской","Под крышку? Эту прядь бери, не жалко. Там ещё моя старая набивка." ]],
 	"mill/dock":[["Хозяин мастерской","Слышишь? За колесом третий день одна и та же нота. А дойдёшь до площади, там Красные баржу тащат по брусчатке. Они-то хоть останавливаются на ночь."]],
 	"mill/gin":[["Хозяин мастерской","Ты загляни под колесо, там в гнезде раньше маяк стоял. Когда каналы чистили, машину светом водили. Потом украли. Теперь, говорят, на носу у Красных красуется."]],
+	"mill/beacon":[["Хозяин мастерской","Да это ж наш маяк! Дай-ка… Нет, руки в масле. Там под колесом гнездо для него, видишь?"]],
+	"mill/aim":[["Хозяин мастерской","Ох, как давно я его здесь не видал. Направь-ка свет вон туда, к садам."]],
+	"mill/gardens":[["Хозяин мастерской","До самых садов огни зажглись. Слушай, а машину ты там не забыл пустить?"]],
+	"mill/quiet":[["Хозяин мастерской","Перестала скрести. Я уж думал, сейчас и вода пойдёт. До сих пор стою, жду."]],
 	"mill/linen":[["Хозяин мастерской","Такая вода даст мне двенадцать полотен за смену. Ты время от времени сюда заглядывай. Уж на плащ-то я тебе натку."]],
 	"keepsake/L4":[["Хозяин мастерской","Я ещё у отца на мельнице учился стёкла шлифовать. Дай-ка сюда наплечник. Примерь."],["Бесцветный","Горячее какое! Ты что, только что его сделал?"]]
 }
@@ -48,8 +52,12 @@ static func contact(f,id:String,_item:String) -> Array:
 	if id!="o195": return []
 	if f.world.Gifts.available(f.world,"L4"): return f._say("keepsake/L4")
 	if f.world.has_fact("result:L4"): return f._say("mill/linen")
-	if "L4/P1" in f.world.available_events(): return f._say("L4/P1")
+	if f._done("L4/G4"): return f._say("mill/gardens")
+	if f.world.recall("o219").has("heading"): return f._say("mill/aim")
+	if f._done("pickup/o217"): return f._say("mill/beacon")
 	if f.world.has_fact("flag:water"): return f._say("mill/gin")
+	if f.world.has_fact("clear:d04/B8"): return f._say("mill/quiet")
+	if "L4/P1" in f.world.available_events(): return f._say("L4/P1")
 	if f.world.has_fact("visited:z07") and not f.world.has_fact("flag:repaired") and not f.world.has_fact("item:Лён"): return f._say("mill/flax")
 	return f._say("mill/dock")
 
