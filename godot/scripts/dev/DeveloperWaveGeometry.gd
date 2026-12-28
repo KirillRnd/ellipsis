@@ -93,6 +93,34 @@ static func front_intersects_circle(wave: Dictionary, center: Vector2, radius: f
 	return not closest.is_empty() and float(closest["distance"]) <= radius
 
 
+## Проверка по ломаной из текущего снимка. Новый залп ещё не попал
+## в снимок, а спираль может сменить режим между двумя тактами.
+static func cached_front_intersects_circle(wave: Dictionary, center: Vector2,
+		radius: float, fronts: Dictionary) -> bool:
+	if not fronts.has(wave.id) or wave.geometry == "spiral":
+		return front_intersects_circle(wave, center, radius)
+	var points: PackedVector2Array = fronts[wave.id]
+	if wave.geometry == "circle":
+		# Весь правильный многоугольник лежит между описанной и
+		# вписанной окружностями. У неполного кольца хорды ещё короче.
+		# Запас оставляем на округление Vector2 у касания.
+		var distance := center.distance_to(wave.origin)
+		var extent: float = wave.extent
+		if distance > extent + radius + .01 or distance + radius < extent * cos(PI/64.) - .01:
+			return false
+	for index in range(1, points.size()):
+		var first := points[index - 1]
+		var edge := points[index] - first
+		var ratio := 0.0
+		if edge.length_squared() > EPSILON:
+			ratio = clampf((center - first).dot(edge) / edge.length_squared(), 0.0, 1.0)
+		# Сохраняем способ округления из _closest_front_point, в том числе
+		# на концах открытой дуги. Для попадания достаточно первой хорды.
+		if sqrt((first + edge * ratio).distance_squared_to(center)) <= radius:
+			return true
+	return false
+
+
 static func _closest_front_point(wave: Dictionary, target: Vector2) -> Dictionary:
 	var points := front_points(wave)
 	var result := {}

@@ -94,7 +94,7 @@ static func pair_hits(group: Dictionary, point: Vector2, radius: float, phase: f
 	return false
 
 
-static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: float, zones: Array) -> void:
+static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: float, light: Discharge.LightSpace) -> void:
 	var side := ResonanceRuntime.pair_side(group)
 	if side.is_empty():
 		# Разные стороны не получают совместную атаку.
@@ -108,30 +108,45 @@ static func _paint_pair(model: ResonanceRenderModel, group: Dictionary, phase: f
 		if extra > 0.0:
 			for point in group.points:
 				model.draw_circle(point, THREAD_RADIUS + extra, Color("dc73ff", .42), true, -1.0, true)
-		Discharge.arc(model, group, path, THREAD_RADIUS, phase, zones, side == &"enemy")
+		Discharge.arc(model, group, path, THREAD_RADIUS, phase, light, side == &"enemy")
 	else:
 		group.previous_cores = _previous_cores(group)
 		if extra > 0.0:
 			for point in group.points:
 				model.draw_circle(point, CORE_RADIUS + extra, Color("9addff", .55), true, -1.0, true)
-		Discharge.bolts(model, group, CORE_RADIUS, phase, zones, side == &"enemy")
+		Discharge.bolts(model, group, CORE_RADIUS, phase, light, side == &"enemy")
 
 
-static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:
+static func build_snapshot(snapshot: Dictionary, arena: Rect2, mark: Callable = Callable()) -> Array[Dictionary]:
 	var groups: Dictionary = snapshot.get("groups_by_type", {})
 	var glass: Array = groups.get("ss", [])
 	var own_glass: bool = not glass.is_empty() and glass[0].has("surface_hit")
 	if not groups.has("ff") and not groups.has("fs") and not own_glass:
-		return DeveloperResonanceGeometry.build_snapshot(snapshot, arena)
+		return DeveloperResonanceGeometry.build_snapshot(snapshot, arena, mark)
 	var base := snapshot.duplicate()
 	base.groups_by_type = groups.duplicate()
 	if own_glass: base.groups_by_type.erase("ss")
 	var pairs := ResonanceRenderModel.new()
+	var light := Discharge.LightSpace.new(snapshot.get("safe_zones", []))
 	for kind in ["ff", "fs"]:
 		base.groups_by_type.erase(kind)
 		for group in groups.get(kind, []):
-			_paint_pair(pairs, group, snapshot.simulation_age, snapshot.get("safe_zones", []))
-	var commands := DeveloperResonanceGeometry.build_snapshot(base, arena)
-	commands.append_array(DeveloperResonanceGeometry._clip_admitted_resonance_commands(
-			pairs.seal(), snapshot.get("safe_zones", [])))
+			_paint_pair(pairs, group, snapshot.simulation_age, light)
+	var commands := DeveloperResonanceGeometry.build_snapshot(base, arena, mark)
+	if mark.is_valid():
+		var strokes := pairs.seal()
+		var prepared := SafeZoneGeometry.prepare_zones(snapshot.safe_zones)
+		var rims: Array[Dictionary] = []
+		for stroke in strokes:
+			if stroke.type != &"polyline" or stroke.width > 3.0: continue
+			var bounds := DeveloperResonanceGeometry._command_bounds(stroke)
+			if SafeZoneGeometry.rect_suppressed(prepared, bounds): continue
+			if not SafeZoneGeometry.overlaps_rect(prepared, bounds): continue
+			var result := SafeZoneGeometry.clip_polyline(stroke.points, prepared, stroke.color, -1, true, false)
+			rims.append_array(result.boundaries)
+		mark.call(rims)
+		commands.append_array(strokes)
+	else:
+		commands.append_array(DeveloperResonanceGeometry._clip_admitted_resonance_commands(
+				pairs.seal(), snapshot.get("safe_zones", [])))
 	return commands

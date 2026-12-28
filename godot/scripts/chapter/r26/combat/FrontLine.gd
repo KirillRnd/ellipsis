@@ -10,6 +10,7 @@ const DEFEAT := preload("res://assets/actors/rahn/rahn_defeat_sheet.png")
 const LANES := [228.0, 478.0]
 const HEIGHTS := Vector2(854, 149)
 const FLAG := 269.0
+const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
 var troops: Array[Dictionary] = []
 var friends: Array[Dictionary] = []
 var wounded: Array[Dictionary] = []
@@ -25,6 +26,11 @@ var marked := false
 var break_at := -1.0
 var chief: Dictionary
 var last_target := Vector2.ZERO
+var interception := Vector2.ZERO
+var guard := Vector2.ZERO
+var flank := Vector2.ZERO
+var shielding := false
+var volleys := 0
 var wounded_bits := 0
 var assigned := -1.0
 
@@ -322,10 +328,34 @@ func _duel(delta: float) -> void:
 		break_at = beat
 		last_target = Vector2(chief.p)
 		if golden:
-			knight.next = beat + .73
+			_intercept()
 		else:
 			field.clear_waves()
 			game.sound.emit("cloth")
+
+
+func _intercept() -> void:
+	# Бросок уже начат. С этого мгновения направление Рахна сохраняется,
+	# даже если Бесцветный увернулся. Две стороны бегут к одному створу.
+	var axis := last_target.direction_to(player.position)
+	var length := clampf(last_target.distance_to(player.position)-153.,0.,248.)
+	interception = last_target + axis*length
+	_position_guard(axis)
+
+
+func _position_guard(axis:Vector2) -> void:
+	guard = interception + axis*131.
+	var bounds := Rect2(187,257,818,195)
+	guard = guard.clamp(bounds.position,bounds.end)
+	if guard.distance_to(interception)<95:
+		guard = interception + Vector2(-131 if interception.x>560 else 131,0)
+	# Крон закрывает свободный бок, не пересекая линию двух фонарей.
+	var across := interception.direction_to(guard).orthogonal() * 134.
+	var upper := (interception+across).clamp(bounds.position,bounds.end)
+	var lower := (interception-across).clamp(bounds.position,bounds.end)
+	flank = upper if upper.distance_squared_to(interception)>lower.distance_squared_to(interception) else lower
+	knight.next = beat + .65
+	game.sound.emit("latch")
 
 
 func _end_battle(delta: float) -> void:
@@ -335,13 +365,34 @@ func _end_battle(delta: float) -> void:
 		# освещает бегущего навстречу противника.
 		var p := Vector2(chief.p)
 		if chief.hp > 0:
-			var hero := player.position
-			var approach := hero.lerp(last_target, .24)
-			var n := clampf((hero.distance_to(last_target) - 127) / maxf(1, hero.distance_to(last_target)), 0, 1)
-			chief.p = p.move_toward(last_target.lerp(hero, n), delta * 154)
-			advance_to(approach, chief.p, 260, delta)
-			if knight.next <= beat:
+			chief.p = p.move_toward(interception, delta * 154)
+			chief.facing = p.direction_to(guard)
+			for friend in friends:
+				if friend.kind != "cron": continue
+				var start := Vector2(friend.p)
+				friend.p = start.move_toward(flank, delta * 264.)
+				friend.facing = Vector2(friend.p).direction_to(chief.p)
+				friend.moving = start.distance_to(flank)>5.
+				friend.emitter = friend.p + friend.facing * 42.
+				friend.next = beat+1.
+			advance_to(guard, interception, 294, delta)
+			var ready := Vector2(knight.p).distance_to(guard)<9 and Vector2(knight.facing).dot(guard.direction_to(interception))>.995
+			if knight.next <= beat and ready:
+				if volleys>=2:
+					# Два залпа подряд могло погасить само поле. Рахн
+					# вырывается на другой конец моста. Рыцарь быстрее,
+					# Крон огибает сбоку, зажечь плитку надо заново.
+					var run := Vector2.RIGHT if interception.x<590 else Vector2.LEFT
+					interception = Vector2(854 if run.x>0 else 328, 354)
+					_position_guard(run)
+					volleys = 0
+					return
+				if not shielding:
+					shielding = true
+					field.clear_waves()
 				cross_lamps(1.42)
+				volleys += 1
+			if not shielding or Contact.suppressed(field._snapshot, chief.p): return
 			for tile in field._snapshot.groups_by_type.get("gold_gold", []):
 				if field.inlay.contains(tile, chief.p, 34):
 					strike(chief, 15)

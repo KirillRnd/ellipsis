@@ -1,9 +1,12 @@
 extends "res://scripts/chapter/TrialField.gd"
 
 const Inlay := preload("res://scripts/chapter/r26/combat/Inlay.gd")
+const Mask := preload("res://scripts/chapter/r26/combat/FrontMask.gd")
 const SPECIAL := ["kk", "ss", "yy", "gold_gold"]
 var ground
 var inlay := Inlay.new()
+var cutouts := Mask.new()
+var pixel_mask := true
 
 
 class BattleWaves extends EchoRuntime:
@@ -25,6 +28,7 @@ func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
 	waves.configure(_blueprint_vertex_ids, amps, SceneUiContract.ARENA_RECT)
 	_runtime = waves
 	add_child(inlay)
+	add_child(cutouts)
 	inlay.show_behind_parent = true
 	configure_geometry({"arena_rect": SceneUiContract.ARENA_RECT})
 
@@ -46,6 +50,7 @@ func _enemy_damage(amount: int) -> int:
 func clear_waves() -> void:
 	super.clear_waves()
 	inlay.clear_shapes()
+	if cutouts.is_inside_tree(): cutouts.prepare([])
 
 
 func launch(color: int, origin: Vector2, key: StringName, facing := 0.0, side := &"enemy",
@@ -73,7 +78,8 @@ func _rebuild_render_model() -> void:
 		ordinary.erase(kind)
 	var base := _snapshot.duplicate()
 	base.groups_by_type = ordinary
-	_render_commands = Contact.build_snapshot(base, arena_rect)
+	var mask := pixel_mask and cutouts.is_inside_tree() and cutouts.prepare(base.safe_zones)
+	_render_commands = Contact.build_snapshot(base, arena_rect, cutouts.mark if mask else Callable())
 	_snapshot = base.duplicate()
 	_snapshot.groups_by_type = ordinary.duplicate()
 	inlay.update_shapes(current, _snapshot)

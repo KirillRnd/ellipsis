@@ -4,6 +4,7 @@ extends RefCounted
 var _commands: Array[Dictionary] = []
 var _sealed := false
 var _tooth_exclusion := {}
+static var _gradients := {}
 
 
 func draw_polyline(points: PackedVector2Array, color: Color, width: float = -1.0, antialiased: bool = false, figure_origin: Variant = null, batchable: bool = false, domain_admitted: bool = false) -> void:
@@ -64,9 +65,16 @@ func draw_teeth(path: PackedVector2Array, color: Color, zones: Array, radial := 
 
 
 func draw_fading_stroke(points: PackedVector2Array, color: Color, width: float) -> void:
-	var colors := PackedColorArray()
-	for i in points.size():
-		colors.append(Color(color, color.a * smoothstep(0.0, 1.0, float(i) / (points.size() - 1))))
+	# У молний шесть постоянных цветов и не более 17 точек. Поворот
+	# следа не меняет яркость в его вершинах. Буфер после выдачи неизменен.
+	var by_length: Dictionary = _gradients.get_or_add(color, {})
+	var count := points.size()
+	if not by_length.has(count):
+		var gradient := PackedColorArray()
+		for i in count:
+			gradient.append(Color(color, color.a * smoothstep(0.0, 1.0, float(i) / (count - 1))))
+		by_length[count] = gradient
+	var colors: PackedColorArray = by_length[count]
 	_append(&"polyline", {"points": points, "colors": colors, "width": width,
 			"color": Color(color, color.a * 0.5), "antialiased": true})
 

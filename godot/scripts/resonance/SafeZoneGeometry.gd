@@ -111,6 +111,7 @@ static func clip_polyline(
 	protected_color: Color,
 	protected_wave_id: int = -1,
 	collect_boundaries: bool = true,
+	collect_segments: bool = true,
 ) -> Dictionary:
 	var visible_segments: Array[PackedVector2Array] = []
 	var boundaries: Array[Dictionary] = []
@@ -122,7 +123,7 @@ static func clip_polyline(
 	var centers: PackedVector2Array = prepared["centers"]
 	var radii_squared: PackedFloat64Array = prepared["radii_squared"]
 	if zones.is_empty():
-		visible_segments.append(points.duplicate())
+		if collect_segments: visible_segments.append(points.duplicate())
 		return {"visible_segments": visible_segments, "boundaries": boundaries}
 
 	var current := PackedVector2Array()
@@ -166,6 +167,11 @@ static func clip_polyline(
 				skip_until = chunk_end
 				continue
 			if regular and (not initialized or previous_visible) and not overlaps_rect(prepared, chunk_bounds):
+				if not collect_segments:
+					previous_visible = true
+					initialized = true
+					skip_until = chunk_end
+					continue
 				if current.is_empty() or not current[-1].is_equal_approx(points[edge_index]):
 					current.append(points[edge_index])
 				for point_index in range(edge_index + 1, chunk_end + 1):
@@ -211,18 +217,33 @@ static func clip_polyline(
 		if candidates.is_empty() and (not initialized or previous_visible):
 			# No circle can affect this edge. Keep precisely the same endpoints
 			# as the interval path, without allocating/sorting parameter arrays.
-			if current.is_empty() or not current[-1].is_equal_approx(first):
-				current.append(first)
-			current.append(first.lerp(second, 1.0))
+			if collect_segments:
+				if current.is_empty() or not current[-1].is_equal_approx(first):
+					current.append(first)
+				current.append(first.lerp(second, 1.0))
 			previous_visible = true
 			initialized = true
 			continue
+		# В режиме одной кромки чаще всего весь отрезок находится по
+		# одну сторону пробоин. Экономим запрос к сетке при
+		# отсутствии пересечений, сам расчёт корней остаётся прежним.
 		var parameters: Array[float] = [0.0, 1.0]
 		var a := delta.dot(delta)
+		var hidden := false
+		var middle := Vector2.ZERO if collect_segments else first.lerp(second, .5)
 		for zone_index in candidates:
 			# Keep the original quadratic arithmetic and parameter order, but do
 			# not allocate a temporary root array or recompute the edge per circle.
 			var offset := first - centers[zone_index]
+			if not collect_segments:
+				var r2 := radii_squared[zone_index]
+				if middle.distance_squared_to(centers[zone_index]) <= r2 + EPSILON:
+					hidden = true
+					if offset.length_squared() < r2 - EPSILON and second.distance_squared_to(centers[zone_index]) < r2 - EPSILON:
+						hidden_center = centers[zone_index]
+						hidden_radius_squared = r2 - EPSILON
+						parameters.resize(2)
+						break
 			var b := 2.0 * offset.dot(delta)
 			var c := offset.dot(offset) - radii_squared[zone_index]
 			var discriminant := b * b - 4.0 * a * c
@@ -235,6 +256,10 @@ static func clip_polyline(
 				parameters.append(first_t)
 			if second_t > EPSILON and second_t < 1.0 - EPSILON:
 				parameters.append(second_t)
+		if not collect_segments and parameters.size() == 2 and (not initialized or previous_visible != hidden):
+			previous_visible = not hidden
+			initialized = true
+			continue
 		var unique_parameters: Array[float] = parameters
 		if parameters.size() > 2:
 			parameters.sort()
@@ -269,6 +294,10 @@ static func clip_polyline(
 					"protected_color": protected_color,
 					"safe_zone_color": _zone_color_for_wave(safe_zone, protected_wave_id),
 				})
+			if not collect_segments:
+				previous_visible = visible
+				initialized = true
+				continue
 			if visible:
 				if current.is_empty():
 					current.append(from)

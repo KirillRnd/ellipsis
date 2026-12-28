@@ -7,7 +7,7 @@ const MASK := preload("res://scripts/chapter/r26/combat/Inlay.gdshader")
 const Contact := preload("res://scripts/resonance/ResonanceContact.gd")
 const T := GameplayMetronome.T
 const FIELD := SceneUiContract.ARENA_RECT
-const GAPS := 128
+const GAPS := 256
 const BLUE := [Color("278ad6"), Color("5282fb"), Color("16c9f4"), Color("88d6eb")]
 const FIRE := [Color("af3315"), Color("ef5722"), Color("ca281b"), Color("f99132")]
 const PATCH := [
@@ -19,7 +19,11 @@ const PATCH := [
 ]
 static var _glass: Array[PackedVector2Array] = []
 static var _cracks: Array[PackedVector2Array] = []
+static var _glass_colors := PackedColorArray()
+static var _glass_uv := PackedVector2Array()
+static var _enemy_uv := PackedVector2Array()
 var _shapes := {}
+var glass_mesh := true
 var _spent := {}
 var _time := 0.0
 var _holes := PackedVector3Array()
@@ -50,6 +54,12 @@ static func _cut_stone() -> void:
 	var triangles := Geometry2D.triangulate_delaunay(PackedVector2Array(PATCH))
 	for i in range(0, triangles.size(), 3):
 		_glass.append(PackedVector2Array([PATCH[triangles[i]], PATCH[triangles[i+1]], PATCH[triangles[i+2]]]))
+		var color: Color = BLUE[(_glass.size()-1)%4]
+		_glass_colors.append_array(PackedColorArray([color,color,color]))
+		# Барицентрические координаты для кромок. +2 отделяет стекло
+		# от прочей геометрии, у которой UV обычные либо отсутствуют.
+		_enemy_uv.append_array(PackedVector2Array([Vector2(2,2), Vector2(3,2), Vector2(2,3)]))
+		_glass_uv.append_array(PackedVector2Array([Vector2(2,0), Vector2(3,0), Vector2(2,1)]))
 	var hull := Geometry2D.convex_hull(PackedVector2Array(PATCH))
 	hull.resize(hull.size() - 1)
 	for p in PATCH:
@@ -215,6 +225,9 @@ func _draw() -> void:
 			draw_multiline(s.rays, Color(Color("fff76d"), s.fade * (1 if s.live else .52)), 2, true)
 			continue
 		var glass: bool = s.kind == "ss"
+		if glass and glass_mesh:
+			_glass_patch(s)
+			continue
 		var colors := BLUE if glass else FIRE
 		var edges := PackedVector2Array()
 		for i in s.cells.size():
@@ -237,6 +250,21 @@ func _draw() -> void:
 			var light := Color("99f8ff") if glass else Color("ffe06a")
 			draw_multiline(edges, Color(dark, .68 * s.fade), 3.6 if s.hostile else 2.2, true)
 			draw_multiline(edges, Color(light, .84 * s.fade), 1.35, true)
+
+
+func _glass_patch(s:Dictionary) -> void:
+	var points := PackedVector2Array()
+	for cell in s.cells:
+		points.append_array(cell)
+	if points.is_empty(): return
+	# Цвет прозрачного стекла и двухцветную кромку смешиваем в шейдере.
+	var colors := _glass_colors
+	if s.fade < 1.0:
+		var opacity := float(s.fade)
+		for i in colors.size():
+			colors[i].a = opacity
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),
+			PackedInt32Array(), points, colors, _enemy_uv if s.hostile else _glass_uv)
 
 
 # Узор неподвижен в координатах зала. Пересечение зажигает ближние

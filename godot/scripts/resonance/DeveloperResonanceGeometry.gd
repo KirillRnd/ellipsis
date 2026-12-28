@@ -45,7 +45,7 @@ const CURVE_DATA = preload("res://scripts/dev/ResonanceCurveData.gd")
 static var last_profile: Dictionary = {}
 
 
-static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictionary]:
+static func build_snapshot(snapshot: Dictionary, arena: Rect2, mark: Callable = Callable()) -> Array[Dictionary]:
 	var render_started_usec := Time.get_ticks_usec()
 	var wave_model := ResonanceRenderModel.new()
 	var safe_zones: Array = snapshot.get("safe_zones", [])
@@ -69,8 +69,14 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 			for style in layers:
 				wave_model.draw_polyline(front_points, style.color, style.width, true)
 			continue
-		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, prepared_safe_zones, color, int(wave["id"]))
+		var nominal_clip := SafeZoneGeometry.clip_polyline(front_points, prepared_safe_zones, color, int(wave["id"]), true, not mark.is_valid())
 		wave_boundaries.append_array(nominal_clip["boundaries"])
+		# When the canvas has the same circular mask, all three layers can
+		# share their original vertices. Keep the two-colour rim unmasked.
+		if mark.is_valid():
+			for style in layers:
+				wave_model.draw_polyline(front_points, style.color, style.width, true)
+			continue
 		for style in layers:
 			var width_key := roundi(float(style["width"]) * 100.0)
 			if not expanded_wave_zone_cache.has(width_key):
@@ -81,7 +87,10 @@ static func build_snapshot(snapshot: Dictionary, arena: Rect2) -> Array[Dictiona
 				wave_model.draw_polyline(points, style.color, style.width, true)
 
 	var commands := wave_model.seal()
-	commands.append_array(SafeZoneGeometry.boundary_commands(wave_boundaries))
+	if mark.is_valid():
+		mark.call(wave_boundaries)
+	else:
+		commands.append_array(SafeZoneGeometry.boundary_commands(wave_boundaries))
 	var wave_render_usec := Time.get_ticks_usec() - render_started_usec
 	var resonance_build_usec := 0
 	var resonance_clip_usec := 0

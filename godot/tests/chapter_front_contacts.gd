@@ -31,6 +31,31 @@ func _short_chord() -> bool:
 	return true
 
 
+func _rims() -> void:
+	# Наложение нескольких пробоин, выход из уже скрытой дуги, короткие
+	# и длинные хорды, пересечение на стыке сегментов.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9452
+	var zones := []
+	for i in 48:
+		var center := Vector2(rng.randf_range(-220,220), rng.randf_range(-220,220))
+		zones.append(SafeZoneGeometry.make_zone(str(i), center, rng.randf_range(6,47),
+				Color.RED if i%2 else Color.BLUE, "test"))
+	var prepared := SafeZoneGeometry.prepare_zones(zones)
+	for turn in 48:
+		var path := PackedVector2Array()
+		if turn % 2:
+			for i in 20:
+				path.append(Vector2(rng.randf_range(-229,229), rng.randf_range(-229,229)))
+		else:
+			path = DeveloperWaveGeometry.front_points({"geometry":"circle","origin":Vector2.ZERO,
+					"extent":float(turn+1)*5., "angle":.67, "gap_half_angle":.31})
+		var cut := SafeZoneGeometry.clip_polyline(path,prepared,Color.WHITE)
+		var rim := SafeZoneGeometry.clip_polyline(path,prepared,Color.WHITE,-1,true,false)
+		_check(rim.visible_segments.is_empty() and cut.boundaries == rim.boundaries,
+				"Контур у той же пробоины %d" % turn)
+
+
 func _field() -> Field:
 	var field := Field.new()
 	root.add_child(field)
@@ -39,6 +64,58 @@ func _field() -> Field:
 	field.physical_pairs = true
 	field._audio = null
 	return field
+
+
+func _same_hits(field: Field, target: Vector2, radius: float, where: String) -> int:
+	var original := {}
+	var cached := {}
+	field.cache_fronts = false
+	var old := field.wave_hits(target, radius, original)
+	field.cache_fronts = true
+	var count := field.wave_hits(target, radius, cached)
+	_check(old == count and original == cached, "Те же фронты и попадания " + where)
+	_check(field.wave_hits(target, radius, cached) == 0, "Нет повторного урона " + where)
+	return count
+
+
+func _front_cache() -> void:
+	var field := _field()
+	var center := Vector2(557, 343)
+	field.launch(0, center, &"slot", .0, &"player", .61)
+	_check(_same_hits(field, center, 7, "новый залп") == 1, "Залп виден до следующего снимка")
+	field._process(T)
+	var ring: Dictionary = field._runtime.waves[0]
+	var extent: float = ring.extent
+	var cut := center + Vector2.RIGHT * extent
+	var solid := center + Vector2.LEFT * extent
+	_check(_same_hits(field, cut, 7, "разрыв") == 0, "Дуга действительно открыта")
+	_check(_same_hits(field, solid, 7, "дуга") == 1, "Есть урон на противоположном краю")
+	field.launch(1, solid, &"cron", .0, &"ally")
+	_check(_same_hits(field, solid, 7, "союзник") == 2, "Старый снимок и свежий залп Крона")
+	field.deploy_prying_tool(solid, true)
+	field._process(T/60)
+	_check(_same_hits(field, solid, 7, "просвет") == 0, "Подавление важнее обоих фронтов")
+	field.clear_waves()
+	field.launch(6, center, &"foe", .0, &"enemy")
+	field._process(T)
+	_check(_same_hits(field, solid, 7, "враг") == 0, "Красный не поражает своих")
+	field.clear_waves()
+	for color in [0, 3, 5]:
+		field.launch(color, center, StringName(str(color)), .39, &"ally")
+	for step in 4:
+		field._process(T * .47)
+		var cache: Dictionary = field._snapshot.front_points
+		for wave in field._runtime.waves:
+			var path: PackedVector2Array = cache[wave.id]
+			for i in range(1, path.size(), 7):
+				var midpoint := path[i-1].lerp(path[i], .5)
+				var normal := path[i-1].direction_to(path[i]).orthogonal()
+				for d in [0., 7., 7.001, -6.999, -7.001, 28., 29.]:
+					var target := midpoint + normal * float(d)
+					var old := DeveloperWaveGeometry.front_intersects_circle(wave, target, 7.)
+					var hit := DeveloperWaveGeometry.cached_front_intersects_circle(wave, target, 7., cache)
+					_check(old == hit, "Касание, %s сегмент %d отступ %.3f" % [wave.geometry, i, d])
+	field.free()
 
 
 func _beacon(color: int) -> void:
@@ -119,6 +196,8 @@ func _mosaic() -> void:
 
 func _run() -> void:
 	_check(_short_chord(), "Проверка касательного пересечения")
+	_rims()
+	_front_cache()
 	_beacon(0)
 	_beacon(1)
 	_fracture()

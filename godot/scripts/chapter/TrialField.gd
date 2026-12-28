@@ -16,6 +16,7 @@ var cycle: Array[Dictionary] = []
 var cursor := 0
 var inserts: Array = []
 var previous: Dictionary = {}
+var cache_fronts := true
 
 
 func setup(vertices: Array, amps: Array, ids: Array = []) -> void:
@@ -94,13 +95,18 @@ func protected_at(p: Vector2) -> bool:
 func wave_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
 	if Contact.suppressed(_snapshot, p):
 		return 0
+	return _visible_hits(p, radius, marks)
+
+
+func _visible_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
+	var fronts: Dictionary = _snapshot.get("front_points", {}) if cache_fronts else {}
 	var total := 0
 	for wave in _runtime.waves:
 		if ResonanceRuntime.wave_side(wave) != &"player":
 			continue
 		var returning: bool = wave.has("turnaround") and wave.age > wave.turnaround
 		var mark := -int(wave.id) if returning else int(wave.id)
-		if marks.has(mark) or not DeveloperWaveGeometry.front_intersects_circle(wave, p, radius):
+		if marks.has(mark) or not DeveloperWaveGeometry.cached_front_intersects_circle(wave, p, radius, fronts):
 			continue
 		marks[mark] = true
 		total += 1
@@ -112,7 +118,7 @@ func wave_hits(p: Vector2, radius: float, marks: Dictionary) -> int:
 func impact(p: Vector2, radius: float, marks: Dictionary, blue_pair := false) -> int:
 	if Contact.suppressed(_snapshot, p):
 		return 0
-	var total := 0 if blue_pair else wave_hits(p, radius, marks) * DIRECT_WAVE_DAMAGE
+	var total := 0 if blue_pair else _visible_hits(p, radius, marks) * DIRECT_WAVE_DAMAGE
 	if physical_pairs:
 		total = mini(total, DIRECT_WAVE_DAMAGE)
 	for groups in _snapshot.get("groups_by_type", {}).values():
