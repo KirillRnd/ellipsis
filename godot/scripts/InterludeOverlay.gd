@@ -186,13 +186,15 @@ func observe(text: String, language: String, bottom: float) -> void:
 	_speaker.size.x = 310
 	_speaker.add_theme_font_size_override("font_size",19)
 	var width := minf(670.0, _surface.size.x - 225)
-	var bounds := Vector2(width - 50, 90)
-	MenuSkin.Type.fit(_dialogue, bounds, 19, 15)
-	var height := clampf(_dialogue.get_line_count() * _dialogue.get_line_height() + 78, 105, 174)
+	var text_width := width - 48
+	MenuSkin.Type.fit(_dialogue, Vector2(text_width, 90), 19, 15)
+	var lines := _dialogue.get_line_count()
+	var text_height := lines * _dialogue.get_line_height() + (lines - 1) * _dialogue.get_theme_constant("line_spacing")
+	var height := maxf(105, text_height + 78)
 	_panel.size = Vector2(width,height)
 	_panel.position = Vector2(183,_surface.size.y-height-9)
 	_dialogue.position = Vector2(24,53)
-	_dialogue.size = Vector2(width-48,height-65)
+	_dialogue.size = Vector2(text_width,height-65)
 	_surface.modulate.a = 1.0
 
 func advance() -> void:
@@ -490,6 +492,8 @@ func _build_ui() -> void:
 	_dialogue = Label.new()
 	_dialogue.position = Vector2(28, 55)
 	_dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Reserve all wrapped lines even while the typewriter is on its first character.
+	_dialogue.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_dialogue.add_theme_color_override("font_color", MenuSkin.PAPER)
 	_dialogue.add_theme_constant_override("line_spacing", 1)
 	panel.add_child(_dialogue)
