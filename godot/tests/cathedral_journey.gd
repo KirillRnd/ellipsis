@@ -1,4 +1,4 @@
-extends "res://tests/azure_journey.gd"
+extends "res://tests/war_journey.gd"
 
 ## tools/godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/cathedral_journey.gd
 ## Подготовлен только первый экран каждого маршрута. Резонансы, выбор
@@ -27,18 +27,6 @@ func _run() -> void:
 		if stopped: break
 		await reset_session()
 	await finish()
-
-
-func _resume() -> void:
-	if stopped: return
-	var memo: Dictionary = h.world.save_state().local
-	var id: String = h.active_id
-	var count: Dictionary = h.world.save_state().survivors
-	change_scene_to_file(Checkpoint.SCENE)
-	await scene_changed
-	h = current_scene
-	await wait(5)
-	check(h.active_id==id and not h._load_failed and h.world.save_state().survivors==count and h.world.save_state().local==memo,"загрузка "+id)
 
 
 func _walk_board(driver:Pilot,p:Vector2) -> void:
@@ -101,7 +89,7 @@ func _traverse(n:int) -> void:
 
 
 func _climb() -> void:
-	await launch("cat",4)
+	if not continuous_profile: await launch("cat",4)
 	if stopped: return
 	await capture("cat-court")
 	await click(300,474,"o240")
@@ -117,6 +105,8 @@ func _climb() -> void:
 	await shoot(65)
 	check(h.view.cathedral.nave.pulse>0,"отозвались вкрапления в камне")
 	await door("d06/entry")
+	await click(120,647,"rope")
+	await read_comment()
 	await click(644,251,"o299")
 	await read_comment()
 	await wait(27)
@@ -143,6 +133,7 @@ func _climb() -> void:
 	check(h.active_id=="d06/nest","гнёзда после пяти арен")
 	await wait(53)
 	await capture("cat-nest")
+	if continuous_profile: return
 	await door("z09")
 	await capture("cat-chicks")
 	await click(957,332,"o249")
@@ -161,7 +152,7 @@ func _climb() -> void:
 
 
 func _open_sky() -> void:
-	await launch("d06/nest",4)
+	if not continuous_profile: await launch("d06/nest",4)
 	await door("z09")
 	await back()
 	await door("d06/outside")
@@ -283,7 +274,7 @@ func _model() -> void:
 
 
 func _shards(broken:bool) -> void:
-	await launch("d06/nest",4)
+	if not continuous_profile: await launch("d06/nest",4)
 	await door("z09")
 	await click(331,334,"o250")
 	await read_comment()

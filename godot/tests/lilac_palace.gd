@@ -1,7 +1,7 @@
 extends "res://tests/lilac_journey.gd"
 
 func heirs(route:String) -> void:
-	await launch("town",{"g":1,"s":2,"o":3}[route])
+	if not continuous_profile: await launch("town",{"g":1,"s":2,"o":3}[route])
 	await door("races")
 	await capture("races-heir")
 	await click(820,445,"o119")
@@ -56,7 +56,21 @@ func decide(route:String) -> void:
 			await capture("court-seals")
 		await back()
 		if route=="s":
+			await door("z05")
+			check(h.canvas.target_at(Vector2(756,529))!="impressions","оттиски не дублируются в ларце")
+			await back()
 			await door("town")
+			if not check(not h.step("L3/18") and "Оттиск якоря" in h.model.s.bag and "Оттиск звезды" in h.model.s.bag,"площадь не принимает оттиски сама"): return
+			await capture("court-two")
+			await use_item("Оттиск якоря")
+			await click(968,345,"o118.right")
+			await read_comment()
+			await door("garden")
+			await door("town")
+			if not check(not h.step("L3/18") and "Оттиск якоря" not in h.model.s.bag and "Оттиск звезды" in h.model.s.bag,"каждое окно получает свой оттиск один раз"): return
+			await capture("court-one")
+			await click(849,343,"o118")
+			await speak()
 			await capture("court-halls")
 			await door("garden")
 		else:
@@ -73,6 +87,7 @@ func decide(route:String) -> void:
 	await click(170+80*h.world.PATHS.find(route),521,"o134."+route)
 	await speak("garden/"+route)
 	check(h.world.reward(3)==route,"фактура "+route)
+	if continuous_profile: return
 	if h.settings.set_ui_material("garden-"+route):
 		await wait()
 		await capture("garden-material-"+route)
@@ -80,7 +95,7 @@ func decide(route:String) -> void:
 	else: check(false,"пятая фактура")
 
 func fruit() -> void:
-	await launch("garden")
+	if not continuous_profile: await launch("garden")
 	await place(905,441)
 	await place(1163,439)
 	await shoot()

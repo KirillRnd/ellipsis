@@ -1,4 +1,4 @@
-extends "res://tests/lilac_journey.gd"
+extends "res://tests/cathedral_journey.gd"
 
 func walk_to(driver:Pilot,p:Vector2) -> void:
 	for i in 245:
@@ -141,7 +141,7 @@ func gardens() -> void:
 	await capture("mill-after")
 
 func reach_boat() -> void:
-	await launch("district")
+	if not continuous_profile: await launch("district")
 	await door("z31")
 	await capture("mill-blind")
 	await place(745,437)

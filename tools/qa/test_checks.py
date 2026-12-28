@@ -55,7 +55,9 @@ class Checks(unittest.TestCase):
         _, _, run = self.invoke("qa", "--scene", "r26:z12-return", "--run")
         run.assert_called_once_with(["violet_bench_smoke", "violet_presets"], 180, "z12-return")
         _, _, run = self.invoke("qa", "--scene", "r26:camp", "--run")
-        run.assert_called_once_with(["chapter_r26_smoke"], 180, None)
+        run.assert_called_once_with(["violet_presets"], 180, "camp")
+        _, _, run = self.invoke("qa", "--scene", "r26:war", "--route", "--run")
+        run.assert_called_once_with(["violet_presets", "war_journey"], 180, "war")
 
     def test_different_books(self):
         self.assertNotIn("violet_ledger_smoke", checks.select(["journal"], True))

@@ -18,11 +18,13 @@ func launch(id: String, route:=1, mode:="entry") -> void:
 	await speak()
 
 func entrance() -> void:
-	await launch("beacon",1,"after")
+	if not continuous_profile: await launch("beacon",1,"after")
 	await door("z19")
 	await click(458,504,"o094.1")
 	await back()
 	await door("camp")
+	if h.step("P2/M1") and not h.step("P2/B1"):
+		check(h.step("P2/X1"),"поход к шатру без напоминания о нише")
 	await capture("camp-offer")
 	await door("d03/entry")
 	check(not h.canvas.exits.has("d03/A1"),"не идти без письма")

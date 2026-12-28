@@ -4,6 +4,17 @@ extends "res://tests/prologue_voyage_battles.gd"
 const Places := preload("res://scripts/adventure/PrologueVoyagePlaces.gd")
 const ChapterInterface := preload("res://scripts/chapter/ChapterInterface.gd")
 var menu: SettingsMenu
+var continuous_profile:=false
+var full_read:bool = "--read" in OS.get_cmdline_user_args()
+var prologue_lines:=0
+
+func finish_line(panel) -> void:
+	if not full_read: return
+	for tick in 1200:
+		if not panel.is_typing(): break
+		await process_frame
+	_check(not panel.is_typing(),"печатание реплики закончилось")
+	for hold in 12: await process_frame
 
 func _run() -> void:
 	progress = root.get_node("Progress")
@@ -175,8 +186,9 @@ func _field_controls() -> void:
 	_check(field.overlay=="" and not field._paused_field,"resume by Escape")
 
 func _arrival() -> void:
-	progress.reset_for_new_game(false)
-	await _start_scene()
+	if not continuous_profile:
+		progress.reset_for_new_game(false)
+		await _start_scene()
 	_check(game.talk.active() and game.at=="home","arrival")
 	var intro: Dictionary = game.talk.snapshot()
 	await _click(menu._navigation_hud.bag_button.get_global_rect().get_center())
@@ -185,8 +197,12 @@ func _arrival() -> void:
 	_check(game.talk._overlay.visible and game.talk.snapshot()==intro,"resume the same line")
 	var dialogue: InterludeOverlay = game.talk._overlay
 	_check(dialogue.is_typing(),"the greeting is still typing")
-	await _click(dialogue._panel.get_global_rect().get_center())
-	_check(game.talk.snapshot()==intro and not dialogue.is_typing() and dialogue._dialogue.visible_characters==-1,
+	if full_read:
+		await finish_line(dialogue)
+		prologue_lines+=1
+	else:
+		await _click(dialogue._panel.get_global_rect().get_center())
+	_check(game.talk.snapshot()==intro and not dialogue.is_typing() and (full_read or dialogue._dialogue.visible_characters==-1),
 			"click reveals the whole greeting without changing speakers")
 	await _click(dialogue._panel.get_global_rect().get_center())
 	_check(dialogue._message_index==1 and dialogue.is_typing(),"next click starts the reply once")
@@ -269,8 +285,11 @@ func _absent(ids: Array) -> void:
 func _read() -> void:
 	for click in 120:
 		if not game.talk.active(): break
-		game.talk.advance()
-		await process_frame
+		if continuous_profile:
+			await _key(KEY_ENTER)
+		else:
+			game.talk.advance()
+			await process_frame
 	await process_frame
 
 func _read_note(stage) -> void:
@@ -303,6 +322,14 @@ func _hit(id:String) -> void:
 	_check(false, "no exposed part of hotspot")
 
 func _key(code: Key) -> void:
+	if full_read and code==KEY_ENTER and is_instance_valid(game):
+		if game is PrologueFourRooms:
+			if game.talk.active() and game.talk._answers.is_empty():
+				await finish_line(game.talk._overlay)
+				prologue_lines+=1
+		elif game.speech.visible:
+			await finish_line(game.speech._overlay)
+			prologue_lines+=1
 	for down in [true,false]:
 		var event := InputEventKey.new()
 		event.keycode = code
@@ -441,10 +468,11 @@ func _arena(n:int) -> void:
 		await _key(KEY_ENTER)
 		_check(game.talk._find.is_visible_in_tree(),"teacher sees the actual bar")
 		var line:Dictionary = game.talk.snapshot()
-		var saved := progress.serialize()
-		await _close()
-		progress.restore(saved,false)
-		await _start_scene()
+		if not continuous_profile:
+			var saved := progress.serialize()
+			await _close()
+			progress.restore(saved,false)
+			await _start_scene()
 		_check(line==game.talk.snapshot() and game.talk._find.is_visible_in_tree(), "resume at the find, not back on the platform")
 		await _read()
 		_check(not game.done.has("find_pending") and not game.talk.active(), "one comment on the nickname")
@@ -500,8 +528,7 @@ func _oral() -> void:
 			await _key(KEY_ENTER)
 		if not _check(game.talk._answers.size()==6, "five oral exam topics and a way out"): return
 		if topic > 0: _check(game.done.has("topic%d"%(topic-1)), "student answered the question")
-		game.talk.select_answer(topic)
-		await process_frame
+		await _key(KEY_1+topic)
 	_check(game.talk.snapshot().get("page")=="grade", "Astarim lets the misunderstanding stand")
 	await _read()
 	_check(not game.done.has("oath") and not game.done.has("a1"),"answers never replace the real trials")
@@ -558,10 +585,11 @@ func _voyage() -> void:
 	await _key(KEY_ENTER)
 	await _key(KEY_ENTER)
 	var line:Dictionary = game.talk.snapshot()
-	var saved := progress.serialize()
-	await _close()
-	progress.restore(saved,false)
-	await _start_scene()
+	if not continuous_profile:
+		var saved := progress.serialize()
+		await _close()
+		progress.restore(saved,false)
+		await _start_scene()
 	_check(game.talk.snapshot()==line,"resume at the same exam line")
 	_check(game.stage.plate._rise==0.0, "the stands stay down during the briefing")
 	await _read()
@@ -600,10 +628,11 @@ func _voyage() -> void:
 	_check(not game.done.has("hung") and game.stage.inventory().items.is_empty(), "the net is inspected, never pocketed")
 	await _read_note(game.stage)
 	await _hook()
-	var caught := progress.serialize()
-	await _close()
-	progress.restore(caught,false)
-	await _start_scene()
+	if not continuous_profile:
+		var caught := progress.serialize()
+		await _close()
+		progress.restore(caught,false)
+		await _start_scene()
 	_check(game.done.has("hung") and not game._tutorial_overlay.is_active(),"the catch survives a save without repeating the lesson")
 	_points({"load":Vector2(926,276)})
 	var landed: AdventureItem = game.adventure.item_by_id("distant_bonnet")
@@ -652,10 +681,11 @@ func _voyage() -> void:
 	_check(menu._navigation_hud.bag_button.has_node("BagPickup") and not game._tutorial_overlay.is_active(),"first receiver pickup flies into the bag")
 	await _until(func(): return game._tutorial_overlay.is_active(),1.7)
 	await _confirm_lesson("bag")
-	var packed := progress.serialize()
-	await _close()
-	progress.restore(packed,false)
-	await _start_scene()
+	if not continuous_profile:
+		var packed := progress.serialize()
+		await _close()
+		progress.restore(packed,false)
+		await _start_scene()
 	_check(game.stage.ui.reading.unread_item("part") and not game._tutorial_overlay.is_active(),"unseen receiver, read lesson after reload")
 	await _arm("part")
 	_check(not game.stage.ui.reading.unread_item("part"),"holding the receiver clears its dot")
@@ -760,7 +790,7 @@ func _voyage() -> void:
 	await _hit("ship")
 	_check(not game.talk.active(), "no repeat on returning to the deck")
 	await _hit("astarim")
-	game.talk.select_answer(2)
+	await _key(KEY_3)
 	await _read()
 	if not _check(game.at=="duel" and game._arena_active,"oath"): return
 	battle="duel"
@@ -807,7 +837,7 @@ func _voyage() -> void:
 	_check(game.world.screen=="crash" and game.world.has_fact("visited:crash"),"flight to F-00")
 	if not failures:
 		await _landing()
-	await _close()
+	if not continuous_profile: await _close()
 
 func _landing() -> void:
 	# Continue in the actual chapter instance created by the flight.
@@ -953,10 +983,11 @@ func _early() -> void:
 	await _wind(true)
 	await _fire("case",2)
 	if not _check(game.done.has("turn") and game.done.has("fix") and not game.done.has("sail"),"idle drum"): return
-	var saved := progress.serialize()
-	await _close()
-	progress.restore(saved,false)
-	await _start_scene()
+	if not continuous_profile:
+		var saved := progress.serialize()
+		await _close()
+		progress.restore(saved,false)
+		await _start_scene()
 	_check(game.at=="ship" and game.done.has_all(["fix","turn","taut"]) and not game.done.has("a2"),"early assembly survives reload")
 	_check(game.stage.inventory().items.is_empty() and is_instance_valid(game.adventure.item_by_id("crank")),
 			"assembled parts stay on deck")

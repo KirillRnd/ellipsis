@@ -35,8 +35,18 @@ func formation(gold:bool) -> void:
 		if stopped or not check(h.active_id==("d08/B8" if n==8 else "d08/A"+str(n)),"вылазка "+str(n)): return
 		var driver:=Pilot.new(h.trial)
 		if not check(h.trial.board.golden==gold,"кто сражается рядом"): return
+		var paired:=false
+		if gold and n==6:
+			# Два солдата, по фонарю у каждого. Выходим к ним, даём
+			# сделать первый залп до своего выстрела, который мог его погасить.
+			await walk_to(driver,Vector2(282,383))
+			for tick in 82:
+				if h.trial.field._snapshot.groups_by_type.has("gold_gold"):
+					paired=true
+					break
+				await process_frame
 		var seen := await Front.drive_counter(driver,n,gold)
-		if not check(seen[0]==gold,"свет фонарей"): return
+		if not check((paired or seen[0])==gold,"свет фонарей, залпов %d, такт %.1f, бой %s, враги %s, состав %s" % [h.trial.board.knight.get("shots",0), h.trial.clock.beat(),h.world.battle,h.trial.board.troops.map(func(u):return u.hp),h.trial.rules.participants]): return
 		if n==5:
 			await walk_to(driver,Vector2(404,352))
 			await walk_to(driver,Vector2(430,469))
@@ -107,6 +117,8 @@ func homeward() -> void:
 	await click(367,519,"o288")
 	await wait(68)
 	if not check(h.speech.visible and h.speech._current.get("mark")=="S2.4/P1","Крон догнал"): return
+	var last: Array=h.voice.routes._table_lines("S2.4/K1")
+	if not check(last.size()==(6 if h.step("P3/T1") else 4),"две реплики о второй строке только после разговора с Тиу"): return
 	await capture("hall-with-kron")
 	await speak()
 	if not check(h.voice.routes.heard("S2.4/K1") and h.world.has_fact("flag:credits"),"разговор о плаще"): return

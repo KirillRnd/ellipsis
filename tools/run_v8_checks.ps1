@@ -58,7 +58,7 @@ foreach ($test in $tests) {
         $header = Get-Content -LiteralPath $test.FullName -Encoding UTF8 -TotalCount 6
         if (($header -join " ") -match '(?:^|\s)--fixed-fps\s+(\d+)\b') {
             $mode += " --fixed-fps $($Matches[1])"
-        } elseif ($named -and $test.BaseName -in @('prologue_voyage_first','prologue_voyage_fields','prologue_voyage_route','chapter_handoff','violet_interface')) {
+        } elseif ($named -and ($test.BaseName -like '*_journey' -or $test.BaseName -in @('prologue_voyage_first','prologue_voyage_fields','prologue_voyage_route','chapter_handoff','violet_interface','chapter_through','last_road','lilac_palace','path_bench'))) {
             # These routes use frame counts. The clock is specified in the walkthrough, not the header.
             $mode += " --fixed-fps 30"
         }

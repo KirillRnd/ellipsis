@@ -1,4 +1,4 @@
-extends "res://tests/lilac_journey.gd"
+extends "res://tests/lilac_palace.gd"
 
 ## tools/godot.cmd --headless --path godot --fixed-fps 30 --script res://tests/well_journey.gd
 ## Точки входа взяты из лаборатории. После загрузки — только действия игрока.
@@ -40,7 +40,7 @@ func _agreement() -> void:
 
 
 func _approach() -> void:
-	await launch("d07/entry",4)
+	if not continuous_profile: await launch("d07/entry",4)
 	if stopped: return
 	check(not h.world.has_fact("flag:knock"),"нет уговора")
 	await capture("well-lamp")
@@ -78,6 +78,7 @@ func _approach() -> void:
 	await back()
 	await door("hub")
 	check(h.step("P3/P8") and not h.step("P3/I1"),"уход до встречи")
+	check(not h.voice.routes.options("o146").any(func(row): return row.key=="blue/well"),"увидев Варна, не спрашиваем, где он")
 	await door("d07/pane")
 	check(h.step("P3/J1") and not is_instance_valid(h.trial),"прямой спуск")
 
@@ -129,11 +130,14 @@ func _combat() -> void:
 	for tick in 2240:
 		if not field._active: break
 		var beat: float = field.clock.beat()
-		driver.move(Vector2(363+118*cos(beat*1.21),365+105*sin(beat*1.21)))
+		var orbit := Vector2(363+118*cos(beat*1.21),365+105*sin(beat*1.21))
+		# В долгом бою меняем сторону на обратном ходе жёлтого конуса.
+		if beat>25.0: orbit=Vector2(314,183)
+		driver.move(orbit)
 		if tick==156: await capture("well-combat")
 		await process_frame
 	driver.release()
-	if not check(driver.won,"победа над Варном, осталось %d" % field.board.guard.hp): return
+	if not check(driver.won,"победа над Варном, осталось %d, у героя %d, такт %.1f" % [field.board.guard.hp,field.player.hit_points,field.clock.beat()]): return
 	for tick in 60:
 		if not is_instance_valid(field): break
 		await process_frame

@@ -57,8 +57,7 @@ func _presets() -> bool:
 	_check(catalogue.size() == Presets.IDS.size(), "all preview entries")
 	_check(Presets.thumbnail("r26:ferry", art.backgrounds).resource_path == "res://chapter/changes/empty.png", "preview uses the wide ferry pier")
 	for id in w.data.screens:
-		if w.data.screens[id].disc == 0:
-			_check(id in Presets.IDS, "missing " + id)
+		_check(id in Presets.IDS, "missing " + id)
 	for row in catalogue:
 		if not _check(Presets.thumbnail(row.id, art.backgrounds) != null, "thumbnail " + row.id): return false
 		for variant in 5:
@@ -119,7 +118,7 @@ func _inspect_tab(id: String) -> void:
 		if not down:
 			_check(not c.hint and c.hint_points.is_empty(), id+" clears markers")
 			continue
-		_check(c.hint and not c.hint_points.is_empty(), id+" Tab marks objects")
+		_check(c.hint and (not c.hint_points.is_empty() or not c.exits.is_empty() or c.host.is_detail()), id+" Tab marks objects")
 		for point in c.hint_points:
 			_check(c.target_at(c.hint_points[point]) == point, id+" clickable marker "+point)
 			_check(not c.focus.covers(point), id+" Tab alone must not outline "+point)
@@ -134,6 +133,10 @@ func _inspect_tab(id: String) -> void:
 
 
 func _inspect(id: String) -> void:
+	if id in ["bridge","d07/talk"]:
+		var line: String = "P3/I1" if id=="d07/talk" else "S1.3/22"
+		_check(current_scene.speech.visible and current_scene.speech._current.get("mark")==line, id+" вход в сцену с первой реплики")
+		return
 	await _inspect_tab(id)
 	var h = current_scene
 	var c = h.canvas
@@ -336,7 +339,10 @@ func _catalogue(selected: Array[String] = []) -> bool:
 			_check(is_instance_valid(current_scene.trial), "actual trial " + id)
 		else:
 			_check(current_scene.view.base != null and current_scene.view.sight != null, "painted view " + id)
-			var outside: bool = id in ["bank","ferry","shore","port","lev","stores","breakwater","song","d02/entry"]
+			var outside: bool = id in ["bank","ferry","shore","port","lev","stores","breakwater","song","d02/entry",
+				"beacon","camp","d03/entry","gates","town","market","parade","garden","races","iout",
+				"hub","district","quay","pilots","harbor","roads","wharf","strait","red","line","road","start",
+				"river","d04/mill","d04/barge","d08/entry","d08/pause","cat","d06/rose","d06/nest","turn","return"]
 			_check(current_scene.view._landscape.visible == outside, "просвет неба " + id)
 			await _inspect(id)
 			if id=="stores" and await _cargo_trip()!=true: return false

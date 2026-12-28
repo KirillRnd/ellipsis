@@ -71,6 +71,22 @@ def _lookup(name):
                 scope = "mooring"
             elif key.startswith("d02/") or key == "vout":
                 scope = "sea"
+            elif key in ("court","garden","races","z05","z21"):
+                scope = "palace"
+            elif screen["disc"] == 1:
+                scope = "siege"
+            elif key.startswith("d04/") or key in ("river","z31","z32","z33","z07"):
+                scope = "mill"
+            elif key.startswith("d05/") or key in ("war","z34","z35","z36","z08"):
+                scope = "houses"
+            elif key.startswith("d06/") or key in ("cat","glass","z09","z37","z38","z39"):
+                scope = "vaults"
+            elif key.startswith("d07/") or key in ("z10","z40"):
+                scope = "well"
+            elif key.startswith(("d08/","d09/")) or key in ("line","road","start","z29","z30","bridge","turn","return"):
+                scope = "last"
+            elif screen["disc"] == 2:
+                scope = "coast"
             elif screen["kind"] in ("arena", "boss"):
                 scope = "arena"
             else:
@@ -121,9 +137,7 @@ def _chapter(key, source, scope):
         for edge in edges:
             dest = edge["to"]
             suffix = ""
-            if key == "beacon" and dest == "camp":
-                suffix = '  скрыт в игре  ' + _link(locations, 'if to == "camp"')
-            elif scope != "chapter" and dest not in presets:
+            if scope != "chapter" and dest not in presets:
                 suffix = "  вне доступного участка"
             yield f'  {dest} ({edge["kind"]}){_when(edge["when"])}{suffix}'
     handlers = dict(_handlers()) if scope != "chapter" else {}
@@ -149,8 +163,18 @@ def _chapter(key, source, scope):
         yield "Маяк  " + _link(VIOLET + "VioletBeacon.gd", "func signal_view(")
         yield "Свет  " + _link(VIOLET + "VioletActions.gd", '"o088":', "func wave(")
     elif key in data["combat"]["arenas"]:
-        script = "SeaPassage" if scope == "sea" else "Leviathan"
+        script = "combat/FrontTrial"
+        if key.startswith("d01/"): script = "Leviathan"
+        if scope == "sea": script = "SeaPassage"
+        if key in ("d08/A9","d08/A10","d08/A11"): script = "combat/RaceTrial"
         yield "Арена  " + _link(VIOLET + script + ".gd", "func setup(")
+    if screen["disc"] > 0:
+        for module in ("Azure", "Cathedral", "Crossing", "LastRoad", "Lilac", "Mill", "RegattaStop", "War", "Well"):
+            path = VIOLET + module + ".gd"
+            body = _read(path)
+            match = re.search(r'"' + re.escape(key) + r'"\s*:\s*"[^"]+/[^"]*"', body)
+            if match:
+                yield "Постановка  " + _ref(path, body, match.group())
     yield "Пресет  " + _link(PRESETS, "func _sequence(")
 
 
@@ -217,6 +241,8 @@ def _numeric(key, ids):
 def _tests(name, key):
     voyage = name.startswith("voyage:")
     patterns = ("*voyage*.gd",) if voyage else ("violet*.gd", "chapter_r26*.gd", "sea_r26*.gd", "leviathan*.gd")
+    if name.startswith("r26:"):
+        patterns += ("*_journey.gd","chapter_front*.gd","last_road.gd","path_bench.gd","lilac_palace.gd")
     if ":" not in name:
         patterns = ("prologue*.gd",)
     hits = []
@@ -227,7 +253,7 @@ def _tests(name, key):
                      if f'"{name}"' in line or (f'"{key}"' in line and f'&"{key}"' not in line)]
             if lines:
                 hits.append((-len(lines), f"godot/tests/{path.name}:{lines[0]}"))
-    return [ref for _, ref in sorted(hits)[:4]]
+    return [ref for _, ref in sorted(set(hits))[:4]]
 
 
 def describe(name: str) -> str:

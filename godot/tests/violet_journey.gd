@@ -1,10 +1,8 @@
-extends SceneTree
+extends "res://tests/prologue_voyage_route.gd"
 ## --fixed-fps 30. Real mouse/keyboard through the shared UI; no story setters.
 ## chapter_handoff covers the real opening map and reloading during speech.
 const Pilot := preload("res://tests/chapter_trial_input.gd").Driver
 var h
-var checks := 0
-var failures := 0
 var dialog_lines := 0
 var monologues: Array[String] = []
 var visited := {}
@@ -18,7 +16,8 @@ func _track() -> void:
 var stopped := false
 
 func _initialize() -> void:
-	root.get_node("Progress").persistence_enabled = false
+	progress = root.get_node("Progress")
+	progress.persistence_enabled = false
 	music = root.get_node("Audio/MusicDirector")
 	process_frame.connect(_track)
 	_run.call_deferred()
@@ -55,6 +54,7 @@ func mouse(p: Vector2, down: bool, button:=MOUSE_BUTTON_LEFT) -> void:
 
 func read_comment() -> void:
 	if stopped or not h.inspecting(): return
+	await finish_line(h.aside)
 	if h.aside.is_typing(): await key(KEY_ENTER)
 	await key(KEY_ENTER)
 	check(not h.inspecting(),"read the observation before acting")
@@ -109,9 +109,20 @@ func drag_input(from: Vector2, to: Vector2, screen:=false) -> void:
 func speak(topic:="") -> void:
 	if stopped: return
 	var t = h.speech
+	var last_frame:=""
 	for i in 140:
 		if not t.visible: break
+		if not t.intercut.is_empty() and t.intercut!=last_frame:
+			last_frame=t.intercut
+			await capture("watch-"+last_frame)
+		if t._current.get("mark")=="S2.4/K1" and last_frame!="sitting":
+			last_frame="sitting"
+			await capture("hall-clasp")
+		if t.cut_delay>0:
+			await wait(2)
+			continue
 		if t._options.is_empty():
+			await finish_line(t._overlay)
 			if not t._overlay.is_typing():
 				dialog_lines+=1
 				var mark: String = t._current.mark
@@ -202,17 +213,21 @@ func insert(item: String, pin: Vector2) -> void:
 
 func start(route: String) -> void:
 	stopped = false
-	var progress = root.get_node("Progress")
-	progress.reset_for_new_game(false)
-	progress.unlock_map()
-	progress.unlock_blueprint()
-	progress.set_story_flag(&"prologue.completed")
-	change_scene_to_file("res://scenes/Violet.tscn")
-	await scene_changed
-	h = current_scene
-	await wait(5)
-	check(h.note.is_empty(),"на берегу нет общей инструкции")
-	await door("ferry")
+	if continuous_profile:
+		h=current_scene
+		_track()
+		if not check(h.active_id=="ferry","тот же берег после полёта"): return
+	else:
+		progress.reset_for_new_game(false)
+		progress.unlock_map()
+		progress.unlock_blueprint()
+		progress.set_story_flag(&"prologue.completed")
+		change_scene_to_file("res://scenes/Violet.tscn")
+		await scene_changed
+		h = current_scene
+		await wait(5)
+		check(h.note.is_empty(),"на берегу нет общей инструкции")
+		await door("ferry")
 	await click(881,485,"ferry.01")
 	await speak()
 	check(not h.model.has("Журнал"),"знакомство не даёт Журнал")
@@ -267,9 +282,9 @@ func start(route: String) -> void:
 		await wait(24)
 		await capture("crossing")
 		if route=="g":
-			var menu: Button = h.settings._navigation_hud.menu_button
-			check(menu.is_visible_in_tree() and h.canvas.trip>0, "меню при переправе")
-			await tap(menu.get_global_rect().get_center())
+			var hud_menu: Button = h.settings._navigation_hud.menu_button
+			check(hud_menu.is_visible_in_tree() and h.canvas.trip>0, "меню при переправе")
+			await tap(hud_menu.get_global_rect().get_center())
 			var trip: float = h.canvas.trip
 			await wait(80)
 			check(h.overlay=="menu" and h.canvas.trip==trip, "в меню переправа на паузе")
@@ -309,6 +324,7 @@ func start(route: String) -> void:
 	if route=="o":
 		# No introductions beyond the four compulsory speeches, no workshop.
 		await door("port")
+		if continuous_profile and "solo" in OS.get_cmdline_user_args(): return
 		await click(362,307,"o025")
 		await speak()
 		return
@@ -316,6 +332,7 @@ func start(route: String) -> void:
 		await wait(90)
 		check(not h.ui.has_node("PathPoint"), "уведомление исчезло")
 		for person in [[300,321,"vh.02","Ирвель"],[969,354,"vh.03","Варн"]]:
+			if full_read: break # Пробы отмены реплик относятся к отдельному прогону.
 			await click(person[0],person[1],person[2])
 			if not check(h.speech.visible and h.speech._partner==person[3],"разговор "+person[3]): return
 			await capture("talk-"+person[2])
@@ -575,10 +592,12 @@ func treasure(route: String, by_hand:=false) -> void:
 		await drag(Vector2(917,179),Vector2(718,142))
 		await use_item("Мерная полоска")
 		await click(810,228)
+		check("Мерная полоска" not in h.model.s.bag,"полоска осталась в пазу")
 		await drag(Vector2(810,228),Vector2(723,229))
 		await capture("zero-balanced")
 		await use_item("Гирька Ладьи")
 		await click(113,489)
+		check("Гирька Ладьи" not in h.model.s.bag,"гирька осталась на чаше")
 		await drag(Vector2(708,133),Vector2(813,141))
 		if not check(h.step("L1/K02"),"weighing"): return
 		await back()
@@ -597,7 +616,9 @@ func treasure(route: String, by_hand:=false) -> void:
 		check(h.step("L1/P11"),"thread")
 		await back()
 		await door("z02")
+		check("Мерная полоска" not in h.model.s.bag and "Гирька Ладьи" not in h.model.s.bag,"после возврата обе вещи на весах")
 		await click(113,489)
+		check(h.model.s.bag.count("Гирька Ладьи")==1 and "Мерная полоска" not in h.model.s.bag,"с чаши снята одна гирька")
 		await click(800,626,"o052")
 		check(music._motif_id == &"violet.trade", "обмен у весов")
 		await speak()
@@ -822,7 +843,8 @@ func light(late:=false) -> void:
 		await wait(20)
 		check(not h.speech.visible and h.world.has_fact("bypass:0.2/K2"),"пробоина видна до реплики")
 		await capture("breach")
-		await wait(25)
+		await read_comment()
+		await wait(42)
 		await speak()
 		check(h.world.has_fact("bypass:0.2/K2"),"breach ballast")
 	else:
@@ -886,6 +908,7 @@ func light(late:=false) -> void:
 	check(music._motif_id == &"violet.rahn", "тема Рахна во время просьбы, звучит "+str(music._motif_id))
 	await speak()
 	check(h.voice.routes.heard("letter"), "предложение прозвучало")
+	if "solo" in OS.get_cmdline_user_args(): return
 	await key(KEY_M)
 	if stopped: return
 	var chart = h.settings._chapter_map

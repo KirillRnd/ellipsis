@@ -21,14 +21,15 @@ func _run() -> void:
 
 
 func _resume() -> void:
-	if stopped: return
+	if stopped or continuous_profile: return
+	var memo: Dictionary = h.world.save_state().local
 	var id: String = h.active_id
 	var count: Dictionary = h.world.save_state().survivors
 	change_scene_to_file(Checkpoint.SCENE)
 	await scene_changed
 	h = current_scene
 	await wait(5)
-	check(h.active_id==id and not h._load_failed and h.world.save_state().survivors==count,"загрузка "+id)
+	check(h.active_id==id and not h._load_failed and h.world.save_state().survivors==count and h.world.save_state().local==memo,"загрузка "+id)
 
 
 func _talk(p:Vector2,who:String,topic:="") -> void:
@@ -83,7 +84,7 @@ func _smash() -> void:
 
 
 func _break_evidence() -> void:
-	await launch("war",4)
+	if not continuous_profile: await launch("war",4)
 	if stopped: return
 	await _family()
 	await place(642,496)
@@ -171,7 +172,7 @@ func _retreat() -> void:
 
 
 func _two_helms() -> void:
-	await launch("war",4)
+	if not continuous_profile: await launch("war",4)
 	if stopped: return
 	await door("d05/entry")
 	await capture("war-entry")

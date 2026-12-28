@@ -1,19 +1,22 @@
-extends "res://tests/lilac_journey.gd"
+extends "res://tests/well_journey.gd"
 
 func visit() -> void:
-	await launch("iout")
+	if not continuous_profile: await launch("iout")
 	await door("hub")
 	await capture("blue-tiu")
 	check(h.voice.routes.heard("blue/guest"),"Тиу ждёт двух гостей")
-	await click(457,296,"o146")
-	await speak("blue/ledger")
+	var solo:=continuous_profile and "solo" in OS.get_cmdline_user_args()
+	if not solo:
+		await click(457,296,"o146")
+		await speak("blue/ledger")
 	await door("z25")
 	await click(332,478,"o148")
 	await speak()
-	await click(814,420,"o263")
-	await speak()
+	if not solo:
+		await click(814,420,"o263")
+		await speak()
 	await capture("blue-signed")
-	check(h.step("P3/P1") and h.step("S2.2/P1"),"две подписи")
+	check(h.step("P3/P1")!=solo and h.step("S2.2/P1"),"листаем правую страницу только по желанию")
 	await back()
 	check("o271" not in h.world.visible_objects(),"Крон ушёл")
 	await door("z06")
@@ -25,6 +28,7 @@ func visit() -> void:
 	await back()
 	await capture("blue-map")
 	check(h.step("S2.2/J0"),"три пути")
+	if solo: return
 	await door("district")
 	await capture("blue-street")
 	await door("quay")
@@ -176,12 +180,15 @@ func convoy(early:bool) -> void:
 	await door("district")
 	await door("hub")
 	await capture("blue-missing")
-	check(h.step("0.4.4/V0"),"Варна ждут")
+	var branch := "V2" if h.step("P3/B6") else ("V1" if h.world.has_fact("flag:pane") else "V0")
+	if not check(h.step("0.4.4/"+branch),"разговор у стола о Варне после "+branch): return
+	await click(167,485,"o187")
+	await read_comment()
 	await door("district")
 	check(h.step("0.4.4/P2"),"поручение")
 
 func three(order:String) -> void:
-	await launch("quay")
+	if not continuous_profile: await launch("quay")
 	for letter in order:
 		if stopped: return
 		match letter:

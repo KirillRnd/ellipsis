@@ -19,7 +19,8 @@ class SceneLookupTests(unittest.TestCase):
         cases = {
             "voyage:camp": ("Тренировочная площадка", "home, ship", "crane_hook", "_inspect_crane", "prologue_voyage_route.gd"),
             "r26:d01/gap": ("d01/hold", "d01/A4", "flag:membrane", "o061", "o062", "L1/G1", "VioletWaves.gd"),
-            "r26:beacon": ("z18", "z19", "скрыт в игре", "flag:signal", "o088", "o089", "VioletBeacon.gd"),
+            "r26:beacon": ("z18", "z19", "camp", "flag:signal", "o088", "o089", "VioletBeacon.gd"),
+            "r26:d08/A9": ("RaceTrial.gd", "start"),
         }
         for name, tokens in cases.items():
             with self.subTest(name=name), redirect_stdout(StringIO()) as out:
@@ -50,10 +51,10 @@ class SceneLookupTests(unittest.TestCase):
         for name, scope in (("voyage:boom", "crane"), ("voyage:ship", "prologue"), ("r26:d01/gap", "knots"),
                             ("r26:beacon", "beacon"), ("r26:d02/A1", "sea"), ("r26:d01/A1", "arena"),
                             ("r26:song", "mooring"), ("r26:d02/entry", "mooring"),
-                            ("r26:z12-return", "bench"), ("r26:camp", "chapter"), ("r26:z02", "ledger"),
+                            ("r26:z12-return", "bench"), ("r26:camp", "siege"), ("r26:z02", "ledger"),
                             ("voyage:flight", "flight"), ("voyage:a3", "training"), ("r26:z16", "sight")):
             self.assertEqual(scene.scene_scope(name), scope)
-        self.assertNotIn("scene.ps1 start", scene.describe("r26:camp"))
+        self.assertIn("scene.ps1 start", scene.describe("r26:camp"))
         for name in ("", "camp", "r26:d01/A5-clear", "r26:beacon-return", "voyage:../x", "R26:beacon"):
             with self.assertRaises(ValueError):
                 scene.scene_scope(name)

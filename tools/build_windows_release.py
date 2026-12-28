@@ -48,6 +48,14 @@ def main() -> None:
     label = "v9" if release == "9.0" else release
     title = f"Ellipse-{release}"
     notes = f"docs/releases/RELEASE_{release.replace('.', '_')}.md"
+    # A development snapshot can contain the complete chapter even though its
+    # project version still matches the previous public release.
+    through = bool(git("ls-tree", "--name-only", revision, "godot/tests/chapter_through.gd"))
+    snapshot = through and args.ref not in (label, f"refs/tags/{label}")
+    if snapshot:
+        label = f"chapter-{(commit or revision)[:8]}"
+        title = f"Ellipse-{label}"
+        notes = "docs/chapter_one_godot.md"
     extra_docs = ["docs/ellipse_gdd_v8_0.md"] if release == "8.0" else []
     out = (args.output or ROOT / "build/releases" / label).resolve()
     if out.exists():
@@ -95,7 +103,7 @@ def main() -> None:
 
     project = str(source / "godot")
     common = [str(engine), "--headless", "--path", project]
-    run("import", common + ["--editor", "--quit"])
+    run("import", common + (["--import"] if through else ["--editor", "--quit"]))
     checks = ["v8_suppression_equivalence", "scene_ui_contract", "story09_binding", "story09_resume", "prologue_announcement_resume", "main_menu"]
     if (source / "godot/tests/trio_no_aim_smoke.gd").is_file():
         checks.append("trio_no_aim")
@@ -105,9 +113,12 @@ def main() -> None:
         run(check, common + ["--script", f"res://tests/{check}_smoke.gd"], 120)
         if "PASS" not in (logs / f"{check}.log").read_text(encoding="utf-8"):
             raise RuntimeError(f"Missing PASS marker in {check}")
-    if release in ("9.2", "9.3"):
+    if through or release in ("9.2", "9.3"):
         route_checks = []
-        if release == "9.3":
+        if through:
+            route_checks.append(("chapter_r26_smoke", r"Chapter r26: [1-9]\d* arenas, [1-9]\d* checks, 0 failures"))
+            route_checks.append(("chapter_knowledge", r"chapter_knowledge: failures=0"))
+        if through or release == "9.3":
             route_checks.extend([
                 ("prologue_voyage_battles", r"prologue_voyage_battles: [1-9]\d* checks, 0 failed"),
                 ("leviathan_input", r"Leviathan: [1-9]\d* checks, 0 failed"),
@@ -123,6 +134,13 @@ def main() -> None:
             run(check, common + ["--fixed-fps", "30", "--script", f"res://tests/{check}.gd"], 300)
             if not re.search(summary, (logs / f"{check}.log").read_text(encoding="utf-8")):
                 raise RuntimeError(f"Incomplete release check: {check}")
+        if through:
+            run("chapter_through", common + ["--fixed-fps", "30", "--script",
+                "res://tests/chapter_through.gd", "--", "race"], 600)
+            route_log = (logs / "chapter_through.log").read_text(encoding="utf-8")
+            for milestone in ("arrival", "lilac", "model", "stone", "tower3", "light3", "credits"):
+                if f"Прохождение {milestone} ·" not in route_log:
+                    raise RuntimeError(f"Chapter route did not reach {milestone}")
     elif release == "9.0":
         run("chapter_handoff", common + ["--script", "res://tests/chapter_handoff.gd"], 120)
         run("chapter_routes", common + ["--fixed-fps", "30", "--script",
@@ -150,7 +168,16 @@ def main() -> None:
     run("exe_graphical_startup", [str(exe), "--windowed", "--resolution", "1280x720", "--quit-after", "240", "--log-file", str(logs / "exe_engine.log")], 120)
     if release == "8.0":
         shutil.copy2(source / "docs/ellipse_gdd_v8_0.md", payload / "GDD-8.0.md")
-    shutil.copy2(source / notes, payload / f"RELEASE-{release}.md")
+    if snapshot:
+        (payload / "README.txt").write_text(
+            f"Эллипс · рабочая сборка первой главы\n{commit}\n\n"
+            f"Запуск — {exe.name}\n"
+            "Начните новую игру в свободном слоте. Существующие слоты используются и в редакторе.\n"
+            "Это локальная сборка для проверки. Номер версии в меню соответствует последнему релизу.\n",
+            encoding="utf-8-sig",
+        )
+    else:
+        shutil.copy2(source / notes, payload / f"RELEASE-{release}.md")
     # A local project launcher alongside the extracted snapshot. The standalone
     # Windows download works without the repository, editor or wrapper.
     wrapper = ROOT / "tools/godot.cmd"
